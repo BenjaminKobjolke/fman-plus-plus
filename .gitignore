@@ -70,6 +70,8 @@ media/demos/usage-consent/
 media/demos/properties/
 # Pack stills - recorded on demand for the screenshot check, never committed
 media/demos/pack/
+# UNC terminal stills - recorded on demand for the screenshot check, never committed
+media/demos/terminal-unc/
 # File-mention exclusion stills - recorded on demand for the screenshot check, never committed
 media/demos/file-mention-exclusions/
 # Plugin drop-claim stills - recorded on demand for the screenshot check, never committed
