@@ -79,7 +79,13 @@ class ProgressDialog(QProgressDialog):
 	@run_in_main_thread
 	def set_task_size(self, size):
 		self._size = size
-		self.setMaximum(min(size, self._MAX_C_INT))
+		self._apply_maximum()
+	def _apply_maximum(self):
+		# A byte total still grows while files are gathered: a bar measured
+		# against it starts near 100% and falls back. Show a busy bar until
+		# the total is final.
+		growing = self._rate is not None and not self._size_final
+		self.setMaximum(0 if growing else min(self._size, self._MAX_C_INT))
 	def set_progress(self, progress):
 		self._progress = progress
 	def mark_size_final(self):
@@ -223,6 +229,8 @@ class ProgressDialog(QProgressDialog):
 		# reach the workers label's own text.
 		elif self._workers_label.refresh(text):
 			self.adjustSize()
+		# mark_size_final() comes from another thread; the range follows here.
+		self._apply_maximum()
 		self._set_value(self._progress)
 	def _set_value(self, progress):
 		if self._size > self._MAX_C_INT:
