@@ -1,17 +1,55 @@
 import json
 from pathlib import Path
+import subprocess
 import unittest
+from unittest.mock import patch
+
+from core.os_ import _run_app_from_setting, open_terminal_in_directory
 
 
 class WindowsTerminalSettingsTest(unittest.TestCase):
 	def test_unc_directories_are_entered_with_pushd(self):
-		settings_path = Path(__file__).resolve().parents[2] / 'Core Settings (Windows).json'
+		settings_path = (
+			Path(__file__).resolve().parents[2] / 'Core Settings (Windows).json'
+		)
 		with settings_path.open(encoding='utf-8') as file:
 			settings = json.load(file)
 
 		terminal = settings['terminal']
-		self.assertIn('pushd', terminal['args'])
+		self.assertEqual(terminal['args'], [
+			'C:\\Windows\\System32\\cmd.exe', '/k', 'pushd', '{curr_dir}',
+		])
+		self.assertTrue(terminal['new_console'])
 		self.assertNotEqual('{curr_dir}', terminal.get('cwd'))
+
+	@patch('core.os_.Popen')
+	def test_new_console_setting_requests_a_separate_console(self, popen):
+		app = {
+			'args': ['cmd.exe', '/k', 'pushd', '{curr_dir}'],
+			'new_console': True,
+		}
+
+		_run_app_from_setting(app, r'\\server\share')
+
+		popen.assert_called_once_with(
+			args=['cmd.exe', '/k', 'pushd', r'\\server\share'],
+			creationflags=subprocess.CREATE_NEW_CONSOLE,
+		)
+
+	@patch('core.os_.PLATFORM', 'Windows')
+	@patch('core.os_._run_app_from_setting')
+	@patch('core.os_.load_json', return_value={
+		'terminal': {'args': ['cmd.exe', '/k', 'pushd', '{curr_dir}']},
+	})
+	def test_unc_forward_slashes_are_converted_for_cmd(
+		self, _load_json, run_app,
+	):
+		open_terminal_in_directory('//localhost/D$/fman-demo/35-left')
+
+		run_app.assert_called_once_with(
+			{'args': ['cmd.exe', '/k', 'pushd', '{curr_dir}']},
+			r'\\localhost\D$\fman-demo\35-left',
+		)
 
 
 if __name__ == '__main__':

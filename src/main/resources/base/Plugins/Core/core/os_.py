@@ -9,6 +9,7 @@ import sys
 _DEFAULT_WINDOWS_FILE_MANAGER = {
 	'args': ['start', 'explorer', '{curr_dir}'], 'shell': True
 }
+_CREATE_NEW_CONSOLE = 0x00000010
 
 def is_arch():
 	try:
@@ -26,6 +27,8 @@ def get_popen_kwargs_for_opening(files, with_):
 	return {'args': args}
 
 def open_terminal_in_directory(dir_path):
+	if PLATFORM == 'Windows':
+		dir_path = dir_path.replace('/', '\\')
 	settings = load_json('Core Settings.json', default={})
 	app = settings.get('terminal', {})
 	if app:
@@ -95,6 +98,8 @@ def _is_ubuntu():
 
 def _run_app_from_setting(app, curr_dir):
 	popen_kwargs = strformat_dict_values(app, {'curr_dir': curr_dir})
+	if popen_kwargs.pop('new_console', False):
+		popen_kwargs['creationflags'] = _CREATE_NEW_CONSOLE
 	Popen(**popen_kwargs)
 
 def _is_gnome_based():
