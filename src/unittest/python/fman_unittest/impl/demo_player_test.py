@@ -26,6 +26,10 @@ if CONNECTOR_AVAILABLE:
 		OpenContextMenu, RaiseNativeDialogs, ScreenStill,
 		WaitForOverwriteQuestion,
 	)
+	from fman.impl.demo_terminal_windows import (
+		CloseNewTerminalWindows, RaiseNewTerminalWindows,
+		RememberTerminalWindows,
+	)
 
 
 @unittest.skipUnless(
@@ -197,6 +201,50 @@ class DemoPlayerTest(TestCase):
 
 		child.terminate.assert_called_once_with()
 
+	def test_fail_closes_new_terminal_windows(self):
+		player = self._player(MagicMock(spec=DemoClient), MagicMock())
+		player._terminal_windows = MagicMock()
+
+		with patch('fman.impl.demo.QApplication.instance', return_value=None):
+			player._fail()
+
+		player._terminal_windows.close_new.assert_called_once_with()
+
+	def test_finish_closes_new_terminal_windows(self):
+		player = self._player(MagicMock(spec=DemoClient), MagicMock())
+		player._terminal_windows = MagicMock()
+
+		with patch('fman.impl.demo.QApplication.instance', return_value=None):
+			player._finish()
+
+		player._terminal_windows.close_new.assert_called_once_with()
+
+	def test_terminal_steps_dispatch_to_window_helper(self):
+		player = self._player(MagicMock(spec=DemoClient), MagicMock())
+		player._terminal_windows = MagicMock()
+
+		with patch('fman.impl.demo.QTimer.singleShot'):
+			with patch.object(player, '_advance'):
+				player._execute(CustomStep(RememberTerminalWindows()))
+				player._execute(CustomStep(RaiseNewTerminalWindows()))
+				player._execute(CustomStep(CloseNewTerminalWindows()))
+
+		player._terminal_windows.remember.assert_called_once_with()
+		player._terminal_windows.raise_new.assert_called_once_with()
+		player._terminal_windows.close_new.assert_called_once_with()
+
+	def test_terminal_raise_failure_stops_playback(self):
+		player = self._player(MagicMock(spec=DemoClient), MagicMock())
+		player._terminal_windows = MagicMock()
+		player._terminal_windows.raise_new.return_value = 0
+
+		with patch.object(player, '_fail') as fail:
+			with patch.object(player, '_advance') as advance:
+				player._execute(CustomStep(RaiseNewTerminalWindows()))
+
+		fail.assert_called_once_with()
+		advance.assert_not_called()
+
 	def test_screenshot_step_uploads_the_rendered_window(self):
 		client = MagicMock(spec=DemoClient)
 		player = self._player(client, AutomationActions(self.window, None))
@@ -258,6 +306,19 @@ class DemoPlayerTest(TestCase):
 
 		client.send_screenshot.assert_called_once_with('new-window', hwnd=456)
 
+	def test_screen_still_targets_the_new_terminal_window(self):
+		client = MagicMock(spec=DemoClient)
+		player = self._player(client, MagicMock())
+		player._terminal_windows = MagicMock()
+		player._terminal_windows.first_new_handle.return_value = 987
+
+		with patch('fman.impl.demo.QTimer'):
+			player._execute(CustomStep(ScreenStill(
+				'terminal', terminal_window=True,
+			)))
+
+		client.send_screenshot.assert_called_once_with('terminal', hwnd=987)
+
 	def test_close_native_dialogs_closes_only_own_visible_shell_dialogs(self):
 		client = MagicMock(spec=DemoClient)
 		plugin_support = MagicMock()
@@ -271,22 +332,7 @@ class DemoPlayerTest(TestCase):
 			),
 			1, MagicMock(), plugin_support=plugin_support,
 		)
-		windows = (101, 102, 103, 104)
-		visible = {101: True, 102: False, 103: True, 104: True}
-		classes = {101: '#32770', 102: '#32770', 103: '#32770', 104: 'Other'}
-		process_ids = {
-			101: os.getpid(), 102: os.getpid(), 103: 999, 104: os.getpid(),
-		}
-		win32gui = MagicMock()
-		win32gui.EnumWindows.side_effect = lambda callback, _: [
-			callback(hwnd, None) for hwnd in windows
-		]
-		win32gui.IsWindowVisible.side_effect = visible.__getitem__
-		win32gui.GetClassName.side_effect = classes.__getitem__
-		win32process = MagicMock()
-		win32process.GetWindowThreadProcessId.side_effect = lambda hwnd: (
-			0, process_ids[hwnd],
-		)
+		windows, win32gui, win32process = self._mock_shell_dialog_windows()
 		win32api = MagicMock()
 
 		with patch('fman.impl.demo_native_dialogs.win32gui', win32gui):
@@ -314,22 +360,7 @@ class DemoPlayerTest(TestCase):
 			),
 			1, MagicMock(), plugin_support=MagicMock(),
 		)
-		windows = (101, 102, 103, 104)
-		visible = {101: True, 102: False, 103: True, 104: True}
-		classes = {101: '#32770', 102: '#32770', 103: '#32770', 104: 'Other'}
-		process_ids = {
-			101: os.getpid(), 102: os.getpid(), 103: 999, 104: os.getpid(),
-		}
-		win32gui = MagicMock()
-		win32gui.EnumWindows.side_effect = lambda callback, _: [
-			callback(hwnd, None) for hwnd in windows
-		]
-		win32gui.IsWindowVisible.side_effect = visible.__getitem__
-		win32gui.GetClassName.side_effect = classes.__getitem__
-		win32process = MagicMock()
-		win32process.GetWindowThreadProcessId.side_effect = lambda hwnd: (
-			0, process_ids[hwnd],
-		)
+		windows, win32gui, win32process = self._mock_shell_dialog_windows()
 		win32con = MagicMock(
 			HWND_TOPMOST=-1,
 			SWP_NOMOVE=0x0002,
@@ -347,6 +378,26 @@ class DemoPlayerTest(TestCase):
 			101, -1, 0, 0, 0, 0, 0x0002 | 0x0001 | 0x0010,
 		)
 		advance.assert_called_once_with()
+
+	@staticmethod
+	def _mock_shell_dialog_windows():
+		windows = (101, 102, 103, 104)
+		visible = {101: True, 102: False, 103: True, 104: True}
+		classes = {101: '#32770', 102: '#32770', 103: '#32770', 104: 'Other'}
+		process_ids = {
+			101: os.getpid(), 102: os.getpid(), 103: 999, 104: os.getpid(),
+		}
+		win32gui = MagicMock()
+		win32gui.EnumWindows.side_effect = lambda callback, _: [
+			callback(hwnd, None) for hwnd in windows
+		]
+		win32gui.IsWindowVisible.side_effect = visible.__getitem__
+		win32gui.GetClassName.side_effect = classes.__getitem__
+		win32process = MagicMock()
+		win32process.GetWindowThreadProcessId.side_effect = lambda hwnd: (
+			0, process_ids[hwnd],
+		)
+		return windows, win32gui, win32process
 
 	def test_overwrite_wait_captures_only_after_the_question_is_open(self):
 		from fman.impl.overwrite_dialog import OverwriteDialog

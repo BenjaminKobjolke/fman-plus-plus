@@ -93,6 +93,8 @@
     {"id": 33, "name": "copy-progress", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 34, "name": "narrow-pane-columns", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 35, "name": "terminal-unc", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

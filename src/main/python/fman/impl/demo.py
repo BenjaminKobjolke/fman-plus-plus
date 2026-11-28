@@ -41,6 +41,10 @@ from automated_screenshot_connector.steps import (
 from fman.impl.demo_native_dialogs import (
 	close_native_dialogs, raise_native_dialogs,
 )
+from fman.impl.demo_terminal_windows import (
+	CloseNewTerminalWindows, RaiseNewTerminalWindows,
+	RememberTerminalWindows, TerminalWindows,
+)
 
 # Let the window finish its first paint before the demo starts typing.
 START_DELAY_MS = 500
@@ -53,11 +57,12 @@ class OpenContextMenu:
 
 @dataclass(frozen=True)
 class ScreenStill:
-	"""Ask the recording tool to capture a still directly from the screen.
+	"""Ask the recording tool to capture a still from the screen or a window.
 
-	Separate windows such as the progress window are included in the capture.
+	Separate windows such as the progress window are included in screen captures.
 	"""
 	name: str
+	terminal_window: bool = False
 
 
 @dataclass(frozen=True)
@@ -119,6 +124,7 @@ class DemoPlayer(QObject):
 		self._child_window_hwnd = None
 		self._screenshots = screenshots
 		self._plugin_support = plugin_support
+		self._terminal_windows = TerminalWindows()
 		self._children = []
 		self._actions = flatten(script.steps)
 		self._index = 0
@@ -158,14 +164,25 @@ class DemoPlayer(QObject):
 		elif isinstance(action, CustomStep):
 			if isinstance(action.step, OpenContextMenu):
 				self._open_context_menu()
+			elif isinstance(action.step, (
+					RememberTerminalWindows, RaiseNewTerminalWindows,
+					CloseNewTerminalWindows,
+			)):
+				if not self._terminal_step(action.step):
+					return
 			elif isinstance(action.step, DropCursorFile):
 				drop_cursor_file(self._plugin_support, action.step)
 			elif isinstance(action.step, ScreenStill):
-				if self._child_window_hwnd is None:
+				hwnd = (
+					self._terminal_windows.first_new_handle()
+					if action.step.terminal_window
+					else self._child_window_hwnd
+				)
+				if hwnd is None:
 					self._client.send_screenshot(action.step.name)
 				else:
 					self._client.send_screenshot(
-						action.step.name, hwnd=self._child_window_hwnd,
+						action.step.name, hwnd=hwnd,
 					)
 			elif isinstance(action.step, WaitForOverwriteQuestion):
 				self._wait_for_overwrite_question(action.step)
@@ -185,6 +202,22 @@ class DemoPlayer(QObject):
 				return
 			# Other custom steps remain ignored; a Wait's delay already elapsed.
 		self._advance()
+
+	def _terminal_step(self, step):
+		if isinstance(step, RememberTerminalWindows):
+			self._terminal_windows.remember()
+		elif isinstance(step, RaiseNewTerminalWindows):
+			if self._terminal_windows.raise_new() == 0:
+				logging.getLogger(__name__).error(
+					'No new terminal window appeared. The command window may not '
+					'have opened, or Windows Terminal may have reused an existing '
+					'window.'
+				)
+				self._fail()
+				return False
+		elif isinstance(step, CloseNewTerminalWindows):
+			self._terminal_windows.close_new()
+		return True
 
 	def _close_native_dialogs(self):
 		close_native_dialogs()
@@ -300,6 +333,7 @@ class DemoPlayer(QObject):
 
 	def _fail(self):
 		"""Close a failed recording instead of raising from a timer callback."""
+		self._terminal_windows.close_new()
 		self._terminate_children()
 		self._client.close()
 		instance = QApplication.instance()
@@ -340,6 +374,7 @@ class DemoPlayer(QObject):
 		post_chord(self._target(), chord)
 
 	def _finish(self):
+		self._terminal_windows.close_new()
 		self._terminate_children()
 		self._client.send_ended(self._script.id)
 		self._client.close()

@@ -61,6 +61,7 @@ if "%1"=="18" (
 
 if "%1"=="15" set "SHOW_LOCATION_BARS=1"
 if "%1"=="27" set "SHOW_LOCATION_BARS=1"
+if "%1"=="35" set "SHOW_LOCATION_BARS=1"
 if defined SHOW_LOCATION_BARS (
 	REM A copied pane_location_bars_visible=false would make the first toggle show them.
 	powershell -NoProfile -Command "$p=$env:SETTINGS_FILE; if (Test-Path -LiteralPath $p) { $s=Get-Content -Raw -LiteralPath $p | ConvertFrom-Json; $null=$s.PSObject.Properties.Remove('pane_location_bars_visible'); [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false)) }"
@@ -283,6 +284,18 @@ if "%1"=="27" (
 		set "RIGHT=!RIGHT:\=/!"
 	) else (
 		echo WARNING: !NETWORK_RIGHT! is unreachable; demo 27 packs into the local folder.
+	)
+)
+
+if "%1"=="35" (
+	REM A local fallback cannot demonstrate the UNC-only F9 terminal bug.
+	set "NETWORK_LEFT=\\localhost\!LEFT:~0,1!$\!LEFT:~3!"
+	if exist "!NETWORK_LEFT!" (
+		set "LEFT=network://localhost/!LEFT:~0,1!$/!LEFT:~3!"
+		set "LEFT=!LEFT:\=/!"
+	) else (
+		echo ERROR: !NETWORK_LEFT! is unreachable; cannot record demo 35 without the UNC path.
+		exit /b 1
 	)
 )
 

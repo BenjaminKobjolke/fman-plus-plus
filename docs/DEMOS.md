@@ -35,6 +35,10 @@ over a socket so the tool can capture the window. The wiring:
   search exclusion stills, merged into `DEMOS` by `demo_scripts.py`.
 - `src/main/python/fman/impl/demo_scripts_drop.py` — focused plugin drop-claim
   stills, merged into `DEMOS` by `demo_scripts.py`.
+- `src/main/python/fman/impl/demo_scripts_terminal.py` — the focused UNC terminal
+  demo, merged into `DEMOS` by `demo_scripts.py`.
+- `src/main/python/fman/impl/demo_terminal_windows.py` — tracks, raises and closes
+  console windows opened by the terminal demo.
 - `src/main/python/fman/impl/demo_scripts_column_toggle.py` — plugin column
   visibility stills, merged into `DEMOS` by `demo_scripts.py`.
 - `src/main/python/fman/impl/demo_drop.py` — the demo-only step that sends a
@@ -87,6 +91,12 @@ uploaded stills; an older tool ignores the field and captures the desktop as
 before. `ScreenStill` steps are captured by the tool from the screen, so they
 need an unlocked desktop.
 
+Demo 35 opens the left pane through the loopback UNC admin share, presses F9,
+and captures the new console window by its handle. The terminal steps raise and
+close that window. If Windows Terminal reuses an existing window by opening a
+tab, no new top-level console window is available to capture, so the demo
+intentionally fails instead of capturing an unrelated window.
+
 A `ScreenStill` that targets a child window (`ExpectChildWindow`) is captured by HWND with
 `PrintWindow`; the child is brought to the front only when Windows allows it, so demos 15 and 18
 also complete on a locked or disconnected desktop.
@@ -120,6 +130,7 @@ cannot be shown without it:
 | 16 | the DemoAccount fake-account plugin in `Plugins\User` |
 | 24 | a `Viewer Key Bindings.json` binding Ctrl+J to `viewer_next_file` in the demo profile's Settings plugin |
 | 27 | the right pane starts at `network://localhost/<drive>$/<path>` when the matching Windows admin share is reachable; otherwise it stays local |
+| 35 | the left pane starts at `network://localhost/<drive>$/<path>` through the matching Windows admin share; recording stops if it is unreachable |
 | 28 | a `build` folder with `output.log` in the left folder for the @ file search exclusion commands |
 | 29 | `a-claimed-by-plugin.txt` and `a-copied-by-core.txt` in the left folder, plus the `DemoDropClaim` plugin in `Plugins\User` |
 | 30 | an `old.zip` folder holding `inner.zip` in the left folder; `deep.zip` (one entry four folders deep, no folder entries) and `file2`, `file10`, `file999999`, `file1000000` in the right folder |
