@@ -124,6 +124,34 @@ class ArchivePathSplitTest(TestCase):
 			self.assertTrue(fs.exists(base + '/ordinary.zip/report.txt'))
 
 class ZipFileSystemTest(TestCase):
+	def test_extract_reports_7zip_progress(self):
+		class ProgressDialog:
+			def __init__(self):
+				self.progress = 0
+			def get_progress(self):
+				return self.progress
+			def set_progress(self, progress):
+				self.progress = progress
+			def was_canceled(self):
+				return False
+		class Process:
+			stdout_lines = [' 20% one.txt', ' 60% one.txt']
+			def __enter__(self):
+				return self
+			def __exit__(self, *args):
+				return False
+		with TemporaryDirectory() as tmp_dir:
+			filesystem = MagicMock(spec=FileSystem)
+			task = zip_module.Extract(
+				filesystem, 'archive.zip', 'one.txt',
+				os.path.join(tmp_dir, 'one.txt')
+			)
+			dialog = ProgressDialog()
+			task._dialog = dialog
+			with patch.object(zip_module, '_7zip', return_value=Process()):
+				task()
+		self.assertEqual(60, dialog.progress)
+
 	def test_extracting_password_protected_archives_prompts_once(self):
 		for extension, scheme in (('.zip', 'zip://'), ('.7z', '7z://')):
 			with self.subTest(extension=extension), TemporaryDirectory() as tmp_dir:

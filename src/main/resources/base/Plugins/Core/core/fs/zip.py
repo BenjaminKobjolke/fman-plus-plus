@@ -346,9 +346,11 @@ class AddToArchive(_7zipTaskWithProgress):
 			dest_path = self._zip_path + '/' + self._path_in_zip
 			self._zip_fs.notify_file_added(dest_path)
 
-class Extract(Task):
+class Extract(_7zipTaskWithProgress):
 	def __init__(self, fman_fs, zip_path, path_in_zip, dst_ospath):
-		super().__init__('Extracting ' + _basename(zip_path, path_in_zip))
+		super().__init__(
+			'Extracting ' + _basename(zip_path, path_in_zip), size=100
+		)
 		self._fman_fs = fman_fs
 		self._zip_path = zip_path
 		self._path_in_zip = path_in_zip
@@ -364,10 +366,13 @@ class Extract(Task):
 				if self._path_in_zip:
 					args.insert(2, self._path_in_zip)
 				try:
-					_run_7zip(
-						args,
-						stdin_text=(password + '\n') if password is not None else None,
-					)
+					if password is None:
+						self.run_7zip_with_progress(args)
+					else:
+						self.run_7zip_with_progress(
+							args, stdin_text=password + '\n',
+							pty=PLATFORM == 'Windows'
+						)
 				except _7zipError as error:
 					if not archive_password.is_password_error(error.output or ''):
 						raise
