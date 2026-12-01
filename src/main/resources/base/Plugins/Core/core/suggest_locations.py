@@ -1,7 +1,7 @@
 """Go To folder suggestion implementation."""
 
 from core.quicksearch_matchers import path_starts_with, basename_starts_with, \
-	contains_substring, contains_chars
+	contains_substring, contains_words, contains_chars
 from fman import PLATFORM, QuicksearchItem
 from itertools import islice, chain
 from os.path import expanduser, isabs, normpath
@@ -24,7 +24,7 @@ class SuggestLocations:
 
 	_MATCHERS = (
 		path_starts_with, basename_starts_with, contains_substring,
-		contains_chars
+		contains_words, contains_chars
 	)
 
 	class LocalFileSystem:
@@ -176,6 +176,10 @@ class SuggestLocations:
 			matching_query = self._unexpand_user(normalized_query) \
 				if use_tilde else normalized_query
 		matchers = self._MATCHERS[:1] if has_parent_segment else self._MATCHERS
+		if len(matching_query.split()) < 2:
+			matchers = tuple(
+				matcher for matcher in matchers if matcher is not contains_words
+			)
 		result = [[] for _ in self._MATCHERS]
 		for dir_ in dirs:
 			title = self._unexpand_user(dir_) if use_tilde else dir_

@@ -357,6 +357,16 @@ class SuggestLocationsTest(TestCase):
 		self._check_query_returns(
 			'sub', ['~/My-substr', '~/s-u-b-s-t-r'], [[5, 6, 7], [2, 4, 6]]
 		)
+	def test_space_separates_query_terms(self):
+		path = os.path.join(
+			self.home_dir, 'Applications Support', 'fman', 'Plugins'
+		)
+		instance = SuggestLocations({path: 0}, self.fs)
+
+		self.assertEqual(
+			[os.path.join('~', 'Applications Support', 'fman', 'Plugins')],
+			[item.title for item in instance('fman plugins')]
+		)
 	def test_label_matches_when_the_path_does_not(self):
 		# The home directory's title is '~', which contains none of h, o, m, e -
 		# without its label, typing 'home' cannot find it.
