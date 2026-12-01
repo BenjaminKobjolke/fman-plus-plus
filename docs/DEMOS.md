@@ -463,6 +463,14 @@ composing stale inputs.
   and Group in the left pane at equal width, at 25 %, at 15 % and after restoring
   equal widths. Its four stills are gitignored (`media/demos/narrow-pane-columns/`).
   Changes to column sizing in narrow panes should add a still here.
+- **36 `delete-trash-progress`** and **37 `delete-permanent-progress`** — run
+  separate multi-file Recycle Bin and permanent deletion operations from
+  dedicated seeded scratch folders. Each demo captures the active task in
+  fman's window and on screen, then the state after cancellation. Their stills
+  are gitignored (`media/demos/delete-trash-progress/` and
+  `media/demos/delete-permanent-progress/`). Use them to judge Windows batch
+  deletion progress and cancellation; permanent deletion only targets the
+  seeded demo files.
 
 Screenshot checks should not record demo 1: until the screenshot tool honors
 `--output` for demos (#15344), its stills overwrite the committed README images.
@@ -471,7 +479,7 @@ only and take no stills. A stills-only screenshot check gets nothing from them;
 pick the focused stills demo (for packing changes: 27; for @ file search
 exclusions: 28; for plugin drop handling: 29; for archive browsing and file name
 sorting: 30; for the progress dialog during a copy: 33; for column widths in
-narrow panes: 34).
+narrow panes: 34; for Windows batch deletion: 36 and 37).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |

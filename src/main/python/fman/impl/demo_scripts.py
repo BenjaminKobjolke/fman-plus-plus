@@ -37,6 +37,7 @@ from fman.impl.demo_scripts_column_toggle import COLUMN_TOGGLE_CLIPS
 from fman.impl.demo_scripts_archives import ARCHIVE_CLIPS
 from fman.impl.demo_scripts_thumbnails import THUMBNAIL_CLIPS
 from fman.impl.demo_scripts_copy_progress import COPY_PROGRESS_CLIPS
+from fman.impl.demo_scripts_delete_progress import DELETE_PROGRESS_CLIPS
 from fman.impl.demo_scripts_narrow_columns import NARROW_COLUMNS_CLIPS
 from fman.impl.demo_scripts_tour import TOUR_CHAPTERS
 from fman.impl.demo_scripts_terminal import TERMINAL_CLIPS
@@ -191,6 +192,7 @@ DEMOS.update(THUMBNAIL_CLIPS)
 
 # Copy-progress stills let the visual check judge the active progress window.
 DEMOS.update(COPY_PROGRESS_CLIPS)
+DEMOS.update(DELETE_PROGRESS_CLIPS)
 DEMOS.update(NARROW_COLUMNS_CLIPS)
 DEMOS.update(TERMINAL_CLIPS)
 

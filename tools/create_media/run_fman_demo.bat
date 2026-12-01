@@ -268,6 +268,12 @@ REM Demo 33 copies a seeded folder long enough to show the progress dialog.
 if "%1"=="33" "%FMAN_PYTHON%" "%CD%\tools\create_media\seed_copy_progress_demo.py" "%LEFT%"
 if "%1"=="33" if errorlevel 1 exit /b 1
 
+REM Demos 36 and 37 seed separate selections for cancelable deletion operations.
+if "%1"=="36" "%FMAN_PYTHON%" "%CD%\tools\create_media\seed_delete_progress_demo.py" "%LEFT%"
+if "%1"=="36" if errorlevel 1 exit /b 1
+if "%1"=="37" "%FMAN_PYTHON%" "%CD%\tools\create_media\seed_delete_progress_demo.py" "%LEFT%"
+if "%1"=="37" if errorlevel 1 exit /b 1
+
 REM The desktop is cleared by the recording tool itself, before it starts this
 REM launcher ("minimize_all" in its config, on by default): it enumerates the
 REM top-level windows and minimizes each one, its own console included. A
