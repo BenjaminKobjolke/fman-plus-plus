@@ -1,5 +1,7 @@
 from core.commands import deletion
-from core.commands.deletion import _Delete, _describe, DeletePermanently
+from core.commands.deletion import (
+	_Delete, _DeleteWindowsBatch, _describe, DeletePermanently,
+)
 from core.undo_history import TrashRecord, history
 from fman import DirectoryPane, PLATFORM, Task, YES, NO, YES_TO_ALL
 from fman.url import as_url
@@ -187,7 +189,8 @@ class TrashTest(TestCase):
 
 	def test_delete_uses_elevation_then_submits_background_task_when_needed(self):
 		urls = ['file:///a.txt']
-		with patch(
+		with patch('core.commands.deletion.PLATFORM', 'Windows'), \
+			patch(
 			'core.commands.deletion.elevation.delete', return_value=False,
 		) as elevated, \
 				patch('core.commands.deletion.submit_task') as submit_task:
@@ -195,7 +198,51 @@ class TrashTest(TestCase):
 		elevated.assert_called_once_with(urls, to_trash=False)
 		task = submit_task.call_args.args[0]
 		self.assertEqual(urls, task._urls)
-		self.assertIs(deletion.prepare_delete, task._prepare_fn)
+		self.assertIsInstance(task, _DeleteWindowsBatch)
+		self.assertFalse(task._to_trash)
+
+	def test_trash_uses_windows_batch_after_elevation_declines(self):
+		urls = ['file:///a.txt', 'file:///b.txt']
+		with patch('core.commands.deletion.PLATFORM', 'Windows'), \
+				patch('core.commands.deletion.elevation.delete', return_value=False), \
+				patch('core.commands.deletion.submit_task') as submit_task:
+			deletion.trash(urls)
+		task = submit_task.call_args.args[0]
+		self.assertIsInstance(task, _DeleteWindowsBatch)
+		self.assertTrue(task._to_trash)
+
+	def test_windows_batch_cancellation_records_only_urls_already_gone(self):
+		urls = ['file:///a.txt', 'file:///b.txt']
+		task = _DeleteWindowsBatch(urls, to_trash=True,
+			on_deleted=lambda deleted: deleted_urls.extend(deleted))
+		deleted_urls = []
+		with patch('core.commands.deletion.PLATFORM', 'Windows'), \
+				patch('core.commands.deletion.exists', side_effect=[False, True]), \
+				patch('core.commands.deletion.notify_file_removed'), \
+				patch('core.trash_win.delete', side_effect=Task.Canceled):
+			with self.assertRaises(Task.Canceled):
+				task()
+		self.assertEqual(['file:///a.txt'], deleted_urls)
+
+	def test_partial_windows_trash_records_undo_and_removes_comments(self):
+		urls = ['file:///a.txt', 'file:///b.txt']
+		with patch('core.commands.deletion.PLATFORM', 'Windows'), \
+				patch('core.commands.deletion.elevation.delete', return_value=False), \
+				patch('core.commands.deletion.submit_task') as submit_task, \
+				patch('core.commands.deletion.exists', side_effect=[False, True]), \
+				patch('core.commands.deletion.notify_file_removed') as notify, \
+				patch('core.commands.deletion.remove_comments',
+					return_value=['comment']), \
+				patch('core.commands.deletion.history.record') as record, \
+				patch('core.trash_win.delete', side_effect=Task.Canceled):
+			deletion.trash(urls)
+			task = submit_task.call_args.args[0]
+			with self.assertRaises(Task.Canceled):
+				task()
+		notify.assert_called_once_with('file:///a.txt')
+		record.assert_called_once_with(
+			TrashRecord(('file:///a.txt',), ('comment',))
+		)
 
 	def test_delete_skips_background_task_when_elevation_succeeds(self):
 		with patch('core.commands.deletion.elevation.delete', return_value=True), \

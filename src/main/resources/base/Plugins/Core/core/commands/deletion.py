@@ -1,8 +1,9 @@
 """Deleting files: "Move to trash" and "Delete permanently".
 
-Both commands ask for confirmation and then hand the work to `_Delete`, a
-Task that prepares one sub-task per URL before running any of them - so a
-filesystem that cannot delete at all fails before the first file is gone.
+Both commands ask for confirmation and then hand the work to a Task that
+prepares one sub-task per URL before running any of them - so a filesystem
+that cannot delete at all fails before the first file is gone. Local Windows
+selections use one shell operation instead.
 "Move to trash" refuses, deleting nothing, on filesystems that do not
 implement `prepare_trash` - the user asked for a recoverable delete.
 """
@@ -14,7 +15,7 @@ from fman.localization_keys import (
 )
 from fman.fs import (
 	exists, get_connection_count, get_parallel_deletes, prepare_delete,
-	prepare_trash,
+	prepare_trash, notify_file_removed,
 )
 from core import elevation
 from core.commands.util import NO_SELECTION
@@ -24,7 +25,7 @@ from core.commands import show_file_comment_error
 from core.transfer_workers import DONE, TransferWorkers, WorkerProgress
 from core.undo_history import TrashRecord, history
 from core.descript_ion import remove_comments
-from fman.url import splitscheme
+from fman.url import as_human_readable, splitscheme
 from errno import EBUSY
 from io import UnsupportedOperation
 from os import strerror
@@ -95,6 +96,10 @@ def trash(urls, undoable=True):
 			history.record(TrashRecord(deleted_urls, tuple(comments)))
 	if elevation.delete(urls, to_trash=True):
 		record_deleted(_deleted_local_urls(urls))
+	elif _use_windows_batch(urls):
+		submit_task(_DeleteWindowsBatch(
+			urls, to_trash=True, on_deleted=record_deleted,
+		))
 	else:
 		submit_task(_Delete(
 			urls, prepare_trash, _TRASH_UNSUPPORTED,
@@ -104,10 +109,19 @@ def trash(urls, undoable=True):
 def delete(urls):
 	if elevation.delete(urls, to_trash=False):
 		_remove_file_comments(_deleted_local_urls(urls))
+	elif _use_windows_batch(urls):
+		submit_task(_DeleteWindowsBatch(
+			urls, to_trash=False, on_deleted=_remove_file_comments,
+		))
 	else:
 		submit_task(_Delete(
 			urls, prepare_delete, on_deleted=_remove_file_comments,
 		))
+
+def _use_windows_batch(urls):
+	return PLATFORM == 'Windows' and bool(urls) and all(
+		splitscheme(url)[0] == 'file://' for url in urls
+	)
 
 def _deleted_local_urls(urls):
 	return tuple(
@@ -230,6 +244,39 @@ class _Delete(Task):
 				num = len(self._tasks) + len(url_tasks)
 				self.set_text('Preparing to delete {:,} files.'.format(num))
 		self._tasks.extend(url_tasks)
+
+
+class _DeleteWindowsBatch(Task):
+	minimizable = True
+	def __init__(self, urls, to_trash, on_deleted):
+		super().__init__('Deleting ' + _describe(urls), size=len(urls))
+		self._urls = urls
+		self._to_trash = to_trash
+		self._on_deleted = on_deleted
+	def __call__(self):
+		from core import trash_win
+		try:
+			trash_win.delete(
+				[as_human_readable(url) for url in self._urls], self,
+				to_trash=self._to_trash,
+			)
+		except OSError as error:
+			text = self.get_title()
+			message = 'Error ' + text[0].lower() + text[1:]
+			reason = _FILE_IN_USE if (
+				getattr(error, 'winerror', None) in _FILE_IN_USE_WINDOWS_ERRORS
+				or error.errno == EBUSY
+			) else error.strerror or ''
+			if not reason and error.errno is not None:
+				reason = strerror(error.errno)
+			if reason:
+				message += ': ' + reason
+			self.show_alert(message + '.')
+		finally:
+			deleted_urls = _deleted_local_urls(self._urls)
+			for url in deleted_urls:
+				notify_file_removed(url)
+			self._on_deleted(deleted_urls)
 
 def _describe(files, template='%d files'):
 	if len(files) == 1:
