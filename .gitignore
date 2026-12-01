@@ -86,6 +86,11 @@ media/demos/single-instance/
 media/demos/copy-progress/
 # Narrow-pane column stills - recorded on demand for the screenshot check, never committed
 media/demos/narrow-pane-columns/
+# Windows batch-deletion stills - recorded for screenshot checks, never committed
+media/demos/delete-trash-progress/
+media/demos/delete-permanent-progress/
+# Initial combined-capture output from the demo timing check
+media/demos/delete-progress/
 tmp
 tickets/
 # Written by tools\release_create.bat (release-tool create) - transient local state
