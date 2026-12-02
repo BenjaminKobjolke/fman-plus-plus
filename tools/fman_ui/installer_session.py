@@ -3,10 +3,7 @@
 import json
 import os
 from pathlib import Path
-import psutil
 import shutil
-import subprocess
-import sys
 import tempfile
 import time
 import uuid
@@ -25,6 +22,12 @@ from native_dialogs import (
 	dialogs_for_process, read_file_version, windows_for_pids,
 )
 from process_launch import detached_popen
+from installer_waiter import (
+	discover_setup_pid as _discover_setup_pid,
+	exit_result as _exit_result,
+	start_waiter as _start_waiter,
+	start_windows as _start_windows_impl,
+)
 
 
 SESSION_ROOT = (
@@ -48,16 +51,6 @@ def _repo_root():
 def _setup_path(setup=None):
 	path = Path(setup) if setup else _repo_root() / 'target' / 'fmanSetup.exe'
 	return path.resolve()
-
-
-def setup_command(setup, install_dir):
-	return [str(setup), '/S', '/CurrentUser', '/D=' + str(install_dir)]
-
-
-def setup_environment(environment=None):
-	result = dict(os.environ if environment is None else environment)
-	result['__COMPAT_LAYER'] = 'RunAsInvoker'
-	return result
 
 
 def _load_session():
@@ -89,15 +82,10 @@ def prepare_profile(app_dir):
 	return sentinel
 
 
-def _wait_for_windows(pid, deadline):
-	while time.monotonic() < deadline:
-		windows = windows_for_pids({pid})
-		if windows:
-			return windows
-		if not process_is_running(pid):
-			break
-		time.sleep(.25)
-	raise RuntimeError('fman process %s did not open a visible window.' % pid)
+def _start_windows(session):
+	return _start_windows_impl(
+		session, WINDOW_TIMEOUT_SECONDS, _save_session, detached_popen,
+		windows_for_pids, process_is_running)
 
 
 def launch(setup=None, windows=2):
@@ -117,42 +105,28 @@ def launch(setup=None, windows=2):
 	install_id = uuid.uuid4().hex
 	session_dir = SESSION_ROOT / install_id
 	install_dir = session_dir / 'app'
+	left, right = session_dir / 'left', session_dir / 'right'
 	snapshot = take_snapshot(user_registry)
 	session = {
 		'session_dir': str(session_dir), 'install_dir': str(install_dir),
 		'setup': str(setup), 'snapshot': snapshot.to_dict(),
-		'windows': [], 'setup_pid': None, 'waiter_pid': None,
-		'update_started_at': None,
+		'left': str(left), 'right': str(right), 'windows': [],
+		'windows_requested': windows, 'phase': 'setup',
+		'setup_pid': None, 'waiter_pid': None,
+		'setup_started_at': None, 'update_started_at': None,
 	}
 	_save_session(session)
 	try:
 		session_dir.mkdir(parents=True, exist_ok=True)
-		left, right = session_dir / 'left', session_dir / 'right'
 		make_fixture(left, time.time())
 		make_fixture(right, time.time())
-		result = subprocess.run(
-			setup_command(setup, install_dir), env=setup_environment(),
-			timeout=SETUP_TIMEOUT_SECONDS, check=False)
-		if result.returncode != 0:
-			raise RuntimeError(
-				'Initial installer exited with code %s.' % result.returncode)
-		sentinel = prepare_profile(install_dir)
-		exe = install_dir / 'fman.exe'
-		deadline = time.monotonic() + WINDOW_TIMEOUT_SECONDS
-		for _ in range(windows):
-			process = detached_popen(
-				[str(exe), '--new-instance', str(left), str(right)],
-				cwd=str(install_dir))
-			created = psutil.Process(process.pid).create_time()
-			opened = _wait_for_windows(process.pid, deadline)
-			session['windows'].append({
-				'pid': process.pid, 'create_time': created,
-				'title': opened[0].title,
-			})
-			_save_session(session)
+		session['setup_started_at'] = time.time()
+		_save_session(session)
+		_start_waiter(session, _save_session, _repo_root(), SETUP_TIMEOUT_SECONDS)
 		return {
-			'install_dir': str(install_dir), 'version': read_file_version(exe),
-			'sentinel_present': sentinel.is_file(), 'windows': session['windows'],
+			'install_dir': str(install_dir),
+			'waiter_pid': session['waiter_pid'],
+			'windows_requested': windows,
 		}
 	except Exception:
 		cleanup()
@@ -174,65 +148,63 @@ def _close_first_window(session):
 
 def update():
 	session = _load_session()
+	if session.get('phase') == 'setup':
+		raise RuntimeError(
+			'Initial installer setup must succeed and fman must start before update.')
 	_close_first_window(session)
+	session['phase'] = 'update'
 	session['update_started_at'] = time.time()
-	exit_path = Path(session['session_dir']) / 'installer_exit.json'
-	exit_path.unlink(missing_ok=True)
-	waiter = Path(__file__).with_name('installer_waiter.py')
-	process = detached_popen([
-		sys.executable, str(waiter), session['session_dir'],
-		session['setup'], session['install_dir'],
-	], cwd=str(_repo_root()))
-	session['waiter_pid'] = process.pid
-	session['waiter_create_time'] = psutil.Process(process.pid).create_time()
-	_save_session(session)
+	session['setup_pid'] = None
+	session['setup_create_time'] = None
+	process = _start_waiter(session, _save_session, _repo_root())
 	return {
 		'waiter_pid': process.pid,
 		'update_started_at': session['update_started_at'],
 	}
 
 
-def _discover_setup_pid(session):
-	if session.get('setup_pid') or not session.get('waiter_pid'):
-		return
+def start():
+	session = _load_session()
+	if session.get('phase') != 'setup':
+		raise RuntimeError('No initial installer setup is waiting to start fman.')
+	exit_result = _exit_result(session)
+	if exit_result is None or exit_result.get('exit_code') != 0:
+		raise RuntimeError(
+			'Initial installer setup has not completed successfully.')
 	try:
-		waiter = psutil.Process(session['waiter_pid'])
-		children = waiter.children()
-		setup_path = os.path.normcase(os.path.abspath(session['setup']))
-		for child in children:
-			try:
-				if os.path.normcase(os.path.abspath(child.exe())) == setup_path:
-					session['setup_pid'] = child.pid
-					session['setup_create_time'] = child.create_time()
-					_save_session(session)
-					return
-			except (psutil.NoSuchProcess, psutil.AccessDenied):
-				continue
-	except (psutil.NoSuchProcess, psutil.AccessDenied):
-		pass
-
-
-def _exit_result(session):
-	path = Path(session['session_dir']) / 'installer_exit.json'
-	try:
-		return json.loads(path.read_text(encoding='utf-8'))
-	except FileNotFoundError:
-		return None
+		sentinel = prepare_profile(session['install_dir'])
+		session['windows'] = _start_windows(session)
+		session['phase'] = 'started'
+		session['started_at'] = time.time()
+		_save_session(session)
+		exe = Path(session['install_dir']) / 'fman.exe'
+		return {
+			'install_dir': session['install_dir'],
+			'version': read_file_version(exe),
+			'sentinel_present': sentinel.is_file(),
+			'windows': session['windows'],
+		}
+	except Exception:
+		cleanup()
+		raise
 
 
 def state():
 	session = _load_session()
-	_discover_setup_pid(session)
+	_discover_setup_pid(session, _save_session)
 	exit_result = _exit_result(session)
 	waiter_running = bool(session.get('waiter_pid')
 		and process_is_running(session['waiter_pid']))
-	started = session.get('update_started_at')
+	started = session.get('setup_started_at') if session.get('phase') == 'setup' \
+		else session.get('update_started_at')
 	setup_pid = session.get('setup_pid')
 	dialogs = dialogs_for_process(setup_pid) if setup_pid else []
 	app = Path(session['install_dir'])
 	sentinel = app / 'Plugins' / 'Core' / SENTINEL_NAME
+	exe = app / 'fman.exe'
 	return {
 		'installer': {
+			'phase': session.get('phase', 'update'),
 			'running': bool(
 				session.get('waiter_pid') and waiter_running and exit_result is None),
 			'elapsed_seconds': max(0, time.time() - started) if started else None,
@@ -241,7 +213,7 @@ def state():
 		},
 		'message_box': dialogs[0].to_dict() if dialogs else None,
 		'install': {
-			'version': read_file_version(app / 'fman.exe'),
+			'version': read_file_version(exe) if exe.is_file() else None,
 			'sentinel_present': sentinel.is_file(),
 		},
 		'fman_processes': processes_in_app(session),
@@ -263,7 +235,7 @@ def answer(choice):
 	if choice not in ('retry', 'cancel'):
 		raise ValueError('Installer answer must be retry or cancel.')
 	session = _load_session()
-	_discover_setup_pid(session)
+	_discover_setup_pid(session, _save_session)
 	dialogs = dialogs_for_process(session.get('setup_pid')) \
 		if session.get('setup_pid') else []
 	if not dialogs:
@@ -282,7 +254,7 @@ def cleanup():
 		session = _load_session()
 	except RuntimeError:
 		return {'cleaned': False}
-	_discover_setup_pid(session)
+	_discover_setup_pid(session, _save_session)
 	install_dir = session.get('install_dir')
 	if install_dir:
 		kill_app_processes(install_dir)
@@ -306,6 +278,8 @@ def cleanup():
 def run_installer(args):
 	if args.installer_action == 'launch':
 		return launch(args.setup, args.windows)
+	if args.installer_action == 'start':
+		return start()
 	if args.installer_action == 'update':
 		return update()
 	if args.installer_action == 'state':

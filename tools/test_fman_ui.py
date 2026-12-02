@@ -18,6 +18,7 @@ import test_fman_ui_guards
 import test_fman_ui_window_size
 import test_fman_ui_process_launch
 import test_fman_ui_installer
+import test_fman_ui_installer_session
 import test_fman_ui_recycle_cleanup
 import test_fman_ui_driver
 import test_fman_ui_driver_actions
@@ -121,7 +122,7 @@ def load_tests(loader, tests, pattern):
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_installer.InstallerSnapshotTest))
 	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_installer.InstallerSessionTest))
+		test_fman_ui_installer_session.InstallerSessionTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_window_size.WindowSizeTest))
 	return tests

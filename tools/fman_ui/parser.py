@@ -108,7 +108,7 @@ def parser():
 	launch_installer = installer_actions.add_parser('launch')
 	launch_installer.add_argument('--setup', default=None)
 	launch_installer.add_argument('--windows', type=int, default=2)
-	for action in ('update', 'state', 'cleanup'):
+	for action in ('start', 'update', 'state', 'cleanup'):
 		installer_actions.add_parser(action)
 	close_installer_window = installer_actions.add_parser('close-window')
 	close_installer_window.add_argument('--index', type=int, default=0)
