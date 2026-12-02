@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -28,9 +29,21 @@ class PortableUpdateScriptTest(TestCase):
 			(target / 'Data' / 'settings.json').write_text('settings', encoding='utf-8')
 			helper = Path(__file__).parents[2] / 'bin' / 'windows'
 			helper /= 'portable_update.ps1'
+			powershell = shutil.which('powershell.exe') or shutil.which('powershell')
+			if powershell is None:
+				windows_powershell = (
+					Path(os.environ.get('SystemRoot', r'C:\Windows')) /
+					'System32' / 'WindowsPowerShell' / 'v1.0' / 'powershell.exe'
+				)
+				if windows_powershell.is_file():
+					powershell = str(windows_powershell)
+				else:
+					powershell = shutil.which('pwsh.exe') or shutil.which('pwsh')
+			if powershell is None:
+				self.skipTest('PowerShell is not installed')
 			result = subprocess.run(
 				[
-					'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+					powershell, '-NoProfile', '-ExecutionPolicy', 'Bypass',
 					'-File', str(helper),
 				'-ProcessId', str(2**31 - 1),
 					'-Source', str(source),
