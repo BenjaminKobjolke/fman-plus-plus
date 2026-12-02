@@ -260,11 +260,34 @@ never runs the temporary `uninstall.exe`. Always run `installer cleanup`, even
 after a failed check, to stop the temporary processes, restore the snapshot and
 remove the temporary install.
 
-Run the Retry sequence first, then poll `installer state` until its
-`installer.exit_code` is set:
+`installer launch` returns after starting setup in a detached waiter. Poll
+`installer state` while `installer.phase` is `setup` and
+`installer.running` is true. When `installer.exit_code` is `0`, start the
+requested fman windows with `installer start`. If setup stalls, inspect
+`message_box` and answer its Retry or Cancel button while the waiter is still
+running; if it has no answerable dialog, `installer cleanup` stops the session's
+setup and waiter processes and restores the saved user state. Do not start fman
+until setup has exited successfully.
+
+For example, while setup is still running:
+
+```bat
+tools\fman_ui.bat installer state
+tools\fman_ui.bat installer answer retry
+tools\fman_ui.bat installer state
+```
+
+If the dialog is not actionable, replace the answer with
+`tools\fman_ui.bat installer cleanup`.
+
+Run the Retry sequence first:
 
 ```bat
 tools\fman_ui.bat installer launch
+tools\fman_ui.bat installer state
+timeout /t 5 /nobreak >nul
+tools\fman_ui.bat installer state
+tools\fman_ui.bat installer start
 tools\fman_ui.bat installer update
 timeout /t 65 /nobreak >nul
 tools\fman_ui.bat installer state
@@ -273,6 +296,10 @@ tools\fman_ui.bat installer answer retry
 tools\fman_ui.bat installer state
 tools\fman_ui.bat installer cleanup
 tools\fman_ui.bat installer launch
+tools\fman_ui.bat installer state
+timeout /t 5 /nobreak >nul
+tools\fman_ui.bat installer state
+tools\fman_ui.bat installer start
 tools\fman_ui.bat installer update
 timeout /t 65 /nobreak >nul
 tools\fman_ui.bat installer answer cancel
