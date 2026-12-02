@@ -38,7 +38,8 @@ over a socket so the tool can capture the window. The wiring:
 - `src/main/python/fman/impl/demo_scripts_terminal.py` — the focused UNC terminal
   demo, merged into `DEMOS` by `demo_scripts.py`.
 - `src/main/python/fman/impl/demo_scripts_visual_validation.py` — focused stills
-  for multiword Go To suggestions and active ZIP extraction progress.
+  for multiword Go To suggestions, active ZIP extraction progress, and saving
+  settings after a shipped nested default is added.
 - `src/main/python/fman/impl/demo_terminal_windows.py` — tracks, raises and closes
   console windows opened by the terminal demo.
 - `src/main/python/fman/impl/demo_scripts_column_toggle.py` — plugin column
@@ -478,6 +479,15 @@ composing stale inputs.
 - **38 `visual-goto-multiword`** and **39 `visual-archive-progress`** — focused
   still only captures for the multiword Go To suggestion and the active ZIP
   extraction progress dialog. Use these when checking those changes visually.
+- **40 `visual-settings-save-new-default`** — captures the pane before and
+  after increasing its font size four times so the visible change is clear.
+  The final still shows `pane_font_size` and `new_console` values read back
+  from the saved profile and shipped defaults. The demo removes
+  `terminal.new_console` from the isolated shipped-default fixture
+  before fman starts, adds it after Core settings load, then verifies that the
+  effective demo settings retain that default and the profile saves the font
+  size. Use this to check settings saves after shipped defaults gain a nested
+  key.
 
 Screenshot checks should not record demo 1: until the screenshot tool honors
 `--output` for demos (#15344), its stills overwrite the committed README images.
@@ -487,7 +497,8 @@ pick the focused stills demo (for packing changes: 27; for @ file search
 exclusions: 28; for plugin drop handling: 29; for archive browsing and file name
 sorting: 30; for the progress dialog during a copy: 33; for column widths in
 narrow panes: 34; for Windows batch deletion: 36 and 37; for multiword Go To
-matching: 38; for ZIP extraction progress: 39).
+matching: 38; for ZIP extraction progress: 39; for a settings save after a
+shipped default gains a key: 40).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |

@@ -19,6 +19,7 @@ The scripts it plays live in ``demo_scripts.py``.
 """
 
 from dataclasses import dataclass
+import json
 import logging
 import os
 import subprocess
@@ -27,7 +28,7 @@ import time
 
 from PyQt5.QtCore import QObject, QTimer
 from PyQt5.QtGui import QContextMenuEvent
-from PyQt5.QtWidgets import QAbstractItemView, QApplication, QMenu
+from PyQt5.QtWidgets import QAbstractItemView, QApplication, QMenu, QMessageBox
 from fman.impl.util.qt.key_events import (
 	parse_chord, post_chord, post_text,
 )
@@ -99,6 +100,18 @@ class ExpectForwarded:
 
 	folder: str
 	timeout_s: float = 20.0
+
+
+@dataclass(frozen=True)
+class AddNewConsoleDefault:
+	"""Add the updated nested default after a demo has loaded its settings."""
+
+	settings_file: str
+
+
+@dataclass(frozen=True)
+class ShowSavedSettings:
+	"""Show values read back from the isolated profile after a demo save."""
 
 
 @dataclass(frozen=True)
@@ -200,8 +213,47 @@ class DemoPlayer(QObject):
 			elif isinstance(action.step, ExpectForwarded):
 				self._expect_forwarded(action.step)
 				return
+			elif isinstance(action.step, AddNewConsoleDefault):
+				self._add_new_console_default(action.step)
+			elif isinstance(action.step, ShowSavedSettings):
+				self._show_saved_settings()
 			# Other custom steps remain ignored; a Wait's delay already elapsed.
 		self._advance()
+
+	def _add_new_console_default(self, step):
+		settings_path = os.path.join(os.getcwd(), step.settings_file)
+		with open(settings_path, 'r') as settings_file:
+			settings = json.load(settings_file)
+		settings.setdefault('terminal', {})['new_console'] = True
+		with open(settings_path, 'w') as settings_file:
+			json.dump(settings, settings_file, indent=2)
+			settings_file.write('\n')
+
+	def _show_saved_settings(self):
+		settings_path = os.path.join(
+			os.environ['FMAN_DATA_DIRECTORY'], 'Plugins', 'User', 'Settings',
+			'Core Settings (Windows).json',
+		)
+		with open(settings_path, 'r') as settings_file:
+			settings = json.load(settings_file)
+		base_path = os.path.join(
+			os.getcwd(), 'src', 'main', 'resources', 'base', 'Plugins', 'Core',
+			'Core Settings (Windows).json',
+		)
+		with open(base_path, 'r') as base_file:
+			defaults = json.load(base_file)
+		new_console = settings.get('terminal', {}).get(
+			'new_console', defaults['terminal']['new_console'],
+		)
+		font_size = settings['pane_font_size']
+		self._settings_dialog = QMessageBox(self._window)
+		self._settings_dialog.setWindowTitle('Saved Core settings')
+		self._settings_dialog.setText(
+			'pane_font_size: %s\nterminal.new_console: %s'
+			% (font_size, str(new_console).lower())
+		)
+		self._settings_dialog.setStandardButtons(QMessageBox.NoButton)
+		self._settings_dialog.open()
 
 	def _terminal_step(self, step):
 		if isinstance(step, RememberTerminalWindows):

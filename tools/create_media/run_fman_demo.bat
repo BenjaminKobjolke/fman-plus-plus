@@ -314,12 +314,46 @@ if "%1"=="35" (
 	)
 )
 
+REM Demo 40 loads Core settings before a newly shipped nested default appears.
+set "DEMO40_SETTINGS_FILE=%CD%\src\main\resources\base\Plugins\Core\Core Settings (Windows).json"
+set "DEMO40_SETTINGS_BACKUP=%TEMP%\fman-demo-40-shipped-settings.json"
+if "%1"=="40" (
+	REM Seed a known font size before fman loads settings; the demo increases it four times.
+	set "DEMO40_INITIAL_FONT_SIZE=12"
+	powershell -NoProfile -Command "$p=Join-Path $env:FMAN_DATA_DIRECTORY 'Plugins\User\Settings\Core Settings (Windows).json'; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null; $s=[ordered]@{pane_font_size=[int]$env:DEMO40_INITIAL_FONT_SIZE}; [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false))"
+	if errorlevel 1 exit /b 1
+	REM Recover a leftover backup first if a previous recorder process was interrupted.
+	if exist "%DEMO40_SETTINGS_BACKUP%" (
+		copy /y "%DEMO40_SETTINGS_BACKUP%" "%DEMO40_SETTINGS_FILE%" >nul
+		if errorlevel 1 exit /b 1
+		del "%DEMO40_SETTINGS_BACKUP%"
+	)
+	copy /y "%DEMO40_SETTINGS_FILE%" "%DEMO40_SETTINGS_BACKUP%" >nul
+	if errorlevel 1 exit /b 1
+	powershell -NoProfile -Command "$p=$env:DEMO40_SETTINGS_FILE; $s=Get-Content -Raw -LiteralPath $p | ConvertFrom-Json; $null=$s.terminal.PSObject.Properties.Remove('new_console'); [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false))"
+	if errorlevel 1 (
+		copy /y "%DEMO40_SETTINGS_BACKUP%" "%DEMO40_SETTINGS_FILE%" >nul
+		del "%DEMO40_SETTINGS_BACKUP%"
+		exit /b 1
+	)
+)
+
 "%FMAN_PYTHON%" src\main\python\fman\main.py ^
   --automation-demo %1 ^
   --automation-demo-port %2 ^
   --automation-demo-width %3 ^
   --automation-demo-height %4 ^
   "%LEFT%" "%RIGHT%"
+
+set "DEMO40_EXIT=%ERRORLEVEL%"
+if "%1"=="40" (
+	copy /y "%DEMO40_SETTINGS_BACKUP%" "%DEMO40_SETTINGS_FILE%" >nul
+	if errorlevel 1 exit /b 1
+	if exist "%DEMO40_SETTINGS_BACKUP%" del "%DEMO40_SETTINGS_BACKUP%"
+	if not "%DEMO40_EXIT%"=="0" exit /b %DEMO40_EXIT%
+	powershell -NoProfile -Command "$base=Get-Content -Raw -LiteralPath $env:DEMO40_SETTINGS_FILE | ConvertFrom-Json; $p=Join-Path $env:FMAN_DATA_DIRECTORY 'Plugins\User\Settings\Core Settings (Windows).json'; if(-not(Test-Path -LiteralPath $p)){throw 'Demo 40 did not save Core settings'}; $saved=Get-Content -Raw -LiteralPath $p | ConvertFrom-Json; $expected=[int]$env:DEMO40_INITIAL_FONT_SIZE + 4; if($saved.pane_font_size -ne $expected){throw ('Demo 40 saved pane_font_size {0}; expected {1} from initial size {2} plus four increases' -f $saved.pane_font_size,$expected,$env:DEMO40_INITIAL_FONT_SIZE)}; $effectiveNewConsole=$base.terminal.new_console; if($saved.terminal -and $null -ne $saved.terminal.PSObject.Properties['new_console']){$effectiveNewConsole=$saved.terminal.new_console}; if($effectiveNewConsole -ne $true){throw 'Demo 40 effective terminal.new_console setting is not true'}; if($base.terminal.new_console -ne $true){throw 'Demo 40 did not restore the shipped terminal.new_console setting'}; Write-Output ('Demo 40 saved pane_font_size {0} after four increases; effective terminal.new_console=true.' -f $saved.pane_font_size)"
+	if errorlevel 1 set "DEMO40_EXIT=1"
+)
 
 if "%1"=="17" if exist "%FTP_SERVER_PID%" (
 	for /f %%p in (%FTP_SERVER_PID%) do taskkill /pid %%p /t /f >nul 2>nul
@@ -330,3 +364,4 @@ if "%1"=="19" if exist "%LOCK_PID%" (
 	del "%LOCK_PID%"
 )
 if "%1"=="19" if exist "%LOCK_READY%" del "%LOCK_READY%"
+if "%1"=="40" exit /b %DEMO40_EXIT%

@@ -1,8 +1,9 @@
-"""Focused stills for visual checks of Go To and archive extraction."""
+"""Focused stills for Go To, archive extraction and settings-save checks."""
 
 from automated_screenshot_connector import (
-	DemoScript, Pause, PressKey, Screenshot, TypeText,
+	Command, DemoScript, Pause, PressKey, Screenshot, TypeText,
 )
+from fman.impl.demo import AddNewConsoleDefault, ShowSavedSettings
 
 VISUAL_VALIDATION_CLIPS = {
 	38: DemoScript(
@@ -22,6 +23,33 @@ VISUAL_VALIDATION_CLIPS = {
 			Pause(1.8), PressKey('Return'), Pause(1.0),
 			Screenshot('archive-extraction-progress'), Pause(0.3),
 			PressKey('Escape'), Pause(1.5),
+		),
+	),
+	40: DemoScript(
+		id=40,
+		name='visual-settings-save-new-default',
+		steps=(
+			Pause(1.5),
+			Screenshot('settings-before-save'),
+			AddNewConsoleDefault(
+				'src/main/resources/base/Plugins/Core/'
+				'Core Settings (Windows).json',
+			),
+			Pause(0.5),
+			PressKey('Ctrl+Shift+P'), Pause(0.5),
+			Command('Increase font size'), Pause(0.4),
+			PressKey('Ctrl+Shift+P'), Pause(0.5),
+			Command('Increase font size'), Pause(0.4),
+			PressKey('Ctrl+Shift+P'), Pause(0.5),
+			Command('Increase font size'), Pause(0.4),
+			PressKey('Ctrl+Shift+P'), Pause(0.5),
+			Command('Increase font size'),
+			Pause(1.0),
+			Screenshot('settings-after-save'),
+			ShowSavedSettings(),
+			Pause(1.5),
+			Screenshot('settings-saved-values'),
+			Pause(0.5),
 		),
 	),
 }

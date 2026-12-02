@@ -57,8 +57,21 @@ class DemoVisualValidationTest(unittest.TestCase):
 
 		goto_demo = DEMOS[38]
 		archive_demo = DEMOS[39]
+		settings_demo = DEMOS[40]
 		self.assertEqual(goto_demo.name, 'visual-goto-multiword')
 		self.assertEqual(archive_demo.name, 'visual-archive-progress')
+		self.assertEqual(
+			settings_demo.name, 'visual-settings-save-new-default',
+		)
+		self.assertEqual(
+			[
+				step.__class__.__name__ for step in settings_demo.steps
+				if step.__class__.__name__ in (
+					'AddNewConsoleDefault', 'ShowSavedSettings',
+				)
+			],
+			['AddNewConsoleDefault', 'ShowSavedSettings'],
+		)
 		self.assertEqual(
 			[step.name for step in goto_demo.steps
 			 if step.__class__.__name__ == 'Screenshot'],
@@ -68,6 +81,32 @@ class DemoVisualValidationTest(unittest.TestCase):
 			[step.name for step in archive_demo.steps
 			 if step.__class__.__name__ == 'Screenshot'],
 			['archive-extraction-progress'],
+		)
+		self.assertEqual(
+			[step.name for step in settings_demo.steps
+			 if step.__class__.__name__ == 'Screenshot'],
+			[
+				'settings-before-save', 'settings-after-save',
+				'settings-saved-values',
+			],
+		)
+		self.assertIn(
+			'Increase font size',
+			[step.line for step in settings_demo.steps
+			 if step.__class__.__name__ == 'Command'],
+		)
+		self.assertEqual(
+			sum(
+				step.line == 'Increase font size'
+				for step in settings_demo.steps
+				if step.__class__.__name__ == 'Command'
+			),
+			4,
+		)
+		self.assertIn(
+			'Ctrl+Shift+P',
+			[step.chord for step in settings_demo.steps
+			 if step.__class__.__name__ == 'PressKey'],
 		)
 
 
