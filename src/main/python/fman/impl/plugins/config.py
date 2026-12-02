@@ -37,6 +37,10 @@ class Config:
 			if value is None:
 				value = self._cache[json_name]
 			locations = self.locate(json_name)
+			base = load_json(locations[:-1])
+			# Shipped files may have gained keys since the cache was loaded.
+			if isinstance(value, dict) and isinstance(base, dict):
+				_restore_missing_keys(value, base)
 			write_differential_json(value, locations[:-1], locations[-1])
 			self._cache[json_name] = value
 	def locate(self, file_name, in_dir=None):
@@ -163,6 +167,13 @@ def _merge_dicts(base, override):
 		else:
 			result[key] = value
 	return result
+
+def _restore_missing_keys(obj, base):
+	for key, base_value in base.items():
+		if key not in obj:
+			obj[key] = base_value
+		elif isinstance(obj[key], dict) and isinstance(base_value, dict):
+			_restore_missing_keys(obj[key], base_value)
 
 def _get_dict_delta(obj, base):
 	wrongly_deleted = set(base) - set(obj)

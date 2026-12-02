@@ -37,6 +37,24 @@ class ConfigTest(TestCase):
 		config = Config(PLATFORM)
 		config.add_dir(self._dir_1)
 		self.assertEqual(value, config.load_json('Nonexistent.json'))
+	def test_save_json_with_new_base_keys(self):
+		json_name = 'Settings.json'
+		with open(join(self._dir_1, json_name), 'w') as f:
+			json.dump({'terminal': {'args': ['cmd']}}, f)
+		self._config.add_dir(self._dir_1)
+		self._config.add_dir(self._dir_2)
+		value = self._config.load_json(json_name)
+		with open(join(self._dir_1, json_name), 'w') as f:
+			json.dump({'terminal': {'args': ['cmd'], 'new_console': True}}, f)
+		value['pane_font_size'] = 16
+		self._config.save_json(json_name, value)
+		self.assertEqual(
+			{'terminal': {'args': ['cmd'], 'new_console': True}, 'pane_font_size': 16},
+			value
+		)
+		self.assertIs(value, self._config.load_json(json_name))
+		with open(self._config.locate(json_name)[-1], 'r') as f:
+			self.assertEqual({'pane_font_size': 16}, json.load(f))
 	def setUp(self):
 		super().setUp()
 		self._dir_1 = mkdtemp()
