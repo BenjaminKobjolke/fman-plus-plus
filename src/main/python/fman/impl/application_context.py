@@ -398,14 +398,19 @@ class DevelopmentApplicationContext(ApplicationContext):
 				from fman.impl.build_shutdown import BuildShutdownFilter
 				from fman.impl.model.icon_provider import overlay_icons_enabled
 				from fman.impl.shell_change_notices import ShellChangeListener
+				from fman.impl.windows_environment import refresh_environment
 				# Kept on self: Qt does not own the filter, so Python's
 				# garbage collector would otherwise delete it.
 				self._build_shutdown_filter = BuildShutdownFilter(
 					self._main_window, self.app.exit
 				)
 				self.app.installNativeEventFilter(self._build_shutdown_filter)
+				# Capture registry-owned names at startup so later broadcasts can
+				# remove values deleted from the registry.
+				refresh_environment()
 				self._shell_change_listener = ShellChangeListener(
-					self._main_window, overlay_icons_enabled
+					self._main_window, overlay_icons_enabled,
+					environment_changed=refresh_environment
 				)
 		return self._main_window
 	def _get_main_window_title(self):

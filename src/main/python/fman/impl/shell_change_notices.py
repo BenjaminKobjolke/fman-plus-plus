@@ -11,6 +11,7 @@ from fman.url import as_url
 
 
 _CHANGE_MESSAGE = 0x8000 + 0x354
+_SETTING_CHANGE_MESSAGE = 0x001A
 _BATCH_DELAY_MS = 300
 _SHCNE_ALLEVENTS = 0x7FFFFFFF
 _SHCNRF_SHELL_LEVEL = 0x0002
@@ -40,7 +41,10 @@ class ShellChangeBatch:
 class ShellChangeListener(QObject):
 	"""Debounce shell notices and reload only panes showing changed folders."""
 
-	def __init__(self, window, overlays_enabled, notification_source=None):
+	def __init__(
+		self, window, overlays_enabled, notification_source=None,
+		environment_changed=None
+	):
 		super().__init__()
 		self._window = window
 		self._overlays_enabled = overlays_enabled
@@ -49,10 +53,19 @@ class ShellChangeListener(QObject):
 		self._timer.setSingleShot(True)
 		self._timer.setInterval(_BATCH_DELAY_MS)
 		self._timer.timeout.connect(self._flush)
-		self._source = notification_source or \
-			_ShellChangeNotificationSource(self._on_changed_paths)
+		self._environment_changed = environment_changed or (lambda: None)
+		self._source = notification_source or _ShellChangeNotificationSource(
+			self._on_changed_paths, self._on_environment_changed
+		)
 		if notification_source is not None:
 			self._source.set_callback(self._on_changed_paths)
+			if hasattr(self._source, 'set_environment_callback'):
+				self._source.set_environment_callback(
+					self._on_environment_changed
+				)
+
+	def _on_environment_changed(self):
+		self._environment_changed()
 
 	def _on_changed_paths(self, paths, event_id=0):
 		if not self._overlays_enabled():
@@ -84,9 +97,10 @@ class ShellChangeListener(QObject):
 class _ShellChangeNotificationSource(QAbstractNativeEventFilter):
 	"""Receive SHChangeNotify messages on a private hidden Qt window."""
 
-	def __init__(self, callback):
+	def __init__(self, callback, environment_callback=None):
 		super().__init__()
 		self._callback = callback
+		self._environment_callback = environment_callback or (lambda: None)
 		self._window = QWidget(None, Qt.Tool)
 		self._window.setAttribute(Qt.WA_DontShowOnScreen)
 		self._window.hide()
@@ -120,7 +134,14 @@ class _ShellChangeNotificationSource(QAbstractNativeEventFilter):
 		if bytes(event_type) != b'windows_generic_MSG':
 			return False, 0
 		msg = _MSG.from_address(int(message))
-		if msg.hwnd != self._hwnd or msg.message != _CHANGE_MESSAGE:
+		if msg.hwnd != self._hwnd:
+			return False, 0
+		if msg.message == _SETTING_CHANGE_MESSAGE:
+			if msg.lParam and ctypes.wstring_at(msg.lParam).casefold() == \
+					'environment':
+				self._environment_callback()
+			return False, 0
+		if msg.message != _CHANGE_MESSAGE:
 			return False, 0
 		paths, event_id = _paths_from_notification(
 			self._shell32, msg.wParam, msg.lParam

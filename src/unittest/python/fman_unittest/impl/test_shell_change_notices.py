@@ -1,7 +1,8 @@
 import ctypes
 from ctypes import addressof
 from fman.impl.shell_change_notices import ShellChangeBatch, \
-	ShellChangeListener, _CHANGE_MESSAGE, _MSG, _ShellChangeNotificationSource, \
+	ShellChangeListener, _CHANGE_MESSAGE, _MSG, _SETTING_CHANGE_MESSAGE, \
+	_ShellChangeNotificationSource, \
 	_paths_from_notification
 from PyQt5.QtWidgets import QApplication
 from unittest import TestCase
@@ -132,13 +133,29 @@ class ShellChangeListenerTest(TestCase):
 		finally:
 			listener.close()
 
+	def test_environment_changes_refresh_when_overlays_are_disabled(self):
+		callback = Mock()
+		listener = ShellChangeListener(
+			Mock(), lambda: False, _NotificationSource(),
+			environment_changed=callback
+		)
+
+		try:
+			listener._on_environment_changed()
+			callback.assert_called_once_with()
+		finally:
+			listener.close()
+
 
 class ShellChangeNotificationSourceTest(TestCase):
 	"""PyQt calls nativeEventFilter(event_type, message) and expects (bool, int)."""
 
 	def setUp(self):
 		self.callback = Mock()
-		self.source = _ShellChangeNotificationSource(self.callback)
+		self.environment_callback = Mock()
+		self.source = _ShellChangeNotificationSource(
+			self.callback, self.environment_callback
+		)
 
 	def tearDown(self):
 		self.source.close()
@@ -171,13 +188,42 @@ class ShellChangeNotificationSourceTest(TestCase):
 		self.assertEqual((False, 0), result)
 		self.callback.assert_called_once_with([r'C:\work\one.txt'], 4)
 
+	def test_dispatches_environment_setting_changes(self):
+		setting = ctypes.create_unicode_buffer('Environment')
+		msg = _MSG(
+			self.source._hwnd, _SETTING_CHANGE_MESSAGE, 0, ctypes.addressof(setting)
+		)
+
+		result = self.source.nativeEventFilter(
+			b'windows_generic_MSG', addressof(msg)
+		)
+
+		self.assertEqual((False, 0), result)
+		self.environment_callback.assert_called_once_with()
+		self.callback.assert_not_called()
+
+	def test_ignores_unrelated_setting_changes(self):
+		setting = ctypes.create_unicode_buffer('Policy')
+		msg = _MSG(
+			self.source._hwnd, _SETTING_CHANGE_MESSAGE, 0, ctypes.addressof(setting)
+		)
+
+		self.source.nativeEventFilter(b'windows_generic_MSG', addressof(msg))
+
+		self.environment_callback.assert_not_called()
+		self.callback.assert_not_called()
+
 
 class _NotificationSource:
 	def set_callback(self, callback):
 		self._callback = callback
+	def set_environment_callback(self, callback):
+		self._environment_callback = callback
 
 	def notify(self, paths, event_id=0):
 		self._callback(paths, event_id)
+	def notify_environment_change(self):
+		self._environment_callback()
 
 	def close(self):
 		pass
