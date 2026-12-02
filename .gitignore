@@ -89,6 +89,8 @@ media/demos/narrow-pane-columns/
 # Windows batch-deletion stills - recorded for screenshot checks, never committed
 media/demos/delete-trash-progress/
 media/demos/delete-permanent-progress/
+# Settings-save stills - recorded on demand for the screenshot check, never committed
+media/demos/visual-settings-save-new-default/
 # Initial combined-capture output from the demo timing check
 media/demos/delete-progress/
 tmp
