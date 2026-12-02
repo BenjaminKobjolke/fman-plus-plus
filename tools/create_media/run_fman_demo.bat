@@ -274,6 +274,15 @@ if "%1"=="36" if errorlevel 1 exit /b 1
 if "%1"=="37" "%FMAN_PYTHON%" "%CD%\tools\create_media\seed_delete_progress_demo.py" "%LEFT%"
 if "%1"=="37" if errorlevel 1 exit /b 1
 
+REM Demo 38 visits a multiword path suggestion without querying the user's search index.
+if "%1"=="38" mkdir "%LEFT%\fman\plugins" 2>nul
+if "%1"=="38" set "SETTINGS_DIR=%FMAN_DATA_DIRECTORY%\Plugins\User\Settings"
+if "%1"=="38" powershell -NoProfile -Command "$s=$env:SETTINGS_DIR; New-Item -ItemType Directory -Force -Path $s | Out-Null; $l=$env:LEFT; $p=Join-Path $l 'fman'; $h=[ordered]@{}; $h[$l]=4; $h[$p]=3; $h[(Join-Path $p 'plugins')]=5; [System.IO.File]::WriteAllText((Join-Path $s 'Visited Paths.json'), ($h | ConvertTo-Json))"
+
+REM Demo 39 extracts the existing large sample video from a deterministic ZIP.
+if "%1"=="39" "%FMAN_PYTHON%" "%CD%\tools\create_media\seed_archive_progress_demo.py" "%LEFT%"
+if "%1"=="39" if errorlevel 1 exit /b 1
+
 REM The desktop is cleared by the recording tool itself, before it starts this
 REM launcher ("minimize_all" in its config, on by default): it enumerates the
 REM top-level windows and minimizes each one, its own console included. A

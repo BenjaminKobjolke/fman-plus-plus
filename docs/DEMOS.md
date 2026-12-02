@@ -37,6 +37,8 @@ over a socket so the tool can capture the window. The wiring:
   stills, merged into `DEMOS` by `demo_scripts.py`.
 - `src/main/python/fman/impl/demo_scripts_terminal.py` — the focused UNC terminal
   demo, merged into `DEMOS` by `demo_scripts.py`.
+- `src/main/python/fman/impl/demo_scripts_visual_validation.py` — focused stills
+  for multiword Go To suggestions and active ZIP extraction progress.
 - `src/main/python/fman/impl/demo_terminal_windows.py` — tracks, raises and closes
   console windows opened by the terminal demo.
 - `src/main/python/fman/impl/demo_scripts_column_toggle.py` — plugin column
@@ -131,6 +133,8 @@ cannot be shown without it:
 | 24 | a `Viewer Key Bindings.json` binding Ctrl+J to `viewer_next_file` in the demo profile's Settings plugin |
 | 27 | the right pane starts at `network://localhost/<drive>$/<path>` when the matching Windows admin share is reachable; otherwise it stays local |
 | 35 | the left pane starts at `network://localhost/<drive>$/<path>` through the matching Windows admin share; recording stops if it is unreachable |
+| 38 | a `fman\plugins` candidate and matching `Visited Paths.json` entries for the multiword Go To suggestion |
+| 39 | `0-archive-progress.zip` containing `dummy.mp4` and 4,000 small files inside one folder, so extraction lasts long enough to capture |
 | 28 | a `build` folder with `output.log` in the left folder for the @ file search exclusion commands |
 | 29 | `a-claimed-by-plugin.txt` and `a-copied-by-core.txt` in the left folder, plus the `DemoDropClaim` plugin in `Plugins\User` |
 | 30 | an `old.zip` folder holding `inner.zip` in the left folder; `deep.zip` (one entry four folders deep, no folder entries) and `file2`, `file10`, `file999999`, `file1000000` in the right folder |
@@ -471,6 +475,9 @@ composing stale inputs.
   `media/demos/delete-permanent-progress/`). Use them to judge Windows batch
   deletion progress and cancellation; permanent deletion only targets the
   seeded demo files.
+- **38 `visual-goto-multiword`** and **39 `visual-archive-progress`** — focused
+  still only captures for the multiword Go To suggestion and the active ZIP
+  extraction progress dialog. Use these when checking those changes visually.
 
 Screenshot checks should not record demo 1: until the screenshot tool honors
 `--output` for demos (#15344), its stills overwrite the committed README images.
@@ -479,7 +486,8 @@ only and take no stills. A stills-only screenshot check gets nothing from them;
 pick the focused stills demo (for packing changes: 27; for @ file search
 exclusions: 28; for plugin drop handling: 29; for archive browsing and file name
 sorting: 30; for the progress dialog during a copy: 33; for column widths in
-narrow panes: 34; for Windows batch deletion: 36 and 37).
+narrow panes: 34; for Windows batch deletion: 36 and 37; for multiword Go To
+matching: 38; for ZIP extraction progress: 39).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |
