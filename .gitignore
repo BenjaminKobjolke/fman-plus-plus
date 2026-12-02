@@ -91,6 +91,8 @@ media/demos/delete-trash-progress/
 media/demos/delete-permanent-progress/
 # Settings-save stills - recorded on demand for the screenshot check, never committed
 media/demos/visual-settings-save-new-default/
+# Environment-refresh stills - recorded on demand for the screenshot check, never committed
+media/demos/visual-environment-refresh/
 # Initial combined-capture output from the demo timing check
 media/demos/delete-progress/
 tmp
