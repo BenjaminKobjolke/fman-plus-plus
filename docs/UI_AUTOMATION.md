@@ -145,11 +145,11 @@ the absolute `level_6` path as `deep` in its JSON result and saved session when
 
 `--archive N` creates `archive.zip` in the left fixture with `N` small text
 files spread across the root and a four-level folder chain. It also contains
-`large_file.bin`, exactly 2 097 152 bytes of fixed content. The archive uses
-`ZIP_STORED`, so the large file remains large on disk; the maximum is 50000
-small files. It is opt-in, and `launch` reports the absolute archive path as
-`archive` when `N` is greater than zero. Caller-provided `--left` folders are
-not changed. Every entry stores a creation time of 2020-01-02 03:04:05 UTC and
+`large_file.bin`, exactly 4 294 967 296 bytes (4 GiB) of fixed content. The
+archive uses `ZIP_STORED`, so the large file remains large on disk; the maximum
+is 50000 small files. It is opt-in, and `launch` reports the absolute archive
+path as `archive` when `N` is greater than zero. Caller-provided `--left`
+folders are not changed. Every entry stores a creation time of 2020-01-02 03:04:05 UTC and
 a modified time of 2021-06-07 08:09:10 UTC. 7-Zip and fman show these in local
 time using the machine's current UTC offset; on a Europe/Berlin machine in
 winter, Created is `02.01.20 04:04` and Modified is `07.06.21 09:09`. Folders
@@ -175,6 +175,9 @@ tools\fman_ui.bat click --file large_file.bin --pane 0
 tools\fman_ui.bat keys F5
 tools\fman_ui.bat dialog
 ```
+
+Poll `dialog` while the copy runs. Its `progress.value` should advance across
+successive reads before the copy completes.
 
 This follows validation task #2227. Convert the `deep` path from the first
 command's JSON result to a `file://` URL with forward slashes (for example,

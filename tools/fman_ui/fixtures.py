@@ -20,7 +20,7 @@ ARCHIVE_NAME = 'archive.zip'
 ARCHIVE_LEVELS = 4
 MAX_ARCHIVE_COUNT = 50000
 ARCHIVE_LARGE_FILE = 'large_file.bin'
-ARCHIVE_LARGE_FILE_SIZE = 2 * 1024 * 1024
+ARCHIVE_LARGE_FILE_SIZE = 4 * 1024 * 1024 * 1024
 ARCHIVE_CREATED = datetime(2020, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
 ARCHIVE_MODIFIED = datetime(2021, 6, 7, 8, 9, 10, tzinfo=timezone.utc)
 DAY_SECONDS = 86400
@@ -165,10 +165,13 @@ def make_archive_fixture(path: Path, count: int) -> Path | None:
 	path = Path(path)
 	path.mkdir(parents=True, exist_ok=True)
 	target = path / ARCHIVE_NAME
-	large_file = bytes(range(256)) * (ARCHIVE_LARGE_FILE_SIZE // 256)
 	# Stored entries keep the archive large on disk for responsiveness checks.
 	with zipfile.ZipFile(target, 'w', zipfile.ZIP_STORED) as archive:
-		archive.writestr(_archive_entry(ARCHIVE_LARGE_FILE), large_file)
+		with archive.open(
+			_archive_entry(ARCHIVE_LARGE_FILE), 'w', force_zip64=True) as large_file:
+			pattern = bytes(range(256)) * 4096
+			for _ in range(ARCHIVE_LARGE_FILE_SIZE // len(pattern)):
+				large_file.write(pattern)
 		for index in range(count):
 			levels = index % (ARCHIVE_LEVELS + 1)
 			folders = ['level_%d' % level

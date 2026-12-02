@@ -20,9 +20,17 @@ class FixturesTest(TestCase):
 			archive = fixtures.make_archive_fixture(root, 3)
 			with zipfile.ZipFile(archive) as zipped:
 				for info in zipped.infolist():
-					(tag, size, reserved, attribute_tag, attribute_size,
-						mtime, atime, ctime) = struct.unpack(
-							'<HHIHHQQQ', info.extra)
+					extra = info.extra
+					while extra:
+						tag, size = struct.unpack_from('<HH', extra)
+						if tag == 0x000A:
+							ntfs = extra[4:4 + size]
+							break
+						extra = extra[4 + size:]
+					else:
+						self.fail('Archive entry is missing its NTFS timestamps')
+					reserved, attribute_tag, attribute_size, mtime, atime, ctime = (
+						struct.unpack('<IHHQQQ', ntfs))
 					self.assertEqual(0x000A, tag)
 					self.assertEqual(32, size)
 					self.assertEqual(0, reserved)
@@ -39,13 +47,16 @@ class FixturesTest(TestCase):
 			root = Path(temp) / 'fixture'
 			archive = fixtures.make_archive_fixture(root, 7)
 			self.assertEqual(root / 'archive.zip', archive)
+			self.assertEqual(4 * 1024 * 1024 * 1024,
+				fixtures.ARCHIVE_LARGE_FILE_SIZE)
 			with zipfile.ZipFile(archive) as zipped:
 				infos = zipped.infolist()
 				entries = {info.filename: info for info in infos}
-				self.assertEqual(2 * 1024 * 1024,
+				self.assertEqual(fixtures.ARCHIVE_LARGE_FILE_SIZE,
 					entries['large_file.bin'].file_size)
-				self.assertEqual(bytes(range(256)) * 4,
-					zipped.read('large_file.bin')[:1024])
+				with zipped.open('large_file.bin') as large_file:
+					self.assertEqual(bytes(range(256)) * 4,
+						large_file.read(1024))
 				self.assertEqual(7, sum(
 					Path(name).name.startswith('file_')
 					and name.endswith('.txt')
