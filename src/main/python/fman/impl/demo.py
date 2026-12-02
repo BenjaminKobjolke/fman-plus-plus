@@ -34,6 +34,7 @@ from fman.impl.util.qt.key_events import (
 )
 from fman.impl.demo_window import foreground_process_window
 from fman.impl.demo_drop import DropCursorFile, drop_cursor_file
+from fman.impl.demo_environment import set_demo_environment_value
 
 from automated_screenshot_connector.steps import (
 	CustomStep, InsertChar, PressReturn, SendKey, SendScreenshot, flatten,
@@ -112,6 +113,11 @@ class AddNewConsoleDefault:
 @dataclass(frozen=True)
 class ShowSavedSettings:
 	"""Show values read back from the isolated profile after a demo save."""
+
+
+@dataclass(frozen=True)
+class ChangeDemoEnvironmentValue:
+	"""Change the demo environment value to the seeded second folder."""
 
 
 @dataclass(frozen=True)
@@ -217,6 +223,8 @@ class DemoPlayer(QObject):
 				self._add_new_console_default(action.step)
 			elif isinstance(action.step, ShowSavedSettings):
 				self._show_saved_settings()
+			elif isinstance(action.step, ChangeDemoEnvironmentValue):
+				self._change_demo_environment_value()
 			# Other custom steps remain ignored; a Wait's delay already elapsed.
 		self._advance()
 
@@ -254,6 +262,9 @@ class DemoPlayer(QObject):
 		)
 		self._settings_dialog.setStandardButtons(QMessageBox.NoButton)
 		self._settings_dialog.open()
+
+	def _change_demo_environment_value(self):
+		set_demo_environment_value(os.environ['DEMO41_SECOND_FOLDER'])
 
 	def _terminal_step(self, step):
 		if isinstance(step, RememberTerminalWindows):

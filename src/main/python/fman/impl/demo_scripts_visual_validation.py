@@ -3,7 +3,10 @@
 from automated_screenshot_connector import (
 	Command, DemoScript, Pause, PressKey, Screenshot, TypeText,
 )
-from fman.impl.demo import AddNewConsoleDefault, ShowSavedSettings
+from fman.impl.demo import (
+	AddNewConsoleDefault, ChangeDemoEnvironmentValue, ScreenStill,
+	ShowSavedSettings,
+)
 
 VISUAL_VALIDATION_CLIPS = {
 	38: DemoScript(
@@ -50,6 +53,22 @@ VISUAL_VALIDATION_CLIPS = {
 			Pause(1.5),
 			Screenshot('settings-saved-values'),
 			Pause(0.5),
+		),
+	),
+	41: DemoScript(
+		id=41,
+		name='visual-environment-refresh',
+		steps=(
+			Pause(1.5),
+			PressKey('Ctrl+P'), Pause(1.6),
+			TypeText('%FMAN_REFRESH_TEST%'), Pause(0.8),
+			PressKey('Return'), Pause(2.0),
+			ScreenStill('environment-refresh-before'),
+			ChangeDemoEnvironmentValue(), Pause(0.8),
+			PressKey('Ctrl+P'), Pause(1.6),
+			TypeText('%FMAN_REFRESH_TEST%'), Pause(0.8),
+			PressKey('Return'), Pause(2.0),
+			ScreenStill('environment-refresh-after'), Pause(0.5),
 		),
 	),
 }

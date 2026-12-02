@@ -1,4 +1,7 @@
 import importlib.util
+import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -58,10 +61,14 @@ class DemoVisualValidationTest(unittest.TestCase):
 		goto_demo = DEMOS[38]
 		archive_demo = DEMOS[39]
 		settings_demo = DEMOS[40]
+		environment_demo = DEMOS[41]
 		self.assertEqual(goto_demo.name, 'visual-goto-multiword')
 		self.assertEqual(archive_demo.name, 'visual-archive-progress')
 		self.assertEqual(
 			settings_demo.name, 'visual-settings-save-new-default',
+		)
+		self.assertEqual(
+			environment_demo.name, 'visual-environment-refresh',
 		)
 		self.assertEqual(
 			[
@@ -90,6 +97,18 @@ class DemoVisualValidationTest(unittest.TestCase):
 				'settings-saved-values',
 			],
 		)
+		self.assertEqual(
+			[step.name for step in environment_demo.steps
+			 if step.__class__.__name__ == 'ScreenStill'],
+			['environment-refresh-before', 'environment-refresh-after'],
+		)
+		self.assertEqual(
+			sum(
+				step.__class__.__name__ == 'ChangeDemoEnvironmentValue'
+				for step in environment_demo.steps
+			),
+			1,
+		)
 		self.assertIn(
 			'Increase font size',
 			[step.line for step in settings_demo.steps
@@ -108,6 +127,89 @@ class DemoVisualValidationTest(unittest.TestCase):
 			[step.chord for step in settings_demo.steps
 			 if step.__class__.__name__ == 'PressKey'],
 		)
+
+	def test_environment_refresh_launcher_restores_registry_state(self):
+		launcher = (
+			self.project_root / 'tools' / 'create_media'
+			/ 'run_fman_demo.bat'
+		).read_text()
+		registry_script = (
+			self.project_root / 'tools' / 'create_media'
+			/ 'demo_environment_registry.ps1'
+		).read_text()
+		self.assertIn('if "%1"=="41"', launcher)
+		self.assertIn('demo_environment_registry.ps1', launcher)
+		self.assertIn('DEMO41_SECOND_FOLDER=%LEFT%\\projects\\beta', launcher)
+		self.assertIn('RegistryValueKind', registry_script)
+		self.assertIn('GetValueKind', registry_script)
+		self.assertIn('DoNotExpandEnvironmentNames', registry_script)
+		self.assertIn('DeleteValue', registry_script)
+		self.assertIn('0x001a', registry_script)
+		self.assertIn('DEMO41_EXIT', launcher)
+		self.assertLess(
+			launcher.index('"%FMAN_PYTHON%" src\\main\\python\\fman\\main.py'),
+			launcher.rindex('DEMO41_EXIT'),
+		)
+
+		config = json.loads(
+			(self.project_root / 'tools' / 'create_media' / 'fman.json')
+			.read_text()
+		)
+		demo = next(demo for demo in config['demos'] if demo['id'] == 41)
+		self.assertEqual(demo['formats'], [])
+
+	@unittest.skipUnless(
+		shutil.which('powershell'), 'Windows PowerShell is unavailable',
+	)
+	def test_environment_refresh_restore_round_trip_and_broadcast(self):
+		script = (
+			self.project_root / 'tools' / 'create_media'
+			/ 'demo_environment_registry.ps1'
+		)
+		with tempfile.TemporaryDirectory() as temporary_directory:
+			test_script = Path(temporary_directory) / 'restore_test.ps1'
+			quoted_script = str(script).replace("'", "''")
+			test_script.write_text(
+				f"""
+$ErrorActionPreference = 'Stop'
+$key = [pscustomobject]@{{ values = @{{}}; deleted = @(); writes = @() }}
+$key | Add-Member ScriptMethod SetValue {{
+	param($keyName, $value, $kind)
+	$this.values[$keyName] = @($value, $kind)
+	$this.writes += ,@($keyName, $value, $kind)
+}}
+$key | Add-Member ScriptMethod DeleteValue {{
+	param($keyName, $throwOnMissing)
+	$this.values.Remove($keyName)
+	$this.deleted += $keyName
+}}
+. '{quoted_script}' -Mode Restore -StateFile 'unused' -RegistryKey $key
+$broadcasts = 0
+$broadcast = {{ $script:broadcasts++ }}
+Restore-DemoEnvironmentValue `
+	([pscustomobject]@{{ exists = $true; kind = 'DWord'; value = 37 }}) `
+	$key 'FMAN_REFRESH_TEST' $broadcast
+$saved = $key.values['FMAN_REFRESH_TEST']
+if ($saved[0] -ne 37) {{ throw 'Existing registry data was not restored' }}
+if ($saved[1] -ne [Microsoft.Win32.RegistryValueKind]::DWord) {{
+	throw 'Existing registry kind was not restored'
+}}
+if ($broadcasts -ne 1) {{ throw 'Existing value restore did not broadcast' }}
+Restore-DemoEnvironmentValue `
+	([pscustomobject]@{{ exists = $false }}) `
+	$key 'FMAN_REFRESH_TEST' $broadcast
+if ($key.values.ContainsKey('FMAN_REFRESH_TEST')) {{
+	throw 'Previously absent registry value was not deleted'
+}}
+if ($key.deleted.Count -ne 1) {{ throw 'Absent value was not deleted' }}
+if ($broadcasts -ne 2) {{ throw 'Absent value restore did not broadcast' }}
+""",
+				encoding='utf-8',
+			)
+			subprocess.run(
+				['powershell', '-NoProfile', '-File', str(test_script)],
+				check=True, capture_output=True, text=True, timeout=30,
+			)
 
 
 if __name__ == '__main__':

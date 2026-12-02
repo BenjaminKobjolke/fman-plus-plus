@@ -210,6 +210,8 @@ REM - either would put the recordist private folders on camera.
 if "%1"=="8" mkdir "%LEFT%\projects\alpha" 2>nul
 if "%1"=="8" mkdir "%LEFT%\projects\beta" 2>nul
 if "%1"=="8" mkdir "%LEFT%\reports" 2>nul
+if "%1"=="41" mkdir "%LEFT%\projects\alpha" 2>nul
+if "%1"=="41" mkdir "%LEFT%\projects\beta" 2>nul
 REM The example files have no subfolders; the expanded tree still needs child rows.
 if "%1"=="22" mkdir "%LEFT%\projects\alpha" 2>nul
 if "%1"=="22" mkdir "%LEFT%\projects\beta" 2>nul
@@ -338,6 +340,17 @@ if "%1"=="40" (
 	)
 )
 
+REM Demo 41 temporarily changes one user environment value; keep its exact
+REM prior registry data and kind so cleanup can restore it after fman exits.
+set "DEMO41_STATE_FILE=%TEMP%\fman-demo-41-%RANDOM%-%RANDOM%.json"
+set "DEMO41_FIRST_FOLDER=%LEFT%\projects\alpha"
+set "DEMO41_SECOND_FOLDER=%LEFT%\projects\beta"
+if "%1"=="41" powershell -NoProfile -File "%CD%\tools\create_media\demo_environment_registry.ps1" -Mode Set -StateFile "%DEMO41_STATE_FILE%" -FirstFolder "%DEMO41_FIRST_FOLDER%"
+if "%1"=="41" if errorlevel 1 (
+	if exist "%DEMO41_STATE_FILE%" del "%DEMO41_STATE_FILE%"
+	exit /b 1
+)
+
 "%FMAN_PYTHON%" src\main\python\fman\main.py ^
   --automation-demo %1 ^
   --automation-demo-port %2 ^
@@ -346,6 +359,7 @@ if "%1"=="40" (
   "%LEFT%" "%RIGHT%"
 
 set "DEMO40_EXIT=%ERRORLEVEL%"
+set "DEMO41_EXIT=%ERRORLEVEL%"
 if "%1"=="40" (
 	copy /y "%DEMO40_SETTINGS_BACKUP%" "%DEMO40_SETTINGS_FILE%" >nul
 	if errorlevel 1 exit /b 1
@@ -353,6 +367,13 @@ if "%1"=="40" (
 	if not "%DEMO40_EXIT%"=="0" exit /b %DEMO40_EXIT%
 	powershell -NoProfile -Command "$base=Get-Content -Raw -LiteralPath $env:DEMO40_SETTINGS_FILE | ConvertFrom-Json; $p=Join-Path $env:FMAN_DATA_DIRECTORY 'Plugins\User\Settings\Core Settings (Windows).json'; if(-not(Test-Path -LiteralPath $p)){throw 'Demo 40 did not save Core settings'}; $saved=Get-Content -Raw -LiteralPath $p | ConvertFrom-Json; $expected=[int]$env:DEMO40_INITIAL_FONT_SIZE + 4; if($saved.pane_font_size -ne $expected){throw ('Demo 40 saved pane_font_size {0}; expected {1} from initial size {2} plus four increases' -f $saved.pane_font_size,$expected,$env:DEMO40_INITIAL_FONT_SIZE)}; $effectiveNewConsole=$base.terminal.new_console; if($saved.terminal -and $null -ne $saved.terminal.PSObject.Properties['new_console']){$effectiveNewConsole=$saved.terminal.new_console}; if($effectiveNewConsole -ne $true){throw 'Demo 40 effective terminal.new_console setting is not true'}; if($base.terminal.new_console -ne $true){throw 'Demo 40 did not restore the shipped terminal.new_console setting'}; Write-Output ('Demo 40 saved pane_font_size {0} after four increases; effective terminal.new_console=true.' -f $saved.pane_font_size)"
 	if errorlevel 1 set "DEMO40_EXIT=1"
+)
+if "%1"=="41" (
+	powershell -NoProfile -File "%CD%\tools\create_media\demo_environment_registry.ps1" -Mode Restore -StateFile "%DEMO41_STATE_FILE%"
+	if errorlevel 1 (
+		set "DEMO41_EXIT=1"
+	) else if exist "%DEMO41_STATE_FILE%" del "%DEMO41_STATE_FILE%"
+	if not "!DEMO41_EXIT!"=="0" exit /b !DEMO41_EXIT!
 )
 
 if "%1"=="17" if exist "%FTP_SERVER_PID%" (
