@@ -6,9 +6,9 @@ from errno import ENOENT
 from fman import PLATFORM, Task
 from fman.fs import FileSystem, cached
 from fman.impl.util.qt.thread import run_in_main_thread
-from fman.url import as_url, splitscheme, as_human_readable
+from fman.url import as_url, splitscheme, as_os_path, as_human_readable
 from os import remove, rmdir
-from os.path import islink, samestat, isabs, splitdrive
+from os.path import islink, samestat, isabs, normpath, splitdrive
 from pathlib import Path
 from PyQt5.QtCore import QFileSystemWatcher
 from stat import S_ISDIR, S_IWRITE
@@ -97,9 +97,13 @@ class LocalFileSystem(LocalTransfers, FileSystem):
 	def makedirs(self, path, exist_ok=True):
 		# Otherwise the base recursion reaches a bare drive or server name.
 		drive = splitdrive(self._url_to_os_path(path))[0]
-		if drive and not os.path.isdir(drive + '\\'):
+		display_drive = (
+			as_human_readable(as_url(drive)).rstrip('\\') if drive else ''
+		)
+		if display_drive and not os.path.isdir(display_drive + '\\'):
 			raise FileNotFoundError(
-				ENOENT, 'The drive or network share is not available', drive
+				ENOENT, 'The drive or network share is not available',
+				display_drive
 			)
 		super().makedirs(path, exist_ok)
 	def mkdir(self, path):
@@ -238,10 +242,9 @@ class LocalFileSystem(LocalTransfers, FileSystem):
 		path_forward_slashes = splitscheme(as_url(file_path))[1]
 		self.notify_file_changed(path_forward_slashes)
 	def _url_to_os_path(self, path):
-		# Convert a "URL path" a/b to a path understood by the OS, eg. a\b on
-		# Windows. An important effect of this function is that it turns
-		# C: -> C:\. This is required for Python functions such as Path#resolve.
-		return as_human_readable(self.scheme + path)
+		# Keep internal URL paths prefix-free and add the Windows extended-length
+		# prefix only when crossing into native filesystem APIs.
+		return as_os_path(self.scheme + normpath(path))
 	def _isabs(self, os_path):
 		# Python's isabs(...) says \\host\share is *not* absolute. But for our
 		# purposes, it is. So add some extra logic to handle this case:

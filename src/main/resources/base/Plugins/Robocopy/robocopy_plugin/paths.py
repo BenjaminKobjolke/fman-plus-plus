@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import stat
 
+from fman.url import as_os_path, as_url
+
 
 NAME_SURROGATE = 0x20000000
 
@@ -46,6 +48,20 @@ def absolute_path(value: str) -> str:
 	return result
 
 
+def native_path(path: str) -> str:
+	"""Add the Win32 extended-length prefix for native filesystem calls."""
+	return as_os_path(as_url(path))
+
+
+def robocopy_path(path: str) -> str:
+	"""Remove extended prefixes because Robocopy rejects that namespace."""
+	if path.startswith('\\\\?\\UNC\\'):
+		return '\\\\' + path[8:]
+	if path.startswith('\\\\?\\'):
+		return path[4:]
+	return path
+
+
 def from_url(value: str) -> str:
 	if not isinstance(value, str) or not value.startswith('file://'):
 		raise ValueError('Robocopy supports filesystem locations only.')
@@ -71,7 +87,7 @@ def related(first: str, second: str) -> bool:
 
 
 def canonical(path: str) -> str:
-	return str(Path(path).resolve(strict=False))
+	return robocopy_path(str(Path(native_path(path)).resolve(strict=False)))
 
 
 def identity(info: os.stat_result) -> tuple[int, int, int]:
@@ -81,7 +97,7 @@ def identity(info: os.stat_result) -> tuple[int, int, int]:
 
 
 def inspect_source(path: str) -> os.stat_result:
-	info = os.lstat(path)
+	info = os.lstat(native_path(path))
 	if (
 		stat.S_ISLNK(info.st_mode)
 		or getattr(info, 'st_reparse_tag', 0) & NAME_SURROGATE

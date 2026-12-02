@@ -1,5 +1,7 @@
 from fbs_runtime.platform import is_windows
-from fman.url import as_url, dirname, relpath, as_human_readable, normalize
+from fman.url import (
+	as_url, dirname, relpath, as_human_readable, normalize, as_os_path,
+)
 from unittest import TestCase, skipIf
 
 class AsFileUrlTest(TestCase):
@@ -40,6 +42,29 @@ class AsHumanReadableTest(TestCase):
 		path = r'\\host\path\on\remote'
 		self.assertEqual(path, as_human_readable(as_url(path)))
 
+class AsOsPathTest(TestCase):
+	@skipIf(not is_windows(), 'Skipping Windows-only test')
+	def test_drive_path_uses_extended_length_prefix(self):
+		self.assertEqual(
+			r'\\?\C:\folder\file.txt',
+			as_os_path('file://C:/folder/file.txt')
+		)
+	@skipIf(not is_windows(), 'Skipping Windows-only test')
+	def test_unc_path_uses_extended_length_prefix(self):
+		self.assertEqual(
+			r'\\?\UNC\server\share\folder\file.txt',
+			as_os_path('file:////server/share/folder/file.txt')
+		)
+	@skipIf(not is_windows(), 'Skipping Windows-only test')
+	def test_url_path_stays_prefix_free_when_returned_from_windows(self):
+		self.assertEqual(
+			'file://C:/folder/file.txt',
+			as_url(r'\\?\C:\folder\file.txt')
+		)
+		self.assertEqual(
+			'file:////server/share/folder/file.txt',
+			as_url(r'\\?\UNC\server\share\folder\file.txt')
+		)
 class DirnameTest(TestCase):
 	def test_root_windows(self):
 		self.assertEqual('drives://', dirname('drives://C:'))

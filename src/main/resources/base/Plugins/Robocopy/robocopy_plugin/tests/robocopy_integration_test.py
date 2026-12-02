@@ -6,12 +6,56 @@ import os
 from pathlib import Path
 from unittest import skipUnless
 
+from fman.url import as_url
+
 from robocopy_plugin import jobs, logs, planner, settings, windows
+from robocopy_plugin.paths import native_path
 from robocopy_integration_base import RobocopyFixture
 
 
 @skipUnless(os.name == 'nt', 'robocopy.exe is Windows-only')
 class RobocopyEngineIT(RobocopyFixture):
+	def test_deep_tree_copy_over_260_characters(self):
+		local_tree = self.source / 'deep-tree'
+		current = local_tree
+		Path(native_path(str(current))).mkdir()
+		for index in range(7):
+			current = current / ('level-%d-' % index + 'x' * 34)
+			Path(native_path(str(current))).mkdir()
+		source_file = current / 'payload.txt'
+		Path(native_path(str(source_file))).write_bytes(b'deep tree contents')
+		self.assertGreater(len(str(source_file)), 260)
+
+		plan = self.plan(('deep-tree',))
+		self.run_plan(plan)
+		copied_file = self.destination / source_file.relative_to(self.source)
+		self.assertEqual(
+			b'deep tree contents',
+			Path(native_path(str(copied_file))).read_bytes()
+		)
+
+		unc_source = Path(
+			'\\\\localhost\\' + self.source.drive[0] + '$'
+			+ str(self.source)[2:]
+		)
+		try:
+			if not unc_source.is_dir():
+				return
+		except OSError:
+			return
+		unc_destination = self.root / 'unc-destination'
+		Path(native_path(str(unc_destination))).mkdir()
+		unc_tree = unc_source / 'deep-tree'
+		unc_plan = planner.prepare(
+			as_url(unc_source), (as_url(unc_tree),), str(unc_destination),
+			self.executable, settings.Settings(retries=0)
+		)
+		self.run_plan(unc_plan)
+		unc_copy = unc_destination / source_file.relative_to(self.source)
+		self.assertEqual(
+			b'deep tree contents', Path(native_path(str(unc_copy))).read_bytes()
+		)
+
 	def test_loopback_unc_loose_files_copy_and_move(self):
 		local_source = self.source
 		unc = Path(

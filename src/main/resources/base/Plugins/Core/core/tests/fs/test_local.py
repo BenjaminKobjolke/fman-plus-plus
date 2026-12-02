@@ -1,6 +1,6 @@
 from collections import namedtuple
 from fman import PLATFORM
-from fman.url import join, as_url, splitscheme
+from fman.url import join, as_url, splitscheme, as_os_path
 from core import LocalFileSystem
 from core.fs.local.transfers import COPY_BUFFER_SIZE
 from pathlib import Path
@@ -207,6 +207,40 @@ class LocalFileSystemTest(TestCase):
 			self.assertEqual(
 				self._jsonify_directory(src), self._jsonify_directory(dst)
 			)
+	@skipIf(PLATFORM != 'Windows', 'Skip Windows-only test')
+	def test_long_path_directory_operations(self):
+		with TemporaryDirectory() as tmp_dir:
+			root_url = as_url(tmp_dir)
+			source_url = join(root_url, 'source')
+			Path(as_os_path(source_url)).mkdir()
+			current_url = source_url
+			segments = []
+			for index in range(5):
+				name = 'level_%d_%s' % (index, 'x' * 40)
+				segments.append(name)
+				current_url = join(current_url, name)
+				Path(as_os_path(current_url)).mkdir()
+			file_url = join(current_url, 'payload.txt')
+			Path(as_os_path(file_url)).write_text('long path contents')
+			file_path = splitscheme(file_url)[1]
+			self.assertGreater(len(as_os_path(file_url)), 260)
+			self.assertTrue(self._fs.exists(file_path))
+			self.assertGreater(self._fs.stat(file_path).st_size, 0)
+			self.assertIn(Path(as_os_path(file_url)).name, self._fs.iterdir(
+				splitscheme(current_url)[1]
+			))
+			with self._fs.open(file_path, 'rb') as stream:
+				self.assertEqual(b'long path contents', stream.read())
+
+			copy_url = join(root_url, 'copy')
+			self._fs.copy(source_url, copy_url)
+			copied_file_url = join(copy_url, *segments, 'payload.txt')
+			with self._fs.open(splitscheme(copied_file_url)[1], 'rb') as stream:
+				self.assertEqual(b'long path contents', stream.read())
+			moved_url = join(root_url, 'moved')
+			self._fs.move(copy_url, moved_url)
+			self.assertTrue(self._fs.exists(splitscheme(moved_url)[1]))
+			self.assertFalse(self._fs.exists(splitscheme(copy_url)[1]))
 	def test_move_directory(self, use_rename=True):
 		with TemporaryDirectory() as tmp_dir:
 			src = Path(tmp_dir, 'src')

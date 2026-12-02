@@ -7,7 +7,7 @@ from unittest import TestCase, skipIf
 from unittest.mock import patch
 
 from fman import PLATFORM
-from fman.url import as_url
+from fman.url import as_os_path, as_url
 
 from core.fs.local import LocalFileSystem
 from core.fs.local import locks
@@ -105,7 +105,7 @@ class LockedFileCheckTest(TestCase):
 			):
 				with self.assertRaises(PermissionError):
 					task()
-			check.assert_called_once_with(str(src))
+			check.assert_called_once_with(as_os_path(as_url(src)))
 			self.assertEqual('source', src.read_text())
 			self.assertEqual('existing target', dst.read_text())
 
@@ -127,6 +127,6 @@ class LockedFileCheckTest(TestCase):
 			):
 				with self.assertRaises(PermissionError):
 					task()
-			check.assert_called_once_with(str(dst))
+			check.assert_called_once_with(as_os_path(as_url(dst)))
 			self.assertEqual('existing target', dst.read_text())
 

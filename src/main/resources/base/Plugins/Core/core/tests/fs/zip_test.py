@@ -7,7 +7,7 @@ from core.tests import StubFS
 from datetime import date, datetime
 from fman import Task
 from fman.fs import FileSystem
-from fman.url import as_url, join, as_human_readable, splitscheme
+from fman.url import as_url, as_os_path, join, as_human_readable, splitscheme
 from os import listdir
 from pathlib import Path
 from shutil import copyfile
@@ -124,6 +124,71 @@ class ArchivePathSplitTest(TestCase):
 			self.assertTrue(fs.exists(base + '/ordinary.zip/report.txt'))
 
 class ZipFileSystemTest(TestCase):
+	def test_windows_7zip_arguments_use_extended_length_paths(self):
+		if os.name != 'nt':
+			self.skipTest('Windows only')
+		path = 'C:\\' + '\\'.join(['deep'] * 60) + '\\file.txt'
+		prefix = '\\\\?\\'
+		self.assertEqual(
+			['-sccUTF-8', 'x', prefix + path, '-o' + prefix + path],
+			zip_module._get_7zip_args_windows(['x', path, '-o' + path])
+		)
+		unc_path = '\\\\server\\share\\' + '\\'.join(['deep'] * 60)
+		self.assertEqual(
+			'\\\\?\\UNC\\server\\share\\' + '\\'.join(['deep'] * 60),
+			zip_module._get_7zip_args_windows(['x', unc_path])[2]
+		)
+
+	def test_long_paths_for_archive_addition_and_extraction(self):
+		with TemporaryDirectory() as tmp_dir:
+			def make_deep_file(name, contents):
+				path = tmp_dir
+				for index in range(6):
+					path = os.path.join(path, name + str(index) * 30)
+					os.mkdir(as_os_path(as_url(path)))
+				path = os.path.join(path, 'file.txt')
+				Path(as_os_path(as_url(path))).write_text(contents)
+				self.assertGreater(len(path), 260)
+				return path
+
+			source = make_deep_file('source-directory-', 'long path contents')
+			archive_dir = os.path.dirname(make_deep_file(
+				'archive-directory-', 'placeholder'
+			))
+			archive_path = os.path.join(archive_dir, 'archive.zip')
+			with ZipFile(as_os_path(as_url(archive_path)), 'w') as archive:
+				archive.writestr('initial.txt', 'initial')
+
+			self._fs.copy(
+				as_url(source),
+				as_url(archive_path + '/added.txt', 'zip://')
+			)
+			self.assertEqual(
+				'long path contents', self._get_zip_contents(archive_path, 'added.txt')
+			)
+
+			destination = make_deep_file('destination-directory-', '')
+			self._fs.copy(
+				as_url(archive_path + '/added.txt', 'zip://'), as_url(destination)
+			)
+			self.assertEqual('long path contents',
+				Path(as_os_path(as_url(destination))).read_text())
+
+	def test_7zip_cancellation_cleanup_removes_long_temp_archive(self):
+		with TemporaryDirectory() as tmp_dir:
+			path = tmp_dir
+			for index in range(6):
+				path = os.path.join(path, 'archive-directory-' + str(index) * 30)
+				os.mkdir(as_os_path(as_url(path)))
+			archive_path = os.path.join(path, 'archive.zip')
+			temp_archive = as_os_path(as_url(archive_path + '.tmp'))
+			Path(temp_archive).write_text('partial archive')
+			self.assertGreater(len(temp_archive), 260)
+
+			zip_module.remove_7zip_temp_archive(['a', archive_path])
+
+			self.assertFalse(Path(temp_archive).exists())
+
 	def test_extract_reports_7zip_progress(self):
 		class ProgressDialog:
 			def __init__(self):

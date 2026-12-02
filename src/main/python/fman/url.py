@@ -5,6 +5,7 @@ from pathlib import PurePath
 import fman.impl.util.path
 import posixpath
 import re
+from os.path import normpath
 
 def splitscheme(url):
 	separator = '://'
@@ -20,6 +21,12 @@ def as_url(local_file_path, scheme='file://'):
 	# code base would get unnecessarily complicated if it had to escape URL
 	# characters like %20 all the time. So we do not escape URLs and return
 	# "file:///a b" instead:
+	if is_windows():
+		local_file_path = str(local_file_path)
+		if local_file_path.startswith('\\\\?\\UNC\\'):
+			local_file_path = r'\\' + local_file_path[8:]
+		elif local_file_path.startswith('\\\\?\\'):
+			local_file_path = local_file_path[4:]
 	path = PurePath(local_file_path).as_posix()
 	if path == '.':
 		# This for instance happens when local_file_path == ''.
@@ -28,6 +35,21 @@ def as_url(local_file_path, scheme='file://'):
 	# On Windows, PurePath(\\server\folder).as_posix() ends with a slash.
 	# Get rid of it:
 	return re.sub(r'([^/])/$', r'\1', result)
+
+def as_os_path(url):
+	"""Convert a fman URL to a path suitable for native filesystem calls."""
+	scheme, path = splitscheme(url)
+	if scheme != 'file://':
+		return url
+	path = as_human_readable(url)
+	if not is_windows():
+		return path
+	path = normpath(path)
+	if path.startswith(r'\\'):
+		return '\\\\?\\UNC\\' + path[2:]
+	if re.match(r'^[a-zA-Z]:\\', path):
+		return '\\\\?\\' + path
+	return path
 
 def as_human_readable(url):
 	scheme, path = splitscheme(url)

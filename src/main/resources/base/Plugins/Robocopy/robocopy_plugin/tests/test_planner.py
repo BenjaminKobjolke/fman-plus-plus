@@ -6,8 +6,11 @@ import types
 import unittest
 from unittest.mock import patch
 
-from robocopy_plugin.jobs import Source, build_jobs, command_units, exit_description
+from robocopy_plugin.jobs import (
+	Job, Source, build_jobs, command_units, exit_description,
+)
 from robocopy_plugin.paths import absolute_path, contains, from_url, related
+from robocopy_plugin import paths
 from robocopy_plugin.settings import Settings
 
 
@@ -34,6 +37,30 @@ class PlannerTest(unittest.TestCase):
 				'\\\\?\\C:\\folder', 'C:\\bad. '):
 			with self.subTest(path=path), self.assertRaises(ValueError):
 				absolute_path(path)
+
+	def test_windows_native_paths_use_extended_prefixes(self):
+		self.assertEqual(
+			r'\\?\C:' + '\\' + '\\'.join(['deep'] * 80),
+			paths.native_path('C:\\' + '\\'.join(['deep'] * 80))
+		)
+		self.assertEqual(
+			r'\\?\UNC\server\share' + '\\' + '\\'.join(['deep'] * 80),
+			paths.native_path('\\\\server\\share\\' + '\\'.join(['deep'] * 80))
+		)
+		self.assertEqual(
+			r'\\?\C:\folder', paths.native_path(r'\\?\C:\folder')
+		)
+
+	def test_robocopy_arguments_strip_extended_namespace_prefixes(self):
+		settings = Settings.load({})
+		job = Job(
+			r'\\?\UNC\server\share\source',
+			r'\\?\C:\destination', (),
+		)
+		arguments = job.arguments('robocopy.exe', settings, log=r'\\?\C:\log.txt')
+		self.assertEqual('\\\\server\\share\\source', arguments[1])
+		self.assertEqual(r'C:\destination', arguments[2])
+		self.assertIn('/UNILOG+:C:\\log.txt', arguments)
 
 	def test_files_are_batched_to_the_quoted_utf16_command_limit(self):
 		entries = tuple(

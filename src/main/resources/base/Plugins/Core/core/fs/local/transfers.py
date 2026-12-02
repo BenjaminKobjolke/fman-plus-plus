@@ -10,7 +10,7 @@ from io import UnsupportedOperation
 
 from fman import Task
 from fman.url import (
-	as_human_readable, basename, dirname, join, splitscheme,
+	as_os_path, basename, dirname, join, splitscheme,
 )
 
 from core.fs.local import locks
@@ -138,8 +138,8 @@ class CopyFile(Task):
 	def __call__(self):
 		dst_urlpath = splitscheme(self._dst_url)[1]
 		dst_existed = self._fs.exists(dst_urlpath)
-		src = as_human_readable(self._src_url)
-		dst = as_human_readable(self._dst_url)
+		src = as_os_path(self._src_url)
+		dst = as_os_path(self._dst_url)
 		if wsl_links.is_wsl_link(src):
 			self._write_temp_file(
 				dst, dst_existed,
@@ -198,7 +198,7 @@ class MoveByCopying(Task):
 		# Core reads this attribute; plugin filesystems can opt in too.
 		self.moved_urls = (src_url, dst_url)
 	def __call__(self, *args, **kwargs):
-		locks.raise_if_locked(as_human_readable(self._src_url))
+		locks.raise_if_locked(as_os_path(self._src_url))
 		self._fs.copy(self._src_url, self._dst_url)
 		self._fs.delete(splitscheme(self._src_url)[1])
 
@@ -210,7 +210,7 @@ class DeleteIfEmpty(Task):
 		self._dir_url = dir_url
 	def __call__(self, *args, **kwargs):
 		try:
-			rmdir(as_human_readable(self._dir_url))
+			rmdir(as_os_path(self._dir_url))
 		except FileNotFoundError:
 			pass
 		except OSError as e:

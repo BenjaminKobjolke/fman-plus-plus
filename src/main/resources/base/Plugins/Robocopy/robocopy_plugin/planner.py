@@ -11,7 +11,7 @@ from typing import Callable, Iterable
 from . import windows
 from .jobs import Job, Plan, Source, build_jobs
 from .paths import (absolute_path, canonical, contains, from_url,
-	identity, inspect_source, key, related)
+	identity, inspect_source, key, native_path, related)
 from .settings import Settings
 
 
@@ -22,7 +22,7 @@ def check_names(
 	if len(wanted) != len(entries):
 		raise ValueError('Ambiguous selected names differ only by case.')
 	found: set[str] = set()
-	with closing(windows.filenames(source, check)) as names:
+	with closing(windows.filenames(native_path(source), check)) as names:
 		for name, alternate in names:
 			folded = name.upper().casefold()
 			if (
@@ -82,7 +82,8 @@ def prepare(source_url: str, selected: Iterable[str], destination: str, executab
 		entries.append(Source(path, name, is_dir, identity(info)))
 	if not entries:
 		raise ValueError('No file is selected.')
-	if any(not entry.is_dir for entry in entries) and windows.case_sensitive(source):
+	if any(not entry.is_dir for entry in entries) and windows.case_sensitive(
+			native_path(source)):
 		raise ValueError(
 			'Exact loose-file selection in case-sensitive folders is not supported.'
 		)
@@ -92,7 +93,7 @@ def prepare(source_url: str, selected: Iterable[str], destination: str, executab
 	while True:
 		check()
 		try:
-			info = ancestor.stat()
+			info = Path(native_path(str(ancestor))).stat()
 		except FileNotFoundError:
 			if ancestor.parent == ancestor:
 				raise
@@ -120,7 +121,7 @@ def prepare(source_url: str, selected: Iterable[str], destination: str, executab
 				)
 		if destination_exists:
 			try:
-				target_info = os.stat(target)
+				target_info = os.stat(native_path(target))
 			except FileNotFoundError:
 				pass
 			else:
@@ -165,7 +166,7 @@ def remaining(
 	for entry in entries:
 		check()
 		try:
-			os.lstat(entry.path)
+			os.lstat(native_path(entry.path))
 		except FileNotFoundError:
 			continue
 		except OSError:

@@ -5,6 +5,7 @@ import ntpath
 import subprocess
 from typing import Callable, Iterable
 
+from .paths import robocopy_path
 from .settings import Settings
 
 
@@ -32,9 +33,10 @@ class Job:
 		if move:
 			options += ('/MOV',) if self.filenames else ('/MOVE',)
 		if log:
-			options += ('/UNILOG+:' + log, '/TEE')
+			options += ('/UNILOG+:' + robocopy_path(log), '/TEE')
 		return (
-			executable, self.source, self.destination, *self.filenames,
+			robocopy_path(executable), robocopy_path(self.source),
+			robocopy_path(self.destination), *self.filenames,
 			*settings.arguments(), *options
 		)
 

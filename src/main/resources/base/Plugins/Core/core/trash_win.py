@@ -56,9 +56,7 @@ def delete(paths, task, to_trash):
 			ProgressSink(task), shell.IID_IFileOperationProgressSink
 		)
 		for path in paths:
-			item = shell.SHCreateItemFromParsingName(
-				path, None, shell.IID_IShellItem
-			)
+			item = _create_shell_item(path)
 			fileop.DeleteItem(item, sink)
 		result = fileop.PerformOperations()
 		aborted = fileop.GetAnyOperationsAborted()
@@ -84,7 +82,24 @@ def delete(paths, task, to_trash):
 def _prepare_path(path):
 	path = text_type(path, 'mbcs') if not isinstance(path, text_type) else path
 	path = op.abspath(path) if not op.isabs(path) else path
-	return path[4:] if path.startswith('\\\\?\\') else path
+	return path[8:] if path.startswith('\\\\?\\UNC\\') else \
+		path[4:] if path.startswith('\\\\?\\') else path
+
+
+def _create_shell_item(path):
+	"""Build a Shell item incrementally so no Shell call sees a long path."""
+	drive, remainder = op.splitdrive(path)
+	root = drive + op.sep
+	item = shell.SHCreateItemFromParsingName(
+		root, None, shell.IID_IShellItem
+	)
+	components = remainder.replace(op.altsep, op.sep).strip(op.sep).split(op.sep)
+	for component in components:
+		if component:
+			item = shell.SHCreateItemFromRelativeName(
+				item, component, None, shell.IID_IShellItem
+			)
+	return item
 
 
 def _operation_flags(shellcon, to_trash):

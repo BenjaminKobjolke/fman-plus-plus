@@ -6,6 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from fman import PLATFORM, Task
+from fman.url import as_os_path, as_url
 
 
 class TrashWindowsTest(TestCase):
@@ -59,6 +60,22 @@ class TrashWindowsTest(TestCase):
 			fileop.deleted_items)
 		self.assertEqual(1, fileop.perform_count)
 		self.assertEqual(0x20080000, fileop.flags & 0x20080000)
+	def test_long_path_is_resolved_one_shell_item_at_a_time(self):
+		path = 'C:\\' + '\\'.join(['deep'] * 60) + '\\file.txt'
+		root = object()
+		child = object()
+		components = []
+		with patch.object(
+			self.shell, 'SHCreateItemFromParsingName', return_value=root
+		), patch.object(
+			self.shell, 'SHCreateItemFromRelativeName',
+			side_effect=lambda parent, name, *_: components.append((parent, name))
+				or child
+		):
+			item = self.trash_win._create_shell_item(path)
+		self.assertIs(child, item)
+		self.assertEqual(root, components[0][0])
+		self.assertEqual(['deep'] * 60 + ['file.txt'], [name for _, name in components])
 
 	def test_permanent_batch_does_not_set_recycle_bin_flags(self):
 		fileop = _FileOperation()
@@ -81,6 +98,9 @@ class TrashWindowsTest(TestCase):
 			self.shell, 'SHCreateItemFromParsingName',
 			side_effect=lambda path, *_: path,
 		))
+		patches.enter_context(patch.object(
+			self.trash_win, '_create_shell_item', side_effect=lambda path: path
+		))
 		return patches
 
 	def test_canceled_shell_operation_leaves_folder_in_place(self):
@@ -90,6 +110,20 @@ class TrashWindowsTest(TestCase):
 			with self.assertRaises(Task.Canceled):
 				self.trash_win.send_to_trash(folder, _Task(canceled=True))
 			self.assertTrue(os.path.isdir(folder))
+	def test_long_path_is_recycled(self):
+		with tempfile.TemporaryDirectory() as folder:
+			path = folder
+			for index in range(6):
+				path = os.path.join(path, 'deep-directory-' + str(index) * 30)
+				os.mkdir(as_os_path(as_url(path)))
+			path = os.path.join(path, 'long-path.txt')
+			with open(as_os_path(as_url(path)), 'w') as file:
+				file.write('recycled')
+			self.assertGreater(len(path), 260)
+
+			self.trash_win.send_to_trash(as_os_path(as_url(path)), _Task())
+
+			self.assertFalse(os.path.exists(as_os_path(as_url(path))))
 
 
 class _Task:

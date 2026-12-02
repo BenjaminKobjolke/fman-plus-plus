@@ -6,7 +6,7 @@ from core.util import filenotfounderror
 from datetime import datetime
 from fman import PLATFORM, load_json, Task
 from fman.fs import FileSystem
-from fman.url import as_url, splitscheme, as_human_readable
+from fman.url import as_url, as_os_path, splitscheme, as_human_readable
 from io import UnsupportedOperation, FileIO, BufferedReader, TextIOWrapper
 from os.path import join, dirname
 from pathlib import PurePosixPath, Path
@@ -324,6 +324,8 @@ class AddToArchive(_7zipTaskWithProgress):
 			dest = Path(tmp_dir, *self._path_in_zip.split('/'))
 			dest.parent.mkdir(parents=True, exist_ok=True)
 			src = Path(self._src_ospath)
+			if PLATFORM == 'Windows':
+				src = Path(_native_path(self._src_ospath))
 			try:
 				dest.symlink_to(src, src.is_dir())
 			except OSError:
@@ -452,9 +454,15 @@ def _run_7zip(args, cwd=None, pty=False, stdin_text=None):
 			pass
 
 def _create_temp_dir_next_to(path):
+	parent = str(Path(path).parent)
+	if PLATFORM == 'Windows':
+		parent = _native_path(parent)
 	return TemporaryDirectory(
-		dir=str(Path(path).parent), prefix='', suffix='.tmp'
+		dir=parent, prefix='', suffix='.tmp'
 	)
+
+def _native_path(path):
+	return as_os_path(as_url(path))
 
 class _7zip:
 
@@ -515,7 +523,10 @@ def remove_7zip_temp_archive(args, cwd=None):
 	operands = [arg for arg in args if not arg.startswith('-')]
 	if len(operands) < 2 or operands[0] not in _7ZIP_UPDATE_COMMANDS:
 		return
-	temp_archive = Path(cwd or '.', operands[1] + '.tmp')
+	temp_archive_path = os.path.join(cwd or '.', operands[1] + '.tmp')
+	if PLATFORM == 'Windows':
+		temp_archive_path = _native_path(temp_archive_path)
+	temp_archive = Path(temp_archive_path)
 	try:
 		temp_archive.unlink()
 	except OSError:
@@ -569,7 +580,16 @@ class Popen7ZipWindows(Popen7Zip):
 def _get_7zip_args_windows(args):
 	# UTF-8 preserves archive names that are not representable in the Windows
 	# system code page.
-	return ['-sccUTF-8'] + args
+	return ['-sccUTF-8'] + [_with_extended_path(arg) for arg in args]
+
+def _with_extended_path(argument):
+	option = ''
+	path = argument
+	if argument.startswith('-o'):
+		option, path = '-o', argument[2:]
+	if os.path.isabs(path) and not path.startswith('\\\\?\\'):
+		path = _native_path(path)
+	return option + path
 
 class Popen7ZipUnix(Popen7Zip):
 	def __init__(self, args, cwd, stdin_text=None):
