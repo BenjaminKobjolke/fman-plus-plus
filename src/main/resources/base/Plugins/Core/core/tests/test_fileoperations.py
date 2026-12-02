@@ -1,6 +1,7 @@
 from core.fileoperations import CopyFiles
 from core.tests import StubFS
 from core.tests.test_failed_transfers import FailedTransferOperationsTestMixin
+from core.tests.mock_progress_dialog import MockProgressDialog
 from fman import YES, NO, OK, YES_TO_ALL, ABORT, PLATFORM, Task
 from fman.impl.overwrite_dialog import OverwriteChoice
 from fman.url import join, dirname, as_url, as_human_readable
@@ -165,19 +166,46 @@ class FileTreeOperationAT(FailedTransferOperationsTestMixin):
 		self._assert_file_contents_equal(join(self.dest, 'chosen.txt'), 'incoming')
 		if self.operation_descr_verb == 'move':
 			self.assertFalse(self._fs.exists(src))
-	def test_rename_all_uses_one_dialog(self):
+	def test_keep_both_keeps_both_files_and_records_destination(self):
+		src = join(self.src, 'report.txt')
+		dest = join(self.dest, 'report.txt')
+		keep_both = join(self.dest, 'report (2).txt')
+		self._touch(src, 'incoming')
+		self._touch(dest, 'existing')
+		self._expect_overwrite('report.txt', OverwriteChoice.KEEP_BOTH)
+		operation = self._perform_on(src)
+		self._assert_file_contents_equal(dest, 'existing')
+		self._assert_file_contents_equal(keep_both, 'incoming')
+		self.assertEqual({dest: keep_both}, operation.renamed_dests)
+		if self.operation_descr_verb == 'move':
+			self.assertFalse(self._fs.exists(src))
+	def test_keep_both_skips_taken_number(self):
+		src = join(self.src, 'report.txt')
+		dest = join(self.dest, 'report.txt')
+		occupied = join(self.dest, 'report (2).txt')
+		self._touch(src, 'incoming')
+		self._touch(dest, 'existing')
+		self._touch(occupied, 'occupied')
+		self._expect_overwrite('report.txt', OverwriteChoice.KEEP_BOTH)
+		self._perform_on(src)
+		self._assert_file_contents_equal(dest, 'existing')
+		self._assert_file_contents_equal(occupied, 'occupied')
+		self._assert_file_contents_equal(
+			join(self.dest, 'report (3).txt'), 'incoming'
+		)
+	def test_keep_both_all_uses_one_dialog(self):
 		for name in ('a.txt', 'b.txt'):
 			self._touch(join(self.src, name), 'incoming ' + name)
 			self._touch(join(self.dest, name), 'existing ' + name)
-		self._expect_overwrite('a.txt', OverwriteChoice.RENAME_ALL)
+		self._expect_overwrite('a.txt', OverwriteChoice.KEEP_BOTH_ALL)
 		self._perform_on(join(self.src, 'a.txt'), join(self.src, 'b.txt'))
 		self._assert_file_contents_equal(join(self.dest, 'a (2).txt'), 'incoming a.txt')
 		self._assert_file_contents_equal(join(self.dest, 'b (2).txt'), 'incoming b.txt')
-	def test_rename_skips_taken_number(self):
+	def test_keep_both_all_skips_taken_number(self):
 		self._touch(join(self.src, 'report.txt'), 'incoming')
 		self._touch(join(self.dest, 'report.txt'), 'existing')
 		self._touch(join(self.dest, 'report (2).txt'), 'occupied')
-		self._expect_overwrite('report.txt', OverwriteChoice.RENAME_ALL)
+		self._expect_overwrite('report.txt', OverwriteChoice.KEEP_BOTH_ALL)
 		self._perform_on(join(self.src, 'report.txt'))
 		self._assert_file_contents_equal(join(self.dest, 'report (3).txt'), 'incoming')
 	def test_taken_rename_name_alerts_and_reprompts(self):
@@ -214,11 +242,11 @@ class FileTreeOperationAT(FailedTransferOperationsTestMixin):
 		self._expect_overwrite('test.txt', OverwriteChoice.SKIP)
 		self._perform_on(join(self.src, 'test.txt'))
 		self._assert_file_contents_equal(join(self.dest, 'test.txt'), 'existing')
-	def test_rename_all_reserves_names_for_later_source_files(self):
+	def test_keep_both_all_reserves_names_for_later_source_files(self):
 		self._touch(join(self.src, 'report.txt'), 'one')
 		self._touch(join(self.src, 'report (2).txt'), 'two')
 		self._touch(join(self.dest, 'report.txt'), 'existing')
-		self._expect_overwrite('report.txt', OverwriteChoice.RENAME_ALL)
+		self._expect_overwrite('report.txt', OverwriteChoice.KEEP_BOTH_ALL)
 		self._perform_on(
 			join(self.src, 'report.txt'), join(self.src, 'report (2).txt')
 		)
@@ -619,70 +647,3 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 		task()
 		self._progress_dialog.verify_expected_dialogs_were_shown()
 		self.assertEqual([], reported)
-class MockProgressDialog:
-	def __init__(self, test_case):
-		self._test_case = test_case
-		self._progress = 0
-		self.task_size = 0
-		self.final_size_calls = 0
-		self._expected_alerts = []
-		self._expected_overwrites = []
-		self._expected_prompts = []
-		self.workers = None
-		self.canceled = False
-	def set_task_size(self, size):
-		self.task_size = size
-	def mark_size_final(self):
-		self.final_size_calls += 1
-	def expect_alert(self, args, answer, kwargs=None):
-		self._expected_alerts.append((args, answer, kwargs))
-	def verify_expected_dialogs_were_shown(self):
-		self._test_case.assertEqual(
-			[], self._expected_alerts, 'Did not receive all expected alerts.'
-		)
-		self._test_case.assertEqual(
-			[], self._expected_overwrites,
-			'Did not receive all expected overwrite dialogs.'
-		)
-		self._test_case.assertEqual(
-			[], self._expected_prompts, 'Did not receive all expected prompts.'
-		)
-	def expect_overwrite(self, text, answer):
-		self._expected_overwrites.append((text, answer))
-	def expect_prompt(self, args, answer):
-		self._expected_prompts.append((args, answer))
-	def show_overwrite_dialog(self, text, details):
-		if not self._expected_overwrites:
-			self._test_case.fail('Unexpected overwrite dialog: %r' % text)
-			return OverwriteChoice.ABORT
-		expected_text, answer = self._expected_overwrites.pop(0)
-		self._test_case.assertEqual(expected_text, text, 'Wrong overwrite text')
-		return answer
-	def show_input(self, *args, **_):
-		if not self._expected_prompts:
-			self._test_case.fail('Unexpected prompt: %r' % args[0])
-			return None
-		expected_args, answer = self._expected_prompts.pop(0)
-		self._test_case.assertEqual(expected_args, args, 'Wrong prompt')
-		return answer
-	def show_alert(self, *args, **kwargs):
-		if not self._expected_alerts:
-			self._test_case.fail('Unexpected alert: %r' % args[0])
-			return
-		expected_args, answer, expected_kwargs = self._expected_alerts.pop(0)
-		self._test_case.assertEqual(expected_args, args, "Wrong alert")
-		if expected_kwargs is not None:
-			self._test_case.assertEqual(
-				expected_kwargs, kwargs, "Wrong alert options"
-			)
-		return answer
-	def set_text(self, text):
-		pass
-	def was_canceled(self):
-		return self.canceled
-	def get_progress(self):
-		return self._progress
-	def set_progress(self, progress):
-		self._progress = progress
-	def show_workers(self, workers):
-		self.workers = workers

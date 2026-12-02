@@ -17,7 +17,8 @@ BUTTON_LABELS = {
 	'OVERWRITE': '&Overwrite',
 	'OVERWRITE_ALL': 'Overwrite &all',
 	'RENAME': '&Rename',
-	'RENAME_ALL': 'Rena&me all',
+	'KEEP_BOTH': 'Keep &both',
+	'KEEP_BOTH_ALL': 'Keep both &all',
 	'SKIP': '&Skip',
 	'SKIP_ALL': 'S&kip all',
 	'ABORT': 'A&bort',
@@ -28,7 +29,8 @@ class OverwriteChoice(Enum):
 	OVERWRITE = 'overwrite'
 	OVERWRITE_ALL = 'overwrite_all'
 	RENAME = 'rename'
-	RENAME_ALL = 'rename_all'
+	KEEP_BOTH = 'keep_both'
+	KEEP_BOTH_ALL = 'keep_both_all'
 	SKIP = 'skip'
 	SKIP_ALL = 'skip_all'
 	ABORT = 'abort'
@@ -36,9 +38,9 @@ class OverwriteChoice(Enum):
 
 BUTTON_ROWS = (
 	(OverwriteChoice.OVERWRITE, OverwriteChoice.OVERWRITE_ALL),
-	(OverwriteChoice.RENAME, OverwriteChoice.RENAME_ALL),
-	(OverwriteChoice.SKIP, OverwriteChoice.SKIP_ALL),
-	(OverwriteChoice.ABORT,),
+	(OverwriteChoice.RENAME, OverwriteChoice.KEEP_BOTH),
+	(OverwriteChoice.KEEP_BOTH_ALL, OverwriteChoice.SKIP_ALL),
+	(OverwriteChoice.SKIP, OverwriteChoice.ABORT),
 )
 ARROW_KEYS = (Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down)
 

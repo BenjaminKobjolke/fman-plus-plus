@@ -2,7 +2,7 @@ import os
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from fman.impl.overwrite_dialog import (
-	FileDetails, OverwriteChoice, OverwriteDialog
+	BUTTON_LABELS, FileDetails, OverwriteChoice, OverwriteDialog
 )
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtTest import QTest
@@ -24,9 +24,9 @@ class OverwriteDialogTest(TestCase):
 	def test_buttons_are_grouped_in_four_rows(self):
 		choices = (
 			(OverwriteChoice.OVERWRITE, OverwriteChoice.OVERWRITE_ALL),
-			(OverwriteChoice.RENAME, OverwriteChoice.RENAME_ALL),
-			(OverwriteChoice.SKIP, OverwriteChoice.SKIP_ALL),
-			(OverwriteChoice.ABORT,),
+			(OverwriteChoice.RENAME, OverwriteChoice.KEEP_BOTH),
+			(OverwriteChoice.KEEP_BOTH_ALL, OverwriteChoice.SKIP_ALL),
+			(OverwriteChoice.SKIP, OverwriteChoice.ABORT),
 		)
 		self.assertEqual(len(choices), len(self.dialog.button_rows))
 		for row in self.dialog.button_rows:
@@ -60,27 +60,25 @@ class OverwriteDialogTest(TestCase):
 	def test_down_and_up_keep_the_column(self):
 		self.dialog.show()
 		QApplication.processEvents()
-		overwrite = self.dialog.buttons[OverwriteChoice.OVERWRITE]
 		overwrite_all = self.dialog.buttons[OverwriteChoice.OVERWRITE_ALL]
-		rename_all = self.dialog.buttons[OverwriteChoice.RENAME_ALL]
-		skip = self.dialog.buttons[OverwriteChoice.SKIP]
+		keep_both = self.dialog.buttons[OverwriteChoice.KEEP_BOTH]
 		skip_all = self.dialog.buttons[OverwriteChoice.SKIP_ALL]
 		abort = self.dialog.buttons[OverwriteChoice.ABORT]
 
 		overwrite_all.setFocus()
 		QTest.keyClick(QApplication.focusWidget(), Qt.Key_Down)
-		self.assertTrue(rename_all.hasFocus())
+		self.assertTrue(keep_both.hasFocus())
 		QTest.keyClick(QApplication.focusWidget(), Qt.Key_Down)
 		self.assertTrue(skip_all.hasFocus())
 		QTest.keyClick(QApplication.focusWidget(), Qt.Key_Down)
 		self.assertTrue(abort.hasFocus())
 		QTest.keyClick(QApplication.focusWidget(), Qt.Key_Down)
-		self.assertTrue(overwrite.hasFocus())
+		self.assertTrue(overwrite_all.hasFocus())
 
 		QTest.keyClick(QApplication.focusWidget(), Qt.Key_Up)
 		self.assertTrue(abort.hasFocus())
 		QTest.keyClick(QApplication.focusWidget(), Qt.Key_Up)
-		self.assertTrue(skip.hasFocus())
+		self.assertTrue(skip_all.hasFocus())
 
 	def test_enter_presses_the_focused_button(self):
 		self.dialog.show()
@@ -124,9 +122,9 @@ class OverwriteDialogTest(TestCase):
 				dialog.buttons[OverwriteChoice.RENAME], result['down_focus']
 			)
 			self.assertIs(
-				dialog.buttons[OverwriteChoice.RENAME_ALL], result['right_focus']
+				dialog.buttons[OverwriteChoice.KEEP_BOTH], result['right_focus']
 			)
-			self.assertEqual(OverwriteChoice.RENAME_ALL, result['choice'])
+			self.assertEqual(OverwriteChoice.KEEP_BOTH, result['choice'])
 			self.assertEqual(QDialog.Accepted, result['dialog_result'])
 		finally:
 			parent.close()
@@ -139,6 +137,13 @@ class OverwriteDialogTest(TestCase):
 				self.assertEqual(QDialog.Accepted, dialog.result())
 				self.assertEqual(choice, dialog.choice)
 				dialog.close()
+
+	def test_keep_both_labels_preserve_custom_rename_and_skip(self):
+		self.assertEqual('&Rename', BUTTON_LABELS['RENAME'])
+		self.assertEqual('Keep &both', BUTTON_LABELS['KEEP_BOTH'])
+		self.assertEqual('Keep both &all', BUTTON_LABELS['KEEP_BOTH_ALL'])
+		self.assertEqual('&Skip', BUTTON_LABELS['SKIP'])
+		self.assertEqual('S&kip all', BUTTON_LABELS['SKIP_ALL'])
 
 	def test_escape_returns_abort(self):
 		QTest.keyClick(self.dialog, Qt.Key_Escape)

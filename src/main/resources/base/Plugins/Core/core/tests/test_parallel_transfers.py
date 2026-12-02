@@ -3,7 +3,7 @@
 from core.fileoperations import CopyFiles, MoveFiles
 from core.fs.local import LocalFileSystem
 from core.tests import StubFS
-from core.tests.test_fileoperations import MockProgressDialog
+from core.tests.mock_progress_dialog import MockProgressDialog
 from fman import OK, PLATFORM
 from fman.impl.overwrite_dialog import OverwriteChoice
 from fman.url import as_human_readable, as_url, join, splitscheme
@@ -195,6 +195,21 @@ class MergeListingTest(TestCase):
 		)
 		self.assertEqual(1, len(enqueued))
 		self.assertNotEqual(reserved, enqueued[0][1])
+	def test_keep_both_skips_reserved_alternate_name(self):
+		fs, src, dest = self._make('stub://', ['a.txt'], existing=['a.txt'])
+		reserved = join(dest, 'dir', 'a (2).txt')
+		dialog = MockProgressDialog(self)
+		dialog.expect_overwrite(
+			'a.txt exists. Do you want to overwrite it?', OverwriteChoice.KEEP_BOTH
+		)
+		enqueued = self._gather(
+			fs, src, dest, dialog=dialog, reserved=[reserved]
+		)
+		self.assertEqual(
+			[(join(src, 'dir', 'a.txt'), join(dest, 'dir', 'a (3).txt'))],
+			enqueued
+		)
+		dialog.verify_expected_dialogs_were_shown()
 	def _make(self, scheme, names, existing=()):
 		fs = _CountingStubFS(_StubSchemeFS() if scheme == 'stub://' else None)
 		src = join(scheme + self._path, 'src')

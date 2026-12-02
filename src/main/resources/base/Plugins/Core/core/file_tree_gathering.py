@@ -152,7 +152,9 @@ class FileTreeGathering:
 				return self._read_only_overwrite.confirm(self, dest)
 			return result
 	def _ask_overwrite(self, src, dest):
-		if self._conflict_policy == OverwriteChoice.RENAME:
+		if self._conflict_policy in (
+			OverwriteChoice.RENAME, OverwriteChoice.KEEP_BOTH
+		):
 			return self._reserve_renamed_dest(dest)
 		if self._conflict_policy == OverwriteChoice.SKIP:
 			return None
@@ -172,8 +174,10 @@ class FileTreeGathering:
 		if choice == OverwriteChoice.SKIP_ALL:
 			self._conflict_policy = OverwriteChoice.SKIP
 			return None
-		if choice == OverwriteChoice.RENAME_ALL:
-			self._conflict_policy = OverwriteChoice.RENAME
+		if choice == OverwriteChoice.KEEP_BOTH_ALL:
+			self._conflict_policy = OverwriteChoice.KEEP_BOTH
+			return self._reserve_renamed_dest(dest)
+		if choice == OverwriteChoice.KEEP_BOTH:
 			return self._reserve_renamed_dest(dest)
 		if choice == OverwriteChoice.RENAME:
 			return self._ask_new_name(src, dest)
