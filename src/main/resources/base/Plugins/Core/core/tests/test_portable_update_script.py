@@ -3,7 +3,54 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from unittest import TestCase, skipUnless
+from unittest import TestCase, mock, skipUnless
+
+
+def _communicate_with_process_tree_timeout(process, timeout):
+	try:
+		return process.communicate(timeout=timeout)
+	except subprocess.TimeoutExpired as error:
+		taskkill = Path(os.environ.get('SystemRoot', r'C:\Windows'))
+		taskkill /= Path('System32') / 'taskkill.exe'
+		subprocess.run(
+			[str(taskkill), '/PID', str(process.pid), '/T', '/F'],
+			capture_output=True,
+			text=True,
+			timeout=10,
+		)
+		stdout, stderr = process.communicate()
+		raise subprocess.TimeoutExpired(
+			error.cmd, error.timeout, output=stdout, stderr=stderr
+		) from error
+
+
+class ProcessTreeTimeoutTest(TestCase):
+	def test_terminates_process_tree_before_collecting_output(self):
+		process = mock.Mock(spec=subprocess.Popen)
+		process.pid = 123
+		events = []
+
+		def communicate(timeout=None):
+			if timeout is not None:
+				raise subprocess.TimeoutExpired(['powershell'], timeout)
+			events.append('collect output')
+			return 'stdout', 'stderr'
+
+		process.communicate.side_effect = communicate
+
+		def terminate_process_tree(*args, **kwargs):
+			events.append('terminate process tree')
+
+		with mock.patch('subprocess.run', side_effect=terminate_process_tree) as run:
+			with self.assertRaises(subprocess.TimeoutExpired) as raised:
+				_communicate_with_process_tree_timeout(process, 90)
+
+		self.assertEqual(['terminate process tree', 'collect output'], events)
+		self.assertEqual('stdout', raised.exception.output)
+		self.assertEqual('stderr', raised.exception.stderr)
+		self.assertEqual(
+			['/PID', '123', '/T', '/F'], run.call_args.args[0][1:]
+		)
 
 
 @skipUnless(os.name == 'nt', 'The portable swap helper uses Windows tools')
@@ -41,17 +88,19 @@ class PortableUpdateScriptTest(TestCase):
 					powershell = shutil.which('pwsh.exe') or shutil.which('pwsh')
 			if powershell is None:
 				self.skipTest('PowerShell is not installed')
-			result = subprocess.run(
-				[
-					powershell, '-NoProfile', '-ExecutionPolicy', 'Bypass',
-					'-File', str(helper),
+			command = [
+				powershell, '-NoProfile', '-ExecutionPolicy', 'Bypass',
+				'-File', str(helper),
 				'-ProcessId', str(2**31 - 1),
-					'-Source', str(source),
-					'-Target', str(target),
-				],
-				capture_output=True,
-				text=True,
-				timeout=180,
+				'-Source', str(source),
+				'-Target', str(target),
+			]
+			process = subprocess.Popen(
+				command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+			)
+			stdout, stderr = _communicate_with_process_tree_timeout(process, 90)
+			result = subprocess.CompletedProcess(
+				command, process.returncode, stdout, stderr
 			)
 
 			self.assertEqual(0, result.returncode, result.stdout + result.stderr)
