@@ -59,15 +59,16 @@ class OpenWith(DirectoryPaneCommand):
 		files = []
 		for url in urls:
 			try:
-				url_resolved = resolve(url)
+				url_resolved = url
+				if not is_file_url(url):
+					url_resolved = resolve(url)
 			except OSError:
-				pass
-			else:
-				scheme, path = splitscheme(url_resolved)
-				if scheme != 'file://':
-					return \
-						[], 'Sorry, opening %s files is not supported.' % scheme
-				files.append(as_human_readable(url_resolved))
+				continue
+			scheme, path = splitscheme(url_resolved)
+			if scheme != 'file://':
+				return \
+					[], 'Sorry, opening %s files is not supported.' % scheme
+			files.append(as_human_readable(url_resolved))
 		return files, ''
 	def is_visible(self):
 		pane = self.pane

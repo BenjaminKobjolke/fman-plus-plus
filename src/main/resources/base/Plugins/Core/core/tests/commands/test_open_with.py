@@ -1,4 +1,5 @@
-from core.commands.open_with import EditApp, _add_app, _open_files_with_app
+from core.commands.open_with import EditApp, OpenWith, _add_app, _open_files_with_app
+from fman.url import as_url
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -118,3 +119,18 @@ class OpenWithArgumentsTest(TestCase):
 		), patch('core.commands.open_with.show_alert') as alert:
 			_open_files_with_app(['a'], 'VLC')
 		self.assertIn('Could not start VLC', alert.call_args.args[0])
+
+
+class OpenWithMappedDriveTest(TestCase):
+	def test_mapped_drive_path_is_passed_without_resolving_to_unc(self):
+		url = as_url(r'u:\filename.txt')
+		command = OpenWith(None)
+		command.get_chosen_files = lambda: [url]
+		with patch('core.commands.open_with.resolve', return_value=as_url(
+			r'\\server\share\filename.txt'
+		)) as resolve:
+			files, error = command._get_chosen_files()
+
+		self.assertEqual('', error)
+		self.assertEqual([r'u:\filename.txt'], files)
+		resolve.assert_not_called()
