@@ -93,6 +93,8 @@ media/demos/delete-permanent-progress/
 media/demos/visual-settings-save-new-default/
 # Environment-refresh stills - recorded on demand for the screenshot check, never committed
 media/demos/visual-environment-refresh/
+# Unsupported-command stills - recorded on demand for the screenshot check, never committed
+media/demos/visual-unsupported-plugin-command/
 # Initial combined-capture output from the demo timing check
 media/demos/delete-progress/
 tmp
