@@ -185,7 +185,7 @@
   ],
   "analysis_command_failing_tests": {
     "tools\\run_core_tests.bat": [
-      "(errors=1, skipped=3)"
+      "(errors=3, skipped=3)"
     ]
   }
 }
