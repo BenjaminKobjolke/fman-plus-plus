@@ -1,0 +1,10 @@
+{
+  "version": "1.9.5",
+  "date": "2026-12-03",
+  "title": "Operaciones con archivos más fluidas y mejor compatibilidad con Windows",
+  "notes": [
+    "Novedad: Elige «Conservar ambos» al copiar o mover archivos con nombres duplicados y usa palabras separadas por espacios para encontrar ubicaciones coincidentes en «Ir a».",
+    "Mejoras: Windows ahora gestiona de forma más fiable las rutas muy largas y las ubicaciones UNC. Además, la extracción de archivos comprimidos y las eliminaciones de gran tamaño muestran el progreso con más claridad y mantienen la aplicación en funcionamiento.",
+    "Correcciones: Los cambios en el entorno y los nuevos ajustes incluidos se aplican correctamente, y los cuadros de diálogo cerrados ya no hacen que fman se bloquee tras cambiar la configuración de pantalla."
+  ]
+}

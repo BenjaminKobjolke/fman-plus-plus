@@ -1,0 +1,10 @@
+{
+  "version": "1.9.5",
+  "date": "2026-12-03",
+  "title": "Operações com arquivos mais fluidas e melhor suporte ao Windows",
+  "notes": [
+    "Novo: escolha “Manter ambos” ao copiar ou mover arquivos com nomes conflitantes e use palavras separadas por espaços para encontrar locais correspondentes em “Ir para”.",
+    "Melhorias: o Windows agora lida com caminhos muito longos e locais UNC com mais confiabilidade, enquanto a extração de arquivos compactados e as exclusões de grandes volumes exibem o progresso com mais clareza e mantêm o aplicativo responsivo.",
+    "Correções: as alterações no ambiente e as novas configurações incluídas agora são aplicadas corretamente, e as caixas de diálogo concluídas não fazem mais o fman travar após mudanças na tela."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.9.5",
+  "date": "2026-12-03",
+  "title": "Smoother file operations and better Windows support",
+  "notes": [
+    "New: Choose Keep both when copying or moving files with conflicting names, and use space-separated words to find matching locations in Go To.",
+    "Improved: Windows now handles very long paths and UNC locations more reliably, while archive extraction and large deletions show clearer progress and remain responsive.",
+    "Fixed: Environment changes and newly shipped settings are picked up correctly, and finished dialogs no longer cause fman to freeze after display changes."
+  ]
+}
