@@ -14,8 +14,6 @@ from threading import Barrier, Event
 from unittest import TestCase
 from unittest.mock import patch
 
-import os
-
 
 class UnavailableDestinationTest(TestCase):
 	def test_copy_and_move_report_one_destination_error(self):
@@ -25,14 +23,7 @@ class UnavailableDestinationTest(TestCase):
 			blocker.write_text('blocker')
 			destinations = [(blocker / 'new', False)]
 			if PLATFORM == 'Windows':
-				free_drive = next((
-					letter for letter in 'ZYXWVUTSRQPONMLKJIHGFED'
-					if not os.path.exists(letter + ':\\')
-				), None)
-				if free_drive:
-					destinations.append((
-						Path(free_drive + ':\\fman-missing\\new'), True
-					))
+				destinations.append((Path('Q:/fman-missing/new'), True))
 			for operation in (CopyFiles, MoveFiles):
 				for dest_dir, missing_drive in destinations:
 					with self.subTest(operation=operation.__name__, dest_dir=dest_dir):
@@ -46,7 +37,22 @@ class UnavailableDestinationTest(TestCase):
 						with patch.object(
 							dialog, 'show_alert', return_value=OK
 						) as alert:
-							task()
+							if missing_drive:
+								# Avoid probing the drive; resolving it may fail
+								# before makedirs reports FileNotFoundError.
+								with patch.object(fs, 'samefile', return_value=False), \
+										patch.object(
+											fs, 'makedirs',
+											side_effect=FileNotFoundError(
+												2,
+												('The drive or network share is not '
+												 'available'),
+												str(dest_dir)
+											)
+										):
+									task()
+							else:
+								task()
 						self.assertEqual(1, alert.call_count)
 						message = alert.call_args.args[0]
 						self.assertIn(
