@@ -738,6 +738,25 @@ tools\fman_ui.bat dialog
 tools\fman_ui.bat close
 ```
 
+### Example: check a platform-restricted command
+
+`launch --platform-test-plugin` installs a disposable plugin whose
+`Test Platform Restricted Command` is supported only on Linux. On Windows and
+macOS, confirm `TestPlatformRestrictedCommand` appears in the application
+commands, then invoke it and check the latest `status_messages` entry from
+`links`: fman should say `TestPlatformRestrictedCommand is not available on
+Windows.` or `TestPlatformRestrictedCommand is not available on Mac.`. The
+command action must not run on those platforms. On Linux, invoking the same
+command should instead show `Platform test action ran.`.
+
+```bat
+tools\fman_ui.bat launch --platform-test-plugin
+tools\fman_ui.bat commands
+tools\fman_ui.bat command TestPlatformRestrictedCommand
+tools\fman_ui.bat links
+tools\fman_ui.bat close
+```
+
 `hover --x N --y N` moves over the widget at those window coordinates and
 returns its type and visible tooltip. The mouse move remains in place so the
 next screenshot can show a hover highlight. `window --width N --height N`

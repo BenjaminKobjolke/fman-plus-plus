@@ -146,6 +146,21 @@ class FixturesTest(TestCase):
 			self.assertEqual('template',
 				(installed / '__init__.py').read_text(encoding='utf-8'))
 
+	def test_install_platform_test_plugin_copies_package_to_user_plugins(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp)
+			profile = root / 'profile'
+			repo = root / 'repo'
+			template = (
+				repo / 'tools' / 'fman_ui' / 'platform_test_plugin'
+				/ 'Platform Test Plugin' / 'platform_test_plugin'
+			)
+			template.mkdir(parents=True)
+			(template / '__init__.py').write_text('template', encoding='utf-8')
+			installed = fixtures.install_platform_test_plugin(profile, repo)
+			self.assertEqual('template',
+				(installed / '__init__.py').read_text(encoding='utf-8'))
+
 	def test_hide_sets_windows_hidden_attribute(self):
 		with TemporaryDirectory() as temp:
 			path = Path(temp) / 'hidden.txt'

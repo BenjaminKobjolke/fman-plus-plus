@@ -35,6 +35,8 @@ def parser():
 			"consent stays unanswered"))
 	launch.add_argument('--drop-plugin', action='store_true',
 		help="install the test plugin that claims external file drops")
+	launch.add_argument('--platform-test-plugin', action='store_true',
+		help="install a test command restricted to Linux")
 	for name in ('state', 'commands', 'close', 'dialog', 'restart', 'links',
 			'native-windows', 'close-native-windows'):
 		commands.add_parser(name)

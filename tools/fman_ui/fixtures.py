@@ -30,6 +30,9 @@ DROP_SOURCE_FOLDER = 'drop_source'
 DROP_SOURCE_FILE = 'dropped.txt'
 DROP_PLUGIN_TEMPLATE = Path(
 	'tools/fman_ui/drop_test_plugin/Drop Test Plugin/drop_test_plugin')
+PLATFORM_TEST_PLUGIN_TEMPLATE = Path(
+	'tools/fman_ui/platform_test_plugin/Platform Test Plugin'
+	'/platform_test_plugin')
 VIDEO_SOURCE = Path('examples/left_pane/dummy.mp4')
 AGE_FIXTURE_DAYS = (
 	('age_0d_fresh.txt', 0.1, False),
@@ -91,6 +94,16 @@ def install_drop_plugin(profile: Path, repo_root: Path) -> Path:
 	if not source.is_dir():
 		raise FileNotFoundError('Drop test plugin template does not exist: %s' % source)
 	destination = Path(profile) / 'Plugins' / 'User' / 'Drop Test Plugin'
+	shutil.copytree(source, destination)
+	return destination
+
+
+def install_platform_test_plugin(profile: Path, repo_root: Path) -> Path:
+	source = Path(repo_root) / PLATFORM_TEST_PLUGIN_TEMPLATE
+	if not source.is_dir():
+		raise FileNotFoundError(
+			'Platform test plugin template does not exist: %s' % source)
+	destination = Path(profile) / 'Plugins' / 'User' / 'Platform Test Plugin'
 	shutil.copytree(source, destination)
 	return destination
 

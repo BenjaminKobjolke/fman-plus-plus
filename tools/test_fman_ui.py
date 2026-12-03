@@ -88,6 +88,12 @@ class FmanUiParserTest(TestCase):
 			drop.action, drop.file, drop.pane, drop.onto, drop.move,
 			drop.copy, drop.settle))
 
+	def test_accepts_platform_test_plugin(self):
+		self.assertTrue(parser().parse_args(
+			['launch', '--platform-test-plugin']).platform_test_plugin)
+		self.assertFalse(parser().parse_args(
+			['launch']).platform_test_plugin)
+
 
 
 def load_tests(loader, tests, pattern):

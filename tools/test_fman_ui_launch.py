@@ -29,10 +29,26 @@ class FmanUiLaunchTest(TestCase):
 			self.assertNotIn('archive', session)
 			self.assertFalse((left / 'archive.zip').exists())
 
+	def test_launch_installs_platform_test_plugin_only_when_requested(self):
+		with TemporaryDirectory() as temp, \
+			patch.object(fman_ui, 'install_platform_test_plugin') as install:
+			session = self._launch(temp, platform_test_plugin=True)
+			install.assert_called_once_with(
+				Path(session['profile']),
+				Path(fman_ui.__file__).resolve().parents[2],
+			)
+			self.assertTrue(session['platform_test_plugin'])
+
+		with TemporaryDirectory() as temp, \
+			patch.object(fman_ui, 'install_platform_test_plugin') as install:
+			session = self._launch(temp)
+			install.assert_not_called()
+			self.assertNotIn('platform_test_plugin', session)
+
 	def _launch(self, temp, *, large=0, deep=0, archive=0,
 			core_settings=None, left=None,
 			previous_version=None, first_start=False, demo=None,
-		network_share=False):
+		network_share=False, platform_test_plugin=False):
 		patches = (
 			patch.dict(os.environ, {'TEMP': temp}),
 			patch.object(fman_ui, '_reserve_port', return_value=45678),
@@ -61,7 +77,8 @@ class FmanUiLaunchTest(TestCase):
 				left=left, right=None, large=large, deep=deep, archive=archive,
 				core_settings=core_settings,
 				previous_version=previous_version, first_start=first_start,
-				demo=demo, network_share=network_share))
+				demo=demo, network_share=network_share,
+				platform_test_plugin=platform_test_plugin))
 			self.popen_calls = popen.call_args_list
 			self.api_calls = api.call_args_list
 			return session

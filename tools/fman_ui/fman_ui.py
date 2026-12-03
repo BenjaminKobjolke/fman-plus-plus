@@ -20,7 +20,8 @@ from restart import restart_session
 from fixtures import (
 	copy_video_fixture, make_archive_fixture, make_deep_folder, make_fixture,
 	make_large_folder,
-	install_drop_plugin, make_drop_source, parse_core_settings,
+	install_drop_plugin, install_platform_test_plugin, make_drop_source,
+	parse_core_settings,
 	validate_archive_count, validate_deep_count, validate_large_count,
 	write_core_settings,
 )
@@ -146,6 +147,7 @@ def _launch(args):
 	first_start = getattr(args, 'first_start', False)
 	demo = getattr(args, 'demo', None)
 	drop_plugin = getattr(args, 'drop_plugin', False)
+	platform_test_plugin = getattr(args, 'platform_test_plugin', False)
 	if first_start and previous_version is not None:
 		raise ValueError('--first-start cannot be used with --previous-version.')
 	if previous_version is not None and not previous_version.strip():
@@ -215,6 +217,10 @@ def _launch(args):
 		if drop_plugin:
 			install_drop_plugin(profile, Path(__file__).resolve().parents[2])
 			session['drop_plugin'] = True
+		if platform_test_plugin:
+			install_platform_test_plugin(
+				profile, Path(__file__).resolve().parents[2])
+			session['platform_test_plugin'] = True
 		if getattr(args, 'network_share', False):
 			fixture = make_network_share(session_root, now)
 			session['network_share'] = fixture.url
