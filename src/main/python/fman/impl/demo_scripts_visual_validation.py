@@ -5,6 +5,7 @@ from automated_screenshot_connector import (
 )
 from fman.impl.demo import (
 	AddNewConsoleDefault, ChangeDemoEnvironmentValue, ScreenStill,
+	ChooseContextMenuAction, OpenContextMenu, RaiseExplorerWindow,
 	ShowSavedSettings,
 )
 
@@ -78,6 +79,25 @@ VISUAL_VALIDATION_CLIPS = {
 			Pause(1.5), PressKey('Ctrl+Shift+P'), Pause(0.7),
 			Command('Unavailable demo command'), Pause(0.7),
 			Screenshot('unsupported-command-unavailable'), Pause(0.5),
+		),
+	),
+	43: DemoScript(
+		id=43,
+		name='visual-open-with-mapped-drive',
+		steps=(
+			Pause(3.0), PressKey('Home'), Pause(0.4),
+			PressKey('Ctrl+A'), Pause(0.5),
+			Screenshot('mapped-drive-path-in-fman'), Pause(1.0),
+			OpenContextMenu(), Pause(0.8),
+			Screenshot('mapped-drive-open-with-menu'), Pause(0.5),
+			ChooseContextMenuAction('Open with...'), Pause(1.2),
+			Screenshot('mapped-drive-app-picker'), Pause(0.5),
+			TypeText('Explorer'), Pause(1.0), PressKey('Return'),
+			Pause(2.0), RaiseExplorerWindow('open-with-mapped-drive'),
+			Pause(0.5),
+			ScreenStill(
+				'mapped-drive-file-in-explorer', explorer_window=True,
+			), Pause(1.0),
 		),
 	),
 }

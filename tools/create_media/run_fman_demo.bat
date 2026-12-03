@@ -144,6 +144,8 @@ REM rename, move and pack files, so they get a fresh scratch copy of both
 REM example folders on the left and an empty folder on the right.
 set "LEFT=%CD%\examples\left_pane"
 set "RIGHT=%CD%\examples\right_pane"
+set "LAUNCH_LEFT=%LEFT%"
+set "LAUNCH_RIGHT=%RIGHT%"
 REM Not %TEMP%: its path holds the Windows user name, and the Move, Copy and
 REM Pack prompts show the scratch path on camera. Override with FMAN_DEMO_SCRATCH.
 if not defined FMAN_DEMO_SCRATCH set "FMAN_DEMO_SCRATCH=D:\fman-demo"
@@ -354,15 +356,60 @@ if "%1"=="41" if errorlevel 1 (
 	exit /b 1
 )
 
+REM Demo 43 opens a seeded file through a temporary mapped loopback share. The
+REM first free drive letter is used so the demo cannot overwrite a real mapping.
+set "DEMO43_DRIVE="
+set "DEMO43_OWN_MAPPING="
+set "DEMO43_EXIT=0"
+if "%1"=="43" (
+	set "DEMO43_FOLDER=!LEFT!\open-with-mapped-drive"
+	mkdir "!DEMO43_FOLDER!" 2>nul
+	>"!DEMO43_FOLDER!\mapped-drive-demo.txt" echo This file was opened from a mapped drive.
+	if errorlevel 1 (
+		echo ERROR: cannot seed the mapped-drive demo file in !DEMO43_FOLDER!.
+		exit /b 1
+	)
+	set "DEMO43_SHARE=\\localhost\!LEFT:~0,1!$"
+	dir "!DEMO43_SHARE!" >nul 2>&1
+	if errorlevel 1 (
+		echo ERROR: cannot access !DEMO43_SHARE! for demo 43.
+		exit /b 1
+	)
+	for %%D in (Z Y X W V U T S R Q P O N M L K J I H G F E B A) do if not defined DEMO43_DRIVE (
+		net use %%D: "!DEMO43_SHARE!" /persistent:no >nul 2>&1 && (
+			set "DEMO43_DRIVE=%%D:"
+			set "DEMO43_OWN_MAPPING=1"
+		)
+	)
+	REM Screenshot workers may already map every drive letter. Reuse an existing
+	REM mapping only when it points at this exact share, and leave it untouched.
+	if not defined DEMO43_DRIVE for /f %%D in ('powershell -NoProfile -Command "Get-PSDrive -PSProvider FileSystem | Where-Object { $_.DisplayRoot -ieq $env:DEMO43_SHARE } | Select-Object -First 1 -ExpandProperty Name"') do set "DEMO43_DRIVE=%%D:"
+	if not defined DEMO43_DRIVE (
+		echo ERROR: could not map !DEMO43_SHARE! to an unused drive letter for demo 43.
+		exit /b 1
+	)
+	set "DEMO43_LEFT=!DEMO43_DRIVE!\!LEFT:~3!\open-with-mapped-drive"
+	set "LAUNCH_LEFT=file://!DEMO43_LEFT!"
+	set "LAUNCH_RIGHT=!LAUNCH_LEFT!"
+	set "DEMO43_APPS_FILE=%FMAN_DATA_DIRECTORY%\Plugins\User\Settings\Apps.json"
+	powershell -NoProfile -Command "$p=$env:DEMO43_APPS_FILE; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null; $apps=[ordered]@{Explorer=($env:WINDIR + '\explorer.exe /select,\"{file}\"')}; [System.IO.File]::WriteAllText($p, ($apps | ConvertTo-Json -Depth 10), [System.Text.UTF8Encoding]::new($false))"
+	if errorlevel 1 (
+		if defined DEMO43_OWN_MAPPING net use "!DEMO43_DRIVE!" /delete /y >nul
+		echo ERROR: cannot seed the isolated Open with app for demo 43.
+		exit /b 1
+	)
+)
+
 "%FMAN_PYTHON%" src\main\python\fman\main.py ^
   --automation-demo %1 ^
   --automation-demo-port %2 ^
   --automation-demo-width %3 ^
   --automation-demo-height %4 ^
-  "%LEFT%" "%RIGHT%"
+  "!LAUNCH_LEFT!" "!LAUNCH_RIGHT!"
 
 set "DEMO40_EXIT=%ERRORLEVEL%"
 set "DEMO41_EXIT=%ERRORLEVEL%"
+set "DEMO43_EXIT=%ERRORLEVEL%"
 if "%1"=="40" (
 	copy /y "%DEMO40_SETTINGS_BACKUP%" "%DEMO40_SETTINGS_FILE%" >nul
 	if errorlevel 1 exit /b 1
@@ -377,6 +424,17 @@ if "%1"=="41" (
 		set "DEMO41_EXIT=1"
 	) else if exist "%DEMO41_STATE_FILE%" del "%DEMO41_STATE_FILE%"
 	if not "!DEMO41_EXIT!"=="0" exit /b !DEMO41_EXIT!
+)
+
+if "%1"=="43" (
+	if defined DEMO43_OWN_MAPPING (
+		net use "!DEMO43_DRIVE!" /delete /y >nul
+		if errorlevel 1 (
+			echo ERROR: cannot remove demo 43 drive mapping !DEMO43_DRIVE!.
+			exit /b 1
+		)
+	)
+	if not "!DEMO43_EXIT!"=="0" exit /b !DEMO43_EXIT!
 )
 
 if "%1"=="17" if exist "%FTP_SERVER_PID%" (

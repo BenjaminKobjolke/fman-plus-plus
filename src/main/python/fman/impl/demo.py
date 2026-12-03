@@ -58,6 +58,13 @@ class OpenContextMenu:
 
 
 @dataclass(frozen=True)
+class ChooseContextMenuAction:
+	"""Trigger a named action from the currently open file context menu."""
+
+	text: str
+
+
+@dataclass(frozen=True)
 class ScreenStill:
 	"""Ask the recording tool to capture a still from the screen or a window.
 
@@ -65,6 +72,14 @@ class ScreenStill:
 	"""
 	name: str
 	terminal_window: bool = False
+	explorer_window: bool = False
+
+
+@dataclass(frozen=True)
+class RaiseExplorerWindow:
+	"""Raise the Explorer window opened by the mapped-drive demo."""
+
+	title_part: str
 
 
 @dataclass(frozen=True)
@@ -144,6 +159,7 @@ class DemoPlayer(QObject):
 		self._screenshots = screenshots
 		self._plugin_support = plugin_support
 		self._terminal_windows = TerminalWindows()
+		self._explorer_window_hwnd = None
 		self._children = []
 		self._actions = flatten(script.steps)
 		self._index = 0
@@ -183,6 +199,9 @@ class DemoPlayer(QObject):
 		elif isinstance(action, CustomStep):
 			if isinstance(action.step, OpenContextMenu):
 				self._open_context_menu()
+			elif isinstance(action.step, ChooseContextMenuAction):
+				if not self._choose_context_menu_action(action.step):
+					return
 			elif isinstance(action.step, (
 					RememberTerminalWindows, RaiseNewTerminalWindows,
 					CloseNewTerminalWindows,
@@ -192,11 +211,12 @@ class DemoPlayer(QObject):
 			elif isinstance(action.step, DropCursorFile):
 				drop_cursor_file(self._plugin_support, action.step)
 			elif isinstance(action.step, ScreenStill):
-				hwnd = (
-					self._terminal_windows.first_new_handle()
-					if action.step.terminal_window
-					else self._child_window_hwnd
-				)
+				if action.step.terminal_window:
+					hwnd = self._terminal_windows.first_new_handle()
+				elif action.step.explorer_window:
+					hwnd = self._explorer_window_hwnd
+				else:
+					hwnd = self._child_window_hwnd
 				if hwnd is None:
 					self._client.send_screenshot(action.step.name)
 				else:
@@ -211,6 +231,9 @@ class DemoPlayer(QObject):
 				return
 			elif isinstance(action.step, RaiseNativeDialogs):
 				raise_native_dialogs()
+			elif isinstance(action.step, RaiseExplorerWindow):
+				if not self._raise_explorer_window(action.step):
+					return
 			elif isinstance(action.step, LaunchFman):
 				self._launch_fman(action.step)
 			elif isinstance(action.step, ExpectChildWindow):
@@ -227,6 +250,90 @@ class DemoPlayer(QObject):
 				self._change_demo_environment_value()
 			# Other custom steps remain ignored; a Wait's delay already elapsed.
 		self._advance()
+
+	def _choose_context_menu_action(self, step):
+		menu = QApplication.activePopupWidget()
+		if not isinstance(menu, QMenu):
+			logging.getLogger(__name__).error(
+				'Cannot choose context menu action %r: no menu is open.',
+				step.text,
+			)
+			self._fail()
+			return False
+
+		actions = [
+			action for action in menu.actions()
+			if action.text().replace('&', '') == step.text
+		]
+		if len(actions) != 1:
+			logging.getLogger(__name__).error(
+				'Expected one context menu action %r; found %d.',
+				step.text, len(actions),
+			)
+			self._fail()
+			return False
+
+		action = actions[0]
+		menu.close()
+		action.trigger()
+		return True
+
+	def _raise_explorer_window(self, step):
+		from fman.impl.demo_terminal_windows import (
+			win32con, win32gui, win32process,
+		)
+
+		if win32con is None or win32gui is None or win32process is None:
+			logging.getLogger(__name__).error(
+				'Cannot raise the mapped-drive Explorer window because pywin32 '
+				'is unavailable.'
+			)
+			self._fail()
+			return False
+
+		windows = []
+
+		def collect(hwnd, _):
+			if (
+				win32gui.IsWindowVisible(hwnd)
+				and win32gui.GetClassName(hwnd) in ('CabinetWClass', 'ExploreWClass')
+				and step.title_part.casefold()
+				in win32gui.GetWindowText(hwnd).casefold()
+			):
+				windows.append(hwnd)
+
+		win32gui.EnumWindows(collect, None)
+		if not windows:
+			logging.getLogger(__name__).error(
+				'No Explorer window appeared for %r.', step.title_part,
+			)
+			self._fail()
+			return False
+
+		self._explorer_window_hwnd = int(windows[0])
+		flags = win32con.SWP_NOMOVE | win32con.SWP_NOSIZE
+		for hwnd in windows:
+			win32gui.SetWindowPos(
+				hwnd, win32con.HWND_TOPMOST, 0, 0, 0, 0, flags,
+			)
+		_, process_id = win32process.GetWindowThreadProcessId(
+			self._explorer_window_hwnd,
+		)
+		foreground_hwnd = foreground_process_window(
+			process_id, step.title_part,
+		)
+		if foreground_hwnd is None:
+			logging.getLogger(__name__).error(
+				'Could not foreground the mapped-drive Explorer window.'
+			)
+			self._fail()
+			return False
+		self._explorer_window_hwnd = foreground_hwnd
+		logging.getLogger(__name__).info(
+			'Raised %d Explorer window(s) for %r.', len(windows),
+			step.title_part,
+		)
+		return True
 
 	def _add_new_console_default(self, step):
 		settings_path = os.path.join(os.getcwd(), step.settings_file)

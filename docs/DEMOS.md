@@ -493,6 +493,21 @@ composing stale inputs.
   unavailable-command warning. The fixture lives under
   `tools/create_media/DemoUnsupportedCommand` and is copied only for this demo.
   Use this focused still to check unsupported plugin command handling.
+- **43 `visual-open-with-mapped-drive`** — seeds a text file and an Explorer
+  entry in the isolated demo profile, uses a free drive letter for the scratch
+  folder's loopback admin share, and opens fman on that mapped path. If every
+  drive letter is already assigned, it reuses an existing mapping to that exact
+  share.
+  Its stills show the drive-letter path and file (`mapped-drive-path-in-fman`),
+  the context-menu action (`mapped-drive-open-with-menu`), the seeded app choice
+  (`mapped-drive-app-picker`), and the selected file on the mapped drive in
+  Explorer (`mapped-drive-file-in-explorer`). The matching drive letter in that
+  still pairs with fman's full folder path in the first still to show the file's
+  location. Explorer's own window is captured while fman remains available to
+  the recorder.
+  The launcher removes a mapping it created after fman exits and leaves a reused
+  mapping intact. Use these stills to judge whether **Open with...** preserves a
+  mapped drive path for the external app.
 
 Screenshot checks should not record demo 1: until the screenshot tool honors
 `--output` for demos (#15344), its stills overwrite the committed README images.
@@ -503,7 +518,8 @@ exclusions: 28; for plugin drop handling: 29; for archive browsing and file name
 sorting: 30; for the progress dialog during a copy: 33; for column widths in
 narrow panes: 34; for Windows batch deletion: 36 and 37; for multiword Go To
 matching: 38; for ZIP extraction progress: 39; for a settings save after a
-shipped default gains a key: 40; for an unsupported plugin command: 42).
+shipped default gains a key: 40; for an unsupported plugin command: 42; for
+mapped-drive **Open with...** behavior: 43).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |

@@ -63,6 +63,7 @@ class DemoVisualValidationTest(unittest.TestCase):
 		settings_demo = DEMOS[40]
 		environment_demo = DEMOS[41]
 		unsupported_command_demo = DEMOS[42]
+		mapped_drive_demo = DEMOS[43]
 		self.assertEqual(goto_demo.name, 'visual-goto-multiword')
 		self.assertEqual(archive_demo.name, 'visual-archive-progress')
 		self.assertEqual(
@@ -74,6 +75,9 @@ class DemoVisualValidationTest(unittest.TestCase):
 		self.assertEqual(
 			unsupported_command_demo.name,
 			'visual-unsupported-plugin-command',
+		)
+		self.assertEqual(
+			mapped_drive_demo.name, 'visual-open-with-mapped-drive',
 		)
 		self.assertEqual(
 			[
@@ -117,6 +121,36 @@ class DemoVisualValidationTest(unittest.TestCase):
 			 if step.__class__.__name__ == 'Screenshot'],
 			['unsupported-command-unavailable'],
 		)
+		self.assertEqual(
+			[step.name for step in mapped_drive_demo.steps
+			 if step.__class__.__name__ == 'Screenshot'],
+			[
+				'mapped-drive-path-in-fman', 'mapped-drive-open-with-menu',
+				'mapped-drive-app-picker',
+			],
+		)
+		self.assertEqual(
+			[step.name for step in mapped_drive_demo.steps
+			 if step.__class__.__name__ == 'ScreenStill'],
+			['mapped-drive-file-in-explorer'],
+		)
+		self.assertIn(
+			'OpenContextMenu',
+			[step.__class__.__name__ for step in mapped_drive_demo.steps],
+		)
+		self.assertIn(
+			'ChooseContextMenuAction',
+			[step.__class__.__name__ for step in mapped_drive_demo.steps],
+		)
+		self.assertIn(
+			'RaiseExplorerWindow',
+			[step.__class__.__name__ for step in mapped_drive_demo.steps],
+		)
+		explorer_still = next(
+			step for step in mapped_drive_demo.steps
+			if getattr(step, 'name', '') == 'mapped-drive-file-in-explorer'
+		)
+		self.assertTrue(explorer_still.explorer_window)
 		self.assertEqual(
 			sum(
 				step.__class__.__name__ == 'ChangeDemoEnvironmentValue'
@@ -172,6 +206,34 @@ class DemoVisualValidationTest(unittest.TestCase):
 		)
 		demo = next(demo for demo in config['demos'] if demo['id'] == 41)
 		self.assertEqual(demo['formats'], [])
+
+	def test_mapped_drive_demo_is_registered_and_cleans_up_its_mapping(self):
+		launcher = (
+			self.project_root / 'tools' / 'create_media'
+			/ 'run_fman_demo.bat'
+		).read_text()
+		config = json.loads(
+			(self.project_root / 'tools' / 'create_media' / 'fman.json')
+			.read_text()
+		)
+		demo = next(demo for demo in config['demos'] if demo['id'] == 43)
+		self.assertEqual(demo['name'], 'visual-open-with-mapped-drive')
+		self.assertEqual(demo['formats'], [])
+		self.assertIn('if "%1"=="43"', launcher)
+		self.assertIn('DEMO43_DRIVE', launcher)
+		self.assertIn('DEMO43_OWN_MAPPING', launcher)
+		self.assertIn('$_.DisplayRoot -ieq $env:DEMO43_SHARE', launcher)
+		self.assertIn('net use', launcher.lower())
+		self.assertIn('mapped-drive-demo.txt', launcher)
+		self.assertIn('LAUNCH_LEFT', launcher)
+		self.assertIn('file://!DEMO43_LEFT!', launcher)
+		self.assertIn('LAUNCH_RIGHT=!LAUNCH_LEFT!', launcher)
+		self.assertIn('DEMO43_EXIT', launcher)
+		self.assertIn('Apps.json', launcher)
+		self.assertLess(
+			launcher.index('"%FMAN_PYTHON%" src\\main\\python\\fman\\main.py'),
+			launcher.rindex('net use "!DEMO43_DRIVE!" /delete /y'),
+		)
 
 	@unittest.skipUnless(
 		shutil.which('powershell'), 'Windows PowerShell is unavailable',

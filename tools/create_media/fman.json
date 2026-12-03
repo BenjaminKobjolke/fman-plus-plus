@@ -109,6 +109,8 @@
     {"id": 41, "name": "visual-environment-refresh", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 42, "name": "visual-unsupported-plugin-command", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 43, "name": "visual-open-with-mapped-drive", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [
