@@ -1,5 +1,5 @@
 from contextlib import contextmanager
-from fman import PLATFORM
+from fman import PLATFORM, show_status_message
 from fman.impl.plugins.plugin import ReportExceptions
 from fman.localization import translate_text
 from threading import Thread, get_ident
@@ -62,9 +62,7 @@ class ApplicationCommandRegistry(CommandRegistry):
 		return command.is_visible()
 	def _execute_command(self, command, args):
 		if not _is_command_supported(command):
-			self._window.show_status_message(
-				_unsupported_command_message(command)
-			)
+			show_status_message(_unsupported_command_message(command))
 			return
 		class_name = command.__class__.__name__
 		self._callback.before_command(class_name)

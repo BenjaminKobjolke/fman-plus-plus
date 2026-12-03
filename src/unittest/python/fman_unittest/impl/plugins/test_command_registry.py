@@ -26,11 +26,14 @@ class ApplicationCommandRegistryPlatformTest(TestCase):
 		self.registry.register_command('command', Command)
 		with patch(
 			'fman.impl.plugins.command_registry.PLATFORM', 'Windows', create=True
-		):
+		), patch(
+			'fman.impl.plugins.command_registry.show_status_message',
+			create=True,
+		) as show_status_message:
 			self.registry.execute_command('command', {'value': 1})
 
-		self.window.show_status_message.assert_called_once()
-		self.assertIn('Command', self.window.show_status_message.call_args.args[0])
+		show_status_message.assert_called_once()
+		self.assertIn('Command', show_status_message.call_args.args[0])
 		self.assertEqual([], calls)
 		self.callback.before_command.assert_not_called()
 		self.callback.after_command.assert_not_called()
