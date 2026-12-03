@@ -136,6 +136,9 @@ REM Demo 16 uses a fake signed-in account and API; the null keyring above keeps
 REM the real credential store out of the recording.
 if "%1"=="16" xcopy /e /i /q /y "%CD%\tools\create_media\DemoAccount" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoAccount\" >nul
 
+REM Demo 42 installs one Mac-only command to capture its Windows warning.
+if "%1"=="42" xcopy /e /i /q /y "%CD%\tools\create_media\DemoUnsupportedCommand" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoUnsupportedCommand\" >nul
+
 REM Demo 1 reads the committed examples. The tour chapters (id 3+) create,
 REM rename, move and pack files, so they get a fresh scratch copy of both
 REM example folders on the left and an empty folder on the right.

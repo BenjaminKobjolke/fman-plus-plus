@@ -71,4 +71,13 @@ VISUAL_VALIDATION_CLIPS = {
 			ScreenStill('environment-refresh-after'), Pause(0.5),
 		),
 	),
+	42: DemoScript(
+		id=42,
+		name='visual-unsupported-plugin-command',
+		steps=(
+			Pause(1.5), PressKey('Ctrl+Shift+P'), Pause(0.7),
+			Command('Unavailable demo command'), Pause(0.7),
+			Screenshot('unsupported-command-unavailable'), Pause(0.5),
+		),
+	),
 }

@@ -62,6 +62,7 @@ class DemoVisualValidationTest(unittest.TestCase):
 		archive_demo = DEMOS[39]
 		settings_demo = DEMOS[40]
 		environment_demo = DEMOS[41]
+		unsupported_command_demo = DEMOS[42]
 		self.assertEqual(goto_demo.name, 'visual-goto-multiword')
 		self.assertEqual(archive_demo.name, 'visual-archive-progress')
 		self.assertEqual(
@@ -69,6 +70,10 @@ class DemoVisualValidationTest(unittest.TestCase):
 		)
 		self.assertEqual(
 			environment_demo.name, 'visual-environment-refresh',
+		)
+		self.assertEqual(
+			unsupported_command_demo.name,
+			'visual-unsupported-plugin-command',
 		)
 		self.assertEqual(
 			[
@@ -101,6 +106,16 @@ class DemoVisualValidationTest(unittest.TestCase):
 			[step.name for step in environment_demo.steps
 			 if step.__class__.__name__ == 'ScreenStill'],
 			['environment-refresh-before', 'environment-refresh-after'],
+		)
+		self.assertIn(
+			'Unavailable demo command',
+			[step.line for step in unsupported_command_demo.steps
+			 if step.__class__.__name__ == 'Command'],
+		)
+		self.assertEqual(
+			[step.name for step in unsupported_command_demo.steps
+			 if step.__class__.__name__ == 'Screenshot'],
+			['unsupported-command-unavailable'],
 		)
 		self.assertEqual(
 			sum(

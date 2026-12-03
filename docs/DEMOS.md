@@ -488,6 +488,11 @@ composing stale inputs.
   effective demo settings retain that default and the profile saves the font
   size. Use this to check settings saves after shipped defaults gain a nested
   key.
+- **42 `visual-unsupported-plugin-command`** — installs a demo-only Mac command,
+  invokes it from the command palette on Windows, and captures fman's
+  unavailable-command warning. The fixture lives under
+  `tools/create_media/DemoUnsupportedCommand` and is copied only for this demo.
+  Use this focused still to check unsupported plugin command handling.
 
 Screenshot checks should not record demo 1: until the screenshot tool honors
 `--output` for demos (#15344), its stills overwrite the committed README images.
@@ -498,7 +503,7 @@ exclusions: 28; for plugin drop handling: 29; for archive browsing and file name
 sorting: 30; for the progress dialog during a copy: 33; for column widths in
 narrow panes: 34; for Windows batch deletion: 36 and 37; for multiword Go To
 matching: 38; for ZIP extraction progress: 39; for a settings save after a
-shipped default gains a key: 40).
+shipped default gains a key: 40; for an unsupported plugin command: 42).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |
