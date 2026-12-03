@@ -96,8 +96,15 @@ class PortableUpdateScriptTest(TestCase):
 				'-Source', str(source),
 				'-Target', str(target),
 			]
+			env = os.environ.copy()
+			system32 = str(Path(env.get('SystemRoot', r'C:\Windows')) / 'System32')
+			env['PATH'] = os.pathsep.join(
+				path for path in env.get('PATH', '').split(os.pathsep)
+				if Path(path).resolve() != Path(system32).resolve()
+			)
 			process = subprocess.Popen(
-				command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+				command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+				env=env,
 			)
 			stdout, stderr = _communicate_with_process_tree_timeout(process, 90)
 			result = subprocess.CompletedProcess(

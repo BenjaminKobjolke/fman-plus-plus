@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$robocopy = Join-Path $env:SystemRoot 'System32\robocopy.exe'
 
 function Show-UpdateError([string]$Message) {
 	Add-Type -AssemblyName System.Windows.Forms
@@ -19,7 +20,8 @@ function Show-UpdateError([string]$Message) {
 }
 
 function Copy-Folder([string]$From, [string]$To, [string[]]$Options) {
-	& robocopy $From $To @Options | Out-Null
+	# The updater can inherit a PATH that does not include Windows' System32 folder.
+	& $robocopy $From $To @Options | Out-Null
 	return $LASTEXITCODE
 }
 
