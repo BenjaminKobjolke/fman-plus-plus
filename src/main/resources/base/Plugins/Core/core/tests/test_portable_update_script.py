@@ -92,6 +92,7 @@ class PortableUpdateScriptTest(TestCase):
 				powershell, '-NoProfile', '-ExecutionPolicy', 'Bypass',
 				'-File', str(helper),
 				'-ProcessId', str(2**31 - 1),
+				'-NoErrorDialog',
 				'-Source', str(source),
 				'-Target', str(target),
 			]

@@ -2,7 +2,8 @@ param(
 	[Parameter(Mandatory = $true)][int]$ProcessId,
 	[Parameter(Mandatory = $true)][string]$Source,
 	[Parameter(Mandatory = $true)][string]$Target,
-	[string]$RestartPath
+	[string]$RestartPath,
+	[switch]$NoErrorDialog
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,9 +61,14 @@ try {
 	Remove-Item -LiteralPath $Source -Recurse -Force
 }
 catch {
-	Show-UpdateError ("The portable update could not be installed.`n`n" +
+	$message = "The portable update could not be installed.`n`n" +
 		"The extracted update is still available here so you can copy it manually:`n" +
-		"$Source`n`n$($_.Exception.Message)")
+		"$Source`n`n$($_.Exception.Message)"
+	if ($NoErrorDialog) {
+		[Console]::Error.WriteLine($message)
+	} else {
+		Show-UpdateError $message
+	}
 	exit 1
 }
 
