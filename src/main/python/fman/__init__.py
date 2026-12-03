@@ -77,6 +77,8 @@ DATA_DIRECTORY = (
 )
 
 class ApplicationCommand:
+	supported_platforms: Optional[Sequence[str]] = None
+
 	def __init__(self, window):
 		self.window = window
 	def __call__(self, *args, **kwargs):
@@ -368,6 +370,8 @@ class Window:
 		self._widget.set_pane_widths(to_pixels(pane_sizes, sum(widths)))
 
 class DirectoryPaneCommand:
+	supported_platforms: Optional[Sequence[str]] = None
+
 	# True promises the command acts on the viewed file, its folder, or layout;
 	# stays understandable with the list hidden; leaves viewer and Qt keys free;
 	# and has no viewer-specific equivalent. Subclasses inherit this flag.

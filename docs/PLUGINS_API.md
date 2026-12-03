@@ -104,6 +104,22 @@ Qt keys free; and the viewer has no version of its own. The flag is inherited,
 so subclasses that do not fit must set it back to `False`. A pane exposes the
 registered opted-in names through `pane.get_viewer_commands()`.
 
+### Platform support
+
+Declare `supported_platforms` on each command class to list the systems where
+that command can run. The available names are `Windows`, `Mac`, and `Linux`,
+matching `fman.PLATFORM`. The declaration is inherited. When it is absent or
+`None`, the command is considered supported everywhere, so existing plugins
+continue to work unchanged.
+
+```python
+class OpenWithNativeEditor(fman.DirectoryPaneCommand):
+	supported_platforms = ['Windows']
+```
+
+If the current system is not listed, fman shows a status message and skips the
+command. The command and its before/after callbacks are not run.
+
 ## Opening files
 
 Use `fman.fs.open(url, mode='r', encoding=None, errors=None, newline=None)` to

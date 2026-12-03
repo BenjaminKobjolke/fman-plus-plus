@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from fman import PLATFORM
 from fman.impl.plugins.plugin import ReportExceptions
 from fman.localization import translate_text
 from threading import Thread, get_ident
@@ -60,6 +61,11 @@ class ApplicationCommandRegistry(CommandRegistry):
 		command = self._commands[name]
 		return command.is_visible()
 	def _execute_command(self, command, args):
+		if not _is_command_supported(command):
+			self._window.show_status_message(
+				_unsupported_command_message(command)
+			)
+			return
 		class_name = command.__class__.__name__
 		self._callback.before_command(class_name)
 		msg_on_err = 'Command %r raised error.' % class_name
@@ -127,6 +133,9 @@ class PaneCommandRegistry(CommandRegistry):
 		with self._set_context(pane, file_under_cursor):
 			return command.is_visible()
 	def _execute_command(self, command, args, pane, file_under_cursor):
+		if not _is_command_supported(command):
+			pane.show_status_message(_unsupported_command_message(command))
+			return
 		class_name = command.__class__.__name__
 		self._callback.before_command(class_name)
 		with self._set_context(pane, file_under_cursor):
@@ -164,6 +173,15 @@ class PaneCommandRegistry(CommandRegistry):
 		yield
 		if file_under_cursor is not self._DEFAULT:
 			cm.__exit__(None, None, None)
+
+def _is_command_supported(command):
+	supported_platforms = getattr(command, 'supported_platforms', None)
+	return supported_platforms is None or PLATFORM in supported_platforms
+
+def _unsupported_command_message(command):
+	return '%s is not available on %s.' % (
+		command.__class__.__name__, PLATFORM
+	)
 
 def _get_default_aliases(cmd_class):
 	return re.sub(r'([a-z])([A-Z])', r'\1 \2', cmd_class.__name__)\
