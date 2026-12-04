@@ -10,6 +10,7 @@ from urllib.error import URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+import fixtures
 import session_reaper
 import test_fman_ui_process_launch
 
@@ -207,6 +208,63 @@ class FmanUiTest(TestCase):
 			patch.object(fman_ui, '_api', return_value={'dialog': None}) as api:
 			self.assertEqual({'dialog': None}, fman_ui._run(args))
 		api.assert_called_once_with({}, 'GET', '/v1/dialog')
+
+	def test_parser_exposes_opt_in_mapped_drive_and_read_check(self):
+		launch = fman_ui._parser().parse_args(['launch', '--mapped-drive'])
+		self.assertTrue(launch.mapped_drive)
+		self.assertEqual('read-check',
+			fman_ui._parser().parse_args(['read-check']).action)
+
+	def test_read_check_opens_the_mapped_fixture_and_verifies_receipt(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'session'
+			profile = root / 'profile'
+			profile.mkdir(parents=True)
+			session = {
+				'profile': str(profile), 'left': 'Z:\\', 'right': str(root / 'right'),
+				'mapped_drive_root': 'Z:\\',
+				'mapped_drive_file': 'Z:\\mapped_drive.txt',
+			}
+			def api(_session, method, path, payload=None):
+				if path == '/v1/state':
+					return {'panes': [{'path': 'file:///Z:/'}]}
+				if path == '/v1/dialog':
+					return {'dialog': None}
+				if path == '/v1/command':
+					(root / fixtures.MAPPED_DRIVE_RECEIPT).write_text(json.dumps({
+						'file': fixtures.MAPPED_DRIVE_FILE,
+						'path': session['mapped_drive_file'],
+						'content': fixtures.MAPPED_DRIVE_CONTENT,
+					}), encoding='utf-8')
+				return {'ok': True}
+			args = SimpleNamespace(action='read-check')
+			with patch.object(fman_ui, '_read_current', return_value=session), \
+				patch.object(fman_ui, '_api', side_effect=api):
+				result = fman_ui._run(args)
+		self.assertEqual({
+			'ok': True,
+			'file': fixtures.MAPPED_DRIVE_FILE,
+			'content': fixtures.MAPPED_DRIVE_CONTENT,
+		}, result)
+
+	def test_mapped_drive_launch_failure_removes_its_mapping(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'fman-ui'
+			with patch.object(fman_ui, '_root', return_value=root), \
+				patch.object(fman_ui.os, 'name', 'nt'), \
+				patch.object(fman_ui, 'map_drive', return_value=SimpleNamespace(
+					letter='Z:', path=root / 'session' / 'mapped_drive'
+				)) as map_drive, \
+				patch.object(fman_ui, '_start_fman',
+					side_effect=RuntimeError('launch failed')), \
+				patch.object(fman_ui, 'unmap_session_drive') as unmap:
+				args = fman_ui._parser().parse_args(['launch', '--mapped-drive'])
+				with self.assertRaisesRegex(RuntimeError, 'launch failed'):
+					fman_ui._launch(args)
+		self.assertEqual(1, map_drive.call_count)
+		unmap.assert_called_once()
+		self.assertEqual('Z:', unmap.call_args.args[0]['mapped_drive']['letter'])
+		self.assertFalse(map_drive.call_args.args[0].exists())
 
 	def test_viewer_subcommand_reads_the_selected_pane(self):
 		args = fman_ui._parser().parse_args(['viewer', '--pane', '1'])

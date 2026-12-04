@@ -131,6 +131,14 @@ class FixturesTest(TestCase):
 				Path(temp) / 'session' / 'drop_source' / 'dropped.txt', path)
 			self.assertEqual('drop fixture\n', path.read_text(encoding='utf-8'))
 
+	def test_make_mapped_drive_fixture_writes_known_content(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'session'
+			fixture = fixtures.make_mapped_drive_fixture(root)
+			self.assertEqual(root / fixtures.MAPPED_DRIVE_FOLDER, fixture.parent)
+			self.assertEqual(fixtures.MAPPED_DRIVE_CONTENT,
+				fixture.read_text(encoding='utf-8'))
+
 	def test_install_drop_plugin_copies_package_to_user_plugins(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp)
@@ -250,4 +258,9 @@ class FixturesTest(TestCase):
 				profile, fixtures.parse_core_settings('{"file_age_scale":"steps"}'))
 			self.assertEqual({'file_age_scale': 'steps'},
 				json.loads(settings_path.read_text(encoding='utf-8')))
+
+
+if __name__ == '__main__':
+	from unittest import main
+	main()
 

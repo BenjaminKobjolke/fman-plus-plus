@@ -30,6 +30,12 @@ DROP_SOURCE_FOLDER = 'drop_source'
 DROP_SOURCE_FILE = 'dropped.txt'
 DROP_PLUGIN_TEMPLATE = Path(
 	'tools/fman_ui/drop_test_plugin/Drop Test Plugin/drop_test_plugin')
+MAPPED_DRIVE_FOLDER = 'mapped_drive'
+MAPPED_DRIVE_FILE = 'mapped_drive.txt'
+MAPPED_DRIVE_CONTENT = 'fman mapped-drive Open with fixture\n'
+MAPPED_DRIVE_APP_NAME = 'fman UI Test App'
+MAPPED_DRIVE_RECEIPT = 'open_with_receipt.json'
+APPS_SETTINGS_PATH = ('Plugins', 'User', 'Settings', 'Apps.json')
 PLATFORM_TEST_PLUGIN_TEMPLATE = Path(
 	'tools/fman_ui/platform_test_plugin/Platform Test Plugin'
 	'/platform_test_plugin')
@@ -86,6 +92,14 @@ def make_drop_source(session_root: Path) -> Path:
 	path.mkdir(parents=True, exist_ok=True)
 	file_path = path / DROP_SOURCE_FILE
 	file_path.write_text('drop fixture\n', encoding='utf-8')
+	return file_path
+
+
+def make_mapped_drive_fixture(session_root: Path) -> Path:
+	path = Path(session_root) / MAPPED_DRIVE_FOLDER
+	path.mkdir(parents=True, exist_ok=True)
+	file_path = path / MAPPED_DRIVE_FILE
+	file_path.write_text(MAPPED_DRIVE_CONTENT, encoding='utf-8')
 	return file_path
 
 

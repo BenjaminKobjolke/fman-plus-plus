@@ -63,12 +63,24 @@ Launch fails with the UNC path when Windows cannot reach the loopback admin
 share, such as when admin shares are disabled. This option is available on
 Windows only.
 
+For the Open with check, use `launch --mapped-drive`. The driver puts a known
+text file in the session folder, maps an unused drive letter to that fixture
+directory, and configures a small reader app only in the isolated fman profile.
+Run `read-check` to open the selected file with that app and verify its receipt
+contains the expected file and text. The launch result includes the mapped drive
+root and fixture file path. The path fence allows that mapped fixture directory;
+other drives remain outside it. Run `close` after the check so the driver removes
+the mapping and session files. The watchdog and next `launch` also remove mappings
+for closed or stale sessions. If Windows has no unused drive letter, launch fails
+with a clear error and removes the temporary session. This option is Windows-only.
+
 A session that receives no driver command for 30 minutes, or whose fman process
 has exited, is closed by a watchdog started with that session. The next
 `launch` also removes such old sessions. `close` is still required at the end
 of every check.
 
-Before `keys`, `type`, `click`, `drag`, `drop`, `drag-file` or `command`, the driver checks that
+Before `keys`, `type`, `click`, `drag`, `drop`, `drag-file`, `command` or
+`read-check`, the driver checks that
 every pane's `state` path is inside this session's temporary folder or one of
 its fixture folders. It refuses the action if any pane is outside those roots;
 `null` paths count as outside. A standalone `keys Escape` is allowed so it can
@@ -322,7 +334,8 @@ The tickets watcher's validation agent finds this driver through the
 `tools/fman_ui.bat` on Windows; `tools/fman_ui.sh` is the macOS command. Both
 paths must stay real files inside
 the checkout or the watcher ignores the key. Agents may use `--large`, `--deep`,
-`--archive`, `--network-share`, `--core-settings`, `--drop-plugin`, `drop`,
+`--archive`, `--network-share`, `--mapped-drive`, `read-check`,
+`--core-settings`, `--drop-plugin`, `drop`,
 `drag-file` and `restart` to
 check settings across a restart; these options stay inside the temporary fixture
 and profile. Agents may use the `installer` actions for the Windows installer

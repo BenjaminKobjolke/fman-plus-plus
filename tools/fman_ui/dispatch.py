@@ -1,12 +1,18 @@
 """Dispatch commands that operate on an active UI automation session."""
 
 import json
+import ntpath
 import os
 from pathlib import Path
+import time
 from urllib.error import URLError
 from urllib.parse import urlsplit
 
-from guards import guard_drop_sources, guard_input
+from guards import fence_roots, guard_drop_sources, guard_input, is_inside
+from fixtures import (
+	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_CONTENT, MAPPED_DRIVE_FILE,
+	MAPPED_DRIVE_RECEIPT,
+)
 from session_reaper import SESSION_FILE
 from window_size import capture_screenshot, png_size
 
@@ -21,6 +27,8 @@ def dispatch(args, session, api, settle):
 		'window', 'native-windows', 'close-native-windows',
 	)
 	state = None if unfenced else guard_input(session, args, api)
+	if args.action == 'read-check':
+		return _read_check(session, state, api)
 	if args.action in ('state', 'commands'):
 		return api(session, 'GET', '/v1/' + args.action)
 	if args.action == 'files':
@@ -161,6 +169,46 @@ def dispatch(args, session, api, settle):
 			'width': width, 'height': height,
 		}
 	raise RuntimeError('Unknown command.')
+
+
+def _read_check(session, state, api):
+	file_path = session.get('mapped_drive_file')
+	if not isinstance(file_path, str):
+		raise RuntimeError('Launch with --mapped-drive before running read-check.')
+	file_url = Path(file_path).as_uri()
+	if not is_inside(file_url, fence_roots(session)):
+		raise RuntimeError('Mapped fixture file is outside the session fixture.')
+	if not state['panes'] or not is_inside(
+			state['panes'][0].get('path'), [session.get('mapped_drive_root')]):
+		raise RuntimeError('The left pane must remain in the mapped fixture folder.')
+	root = Path(session['profile']).parent.resolve()
+	receipt_path = root / MAPPED_DRIVE_RECEIPT
+	if receipt_path.parent != root:
+		raise RuntimeError('The test app receipt must stay inside the session.')
+	receipt_path.unlink(missing_ok=True)
+	api(session, 'POST', '/v1/click', {
+		'pane': 0, 'file': file_url, 'button': 'left', 'double': False,
+	})
+	api(session, 'POST', '/v1/command', {
+		'name': 'OpenWith', 'args': {'app': MAPPED_DRIVE_APP_NAME}, 'pane': 0,
+	})
+	deadline = time.monotonic() + 8
+	while time.monotonic() < deadline:
+		if receipt_path.is_file():
+			try:
+				receipt = json.loads(receipt_path.read_text(encoding='utf-8'))
+			except (OSError, ValueError):
+				receipt = None
+			if isinstance(receipt, dict) and \
+					isinstance(receipt.get('path'), str) and \
+					receipt.get('file') == MAPPED_DRIVE_FILE and \
+					receipt.get('content') == MAPPED_DRIVE_CONTENT and \
+					ntpath.normcase(receipt.get('path', '')) == \
+					ntpath.normcase(ntpath.abspath(file_path)):
+				return {'ok': True, 'file': receipt['file'],
+					'content': receipt['content']}
+		time.sleep(.1)
+	raise RuntimeError('The Open with test app did not confirm the mapped fixture.')
 
 
 def _resolve_file_url(state, pane_index, file_name):

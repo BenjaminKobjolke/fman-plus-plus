@@ -22,6 +22,8 @@ def parser():
 	launch.add_argument('--network-share', action='store_true',
 		help=("create a share folder reachable as "
 			"\\\\localhost\\<drive>$ for network checks"))
+	launch.add_argument('--mapped-drive', action='store_true',
+		help="create an isolated Windows drive-letter fixture for Open with")
 	launch.add_argument('--core-settings', default=None,
 		help=("JSON object written to the profile's Core Settings.json "
 			"before fman starts"))
@@ -40,6 +42,9 @@ def parser():
 	for name in ('state', 'commands', 'close', 'dialog', 'restart', 'links',
 			'native-windows', 'close-native-windows'):
 		commands.add_parser(name)
+	commands.add_parser('read-check',
+		help=("open the mapped fixture with the controlled test app "
+			"and verify its receipt"))
 	viewer = commands.add_parser('viewer')
 	viewer.add_argument('--pane', type=int, default=0)
 	command = commands.add_parser('command')

@@ -19,9 +19,11 @@ class SessionReaperTest(TestCase):
 			(session_root / session_reaper.SESSION_FILE).write_text(
 				json.dumps({'pid': 123, 'start_time': 4.5}), encoding='utf-8')
 			with patch.object(session_reaper, 'kill_process') as kill_process, \
-				patch.object(session_reaper, 'cleanup_session', return_value=3):
+				patch.object(session_reaper, 'cleanup_session', return_value=3), \
+				patch.object(session_reaper, 'unmap_session_drive') as unmap:
 				removed = session_reaper.close_session(session_root)
 			kill_process.assert_called_once_with(123, 4.5)
+			unmap.assert_called_once_with({'pid': 123, 'start_time': 4.5})
 			self.assertEqual(3, removed)
 			self.assertFalse(session_root.exists())
 

@@ -21,10 +21,13 @@ from fixtures import (
 	copy_video_fixture, make_archive_fixture, make_deep_folder, make_fixture,
 	make_large_folder,
 	install_drop_plugin, install_platform_test_plugin, make_drop_source,
+	make_mapped_drive_fixture, MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_FILE,
+	APPS_SETTINGS_PATH,
 	parse_core_settings,
 	validate_archive_count, validate_deep_count, validate_large_count,
 	write_core_settings,
 )
+from mapped_drive import map_drive, unmap_session_drive
 from network_share import make_network_share
 from dispatch import dispatch
 from session_reaper import (
@@ -148,6 +151,11 @@ def _launch(args):
 	demo = getattr(args, 'demo', None)
 	drop_plugin = getattr(args, 'drop_plugin', False)
 	platform_test_plugin = getattr(args, 'platform_test_plugin', False)
+	mapped_drive = getattr(args, 'mapped_drive', False)
+	if mapped_drive and os.name != 'nt':
+		raise ValueError('--mapped-drive is supported on Windows only.')
+	if mapped_drive and (args.left or args.right):
+		raise ValueError('--mapped-drive cannot be combined with --left or --right.')
 	if first_start and previous_version is not None:
 		raise ValueError('--first-start cannot be used with --previous-version.')
 	if previous_version is not None and not previous_version.strip():
@@ -161,7 +169,11 @@ def _launch(args):
 	profile = session_root / 'profile'
 	left = Path(args.left).resolve() if args.left else session_root / 'left'
 	right = Path(args.right).resolve() if args.right else session_root / 'right'
-	if not args.left:
+	mapped_fixture = None
+	if mapped_drive:
+		mapped_fixture = make_mapped_drive_fixture(session_root)
+		left = mapped_fixture.parent
+	elif not args.left:
 		make_fixture(left, now)
 		copy_video_fixture(left, Path(__file__).resolve().parents[2])
 	if not args.right:
@@ -214,6 +226,29 @@ def _launch(args):
 	if demo is not None:
 		session['demo'] = demo
 	try:
+		if mapped_fixture is not None:
+			mapping = map_drive(mapped_fixture.parent)
+			drive_root = mapping.letter + '\\'
+			drive_file = drive_root + MAPPED_DRIVE_FILE
+			session.update({
+				'left': drive_root,
+				'mapped_drive': {
+					'letter': mapping.letter, 'path': str(mapping.path),
+				},
+				'mapped_drive_root': drive_root,
+				'mapped_drive_file': drive_file,
+			})
+			app_command = subprocess.list2cmdline([
+				os.environ.get('FMAN_PYTHON', sys.executable),
+				str(Path(__file__).with_name('open_with_test_app.py')),
+				'--expected-file', drive_file,
+				'--session-root', str(session_root), '{file}',
+			])
+			apps_path = profile.joinpath(*APPS_SETTINGS_PATH)
+			apps_path.parent.mkdir(parents=True, exist_ok=True)
+			apps_path.write_text(json.dumps({
+				MAPPED_DRIVE_APP_NAME: app_command,
+			}, indent=2), encoding='utf-8')
 		if drop_plugin:
 			install_drop_plugin(profile, Path(__file__).resolve().parents[2])
 			session['drop_plugin'] = True
@@ -229,6 +264,10 @@ def _launch(args):
 		(session_root / SESSION_FILE).write_text(
 			json.dumps(session, indent=2), encoding='utf-8')
 	except Exception:
+		try:
+			unmap_session_drive(session)
+		except OSError:
+			pass
 		shutil.rmtree(session_root, ignore_errors=True)
 		raise
 	detached_popen(

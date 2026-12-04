@@ -1,9 +1,11 @@
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import guards
 
 
@@ -116,6 +118,20 @@ class GuardsTest(TestCase):
 			guards.fence_roots(session)[-1])
 		session.pop('network_share_unc')
 		self.assertEqual(3, len(guards.fence_roots(session)))
+
+	def test_mapped_drive_fence_allows_only_the_declared_session_directory(self):
+		session = {
+			'profile': '/session/profile', 'left': '/left', 'right': '/right',
+			'mapped_drive_root': 'X:\\',
+		}
+		roots = guards.fence_roots(session)
+		self.assertEqual('X:\\', roots[-1])
+		guards.check_inside_fixtures(
+			{'panes': [{'path': 'file://X:/mapped_drive.txt'}]}, roots)
+		for path in ('file://Y:/mapped_drive.txt',):
+			with self.subTest(path=path), self.assertRaisesRegex(
+				RuntimeError, 'outside the session fixtures'):
+				guards.check_inside_fixtures({'panes': [{'path': path}]}, roots)
 
 	def test_fence_roots_include_declared_remote_paths(self):
 		session = {

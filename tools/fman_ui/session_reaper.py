@@ -8,6 +8,7 @@ import time
 
 import psutil
 
+from mapped_drive import unmap_session_drive
 from recycle_cleanup import cleanup_session
 
 
@@ -64,6 +65,10 @@ def close_session(session_root):
 		session = json.loads(session_file.read_text(encoding='utf-8'))
 		kill_process(session.get('fman_pid', session['pid']),
 			session.get('fman_start_time', session['start_time']))
+		try:
+			unmap_session_drive(session)
+		except OSError:
+			pass
 	try:
 		removed = cleanup_session(session_root)
 	except OSError:

@@ -8,7 +8,9 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 FENCED_ACTIONS = frozenset((
-	'keys', 'type', 'click', 'drag', 'drop', 'drag-file', 'command'))
+	'keys', 'type', 'click', 'drag', 'drop', 'drag-file', 'command',
+	'read-check',
+))
 PROGRESS_DIALOG_TYPE = 'QProgressDialog'
 NON_MODAL_DIALOG_TYPES = frozenset((PROGRESS_DIALOG_TYPE, 'Overlay'))
 _WINDOWS_DRIVE = re.compile(r'^[A-Za-z]:')
@@ -27,6 +29,8 @@ def fence_roots(session):
 	]
 	if session.get('network_share_unc'):
 		roots.append(session['network_share_unc'])
+	if session.get('mapped_drive_root'):
+		roots.append(session['mapped_drive_root'])
 	remote_paths = session.get('remote_paths')
 	if isinstance(remote_paths, dict):
 		roots.extend(path for path in remote_paths.values()
