@@ -100,4 +100,15 @@ VISUAL_VALIDATION_CLIPS = {
 			), Pause(1.0),
 		),
 	),
+	44: DemoScript(
+		id=44,
+		name='visual-shift-selection-backtrack',
+		steps=(
+			Pause(3.0), PressKey('Home'), Pause(0.8),
+			PressKey('Shift+Down'), Pause(0.8),
+			PressKey('Shift+Down'), Pause(0.8),
+			PressKey('Shift+Up'), Pause(1.0),
+			Screenshot('shift-selection-backtrack'), Pause(0.5),
+		),
+	),
 }

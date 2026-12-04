@@ -97,6 +97,8 @@ media/demos/visual-environment-refresh/
 media/demos/visual-unsupported-plugin-command/
 # Mapped-drive stills - recorded on demand for the screenshot check, never committed
 media/demos/visual-open-with-mapped-drive/
+# Shift-selection backtrack stills - recorded on demand for the screenshot check
+media/demos/visual-shift-selection-backtrack/
 # Initial combined-capture output from the demo timing check
 media/demos/delete-progress/
 tmp

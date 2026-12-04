@@ -64,6 +64,7 @@ class DemoVisualValidationTest(unittest.TestCase):
 		environment_demo = DEMOS[41]
 		unsupported_command_demo = DEMOS[42]
 		mapped_drive_demo = DEMOS[43]
+		shift_backtrack_demo = DEMOS[44]
 		self.assertEqual(goto_demo.name, 'visual-goto-multiword')
 		self.assertEqual(archive_demo.name, 'visual-archive-progress')
 		self.assertEqual(
@@ -79,6 +80,30 @@ class DemoVisualValidationTest(unittest.TestCase):
 		self.assertEqual(
 			mapped_drive_demo.name, 'visual-open-with-mapped-drive',
 		)
+		self.assertEqual(
+			shift_backtrack_demo.name, 'visual-shift-selection-backtrack',
+		)
+		self.assertEqual(
+			[step.chord for step in shift_backtrack_demo.steps
+			 if step.__class__.__name__ == 'PressKey'],
+			['Home', 'Shift+Down', 'Shift+Down', 'Shift+Up'],
+		)
+		self.assertEqual(
+			[step.name for step in shift_backtrack_demo.steps
+			 if step.__class__.__name__ == 'Screenshot'],
+			['shift-selection-backtrack'],
+		)
+		config = json.loads(
+			(self.project_root / 'tools' / 'create_media' / 'fman.json')
+			.read_text()
+		)
+		registered_demo = next(
+			demo for demo in config['demos'] if demo['id'] == 44
+		)
+		self.assertEqual(
+			registered_demo['name'], 'visual-shift-selection-backtrack',
+		)
+		self.assertEqual(registered_demo['formats'], [])
 		self.assertEqual(
 			[
 				step.__class__.__name__ for step in settings_demo.steps

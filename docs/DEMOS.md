@@ -508,6 +508,11 @@ composing stale inputs.
   The launcher removes a mapping it created after fman exits and leaves a reused
   mapping intact. Use these stills to judge whether **Open with...** preserves a
   mapped drive path for the external app.
+- **44 `visual-shift-selection-backtrack`** — starts at the top row, selects
+  two rows with Shift+Down, then moves back once with Shift+Up. Its
+  `shift-selection-backtrack` still shows the cursor and final selection.
+  Its still is gitignored and recorded on demand. Use it to judge Shift
+  selection backtracking.
 
 Screenshot checks should not record demo 1: until the screenshot tool honors
 `--output` for demos (#15344), its stills overwrite the committed README images.
