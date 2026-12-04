@@ -589,6 +589,27 @@ their natural dimensions. The private automation API exposes the resize operatio
 `POST /v1/window`, which returns the actual size and usable screen area; it is
 unavailable unless automation is enabled for that isolated profile.
 
+`keys` continues to send ordinary key chords as press/release pairs. Use
+`key-down` and `key-up` to keep a supported modifier held across separate
+commands; the modifier names are `Shift`, `Ctrl`, `Alt`, and `Meta`. For
+example, select a file and then extend, backtrack, and finish a Shift gesture:
+
+```bat
+tools\fman_ui.bat click --file ages --pane 0
+tools\fman_ui.bat key-down Shift
+tools\fman_ui.bat keys Down
+tools\fman_ui.bat keys Down
+tools\fman_ui.bat keys Up
+tools\fman_ui.bat key-up Shift
+tools\fman_ui.bat key-down Shift
+tools\fman_ui.bat keys Down
+tools\fman_ui.bat key-up Shift
+```
+
+The two `Down` presses extend the range; `Up` backtracks while Shift is still
+held. Releasing Shift ends the gesture; the final three commands demonstrate
+a separate gesture after the release.
+
 ```bat
 tools\fman_ui.bat launch
 tools\fman_ui.bat launch --left C:\scratch\left --right C:\scratch\right
@@ -603,6 +624,8 @@ tools\fman_ui.bat command reload --pane 0
 tools\fman_ui.bat files --pane 1
 tools\fman_ui.bat viewer --pane 0
 tools\fman_ui.bat keys Ctrl+Shift+P
+tools\fman_ui.bat key-down Shift
+tools\fman_ui.bat key-up Shift
 tools\fman_ui.bat type hidden
 tools\fman_ui.bat click --file visible.txt --pane 0 --double
 tools\fman_ui.bat click --x 250 --y 140 --right

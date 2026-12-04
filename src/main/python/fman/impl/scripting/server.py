@@ -40,7 +40,7 @@ from fman.impl.scripting.external_drop import (
 	DROP_ACTIONS, DropRequest, DropTargetMissing,
 )
 from fman.impl.scripting.native_readout import validate_window_position
-from fman.impl.util.qt.key_events import parse_chord
+from fman.impl.util.qt.key_events import MODIFIERS, parse_chord
 
 
 _LOG = logging.getLogger(__name__)
@@ -288,8 +288,20 @@ class ScriptingServer:
 			def _keys(self, payload):
 				keys = payload.get('keys')
 				text = payload.get('text')
-				if keys is None and text is None:
+				key_down = payload.get('key_down')
+				key_up = payload.get('key_up')
+				if (keys is None and text is None and key_down is None
+						and key_up is None):
 					self._send_error(400, 'Provide keys and/or text.')
+					return
+				if key_down is not None and key_up is not None:
+					self._send_error(400, 'Provide key_down or key_up, not both.')
+					return
+				modifier = key_down if key_down is not None else key_up
+				if modifier is not None and (
+					not isinstance(modifier, str) or modifier not in MODIFIERS
+				):
+					self._send_error(400, 'modifier must be Shift, Ctrl, Alt or Meta.')
 					return
 				if keys is not None:
 					if not isinstance(keys, list) or any(
@@ -310,6 +322,10 @@ class ScriptingServer:
 					server._automation_actions.send_keys(keys)
 				if text is not None:
 					server._automation_actions.type_text(text)
+				if key_down is not None:
+					server._automation_actions.key_down(key_down)
+				if key_up is not None:
+					server._automation_actions.key_up(key_up)
 				self._send_json(200, {'ok': True})
 
 			def _click(self, payload):

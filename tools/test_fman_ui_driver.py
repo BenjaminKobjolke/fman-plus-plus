@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest import main
-from unittest.mock import patch
+from unittest.mock import call, patch
 from urllib.error import URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
@@ -134,6 +134,8 @@ class FmanUiTest(TestCase):
 			state = {'panes': [{'path': 'file:///D:/DigitalOcean'}]}
 			cases = (
 				SimpleNamespace(action='keys', chords=['A'], settle=0),
+				SimpleNamespace(action='key-down', modifier='Shift', settle=0),
+				SimpleNamespace(action='key-up', modifier='Shift', settle=0),
 				SimpleNamespace(action='type', text='unsafe', settle=0),
 				SimpleNamespace(action='click', file=None, x=1, y=2, pane=0,
 					right=False, double=False, settle=0),
@@ -162,6 +164,27 @@ class FmanUiTest(TestCase):
 				self.assertEqual({'ok': True}, fman_ui._run(args))
 		api.assert_called_once_with(session, 'POST', '/v1/keys',
 			{'keys': ['Escape']})
+
+	def test_key_down_and_up_are_fenced_driver_commands(self):
+		with TemporaryDirectory() as temp:
+			session = self._write_session(temp)
+			state = {'panes': [{'path': Path(session['left']).as_uri()}]}
+			for action, payload in (
+				('key-down', {'key_down': 'Shift'}),
+				('key-up', {'key_up': 'Shift'}),
+			):
+				args = fman_ui._parser().parse_args(
+					[action, 'Shift', '--settle', '0'])
+				with self.subTest(action=action), \
+					patch.object(fman_ui, '_read_current', return_value=session), \
+					patch.object(fman_ui, '_api', side_effect=[
+						state, {'ok': True},
+					]) as api, patch.object(fman_ui, '_settle'):
+					self.assertEqual({'ok': True}, fman_ui._run(args))
+				self.assertEqual([
+					call(session, 'GET', '/v1/state'),
+					call(session, 'POST', '/v1/keys', payload),
+				], api.call_args_list)
 
 
 	def test_command_timeout_reports_an_open_dialog(self):

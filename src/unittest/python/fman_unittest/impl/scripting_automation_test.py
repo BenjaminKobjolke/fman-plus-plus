@@ -4,7 +4,7 @@ from unittest import TestCase
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from PyQt5.QtCore import QEvent, QPoint
+from PyQt5.QtCore import QEvent, QPoint, Qt
 from PyQt5.QtGui import QColor, QImage, QStandardItem, QStandardItemModel
 from PyQt5.QtWidgets import (
 	QApplication, QDialog, QDialogButtonBox, QHeaderView, QLabel, QLineEdit,
@@ -19,7 +19,9 @@ from fman.impl.scripting.automation import (
 	AutomationActions, FileListHidden, UnknownFile, UnknownScreen, UnsafeDrag,
 )
 from fman.impl.scripting.actions import InvalidPane
-from fman.impl.util.qt.key_events import parse_chord, post_chord, post_text
+from fman.impl.util.qt.key_events import (
+	parse_chord, post_chord, post_text,
+)
 from fman.impl.widgets import MessageBox
 
 
@@ -36,8 +38,52 @@ class ScriptingAutomationTest(TestCase):
 		post_text(widget, 'x')
 		self.app.processEvents()
 		self.assertEqual(
-			[(QEvent.KeyPress, ''), (QEvent.KeyRelease, ''),
-			 (QEvent.KeyPress, 'x'), (QEvent.KeyRelease, 'x')], widget.events)
+			[(QEvent.KeyPress, Qt.Key_P, '', int(Qt.ControlModifier)),
+			 (QEvent.KeyRelease, Qt.Key_P, '', int(Qt.ControlModifier)),
+			 (QEvent.KeyPress, Qt.Key_X, 'x', int(Qt.NoModifier)),
+			 (QEvent.KeyRelease, Qt.Key_X, 'x', int(Qt.NoModifier))],
+			widget.events)
+
+	def test_modifier_is_held_across_chords_until_released(self):
+		widget = _KeyCapture()
+		widget.show()
+		self.addCleanup(widget.close)
+		actions = AutomationActions(widget, None)
+		actions.key_down('Shift')
+		actions.send_keys(['Down', 'Down'])
+		actions.key_up('Shift')
+		self.app.processEvents()
+		self.assertEqual([
+			(QEvent.KeyPress, Qt.Key_Shift, '', int(Qt.NoModifier)),
+			(QEvent.KeyPress, Qt.Key_Down, '', int(Qt.ShiftModifier)),
+			(QEvent.KeyRelease, Qt.Key_Down, '', int(Qt.ShiftModifier)),
+			(QEvent.KeyPress, Qt.Key_Down, '', int(Qt.ShiftModifier)),
+			(QEvent.KeyRelease, Qt.Key_Down, '', int(Qt.ShiftModifier)),
+			(QEvent.KeyRelease, Qt.Key_Shift, '', int(Qt.NoModifier)),
+		], widget.events)
+
+	def test_releasing_modifier_preserves_other_held_modifiers(self):
+		widget = _KeyCapture()
+		widget.show()
+		self.addCleanup(widget.close)
+		actions = AutomationActions(widget, None)
+		actions.key_down('Ctrl')
+		actions.key_down('Shift')
+		actions.key_up('Shift')
+		self.app.processEvents()
+		self.assertEqual(
+			int(Qt.ControlModifier), widget.events[-1][3])
+
+	def test_ordinary_chords_keep_their_own_modifiers(self):
+		widget = _KeyCapture()
+		widget.show()
+		self.addCleanup(widget.close)
+		post_chord(widget, 'Ctrl+P')
+		self.app.processEvents()
+		self.assertEqual([
+			(QEvent.KeyPress, Qt.Key_P, '', int(Qt.ControlModifier)),
+			(QEvent.KeyRelease, Qt.Key_P, '', int(Qt.ControlModifier)),
+		], widget.events)
 
 	def test_chord_parser_rejects_multiple_chords(self):
 		with self.assertRaises(ValueError):
@@ -592,7 +638,8 @@ class _KeyCapture(QWidget):
 
 	def event(self, event):
 		if event.type() in (QEvent.KeyPress, QEvent.KeyRelease):
-			self.events.append((event.type(), event.text()))
+			self.events.append((
+				event.type(), event.key(), event.text(), int(event.modifiers())))
 			return True
 		return super().event(event)
 

@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 FENCED_ACTIONS = frozenset((
-	'keys', 'type', 'click', 'drag', 'drop', 'drag-file', 'command',
+	'keys', 'key-down', 'key-up', 'type', 'click', 'drag', 'drop',
+	'drag-file', 'command',
 	'read-check',
 ))
 PROGRESS_DIALOG_TYPE = 'QProgressDialog'

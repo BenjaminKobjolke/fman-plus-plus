@@ -67,6 +67,11 @@ def dispatch(args, session, api, settle):
 		result = api(session, 'POST', '/v1/keys', {'keys': args.chords})
 		settle(args.settle)
 		return result
+	if args.action in ('key-down', 'key-up'):
+		operation = 'key_down' if args.action == 'key-down' else 'key_up'
+		result = api(session, 'POST', '/v1/keys', {operation: args.modifier})
+		settle(args.settle)
+		return result
 	if args.action == 'type':
 		result = api(session, 'POST', '/v1/keys', {'text': args.text})
 		settle(args.settle)

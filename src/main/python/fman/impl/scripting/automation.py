@@ -19,7 +19,9 @@ from fman.impl.scripting.dialog_details import (
 )
 from fman.impl.scripting.external_drop import drop_files as send_drop
 from fman.impl.scripting.window_capture import grab_with_progress_dialogs
-from fman.impl.util.qt.key_events import post_chord, post_text
+from fman.impl.util.qt.key_events import (
+	MODIFIERS, post_chord, post_modifier, post_text,
+)
 from fman.impl.util.qt.thread import run_in_main_thread
 
 
@@ -59,11 +61,32 @@ class AutomationActions:
 		self._plugin_support = plugin_support
 		self._native_readout = native_readout or NativeReadout(
 			main_window, plugin_support)
+		self._held_modifiers = Qt.NoModifier
 
 	@run_in_main_thread
 	def send_keys(self, chords):
 		for chord in chords:
-			post_chord(self._target(), chord)
+			post_chord(self._target(), chord, self._held_modifiers)
+
+	@run_in_main_thread
+	def key_down(self, modifier: str) -> None:
+		try:
+			_, flag = MODIFIERS[modifier]
+		except KeyError:
+			raise ValueError('Not a supported modifier: %r' % modifier) from None
+		if not self._held_modifiers & flag:
+			post_modifier(self._target(), modifier, True)
+			self._held_modifiers |= flag
+
+	@run_in_main_thread
+	def key_up(self, modifier: str) -> None:
+		try:
+			_, flag = MODIFIERS[modifier]
+		except KeyError:
+			raise ValueError('Not a supported modifier: %r' % modifier) from None
+		if self._held_modifiers & flag:
+			post_modifier(self._target(), modifier, False, self._held_modifiers)
+			self._held_modifiers &= ~flag
 
 	@run_in_main_thread
 	def type_text(self, text):

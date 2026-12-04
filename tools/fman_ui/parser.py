@@ -57,6 +57,10 @@ def parser():
 	keys = commands.add_parser('keys')
 	keys.add_argument('chords', nargs='+')
 	keys.add_argument('--settle', type=int, default=500)
+	for name in ('key-down', 'key-up'):
+		modifier = commands.add_parser(name)
+		modifier.add_argument('modifier')
+		modifier.add_argument('--settle', type=int, default=500)
 	type_text = commands.add_parser('type')
 	type_text.add_argument('text')
 	type_text.add_argument('--settle', type=int, default=500)

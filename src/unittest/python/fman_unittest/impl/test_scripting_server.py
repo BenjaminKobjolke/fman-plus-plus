@@ -208,6 +208,12 @@ class ScriptingServerTest(TestCase):
 				base_url, 'POST', '/v1/keys', {'keys': ['Ctrl+P'], 'text': 'x'},
 			))
 			self.assertEqual({'ok': True}, self._request_at(
+				base_url, 'POST', '/v1/keys', {'key_down': 'Shift'},
+			))
+			self.assertEqual({'ok': True}, self._request_at(
+				base_url, 'POST', '/v1/keys', {'key_up': 'Shift'},
+			))
+			self.assertEqual({'ok': True}, self._request_at(
 				base_url, 'POST', '/v1/click', {'x': 10, 'y': 20},
 			))
 			self.assertEqual({'ok': True}, self._request_at(
@@ -262,6 +268,8 @@ class ScriptingServerTest(TestCase):
 				'pane': 1, 'viewer': actions.get_viewer.return_value,
 			}, self._request_at(base_url, 'GET', '/v1/viewer?pane=1'))
 			actions.send_keys.assert_called_once_with(['Ctrl+P'])
+			actions.key_down.assert_called_once_with('Shift')
+			actions.key_up.assert_called_once_with('Shift')
 			actions.type_text.assert_called_once_with('x')
 			actions.click_at.assert_called_once_with(10, 20, 'left', False)
 			actions.drag_at.assert_called_once_with(QPoint(1, 2), QPoint(3, 4))
@@ -327,6 +335,13 @@ class ScriptingServerTest(TestCase):
 			base_url = 'http://127.0.0.1:%s' % server.port
 			self.assertEqual(400, self._request_error_at(
 				base_url, 'POST', '/v1/keys', {'keys': 'Ctrl+P'}))
+			for payload in (
+				{'key_down': 'A'}, {'key_up': 'Return'},
+				{'key_down': 1}, {'key_up': None},
+			):
+				with self.subTest(keys_payload=payload):
+					self.assertEqual(400, self._request_error_at(
+						base_url, 'POST', '/v1/keys', payload))
 			self.assertEqual(400, self._request_error_at(
 				base_url, 'POST', '/v1/drop', {
 					'pane': 0, 'files': ['not-an-existing-absolute-file'],
