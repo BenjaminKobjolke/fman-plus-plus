@@ -38,7 +38,7 @@ MAPPED_DRIVE_RECEIPT = 'open_with_receipt.json'
 APPS_SETTINGS_PATH = ('Plugins', 'User', 'Settings', 'Apps.json')
 PLATFORM_TEST_PLUGIN_TEMPLATE = Path(
 	'tools/fman_ui/platform_test_plugin/Platform Test Plugin'
-	'/platform_test_plugin')
+)
 VIDEO_SOURCE = Path('examples/left_pane/dummy.mp4')
 AGE_FIXTURE_DAYS = (
 	('age_0d_fresh.txt', 0.1, False),

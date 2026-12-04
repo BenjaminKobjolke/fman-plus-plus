@@ -161,13 +161,18 @@ class FixturesTest(TestCase):
 			repo = root / 'repo'
 			template = (
 				repo / 'tools' / 'fman_ui' / 'platform_test_plugin'
-				/ 'Platform Test Plugin' / 'platform_test_plugin'
+				/ 'Platform Test Plugin'
 			)
-			template.mkdir(parents=True)
-			(template / '__init__.py').write_text('template', encoding='utf-8')
+			package = template / 'platform_test_plugin'
+			package.mkdir(parents=True)
+			(package / '__init__.py').write_text('template', encoding='utf-8')
 			installed = fixtures.install_platform_test_plugin(profile, repo)
+			self.assertTrue(
+				(installed / 'platform_test_plugin' / '__init__.py').is_file())
+			self.assertFalse((installed / '__init__.py').exists())
 			self.assertEqual('template',
-				(installed / '__init__.py').read_text(encoding='utf-8'))
+				(installed / 'platform_test_plugin' / '__init__.py').read_text(
+					encoding='utf-8'))
 
 	def test_hide_sets_windows_hidden_attribute(self):
 		with TemporaryDirectory() as temp:
