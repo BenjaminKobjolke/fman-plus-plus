@@ -18,7 +18,9 @@ def parser():
 			"deep folder tree"))
 	launch.add_argument('--archive', type=int, default=0,
 		help=("number of small files in the left fixture's archive.zip, "
-			"which also holds a 4 GiB large_file.bin"))
+			"which may include a large file with --archive-large-file"))
+	launch.add_argument('--archive-large-file', action='store_true',
+		help="include the 4 GiB large_file.bin in archive.zip")
 	launch.add_argument('--network-share', action='store_true',
 		help=("create a share folder reachable as "
 			"\\\\localhost\\<drive>$ for network checks"))

@@ -21,6 +21,15 @@ class FmanUiLaunchTest(TestCase):
 			self.assertEqual(str(archive), session['archive'])
 			self.assertTrue(archive.is_file())
 
+	def test_launch_forwards_large_file_option_to_archive_fixture(self):
+		with TemporaryDirectory() as temp, \
+			patch.object(
+				fman_ui, 'make_archive_fixture', return_value=Path('archive.zip')
+			) as make_archive:
+			session = self._launch(temp, archive=3, archive_large_file=True)
+		make_archive.assert_called_once_with(
+			Path(session['left']), 3, include_large_file=True)
+
 	def test_launch_with_caller_left_does_not_create_archive_fixture(self):
 		with TemporaryDirectory() as temp:
 			left = Path(temp) / 'provided-left'
@@ -46,6 +55,7 @@ class FmanUiLaunchTest(TestCase):
 			self.assertNotIn('platform_test_plugin', session)
 
 	def _launch(self, temp, *, large=0, deep=0, archive=0,
+			archive_large_file=False,
 			core_settings=None, left=None,
 			previous_version=None, first_start=False, demo=None,
 		network_share=False, platform_test_plugin=False):
@@ -75,6 +85,7 @@ class FmanUiLaunchTest(TestCase):
 			popen.return_value.pid = 123
 			session = fman_ui._launch(SimpleNamespace(
 				left=left, right=None, large=large, deep=deep, archive=archive,
+				archive_large_file=archive_large_file,
 				core_settings=core_settings,
 				previous_version=previous_version, first_start=first_start,
 				demo=demo, network_share=network_share,

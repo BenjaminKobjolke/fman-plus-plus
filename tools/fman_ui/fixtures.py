@@ -185,20 +185,23 @@ def _archive_entry(name: str) -> zipfile.ZipInfo:
 	return info
 
 
-def make_archive_fixture(path: Path, count: int) -> Path | None:
+def make_archive_fixture(
+	path: Path, count: int, include_large_file: bool = False,
+) -> Path | None:
 	validate_archive_count(count)
 	if count == 0:
 		return None
 	path = Path(path)
 	path.mkdir(parents=True, exist_ok=True)
 	target = path / ARCHIVE_NAME
-	# Stored entries keep the archive large on disk for responsiveness checks.
 	with zipfile.ZipFile(target, 'w', zipfile.ZIP_STORED) as archive:
-		with archive.open(
-			_archive_entry(ARCHIVE_LARGE_FILE), 'w', force_zip64=True) as large_file:
-			pattern = bytes(range(256)) * 4096
-			for _ in range(ARCHIVE_LARGE_FILE_SIZE // len(pattern)):
-				large_file.write(pattern)
+		if include_large_file:
+			with archive.open(
+				_archive_entry(ARCHIVE_LARGE_FILE), 'w', force_zip64=True
+			) as large_file:
+				pattern = bytes(range(256)) * 4096
+				for _ in range(ARCHIVE_LARGE_FILE_SIZE // len(pattern)):
+					large_file.write(pattern)
 		for index in range(count):
 			levels = index % (ARCHIVE_LEVELS + 1)
 			folders = ['level_%d' % level

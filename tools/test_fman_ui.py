@@ -59,6 +59,14 @@ class FmanUiParserTest(TestCase):
 		self.assertEqual(500, args.archive)
 		self.assertEqual(0, parser().parse_args(['launch']).archive)
 
+	def test_accepts_archive_large_file(self):
+		self.assertTrue(parser().parse_args(
+			['launch', '--archive', '3', '--archive-large-file']
+		).archive_large_file)
+		self.assertFalse(parser().parse_args(
+			['launch', '--archive', '3']
+		).archive_large_file)
+
 	def test_accepts_network_share(self):
 		self.assertTrue(parser().parse_args(
 			['launch', '--network-share']).network_share)

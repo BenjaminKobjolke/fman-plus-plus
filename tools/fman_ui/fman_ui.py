@@ -145,6 +145,7 @@ def _launch(args):
 	validate_large_count(args.large)
 	validate_deep_count(args.deep)
 	validate_archive_count(args.archive)
+	archive_large_file = getattr(args, 'archive_large_file', False)
 	core_settings = parse_core_settings(args.core_settings)
 	previous_version = getattr(args, 'previous_version', None)
 	first_start = getattr(args, 'first_start', False)
@@ -181,7 +182,8 @@ def _launch(args):
 	if not args.left:
 		make_large_folder(left, args.large, now)
 		deep = make_deep_folder(left, args.deep)
-		archive = make_archive_fixture(left, args.archive)
+		archive = make_archive_fixture(
+			left, args.archive, include_large_file=archive_large_file)
 	else:
 		deep = None
 		archive = None

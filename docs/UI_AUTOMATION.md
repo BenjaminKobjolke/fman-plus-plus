@@ -156,13 +156,15 @@ the absolute `level_6` path as `deep` in its JSON result and saved session when
 `N` is greater than zero. Caller-provided `--left` folders are not changed.
 
 `--archive N` creates `archive.zip` in the left fixture with `N` small text
-files spread across the root and a four-level folder chain. It also contains
-`large_file.bin`, exactly 4 294 967 296 bytes (4 GiB) of fixed content. The
-archive uses `ZIP_STORED`, so the large file remains large on disk; the maximum
-is 50000 small files. It is opt-in, and `launch` reports the absolute archive
-path as `archive` when `N` is greater than zero. Caller-provided `--left`
-folders are not changed. Every entry stores a creation time of 2020-01-02 03:04:05 UTC and
-a modified time of 2021-06-07 08:09:10 UTC. 7-Zip and fman show these in local
+files spread across the root and a four-level folder chain. This fast default
+does not include the large member. Add `--archive-large-file` when a
+responsiveness check needs `large_file.bin`, exactly 4 294 967 296 bytes
+(4 GiB) of fixed content. The archive uses `ZIP_STORED`, so the large file
+remains large on disk; the maximum is 50000 small files. Archive creation is
+opt-in, and `launch` reports the absolute archive path as `archive` when `N` is
+greater than zero. Caller-provided `--left` folders are not changed. Every
+entry stores a creation time of 2020-01-02 03:04:05 UTC and a modified time of
+2021-06-07 08:09:10 UTC. 7-Zip and fman show these in local
 time using the machine's current UTC offset; on a Europe/Berlin machine in
 winter, Created is `02.01.20 04:04` and Modified is `07.06.21 09:09`. Folders
 inside the archive have no entries of their own and show no Created value.
@@ -180,7 +182,7 @@ Open the archive, inspect its listing, then select the large file and start a
 copy to the right pane:
 
 ```bat
-tools\fman_ui.bat launch --archive 20000
+tools\fman_ui.bat launch --archive 20000 --archive-large-file
 tools\fman_ui.bat click --file archive.zip --double --pane 0
 tools\fman_ui.bat files --pane 0
 tools\fman_ui.bat click --file large_file.bin --pane 0

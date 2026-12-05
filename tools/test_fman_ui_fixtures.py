@@ -15,9 +15,11 @@ import fixtures
 
 class FixturesTest(TestCase):
 	def test_make_archive_fixture_stores_created_and_modified_times(self):
-		with TemporaryDirectory() as temp:
+		with TemporaryDirectory() as temp, \
+			patch.object(fixtures, 'ARCHIVE_LARGE_FILE_SIZE', 1024 * 1024):
 			root = Path(temp) / 'fixture'
-			archive = fixtures.make_archive_fixture(root, 3)
+			archive = fixtures.make_archive_fixture(
+				root, 3, include_large_file=True)
 			with zipfile.ZipFile(archive) as zipped:
 				for info in zipped.infolist():
 					extra = info.extra
@@ -42,21 +44,18 @@ class FixturesTest(TestCase):
 					self.assertEqual(
 						fixtures.ARCHIVE_MODIFIED.timetuple()[:6], info.date_time)
 
-	def test_make_archive_fixture_creates_stored_nested_files_and_large_file(self):
-		with TemporaryDirectory() as temp:
+	def test_make_archive_fixture_creates_small_files_without_large_file_by_default(
+		self,
+	):
+		with TemporaryDirectory() as temp, \
+			patch.object(fixtures, 'ARCHIVE_LARGE_FILE_SIZE', 1024 * 1024):
 			root = Path(temp) / 'fixture'
 			archive = fixtures.make_archive_fixture(root, 7)
 			self.assertEqual(root / 'archive.zip', archive)
-			self.assertEqual(4 * 1024 * 1024 * 1024,
-				fixtures.ARCHIVE_LARGE_FILE_SIZE)
 			with zipfile.ZipFile(archive) as zipped:
 				infos = zipped.infolist()
 				entries = {info.filename: info for info in infos}
-				self.assertEqual(fixtures.ARCHIVE_LARGE_FILE_SIZE,
-					entries['large_file.bin'].file_size)
-				with zipped.open('large_file.bin') as large_file:
-					self.assertEqual(bytes(range(256)) * 4,
-						large_file.read(1024))
+				self.assertNotIn(fixtures.ARCHIVE_LARGE_FILE, entries)
 				self.assertEqual(7, sum(
 					Path(name).name.startswith('file_')
 					and name.endswith('.txt')
@@ -65,6 +64,21 @@ class FixturesTest(TestCase):
 					'level_1/level_2/level_3/level_4/') for name in entries))
 				self.assertTrue(all(info.compress_type == zipfile.ZIP_STORED
 					for info in infos))
+
+	def test_make_archive_fixture_includes_large_file_when_requested(self):
+		with TemporaryDirectory() as temp, \
+			patch.object(fixtures, 'ARCHIVE_LARGE_FILE_SIZE', 1024 * 1024):
+			root = Path(temp) / 'fixture'
+			archive = fixtures.make_archive_fixture(
+				root, 3, include_large_file=True)
+			with zipfile.ZipFile(archive) as zipped:
+				entries = {info.filename: info for info in zipped.infolist()}
+				large = entries[fixtures.ARCHIVE_LARGE_FILE]
+				self.assertEqual(1024 * 1024, large.file_size)
+				self.assertEqual(zipfile.ZIP_STORED, large.compress_type)
+				with zipped.open(fixtures.ARCHIVE_LARGE_FILE) as large_file:
+					self.assertEqual(bytes(range(256)) * 4,
+						large_file.read(1024))
 
 	def test_make_archive_fixture_zero_does_not_create_file(self):
 		with TemporaryDirectory() as temp:
