@@ -10,8 +10,8 @@ Demo 12 needs the junction and shortcut seeded by run_fman_demo.bat; its
 cursor starts on the junction because directories sort first, and the prompt
 is cancelled.
 
-Demo 14 holds one palette search still per palette command that a screenshot
-check needs.
+Demo 14 holds palette search stills plus an empty-palette still after several
+commands have been selected.
 
 Demo 16 plays the fman account flow against the seeded DemoAccount fake; it
 never reaches the real account or network.
@@ -119,7 +119,18 @@ DIALOG_CLIPS = {
 			Pause(1.5), PressKey('Ctrl+Shift+P'), Pause(0.6),
 			TypeText('confirmation'), Pause(1.0),
 			Screenshot('confirmation-toggles-palette'),
-			PressKey('Escape'), Pause(0.6), PressKey('Ctrl+Shift+P'), Pause(0.6),
+			PressKey('Escape'), Pause(0.6),
+			PressKey('Ctrl+Shift+P'), Pause(1.5),
+			Command('toggle hidden files'), Pause(1.5),
+			PressKey('Ctrl+Shift+P'), Pause(1.5),
+			Command('toggle folder tree'), Pause(1.5),
+			PressKey('Ctrl+Shift+P'), Pause(1.5),
+			Command('select all'), Pause(1.5),
+			PressKey('Ctrl+Shift+P'), Pause(1.5),
+			PressKey('Backspace'), Pause(0.4),
+			Screenshot('recent-commands-empty-palette'), Pause(1.0),
+			PressKey('Escape'), Pause(0.6),
+			PressKey('Ctrl+Shift+P'), Pause(0.6),
 			TypeText('go to network'), Pause(1.0),
 			Screenshot('go-to-network-palette'),
 			PressKey('Return'), Pause(20.0),

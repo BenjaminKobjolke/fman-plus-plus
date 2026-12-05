@@ -355,9 +355,42 @@ class DemoSetupTest(unittest.TestCase):
 			screenshot_names,
 			[
 				'confirmation-toggles-palette',
+				'recent-commands-empty-palette',
 				'go-to-network-palette',
 				'go-to-network-pane',
 			],
+		)
+		self.assertEqual(
+			[
+				step.text for step in demo.steps
+				if step.__class__.__name__ == 'TypeText'
+			],
+			[
+				'confirmation',
+				'go to network',
+			],
+		)
+		self.assertEqual(
+			[
+				step.line for step in demo.steps
+				if step.__class__.__name__ == 'Command'
+			],
+			[
+				'toggle hidden files',
+				'toggle folder tree',
+				'select all',
+			],
+		)
+		recent_palette_index = next(
+			index for index, step in enumerate(demo.steps)
+			if getattr(step, 'name', None) == 'recent-commands-empty-palette'
+		)
+		self.assertEqual(
+			[
+				step.chord for step in demo.steps[:recent_palette_index]
+				if step.__class__.__name__ == 'PressKey'
+			][-2:],
+			['Ctrl+Shift+P', 'Backspace'],
 		)
 
 	@unittest.skipUnless(
