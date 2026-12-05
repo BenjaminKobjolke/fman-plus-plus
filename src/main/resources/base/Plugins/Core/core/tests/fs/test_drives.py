@@ -140,6 +140,63 @@ class DriveSpaceTest(TestCase):
 
 @skipIf(PLATFORM != 'Windows', 'drives:// only exists on Windows')
 class DriveListingTest(TestCase):
+	def test_lists_and_routes_mtp_devices_alongside_drives_and_network(self):
+		from unittest.mock import patch
+
+		class Kernel32:
+			def GetLogicalDrives(self):
+				return 1 << 2
+			def GetDriveTypeW(self, path):
+				return 3
+
+		class Windll:
+			kernel32 = Kernel32()
+
+		with patch('core.fs.local.windows.drives.windll', Windll()), \
+				patch(
+					'core.fs.local.windows.drives.shutil.disk_usage',
+					return_value=object(),
+				), patch(
+					'core.fs.local.windows.drives._get_mtp_devices',
+					return_value=['Virtual Phone'],
+				):
+			fs = DrivesFileSystem()
+			self.assertEqual(
+				['C:', 'Virtual Phone', DrivesFileSystem.NETWORK],
+				fs.iterdir(''),
+			)
+			self.assertEqual('mtp://Virtual%20Phone', fs.resolve('Virtual Phone'))
+			self.assertEqual('file://C:', fs.resolve('C:'))
+			self.assertEqual('network://', fs.resolve(DrivesFileSystem.NETWORK))
+
+	def test_preserves_drive_and_network_behavior_when_mtp_discovery_fails(self):
+		from unittest.mock import patch
+
+		class Kernel32:
+			def GetLogicalDrives(self):
+				return 1 << 2
+			def GetDriveTypeW(self, path):
+				return 3
+
+		class Windll:
+			kernel32 = Kernel32()
+
+		with patch('core.fs.local.windows.drives.windll', Windll()), \
+				patch(
+					'core.fs.local.windows.drives.shutil.disk_usage',
+					return_value=object(),
+				), patch(
+					'core.fs.local.windows.drives._get_mtp_devices',
+					side_effect=OSError('Shell unavailable'),
+				):
+			self.assertEqual(
+				['C:', DrivesFileSystem.NETWORK], DrivesFileSystem().iterdir('')
+			)
+			self.assertEqual(
+				'network://',
+				DrivesFileSystem().resolve(DrivesFileSystem.NETWORK),
+			)
+
 	def test_hides_removable_drives_without_media(self):
 		from types import SimpleNamespace
 		from unittest.mock import patch
@@ -161,6 +218,9 @@ class DriveListingTest(TestCase):
 		with patch('core.fs.local.windows.drives.windll', Windll()), patch(
 				'core.fs.local.windows.drives.shutil.disk_usage',
 				side_effect=disk_usage,
+		), patch(
+				'core.fs.local.windows.drives._get_mtp_devices',
+				return_value=[],
 		):
 			self.assertEqual(
 				['C:', 'F:', DrivesFileSystem.NETWORK],

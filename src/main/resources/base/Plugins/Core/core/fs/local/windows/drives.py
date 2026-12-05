@@ -1,8 +1,10 @@
 from core.fs.local.windows.network import NetworkFileSystem
+from core.fs.local.windows.mtp import MtpFileSystem
 from core.util import filenotfounderror, format_size
 from ctypes import windll
 from fman.fs import FileSystem, Column
 from fman.url import as_url, splitscheme
+from urllib.parse import quote
 
 import ctypes
 import shutil
@@ -30,17 +32,28 @@ class DrivesFileSystem(FileSystem):
 			return as_url(path + '\\')
 		if path == self.NETWORK:
 			return NetworkFileSystem.scheme
+		if path in _get_mtp_devices():
+			return MtpFileSystem.scheme + quote(path, safe='')
 		raise filenotfounderror(path)
 	def iterdir(self, path):
 		if path:
 			raise filenotfounderror(path)
-		return self._get_drives() + [self.NETWORK]
+		try:
+			devices = _get_mtp_devices()
+		except Exception:
+			devices = []
+		return self._get_drives() + devices + [self.NETWORK]
 	def is_dir(self, existing_path):
 		if self.exists(existing_path):
 			return True
 		raise filenotfounderror(existing_path)
 	def exists(self, path):
-		return not path or path in self._get_drives() or path == self.NETWORK
+		if not path or path == self.NETWORK or path in self._get_drives():
+			return True
+		try:
+			return path in _get_mtp_devices()
+		except Exception:
+			return False
 	def _get_drives(self):
 		result = []
 		bitmask = windll.kernel32.GetLogicalDrives()
@@ -51,6 +64,9 @@ class DrivesFileSystem(FileSystem):
 					result.append(drive)
 			bitmask >>= 1
 		return result
+
+def _get_mtp_devices():
+	return MtpFileSystem().get_devices()
 
 def _is_empty_removable_drive(path):
 	volume_path = path + '\\'

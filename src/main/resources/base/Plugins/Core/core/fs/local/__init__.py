@@ -26,6 +26,7 @@ if PLATFORM == 'Windows':
 		DrivesFileSystem as DrivesFileSystem, DriveName as DriveName,
 		DriveSize as DriveSize, DriveFree as DriveFree
 	)
+	from core.fs.local.windows.mtp import MtpFileSystem as MtpFileSystem
 	from core.fs.local.windows.network import NetworkFileSystem as NetworkFileSystem
 
 class LocalFileSystem(LocalTransfers, FileSystem):
