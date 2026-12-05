@@ -91,7 +91,8 @@ EXPECTED = frozenset({
 	'ToggleFixedColumnWidths',
 	'ToggleVersionColumn', 'ToggleExtensionColumn', 'ToggleNameWithoutExtension',
 	'ToggleCommentColumn',
-	'ToggleAttributesColumn', 'ToggleCompactView', 'ToggleThumbnailView',
+	'ToggleAttributesColumn', 'ToggleCompactView', 'ToggleMillerColumnsPreviews',
+	'ToggleMillerColumnsView', 'ToggleThumbnailView',
 	'ToggleSizeColumn', 'Undo', 'UpdateWindowTitle', 'ViewFile',
 	'ViewFileInOtherPane', 'ZenOfFman', 'none'
 })

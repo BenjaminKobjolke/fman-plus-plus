@@ -145,6 +145,10 @@ class DirectoryPaneWidget(QWidget):
 		self._file_view.selectionModel().selectionChanged.connect(
 			lambda *_: self._selection_timer.start()
 		)
+	def _connect_miller_selection_changes(self, view):
+		view.selectionModel().selectionChanged.connect(
+			lambda *_: self._selection_timer.start()
+		)
 	def set_icon_size(self, size):
 		# An invalid QSize is how Qt is told to go back to its own
 		# decorationSize, so size=None reads as "fman never asked".
@@ -162,7 +166,7 @@ class DirectoryPaneWidget(QWidget):
 			self._file_view.setFocus()
 		self._location_bar.setVisible(visible)
 	def get_file_view(self):
-		return self._file_view
+		return self._view_mode.active_file_view()
 	def is_compact_view(self):
 		return self._view_mode.is_compact()
 	def set_compact_view(self, on):
@@ -171,6 +175,12 @@ class DirectoryPaneWidget(QWidget):
 		return self._view_mode.is_thumbnails()
 	def set_thumbnail_view(self, on):
 		self._view_mode.set_thumbnails(on)
+	def is_miller_columns_view(self):
+		return self._view_mode.is_miller_columns()
+	def set_miller_columns_view(self, on):
+		self._view_mode.set_miller_columns(on)
+	def set_miller_preview(self, enabled, settings=None):
+		self._view_mode.set_miller_preview(enabled, settings)
 	def set_thumbnail_settings(self, settings):
 		self._view_mode.set_thumbnail_settings(settings)
 	def set_file_list_style_sheet(self, css):
@@ -195,113 +205,184 @@ class DirectoryPaneWidget(QWidget):
 		self._filter_bar.reposition()
 	@run_in_main_thread
 	def move_cursor_up(self, toggle_selection=False):
-		self._view_mode.visible_view().move_cursor_up(toggle_selection)
+		self._view_mode.active_file_view().move_cursor_up(toggle_selection)
 	@run_in_main_thread
 	def move_cursor_down(self, toggle_selection=False):
-		self._view_mode.visible_view().move_cursor_down(toggle_selection)
+		self._view_mode.active_file_view().move_cursor_down(toggle_selection)
 	@run_in_main_thread
 	def move_cursor_home(self, toggle_selection=False):
-		self._view_mode.visible_view().move_cursor_home(toggle_selection)
+		self._view_mode.active_file_view().move_cursor_home(toggle_selection)
 	@run_in_main_thread
 	def move_cursor_end(self, toggle_selection=False):
-		self._view_mode.visible_view().move_cursor_end(toggle_selection)
+		self._view_mode.active_file_view().move_cursor_end(toggle_selection)
 	@run_in_main_thread
 	def move_cursor_page_up(self, toggle_selection=False):
-		self._view_mode.visible_view().move_cursor_page_up(toggle_selection)
+		self._view_mode.active_file_view().move_cursor_page_up(toggle_selection)
 	@run_in_main_thread
 	def move_cursor_page_down(self, toggle_selection=False):
-		self._view_mode.visible_view().move_cursor_page_down(toggle_selection)
+		self._view_mode.active_file_view().move_cursor_page_down(toggle_selection)
 	@run_in_main_thread
 	def focus(self):
 		self.setFocus()
 	@run_in_main_thread
 	def select_all(self):
-		self._file_view.selectAll()
+		self._view_mode.active_file_view().selectAll()
 	@run_in_main_thread
 	def clear_selection(self):
-		self._file_view.clearSelection()
+		self._view_mode.active_file_view().clearSelection()
 	@run_in_main_thread
 	def toggle_selection(self, file_url):
-		self._file_view.toggle_selection(file_url)
+		self._view_mode.active_file_view().toggle_selection(file_url)
 	@run_in_main_thread
 	def select(self, file_urls, ignore_errors=False):
-		self._file_view.select(file_urls, ignore_errors)
+		self._view_mode.active_file_view().select(file_urls, ignore_errors)
 	@run_in_main_thread
 	def deselect(self, file_urls, ignore_errors=False):
-		self._file_view.deselect(file_urls, ignore_errors)
+		self._view_mode.active_file_view().deselect(file_urls, ignore_errors)
 	@run_in_main_thread
 	def get_selected_files(self):
-		return self._file_view.get_selected_files()
+		return self._view_mode.active_file_view().get_selected_files()
 	@run_in_main_thread
 	def get_file_under_cursor(self):
-		return self._file_view.get_file_under_cursor()
+		return self._view_mode.active_file_view().get_file_under_cursor()
 	@run_in_main_thread
 	def get_location(self):
-		return self._model.get_location()
+		return self._view_mode.active_file_view().model().get_location()
 	def shutdown(self):
+		for view in self._view_mode.miller_child_columns():
+			view.model().shutdown()
 		self._model.shutdown()
 	def set_location(
 		self, url, sort_column='', ascending=True, callback=None, onerror=None
 	):
+		if self._view_mode.is_miller_columns():
+			self._view_mode.visible_view().reset()
 		self._model.set_location(url, sort_column, ascending, callback, onerror)
 	def reload(self):
 		self._model.reload()
+		for view in self._view_mode.miller_child_columns():
+			view.model().reload()
 	def reload_unless_pending(self):
 		self._model.reload_unless_pending()
+		for view in self._view_mode.miller_child_columns():
+			view.model().reload_unless_pending()
 	@run_in_main_thread
 	def place_cursor_at(self, file_url):
-		self._file_view.place_cursor_at(file_url)
+		self._view_mode.active_file_view().place_cursor_at(file_url)
 	@run_in_main_thread
 	def edit_name(self, file_url, selection_start=0, selection_end=None):
-		self._view_mode.visible_view().edit_name(
+		self._view_mode.active_file_view().edit_name(
 			file_url, selection_start, selection_end
 		)
+	def create_miller_column(self, url, parent_view):
+		model = SortedFileSystemModel(
+			self, self._model._fs, self._model._null_location
+		)
+		for filter_ in self._model._filters:
+			model.add_filter(filter_)
+		model.set_dimmer(self._model._dimmer)
+		model.set_shader(self._model._shader, self._model._shade_style)
+		model.set_colorer(self._model._colorer)
+		model.set_mix_dirs(self._model._mix_dirs)
+		sort_columns = parent_view.model().get_columns()
+		sort_index = parent_view.horizontalHeader().sortIndicatorSection()
+		sort_column = (
+			sort_columns[sort_index].get_qualified_name()
+			if 0 <= sort_index < len(sort_columns) else ''
+		)
+		ascending = parent_view.horizontalHeader().sortIndicatorOrder() == \
+			Qt.AscendingOrder
+		model.location_changed.connect(self._on_location_changed)
+		model.location_loaded.connect(self._on_location_loaded)
+		model.location_unavailable.connect(self._on_location_unavailable)
+		model.set_location(url, sort_column, ascending)
+		view = FileListView(
+			self, lambda *args: self._controller.on_context_menu(self, *args)
+		)
+		view.setModel(model)
+		view.setIconSize(self._file_view.iconSize())
+		view.setStyleSheet(
+			self._view_mode._style_sheet or self._file_view.styleSheet()
+		)
+		view.set_loading(getattr(self._file_view, '_loading_text', ''))
+		view.key_press_event_filter = self._file_view.key_press_event_filter
+		view.wheel_event_filter = self._file_view.wheel_event_filter
+		view.set_backgrounds(
+			getattr(self._file_view, '_backgrounds', ()),
+			getattr(self._file_view, '_pane_index', 0)
+		)
+		view.doubleClicked.connect(self._on_doubleclicked)
+		view.activated.connect(
+			lambda view=view: self._on_miller_active_view_changed(view)
+		)
+		view.setFocusPolicy(self._file_view.focusPolicy())
+		return view
 	@run_in_main_thread
 	def add_filter(self, filter_):
 		self._model.add_filter(filter_)
+		for view in self._view_mode.miller_child_columns():
+			view.model().add_filter(filter_)
 	@run_in_main_thread
 	def set_dimmer(self, dimmer):
 		self._model.set_dimmer(dimmer)
+		for view in self._view_mode.miller_child_columns():
+			view.model().set_dimmer(dimmer)
 	@run_in_main_thread
 	def set_file_shading(self, shader, style):
 		self._model.set_shader(shader, style)
+		for view in self._view_mode.miller_child_columns():
+			view.model().set_shader(shader, style)
 	@run_in_main_thread
 	def set_file_coloring(self, colorer):
 		self._model.set_colorer(colorer)
+		for view in self._view_mode.miller_child_columns():
+			view.model().set_colorer(colorer)
 	@run_in_main_thread
 	def set_mix_dirs(self, value):
 		self._model.set_mix_dirs(value)
+		for view in self._view_mode.miller_child_columns():
+			view.model().set_mix_dirs(value)
 	@run_in_main_thread
 	def remove_filter(self, filter_):
 		self._model.remove_filter(filter_)
+		for view in self._view_mode.miller_child_columns():
+			view.model().remove_filter(filter_)
 	@property
 	def window(self):
 		return self.parentWidget().parentWidget()
 	def get_columns(self):
 		return [
-			column.get_qualified_name() for column in self._model.get_columns()
+			column.get_qualified_name() for column in
+			self._view_mode.active_file_view().model().get_columns()
 		]
 	@run_in_main_thread
 	def set_sort_column(self, column, ascending=True):
 		column_index = self.get_columns().index(column)
 		order = Qt.AscendingOrder if ascending else Qt.DescendingOrder
-		self._file_view.sortByColumn(column_index, order)
+		self._view_mode.active_file_view().sortByColumn(column_index, order)
 	@run_in_main_thread
 	def get_sort_column(self):
-		header = self._file_view.horizontalHeader()
+		header = self._view_mode.active_file_view().horizontalHeader()
 		column_index = header.sortIndicatorSection()
 		column = self.get_columns()[column_index]
 		ascending = header.sortIndicatorOrder() == Qt.AscendingOrder
 		return column, ascending
 	@run_in_main_thread
 	def get_column_widths(self):
-		return self._file_view.get_dragged_widths()
+		return self._view_mode.active_file_view().get_dragged_widths()
 	@run_in_main_thread
 	def set_column_widths(self, column_widths):
-		self._file_view.set_dragged_widths(column_widths)
-		self._file_view.resizeColumnsToContents()
+		view = self._view_mode.active_file_view()
+		view.set_dragged_widths(column_widths)
+		view.resizeColumnsToContents()
 	def _on_doubleclicked(self, index):
-		self._controller.on_doubleclicked(self, self._model.url(index))
+		self._controller.on_doubleclicked(self, index.model().url(index))
+	def _on_miller_active_view_changed(self, view):
+		self._connect_miller_selection_changes(view)
+		self.setFocusProxy(view)
+		self._location_bar.setFocusProxy(view)
+		self._location_bar.set_location(view.model().get_location())
+		self.location_changed.emit(self)
 	def _on_key_pressed(self, event):
 		if self._filter_bar.isVisible() and event.key() == Key_Backspace:
 			self._filter_bar.handle_keypress(event)
@@ -418,6 +499,8 @@ class FilterBar(QFrame):
 		text_re = '.*'.join(map(re.escape, text.split('*')))
 		self._filter_re = re.compile(text_re, re.I)
 		self._model.sourceModel().update()
+		for view in self.parent()._view_mode.miller_child_columns():
+			view.model().sourceModel().update()
 	def _accepts(self, url):
 		return bool(self._filter_re.search(basename(url)))
 

@@ -1,5 +1,6 @@
 from core.commands.view_mode import (
 	InitThumbnailView, ToggleCompactView, ToggleThumbnailView,
+	ToggleMillerColumnsView, ToggleMillerColumnsPreviews,
 )
 from PyQt5.QtWidgets import QApplication
 from unittest import TestCase
@@ -38,6 +39,27 @@ class ToggleThumbnailViewTest(TestCase):
 
 		settings.assert_not_called()
 		pane._widget.set_thumbnail_view.assert_called_once_with(False)
+
+
+class ToggleMillerColumnsViewTest(TestCase):
+	def test_toggles_the_active_panes_view_mode(self):
+		pane = Mock()
+		pane._widget.is_miller_columns_view.return_value = False
+
+		ToggleMillerColumnsView(pane)()
+
+		pane._widget.set_miller_columns_view.assert_called_once_with(True)
+
+
+class ToggleMillerColumnsPreviewsTest(TestCase):
+	def test_toggles_the_saved_preview_setting(self):
+		pane = Mock()
+		pane.window = Mock()
+		with patch('core.commands.view_mode.previews_enabled', return_value=False), \
+				patch('core.commands.view_mode.set_previews_enabled') as set_enabled:
+			ToggleMillerColumnsPreviews(pane)()
+
+		set_enabled.assert_called_once_with(pane.window, True)
 
 
 class InitThumbnailViewTest(TestCase):

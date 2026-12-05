@@ -110,3 +110,18 @@ class PaneViewModeTest(TestCase):
 		index = self.model.index(0, 0)
 		mode.visible_view().doubleClicked.emit(index)
 		callback.assert_called_once_with(index)
+
+	def test_miller_columns_mode_wraps_the_root_file_view(self):
+		self.pane.create_miller_column = Mock()
+		self.pane._on_miller_active_view_changed = Mock()
+		self.pane._model = Mock()
+		self.pane._model._fs.is_dir = Mock(return_value=False)
+		self.mode.set_miller_columns(True)
+
+		self.assertTrue(self.mode.is_miller_columns())
+		self.assertIs(self.mode.active_file_view(), self.file_view)
+		self.assertIs(self.mode.visible_view().active_view(), self.file_view)
+		self.assertFalse(self.file_view.isHidden())
+
+		self.mode.set_miller_columns(False)
+		self.assertIs(self.mode.visible_view(), self.file_view)
