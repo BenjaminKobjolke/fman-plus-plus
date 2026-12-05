@@ -345,6 +345,18 @@ walk and one per worker. The FTP plugin does this, so a server that limits
 connections per IP may refuse some. The user can press `−` in the progress
 dialog.
 
+Core gathers compatible transfers after resolving destination conflicts, then
+prepares them in batches. A file system can implement
+`prepare_copy_batch(transfers)` or `prepare_move_batch(transfers)` to prepare a
+group together. Each `transfers` item is a `(src_url, dst_url)` pair. By
+default, the `FileSystem` batch hooks call the existing single-item
+`prepare_copy(...)` or `prepare_move(...)` hook for each pair, preserving
+compatibility with plugins that do not implement batch operations. The
+`MotherFileSystem` keeps routing each pair to its owning file system and uses
+the existing streamed fallback for transfers across file systems when needed.
+See [Batch file transfers](PLUGINS_API.md#batch-file-transfers) for the plugin
+API.
+
 ## Streaming fallback with `open()`
 
 When the source and destination file systems both decline a native copy or move

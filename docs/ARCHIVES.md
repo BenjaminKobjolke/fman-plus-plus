@@ -63,6 +63,24 @@ Consequences:
 Unix keeps its own `pty.fork()`-based progress runner
 (`Run7ZipViaPty`) and invokes its platform binary through that runner.
 
+## Copying several files out of one archive
+
+When a copy contains multiple compatible file selections from the same archive
+to regular folders, Core prepares them as one batch. The archive file system
+writes the selected archive paths to a UTF-8 list file and runs 7-Zip once for
+that group. This avoids starting a separate extraction for every selected path,
+which matters for solid archives because 7-Zip can reuse the work of reading
+their shared solid data. Groups from different archives are extracted
+separately. A one-file group keeps the existing single-path extraction path.
+
+After extraction, fman moves each result from the temporary directory to its
+resolved destination through the file system API, so normal destination and
+cache notifications still apply. The batch task reports its source files for
+per-item transfer completion and retains progress reporting. Password failures
+prompt again and retry in a fresh temporary directory; canceling stops the
+7-Zip process and removes temporary files. Archive selections that cannot use
+this local-destination path continue through the existing single-item hooks.
+
 ## Moving across an archive boundary
 
 Moves between an archive and a regular folder, and between two archives, copy

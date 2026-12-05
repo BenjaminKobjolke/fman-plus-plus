@@ -142,6 +142,23 @@ raises `NotImplementedError`, which keeps existing plugins compatible. The
 streaming cross-file-system copy fallback and its requirements are described in
 [Copy and Move](COPY_AND_MOVE.md#streaming-fallback-with-open).
 
+## Batch file transfers
+
+`fman.fs.prepare_copy_batch(transfers)` and
+`fman.fs.prepare_move_batch(transfers)` prepare several URL pairs together.
+Each item in `transfers` is a `(src_url, dst_url)` pair, and each method returns
+the tasks that perform those transfers. A file system can override
+`prepare_copy_batch(transfers)` or `prepare_move_batch(transfers)` when it can
+handle a group more efficiently. The base `FileSystem` implementations call the
+existing `prepare_copy(src_url, dst_url)` or `prepare_move(src_url, dst_url)`
+for each pair, so plugins that only implement the single-item hooks keep
+working.
+
+`MotherFileSystem` routes a batch to the file system that handles its URLs.
+Transfers that cross file systems retain the existing streaming fallback when
+neither side supports a native operation; see
+[Streaming fallback with `open()`](COPY_AND_MOVE.md#streaming-fallback-with-open).
+
 ## Choosing columns
 
 `fman.fs` lets a plugin choose the columns shown by a file system, either as a
