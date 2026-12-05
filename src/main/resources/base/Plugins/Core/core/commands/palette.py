@@ -35,6 +35,7 @@ class CommandPalette(DirectoryPaneCommand):
 		super().__init__(*args, **kwargs)
 		self._last_query = ''
 		self._last_cmd_name = ''
+		self._recent_cmd_names = []
 	def __call__(self, query=None, continue_typing=False):
 		if query is not None:
 			self._last_query = strip_command_prefix(query)
@@ -68,6 +69,11 @@ class CommandPalette(DirectoryPaneCommand):
 			self._last_query = strip_command_prefix(query)
 			self._last_cmd_name = command.name
 			if not alt:
+				self._recent_cmd_names = [
+					command.name,
+					*(name for name in self._recent_cmd_names
+						if name != command.name)
+				]
 				command()
 				return
 			edit_command_keywords(command.name, command.title)
@@ -102,8 +108,18 @@ class CommandPalette(DirectoryPaneCommand):
 			result[bucket].append(
 				QuicksearchItem(command, aliases[index], highlight, hint)
 			)
+		recent_indices = {
+			name: index for index, name in enumerate(self._recent_cmd_names)
+		}
 		for results in result:
-			results.sort(key=lambda item: (len(item.title), item.title))
+			if query:
+				results.sort(key=lambda item: (len(item.title), item.title))
+			else:
+				results.sort(key=lambda item: (
+					0 if item.value.name in recent_indices else 1,
+					recent_indices.get(item.value.name, len(recent_indices)),
+					item.title
+				))
 		return chain.from_iterable(result)
 	def _get_all_commands(self):
 		result = []

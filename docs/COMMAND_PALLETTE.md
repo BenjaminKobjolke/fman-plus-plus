@@ -23,6 +23,9 @@ one of its hidden keywords, below), pick from the filtered list, press Enter.
   *More actions* menu.
 - **Remembers your last pick:** reopening the palette pre-selects the command
   you last ran, so repeating an action is Open → Enter.
+- **Recent commands:** with no search text, commands selected during the
+  current session appear first, newest first; the remaining commands stay
+  alphabetical.
 - **Scope:** lists every command visible for the active pane plus global
   application commands. Only commands the pane marks visible show up.
 - **It zooms with the panes:** [Increase / Decrease font

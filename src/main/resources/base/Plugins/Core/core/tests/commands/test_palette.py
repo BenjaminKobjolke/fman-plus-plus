@@ -44,6 +44,12 @@ class CommandPaletteSuggestionsTest(TestCase):
 		self.assertEqual(['Quit', 'Extract to opposite'], titles)
 	def test_unknown_query_matches_nothing(self):
 		self.assertEqual([], self._suggest('zzz'))
+	def test_empty_query_puts_recent_commands_first(self):
+		items = self._suggest('', recent_cmd_names=['quit', 'reload'])
+		self.assertEqual(
+			['Quit', 'Reload', 'Extract to opposite', 'Set window opacity'],
+			[item.title for item in items]
+		)
 	def test_command_prefix_does_not_change_matching(self):
 		self.assertEqual(
 			[self._item_signature(item) for item in self._suggest('copy')],
@@ -59,7 +65,7 @@ class CommandPaletteSuggestionsTest(TestCase):
 		self.assertEqual(['Bye'], [i.title for i in items])
 		self.assertEqual([], items[0].highlight)
 
-	def _suggest(self, query, titles=None):
+	def _suggest(self, query, titles=None, recent_cmd_names=None):
 		keywords = {
 			'set_window_opacity': ('transparency', 'reload'),
 			'reload': (),
@@ -84,12 +90,27 @@ class CommandPaletteSuggestionsTest(TestCase):
 				'core.command_titles.get_setting',
 				side_effect=lambda _json, key, default: titles.get(key, default)
 			):
-			return list(CommandPalette(pane)._suggest_commands(query))
+			palette = CommandPalette(pane)
+			palette._recent_cmd_names = recent_cmd_names or []
+			return list(palette._suggest_commands(query))
 	def _item_signature(self, item):
 		return item.value.name, item.title, item.highlight
 
 
 class CommandPaletteTitleTest(TestCase):
+	def test_selected_command_is_added_to_recent_history(self):
+		pane = Mock()
+		command = Mock(name='reload')
+		command.name = 'reload'
+		with patch(
+			'core.commands.palette.show_quicksearch',
+			return_value=('>Reload', command, False)
+		):
+			palette = CommandPalette(pane)
+			palette()
+
+		self.assertEqual(['reload'], palette._recent_cmd_names)
+		command.assert_called_once_with()
 	def test_passes_translated_title_to_quicksearch(self):
 		with patch(
 			'core.commands.palette.translate', return_value='translated title'
