@@ -9,7 +9,8 @@ class MtpIntegrationTest(TestCase):
 
 	def test_browses_virtual_phone_and_reads_a_file(self):
 		fs = MtpFileSystem()
-		self.assertIn('Virtual Phone', fs.get_devices())
+		if 'Virtual Phone' not in fs.get_devices():
+			self.skipTest('Virtual Phone MTP test device is not connected')
 
 		device_path = 'Virtual Phone'
 		device_items = fs.iterdir(device_path)
