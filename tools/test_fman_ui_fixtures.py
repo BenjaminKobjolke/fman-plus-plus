@@ -14,6 +14,16 @@ import fixtures
 
 
 class FixturesTest(TestCase):
+	def test_make_virtual_phone_fixture_creates_sample_storage(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'session'
+			storage = fixtures.make_virtual_phone_fixture(root)
+			sample = storage / fixtures.VIRTUAL_PHONE_SAMPLE_PATH
+			self.assertEqual(root / fixtures.VIRTUAL_PHONE_FOLDER, storage)
+			self.assertTrue((sample.parent).is_dir())
+			self.assertEqual(fixtures.VIRTUAL_PHONE_SAMPLE_CONTENT,
+				sample.read_text(encoding='utf-8'))
+
 	def test_make_archive_fixture_stores_created_and_modified_times(self):
 		with TemporaryDirectory() as temp, \
 			patch.object(fixtures, 'ARCHIVE_LARGE_FILE_SIZE', 1024 * 1024):

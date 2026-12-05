@@ -35,6 +35,11 @@ MAPPED_DRIVE_FILE = 'mapped_drive.txt'
 MAPPED_DRIVE_CONTENT = 'fman mapped-drive Open with fixture\n'
 MAPPED_DRIVE_APP_NAME = 'fman UI Test App'
 MAPPED_DRIVE_RECEIPT = 'open_with_receipt.json'
+VIRTUAL_PHONE_FOLDER = 'virtual_phone'
+VIRTUAL_PHONE_DEVICE_NAME = 'Virtual Phone'
+VIRTUAL_PHONE_MTP_ROOT = 'mtp://Virtual%20Phone'
+VIRTUAL_PHONE_SAMPLE_PATH = Path('Documents') / 'Validation' / 'sample.txt'
+VIRTUAL_PHONE_SAMPLE_CONTENT = 'fman virtual phone sample file\n'
 APPS_SETTINGS_PATH = ('Plugins', 'User', 'Settings', 'Apps.json')
 PLATFORM_TEST_PLUGIN_TEMPLATE = Path(
 	'tools/fman_ui/platform_test_plugin/Platform Test Plugin'
@@ -101,6 +106,14 @@ def make_mapped_drive_fixture(session_root: Path) -> Path:
 	file_path = path / MAPPED_DRIVE_FILE
 	file_path.write_text(MAPPED_DRIVE_CONTENT, encoding='utf-8')
 	return file_path
+
+
+def make_virtual_phone_fixture(session_root: Path) -> Path:
+	storage = Path(session_root) / VIRTUAL_PHONE_FOLDER
+	sample = storage / VIRTUAL_PHONE_SAMPLE_PATH
+	sample.parent.mkdir(parents=True, exist_ok=True)
+	sample.write_text(VIRTUAL_PHONE_SAMPLE_CONTENT, encoding='utf-8')
+	return storage
 
 
 def install_drop_plugin(profile: Path, repo_root: Path) -> Path:

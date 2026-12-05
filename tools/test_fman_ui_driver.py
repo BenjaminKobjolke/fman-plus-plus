@@ -235,8 +235,78 @@ class FmanUiTest(TestCase):
 	def test_parser_exposes_opt_in_mapped_drive_and_read_check(self):
 		launch = fman_ui._parser().parse_args(['launch', '--mapped-drive'])
 		self.assertTrue(launch.mapped_drive)
+		self.assertTrue(fman_ui._parser().parse_args(
+			['launch', '--virtual-phone']).virtual_phone)
 		self.assertEqual('read-check',
 			fman_ui._parser().parse_args(['read-check']).action)
+
+	def test_virtual_phone_launch_starts_helper_and_saves_instance_metadata(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'fman-ui'
+			current = root / 'current.json'
+			args = fman_ui._parser().parse_args(['launch', '--virtual-phone'])
+			with patch.object(fman_ui, '_root', return_value=root), \
+				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, '_reserve_port', return_value=12345), \
+				patch.object(fman_ui.subprocess, 'run') as run, \
+				patch.object(fman_ui, '_start_fman', return_value={'ok': True}), \
+				patch.object(fman_ui, 'detached_popen'), \
+				patch.object(fman_ui, '_current_path', return_value=current):
+				session = fman_ui._launch(args)
+			self.assertEqual(session['session_id'],
+				session['virtual_phone']['session_id'])
+			self.assertTrue(Path(
+				session['virtual_phone']['storage']).is_dir())
+			helper_calls = [call.args[0] for call in run.call_args_list
+				if call.args[0][:2] == ['cmd', '/c']]
+			self.assertEqual(['cmd', '/c', 'start.bat', session['session_id'],
+				session['virtual_phone']['storage']],
+				[Path(arg).name if index == 2 else arg
+					for index, arg in enumerate(helper_calls[0])])
+			self.assertEqual(session,
+				json.loads(current.read_text(encoding='utf-8')))
+
+	def test_virtual_phone_launch_failure_stops_helper_before_removing_storage(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'fman-ui'
+			args = fman_ui._parser().parse_args(['launch', '--virtual-phone'])
+			with patch.object(fman_ui, '_root', return_value=root), \
+				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, '_reserve_port', return_value=12345), \
+				patch.object(fman_ui.subprocess, 'run') as run, \
+				patch.object(fman_ui, '_start_fman',
+					side_effect=RuntimeError('fman launch failed')), \
+				patch.object(fman_ui, 'detached_popen'):
+				with self.assertRaisesRegex(RuntimeError, 'fman launch failed'):
+					fman_ui._launch(args)
+		helper_calls = [call.args[0] for call in run.call_args_list
+			if call.args[0][:2] == ['cmd', '/c']]
+		self.assertEqual(['start.bat', 'stop.bat'],
+			[Path(args[2]).name for args in helper_calls])
+		self.assertEqual(helper_calls[0][3], helper_calls[1][3])
+		self.assertFalse(root.exists())
+
+	def test_virtual_phone_cleanup_failure_reports_both_errors_and_keeps_storage(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'fman-ui'
+			args = fman_ui._parser().parse_args(['launch', '--virtual-phone'])
+			with patch.object(fman_ui, '_root', return_value=root), \
+				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, '_reserve_port', return_value=12345), \
+				patch.object(fman_ui.subprocess, 'run'), \
+				patch.object(fman_ui, 'stop_virtual_phone',
+					side_effect=RuntimeError('phone cleanup failed')), \
+				patch.object(fman_ui, '_start_fman',
+					side_effect=RuntimeError('fman launch failed')), \
+				patch.object(fman_ui, 'detached_popen'):
+				with self.assertRaisesRegex(RuntimeError,
+					'fman launch failed; phone cleanup failed'):
+					fman_ui._launch(args)
+			self.assertTrue(root.exists())
+			session = json.loads(next(root.glob('*/session.json')).read_text(
+				encoding='utf-8'))
+			self.assertEqual('phone cleanup failed',
+				session['virtual_phone_cleanup_error'])
 
 	def test_read_check_opens_the_mapped_fixture_and_verifies_receipt(self):
 		with TemporaryDirectory() as temp:

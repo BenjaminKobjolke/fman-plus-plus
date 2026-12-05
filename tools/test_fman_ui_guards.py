@@ -133,6 +133,30 @@ class GuardsTest(TestCase):
 				RuntimeError, 'outside the session fixtures'):
 				guards.check_inside_fixtures({'panes': [{'path': path}]}, roots)
 
+	def test_virtual_phone_fence_allows_only_session_device_and_mtp_tree(self):
+		session = {
+			'profile': '/session/profile', 'left': '/left', 'right': '/right',
+			'virtual_phone': {
+				'device_name': 'Virtual Phone',
+				'mtp_root': 'mtp://Virtual%20Phone',
+			},
+		}
+		roots = guards.fence_roots(session)
+		guards.check_inside_fixtures({
+			'panes': [{'path': 'mtp://Virtual%20Phone/Documents'}],
+		}, roots)
+		with self.assertRaisesRegex(RuntimeError, 'outside the session fixtures'):
+			guards.check_inside_fixtures({
+				'panes': [{'path': 'mtp://Another%20Phone/Documents'}],
+			}, roots)
+		guards.check_inside_fixtures(
+			{'panes': [{'path': 'drives://'}]}, roots,
+			SimpleNamespace(action='click', file='Virtual Phone'), session)
+		with self.assertRaisesRegex(RuntimeError, 'Drive overview allows only'):
+			guards.check_inside_fixtures(
+				{'panes': [{'path': 'drives://'}]}, roots,
+				SimpleNamespace(action='click', file='Personal Phone'), session)
+
 	def test_fence_roots_include_declared_remote_paths(self):
 		session = {
 			'profile': '/session/profile', 'left': '/left', 'right': '/right',

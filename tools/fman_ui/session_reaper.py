@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import time
 
@@ -17,6 +18,35 @@ WATCH_INTERVAL_SECONDS = 30
 SESSION_FILE = 'session.json'
 RESTART_MARKER = 'restarting'
 RESTART_GRACE_SECONDS = 120
+VIRTUAL_MTP_ROOT = (
+	Path(__file__).resolve().parents[2].parent / 'virtual-mtp-device')
+VIRTUAL_MTP_START = VIRTUAL_MTP_ROOT / 'start.bat'
+VIRTUAL_MTP_STOP = VIRTUAL_MTP_ROOT / 'stop.bat'
+
+
+def _run_virtual_mtp(command: Path, session_id: str, storage: Path | None = None):
+	arguments = ['cmd', '/c', str(command), session_id]
+	if storage is not None:
+		arguments.append(str(storage))
+	try:
+		return subprocess.run(arguments, cwd=str(VIRTUAL_MTP_ROOT), check=True,
+			capture_output=True, text=True, timeout=120)
+	except (OSError, subprocess.CalledProcessError,
+		subprocess.TimeoutExpired) as error:
+		output = getattr(error, 'stderr', None) or getattr(error, 'stdout', None)
+		detail = output.strip() if output else str(error)
+		operation = 'start' if command == VIRTUAL_MTP_START else 'stop'
+		raise RuntimeError(
+			'Virtual phone %s failed for session %s: %s' % (
+				operation, session_id, detail)) from error
+
+
+def start_virtual_phone(session_id: str, storage: Path):
+	return _run_virtual_mtp(VIRTUAL_MTP_START, session_id, Path(storage))
+
+
+def stop_virtual_phone(virtual_phone: dict):
+	return _run_virtual_mtp(VIRTUAL_MTP_STOP, virtual_phone['session_id'])
 
 
 def process_start_time(pid):
@@ -63,8 +93,18 @@ def close_session(session_root):
 	session_file = session_root / SESSION_FILE
 	if session_file.exists():
 		session = json.loads(session_file.read_text(encoding='utf-8'))
-		kill_process(session.get('fman_pid', session['pid']),
-			session.get('fman_start_time', session['start_time']))
+		pid = session.get('fman_pid', session.get('pid'))
+		start_time = session.get('fman_start_time', session.get('start_time'))
+		if pid is not None and start_time is not None:
+			kill_process(pid, start_time)
+		if 'virtual_phone' in session:
+			try:
+				stop_virtual_phone(session['virtual_phone'])
+			except RuntimeError as error:
+				session['virtual_phone_cleanup_error'] = str(error)
+				session_file.write_text(json.dumps(session, indent=2),
+					encoding='utf-8')
+				raise
 		try:
 			unmap_session_drive(session)
 		except OSError:
@@ -89,6 +129,8 @@ def is_stale(session_root, now):
 	if now - session_file.stat().st_mtime > IDLE_LIMIT_SECONDS:
 		return True
 	session = json.loads(session_file.read_text(encoding='utf-8'))
+	if 'pid' not in session or 'start_time' not in session:
+		return True
 	pid = session.get('fman_pid', session['pid'])
 	start_time = session.get('fman_start_time', session['start_time'])
 	try:

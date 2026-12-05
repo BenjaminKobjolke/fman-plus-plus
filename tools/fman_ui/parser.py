@@ -26,6 +26,8 @@ def parser():
 			"\\\\localhost\\<drive>$ for network checks"))
 	launch.add_argument('--mapped-drive', action='store_true',
 		help="create an isolated Windows drive-letter fixture for Open with")
+	launch.add_argument('--virtual-phone', action='store_true',
+		help="attach an isolated virtual Android phone over USB/IP (Windows only)")
 	launch.add_argument('--core-settings', default=None,
 		help=("JSON object written to the profile's Core Settings.json "
 			"before fman starts"))

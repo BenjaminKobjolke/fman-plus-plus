@@ -74,6 +74,37 @@ the mapping and session files. The watchdog and next `launch` also remove mappin
 for closed or stale sessions. If Windows has no unused drive letter, launch fails
 with a clear error and removes the temporary session. This option is Windows-only.
 
+For isolated Android MTP browsing, use `launch --virtual-phone` on Windows.
+It starts the per-session `virtual-mtp-device` helper and exposes a phone named
+`Virtual Phone` over USB/IP. The helper checkout must be beside the fman
+checkout, and its documented Windows requirements (including `uv` and
+usbip-win2) must be installed. The phone contains
+`Documents/Validation/sample.txt` with the text `fman virtual phone sample file`.
+The driver's input fence allows the `Virtual Phone` entry from the drive
+overview only for this opt-in session, then allows navigation within that
+phone's MTP tree; other portable devices remain outside the fence.
+
+Copy the sample to the other pane and confirm the copied file with `files
+--pane 1`:
+
+```bat
+tools\fman_ui.bat launch --virtual-phone
+tools\fman_ui.bat command show_volumes
+tools\fman_ui.bat click --file "Virtual Phone" --pane 0 --double
+tools\fman_ui.bat click --file Documents --pane 0 --double
+tools\fman_ui.bat click --file Validation --pane 0 --double
+tools\fman_ui.bat drag-file --file sample.txt --pane 0 --to-pane 1 --copy
+tools\fman_ui.bat files --pane 1
+tools\fman_ui.bat close
+```
+
+`close`, the session watchdog, and the next `launch` stop only the helper
+instance with the session's ID before deleting its storage. A failed targeted
+stop is reported on `close` and recorded in session metadata by stale cleanup.
+Either path leaves the session folder in place so the phone's storage is not
+removed while it may still be served. The helper's stop command does not detach
+unrelated USB/IP devices.
+
 A session that receives no driver command for 30 minutes, or whose fman process
 has exited, is closed by a watchdog started with that session. The next
 `launch` also removes such old sessions. `close` is still required at the end

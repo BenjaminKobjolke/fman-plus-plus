@@ -7,6 +7,8 @@ import re
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from fixtures import VIRTUAL_PHONE_DEVICE_NAME
+
 FENCED_ACTIONS = frozenset((
 	'keys', 'key-down', 'key-up', 'type', 'click', 'drag', 'drop',
 	'drag-file', 'command',
@@ -32,6 +34,9 @@ def fence_roots(session):
 		roots.append(session['network_share_unc'])
 	if session.get('mapped_drive_root'):
 		roots.append(session['mapped_drive_root'])
+	virtual_phone = session.get('virtual_phone')
+	if isinstance(virtual_phone, dict) and virtual_phone.get('mtp_root'):
+		roots.append(virtual_phone['mtp_root'])
 	remote_paths = session.get('remote_paths')
 	if isinstance(remote_paths, dict):
 		roots.extend(path for path in remote_paths.values()
@@ -111,7 +116,7 @@ def is_inside(url, roots):
 	return False
 
 
-def check_inside_fixtures(state, roots, args=None):
+def check_inside_fixtures(state, roots, args=None, session=None):
 	panes = state.get('panes') if isinstance(state, dict) else None
 	if not isinstance(panes, list) or not panes:
 		raise RuntimeError('State response contains no panes.')
@@ -119,7 +124,8 @@ def check_inside_fixtures(state, roots, args=None):
 		if not isinstance(pane, dict):
 			raise RuntimeError('State response contains malformed pane %d.' % index)
 		path = pane.get('path')
-		if path == 'drives://' and args is not None and _overview_action_allowed(args):
+		if path == 'drives://' and args is not None and \
+			_overview_action_allowed(args, session):
 			continue
 		if not is_inside(path, roots):
 			if path == 'drives://' and args is not None:
@@ -131,12 +137,16 @@ def check_inside_fixtures(state, roots, args=None):
 				'Pane %d path %r is outside the session fixtures.' % (index, path))
 
 
-def _overview_action_allowed(args):
+def _overview_action_allowed(args, session=None):
 	if args.action == 'command':
 		return getattr(args, 'name', None) in DRIVE_OVERVIEW_COMMANDS
 	if args.action == 'keys':
 		chords = getattr(args, 'chords', None)
 		return bool(chords) and all(key in DRIVE_OVERVIEW_KEYS for key in chords)
+	if args.action == 'click':
+		virtual_phone = (session or {}).get('virtual_phone', {})
+		return virtual_phone.get('device_name') == getattr(args, 'file', None) \
+			and args.file == VIRTUAL_PHONE_DEVICE_NAME
 	return False
 
 
@@ -155,7 +165,7 @@ def guard_input(session, args, api):
 	if args.action == 'keys' and getattr(args, 'chords', None) == ['Escape']:
 		return None
 	state = api(session, 'GET', '/v1/state')
-	check_inside_fixtures(state, fence_roots(session), args)
+	check_inside_fixtures(state, fence_roots(session), args, session)
 	if args.action == 'command':
 		dialog = api(session, 'GET', '/v1/dialog').get('dialog')
 		check_no_open_dialog(dialog)

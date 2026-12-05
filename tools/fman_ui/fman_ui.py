@@ -21,7 +21,9 @@ from fixtures import (
 	copy_video_fixture, make_archive_fixture, make_deep_folder, make_fixture,
 	make_large_folder,
 	install_drop_plugin, install_platform_test_plugin, make_drop_source,
-	make_mapped_drive_fixture, MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_FILE,
+	make_mapped_drive_fixture, make_virtual_phone_fixture,
+	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_FILE, VIRTUAL_PHONE_DEVICE_NAME,
+	VIRTUAL_PHONE_MTP_ROOT,
 	APPS_SETTINGS_PATH,
 	parse_core_settings,
 	validate_archive_count, validate_deep_count, validate_large_count,
@@ -32,7 +34,7 @@ from network_share import make_network_share
 from dispatch import dispatch
 from session_reaper import (
 	SESSION_FILE, close_session, fman_process_identity, kill_process,
-	process_start_time, reap_stale,
+	process_start_time, reap_stale, start_virtual_phone, stop_virtual_phone,
 )
 from startup_prompts import read_startup_prompts
 from installer_session import run_installer
@@ -153,6 +155,9 @@ def _launch(args):
 	drop_plugin = getattr(args, 'drop_plugin', False)
 	platform_test_plugin = getattr(args, 'platform_test_plugin', False)
 	mapped_drive = getattr(args, 'mapped_drive', False)
+	virtual_phone = getattr(args, 'virtual_phone', False)
+	if virtual_phone and os.name != 'nt':
+		raise ValueError('--virtual-phone is supported on Windows only.')
 	if mapped_drive and os.name != 'nt':
 		raise ValueError('--mapped-drive is supported on Windows only.')
 	if mapped_drive and (args.left or args.right):
@@ -171,6 +176,9 @@ def _launch(args):
 	left = Path(args.left).resolve() if args.left else session_root / 'left'
 	right = Path(args.right).resolve() if args.right else session_root / 'right'
 	mapped_fixture = None
+	virtual_phone_storage = None
+	if virtual_phone:
+		virtual_phone_storage = make_virtual_phone_fixture(session_root)
 	if mapped_drive:
 		mapped_fixture = make_mapped_drive_fixture(session_root)
 		left = mapped_fixture.parent
@@ -227,7 +235,19 @@ def _launch(args):
 		session['archive'] = str(archive)
 	if demo is not None:
 		session['demo'] = demo
+	if virtual_phone_storage is not None:
+		session['virtual_phone'] = {
+			'session_id': session_id,
+			'storage': str(virtual_phone_storage),
+			'device_name': VIRTUAL_PHONE_DEVICE_NAME,
+			'mtp_root': VIRTUAL_PHONE_MTP_ROOT,
+		}
 	try:
+		if virtual_phone_storage is not None:
+			(session_root / SESSION_FILE).write_text(
+				json.dumps(session, indent=2), encoding='utf-8')
+		if virtual_phone_storage is not None:
+			start_virtual_phone(session_id, virtual_phone_storage)
 		if mapped_fixture is not None:
 			mapping = map_drive(mapped_fixture.parent)
 			drive_root = mapping.letter + '\\'
@@ -265,11 +285,22 @@ def _launch(args):
 		_start_fman(session, session_root)
 		(session_root / SESSION_FILE).write_text(
 			json.dumps(session, indent=2), encoding='utf-8')
-	except Exception:
+	except Exception as error:
 		try:
 			unmap_session_drive(session)
 		except OSError:
 			pass
+		if 'virtual_phone' in session:
+			stop_error_message = None
+			try:
+				stop_virtual_phone(session['virtual_phone'])
+			except RuntimeError as stop_error:
+				stop_error_message = str(stop_error)
+				session['virtual_phone_cleanup_error'] = stop_error_message
+			(session_root / SESSION_FILE).write_text(
+				json.dumps(session, indent=2), encoding='utf-8')
+			if 'virtual_phone_cleanup_error' in session:
+				raise RuntimeError('%s; %s' % (error, stop_error_message)) from error
 		shutil.rmtree(session_root, ignore_errors=True)
 		raise
 	detached_popen(
