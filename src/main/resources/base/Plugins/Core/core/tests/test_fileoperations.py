@@ -575,30 +575,28 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 		task()
 		self._progress_dialog.verify_expected_dialogs_were_shown()
 		self.assertCountEqual([file_url, dir_url], reported)
-	def test_failed_copy_does_not_stop_later_files(self):
-		first, second, third = self._make_sources()
-		self._expect_alert((
-			'Copying 3 files: 1 file failed.\n\n'
-			'Error copying second.txt (permission denied).\n\nRetry it?',
-			YES | NO, YES
-		), answer=NO)
-		backend = next(iter(self._fs._backends.values()))
-		copy = backend.copy
-		def copy_or_fail(src_url, dst_url):
-			if src_url == second:
-				raise OSError(13, 'permission denied')
-			copy(src_url, dst_url)
-		with patch.object(backend, 'copy', side_effect=copy_or_fail):
-			task = CopyFiles([first, second, third], self.dest, fs=self._fs)
-			task._get_worker_count = lambda: 1
+	def test_prepares_selected_files_in_one_batch_and_reports_each_item(self):
+		first, second, _third = self._make_sources()
+		reported = []
+		with patch.object(
+			self._fs, 'prepare_copy_batch', wraps=self._fs.prepare_copy_batch
+		) as prepare_copy_batch:
+			task = CopyFiles(
+				[first, second], self.dest, fs=self._fs,
+				on_file_done=reported.append
+			)
+			task._should_batch_transfers = lambda: True
 			task._dialog = self._progress_dialog
 			task()
 		self._progress_dialog.verify_expected_dialogs_were_shown()
-		self.assertTrue(self._fs.exists(join(self.dest, 'first.txt')))
-		self.assertFalse(self._fs.exists(join(self.dest, 'second.txt')))
-		self.assertTrue(self._fs.exists(join(self.dest, 'third.txt')))
-		self.assertEqual(task.get_size(), task.get_progress())
-	def test_failed_transfer_reporting_excludes_failure_and_keeps_later_success(self):
+		prepare_copy_batch.assert_called_once_with([
+			(first, join(self.dest, 'first.txt')),
+			(second, join(self.dest, 'second.txt')),
+		])
+		self.assertCountEqual([first, second], reported)
+	def test_batch_failure_does_not_hide_other_item_completion(self):
+		self._assert_later_copies_continue_after_failure(batch=True)
+	def _assert_later_copies_continue_after_failure(self, batch=False):
 		first, second, third = self._make_sources()
 		self._expect_alert((
 			'Copying 3 files: 1 file failed.\n\n'
@@ -617,11 +615,20 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 				[first, second, third], self.dest, fs=self._fs,
 				on_file_done=reported.append
 			)
+			if batch:
+				task._should_batch_transfers = lambda: True
 			task._get_worker_count = lambda: 1
 			task._dialog = self._progress_dialog
 			task()
 		self._progress_dialog.verify_expected_dialogs_were_shown()
 		self.assertCountEqual([first, third], reported)
+		if not batch:
+			self.assertTrue(self._fs.exists(join(self.dest, 'first.txt')))
+			self.assertFalse(self._fs.exists(join(self.dest, 'second.txt')))
+			self.assertTrue(self._fs.exists(join(self.dest, 'third.txt')))
+			self.assertEqual(task.get_size(), task.get_progress())
+	def test_failed_transfer_reporting_excludes_failure_and_keeps_later_success(self):
+		self._assert_later_copies_continue_after_failure()
 	def test_overwrite_no_reports_only_the_other_item(self):
 		first, second, _ = self._make_sources()
 		self._touch(join(self.dest, 'second.txt'))

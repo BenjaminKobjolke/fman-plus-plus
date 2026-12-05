@@ -97,6 +97,20 @@ class MoveFilesTest(FileTreeOperationAT, TestCase):
 		self.assertFalse(self._fs.exists(join(self.dest, 'second.txt')))
 		self.assertFalse(self._fs.exists(third))
 		self.assertTrue(self._fs.exists(join(self.dest, 'third.txt')))
+	def test_prepares_selected_files_in_one_batch(self):
+		first, second, _third = self._make_sources()
+		with patch.object(
+			self._fs, 'prepare_move_batch', wraps=self._fs.prepare_move_batch
+		) as prepare_move_batch:
+			task = MoveFiles([first, second], self.dest, fs=self._fs)
+			task._should_batch_transfers = lambda: True
+			task._dialog = self._progress_dialog
+			task()
+		self._progress_dialog.verify_expected_dialogs_were_shown()
+		prepare_move_batch.assert_called_once_with([
+			(first, join(self.dest, 'first.txt')),
+			(second, join(self.dest, 'second.txt')),
+		])
 	def test_abort_on_overwrite_restores_completed_moves(self):
 		first, second, third = self._make_sources()
 		dest_second = join(self.dest, 'second.txt')

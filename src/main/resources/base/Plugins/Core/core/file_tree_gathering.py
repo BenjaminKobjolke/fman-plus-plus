@@ -47,12 +47,19 @@ class FileTreeGathering:
 				(as_human_readable(dest_dir_url), describe_error(e))
 			)
 			return False
+		self._pending_transfers = []
+		self._batch_transfers = self._should_batch_transfers()
 		for i, src in enumerate(self._iter(self._files)):
 			is_last = i == len(self._files) - 1
-			self._completion.begin_item(src)
+			item = self._completion.begin_item(src)
+			self._current_transfer_item = item
 			if not self._gather_item(src, is_last, samefile_renames):
+				self._flush_pending_transfers()
 				return False
-			self._completion.end_item()
+			if not any(pending[2] is item for pending in self._pending_transfers):
+				self._completion.end_item_record(item)
+			self._current_transfer_item = None
+		self._flush_pending_transfers()
 		return True
 	def _gather_item(self, src, is_last, samefile_renames):
 		dest = self._get_dest_url(src)
@@ -79,7 +86,12 @@ class FileTreeGathering:
 			if dest is None:
 				self._completion.mark_incomplete()
 				return True
-			self._enqueue(self._prepare_transfer(src, dest))
+			if self._batch_transfers:
+				self._pending_transfers.append((
+					src, dest, self._current_transfer_item
+				))
+			else:
+				self._enqueue(self._prepare_transfer(src, dest))
 		return True
 	def _merge_directory(self, src):
 		names = self._list_remote_names(self._get_dest_url(src))
@@ -221,6 +233,44 @@ class FileTreeGathering:
 					# The total grows as files are found during gathering.
 					self.set_size(self.get_size() + size)
 			self._queue.put(task)
+	def _flush_pending_transfers(self):
+		if not getattr(self, '_pending_transfers', None):
+			return
+		transfers, self._pending_transfers = self._pending_transfers, []
+		tasks = self._prepare_transfer_batch([
+			(src, dest) for src, dest, _item in transfers
+		])
+		for task in tasks:
+			sources = getattr(task, 'transfer_sources', None)
+			if sources is None:
+				sources = getattr(task, '_args', ())
+			matched_items = [
+				item for src, _dest, item in transfers if src in sources
+			]
+			items = matched_items or self._unique_transfer_items(transfers)
+			self._completion.add_task_for_items(task, items)
+			size = task.get_size()
+			if size:
+				with self._progress_lock:
+					self.set_size(self.get_size() + size)
+			self._queue.put(task)
+		for item in self._unique_transfer_items(transfers):
+			self._completion.end_item_record(item)
+	def _should_batch_transfers(self):
+		if len(self._files) < 2:
+			return False
+		try:
+			schemes = {splitscheme(src)[0] for src in self._files}
+		except ValueError:
+			return False
+		return len(schemes) == 1 and 'file://' not in schemes
+	@staticmethod
+	def _unique_transfer_items(transfers):
+		items = []
+		for _src, _dest, item in transfers:
+			if all(item is not seen for seen in items):
+				items.append(item)
+		return items
 	def _handle_exception(self, message, is_last, exc):
 		with self._alert_lock:
 			return self._ask_continue(message, is_last, exc)

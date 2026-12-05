@@ -138,6 +138,10 @@ class ZipFileSystemTest(TestCase):
 			'\\\\?\\UNC\\server\\share\\' + '\\'.join(['deep'] * 60),
 			zip_module._get_7zip_args_windows(['x', unc_path])[2]
 		)
+		self.assertEqual(
+			'@' + prefix + path,
+			zip_module._get_7zip_args_windows(['@' + path])[1]
+		)
 
 	def test_long_paths_for_archive_addition_and_extraction(self):
 		with TemporaryDirectory() as tmp_dir:
@@ -216,6 +220,161 @@ class ZipFileSystemTest(TestCase):
 			with patch.object(zip_module, '_7zip', return_value=Process()):
 				task()
 		self.assertEqual(60, dialog.progress)
+	def test_prepare_copy_batch_extracts_selected_paths_with_one_7zip_call(self):
+		with TemporaryDirectory() as tmp_dir:
+			archive = os.path.join(tmp_dir, 'solid.7z')
+			names = ('one.txt', 'café.txt')
+			destinations = [os.path.join(tmp_dir, name) for name in names]
+			transfers = [
+				(self._archive_url(archive, name, '.7z'), as_url(destination))
+				for name, destination in zip(names, destinations)
+			]
+			calls = []
+			class Process:
+				stdout_lines = []
+				def __init__(self, args):
+					self.args = args
+				def __enter__(self):
+					calls.append(self.args)
+					list_file = next(
+						arg[1:] for arg in self.args if arg.startswith('@')
+					)
+					output_dir = next(
+						arg[2:] for arg in self.args if arg.startswith('-o')
+					)
+					for name in Path(list_file).read_text(
+						encoding='utf-8'
+					).splitlines():
+						Path(output_dir, name).write_text(name)
+					return self
+				def __exit__(self, *args):
+					return False
+			with patch.object(
+				zip_module, '_7zip', side_effect=lambda args, **kwargs: Process(args)
+			) as run_7zip:
+				tasks = self._filesystem_for(
+					archive, '.7z'
+				).prepare_copy_batch(transfers)
+				self.assertEqual(1, len(tasks))
+				tasks[0]()
+			self.assertEqual(1, run_7zip.call_count)
+			self.assertEqual(
+				list(names), [Path(path).read_text() for path in destinations]
+			)
+			self.assertEqual(2, len(tasks[0].transfer_sources))
+	def test_prepare_move_batch_extracts_once_and_deletes_each_successful_source(self):
+		with TemporaryDirectory() as tmp_dir:
+			archive = os.path.join(tmp_dir, 'solid.7z')
+			names = ('one.txt', 'two.txt')
+			transfers = [
+				(self._archive_url(archive, name, '.7z'),
+				 as_url(os.path.join(tmp_dir, name)))
+				for name in names
+			]
+			filesystem = MagicMock(spec=FileSystem)
+			calls = []
+			def move(src_url, dst_url):
+				dst_path = as_os_path(dst_url)
+				Path(dst_path).parent.mkdir(parents=True, exist_ok=True)
+				os.replace(as_os_path(src_url), dst_path)
+				calls.append(('move', dst_url))
+			filesystem.move.side_effect = move
+			filesystem.exists.side_effect = lambda _url: True
+			filesystem.delete.side_effect = lambda url: calls.append(('delete', url))
+			class Process:
+				def __init__(self, args):
+					self.args = args
+					self.stdout_lines = []
+				def __enter__(self):
+					list_file = next(
+						arg[1:] for arg in self.args if arg.startswith('@')
+					)
+					output_dir = next(
+						arg[2:] for arg in self.args if arg.startswith('-o')
+					)
+					for name in Path(list_file).read_text(
+						encoding='utf-8'
+					).splitlines():
+						Path(output_dir, name).write_text(name)
+					return self
+				def __exit__(self, *args):
+					return False
+			fs = SevenZipFileSystem(filesystem, {'.7z'})
+			with patch.object(
+				zip_module, '_7zip',
+				side_effect=lambda command, **kwargs: Process(command)
+			) as run_7zip:
+				tasks = fs.prepare_move_batch(transfers)
+				self.assertEqual(1, len(tasks))
+				tasks[0]()
+			self.assertEqual(1, run_7zip.call_count)
+			self.assertEqual(2, len(tasks[0].transfer_sources))
+			self.assertEqual([
+				('move', transfers[0][1]), ('delete', transfers[0][0]),
+				('move', transfers[1][1]), ('delete', transfers[1][0]),
+			], calls)
+	def _batch_extract_test_setup(self, tmp_dir):
+		archive = os.path.join(tmp_dir, 'solid.7z')
+		transfers = [
+			(self._archive_url(archive, name, '.7z'),
+			 as_url(os.path.join(tmp_dir, name)))
+			for name in ('one.txt', 'two.txt')
+		]
+		filesystem = self._filesystem_for(archive, '.7z')
+		created_dirs = []
+		create_temp_dir = zip_module._create_temp_dir_next_to
+		def track_temp_dir(path):
+			temp_dir = create_temp_dir(path)
+			created_dirs.append(temp_dir.name)
+			return temp_dir
+		return transfers, filesystem, created_dirs, track_temp_dir
+	def test_batch_extract_failure_cleans_temporary_files(self):
+		with TemporaryDirectory() as tmp_dir:
+			transfers, filesystem, created_dirs, track_temp_dir = (
+				self._batch_extract_test_setup(tmp_dir)
+			)
+			class FailedProcess:
+				stdout_lines = []
+				def __enter__(self):
+					return self
+				def __exit__(self, *args):
+					raise zip_module._7zipError(2, ['x'], 'failed')
+			with patch.object(
+				zip_module, '_create_temp_dir_next_to', side_effect=track_temp_dir
+			), \
+				patch.object(zip_module, '_7zip', return_value=FailedProcess()):
+				task = filesystem.prepare_copy_batch(transfers)[0]
+				with self.assertRaises(zip_module._7zipError):
+					task()
+		self.assertTrue(created_dirs)
+		self.assertTrue(all(not os.path.exists(path) for path in created_dirs))
+	def test_batch_extract_cancellation_cleans_temporary_files(self):
+		with TemporaryDirectory() as tmp_dir:
+			transfers, filesystem, created_dirs, track_temp_dir = (
+				self._batch_extract_test_setup(tmp_dir)
+			)
+			class Process:
+				stdout_lines = [' 10% one.txt']
+				killed = False
+				def __enter__(self):
+					return self
+				def __exit__(self, *args):
+					return False
+				def kill(self):
+					self.killed = True
+			process = Process()
+			with patch.object(
+				zip_module, '_create_temp_dir_next_to', side_effect=track_temp_dir
+			), \
+				patch.object(zip_module, '_7zip', return_value=process):
+				task = filesystem.prepare_copy_batch(transfers)[0]
+				with patch.object(task, 'check_canceled', side_effect=Task.Canceled), \
+					self.assertRaises(Task.Canceled):
+					task()
+		self.assertTrue(process.killed)
+		self.assertTrue(created_dirs)
+		self.assertTrue(all(not os.path.exists(path) for path in created_dirs))
+		self.assertFalse(Path(tmp_dir, 'one.txt').exists())
 
 	def test_extracting_password_protected_archives_prompts_once(self):
 		for extension, scheme in (('.zip', 'zip://'), ('.7z', '7z://')):
@@ -256,6 +415,27 @@ class ZipFileSystemTest(TestCase):
 				self.assertTrue(ask_password.call_args_list[1].kwargs['wrong_password'])
 				self.assertEqual(['output.txt'], os.listdir(destination_dir))
 				self.assertGreater(Path(destination).stat().st_size, 0)
+	def test_batch_extract_wrong_then_right_password_retries_all_paths(self):
+		with TemporaryDirectory() as tmp_dir:
+			archive_path = self._create_encrypted_archive(tmp_dir, '.7z')
+			fs = self._filesystem_for(archive_path, '.7z')
+			transfers = [
+				(self._archive_url(archive_path, name, '.7z'),
+				 as_url(os.path.join(tmp_dir, 'out-' + name)))
+				for name in ('one.txt', 'two.txt')
+			]
+			with patch.object(
+				archive_password, 'ask_password', side_effect=('wrong', 'secret')
+			) as ask_password:
+				for task in fs.prepare_copy_batch(transfers):
+					task()
+			self.assertEqual(['one.txt', 'two.txt'], [
+				Path(tmp_dir, 'out-' + name).read_text()
+				for name in ('one.txt', 'two.txt')
+			])
+		self.assertEqual(2, ask_password.call_count)
+		self.assertFalse(ask_password.call_args_list[0].kwargs['wrong_password'])
+		self.assertTrue(ask_password.call_args_list[1].kwargs['wrong_password'])
 	def test_cancelling_password_prompt_does_not_create_destination(self):
 		for extension in ('.zip', '.7z'):
 			with self.subTest(extension=extension), TemporaryDirectory() as tmp_dir:

@@ -74,6 +74,8 @@ class FileTreeOperation(FileTreeGathering, Task):
 		return '%s (%s).' % (message, describe_error(error))
 	def _prepare_transfer(self, src, dest):
 		raise NotImplementedError()
+	def _prepare_transfer_batch(self, transfers):
+		raise NotImplementedError()
 	def _can_transfer_samefile(self):
 		raise NotImplementedError()
 	def _does_postprocess_directory(self):
@@ -213,6 +215,8 @@ class CopyFiles(FileTreeOperation):
 		return False
 	def _prepare_transfer(self, src, dest):
 		return self._fs.prepare_copy(src, dest)
+	def _prepare_transfer_batch(self, transfers):
+		return self._fs.prepare_copy_batch(transfers)
 
 class MoveFiles(FileTreeOperation):
 	def __init__(self, *super_args, **super_kwargs):
@@ -252,6 +256,8 @@ class MoveFiles(FileTreeOperation):
 		if self._fs.is_dir(src) and not self._fs.exists(dest):
 			self._rollback.add_new_destination(dest)
 		return self._fs.prepare_move(src, dest)
+	def _prepare_transfer_batch(self, transfers):
+		return self._fs.prepare_move_batch(transfers)
 	def _does_postprocess_directory(self):
 		return True
 	def _postprocess_directory(self, src_dir_path):

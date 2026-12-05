@@ -11,36 +11,49 @@ class TransferCompletion:
 
 	def begin_item(self, url):
 		with self._lock:
-			self._current = {
+			item = {
 				'url': url, 'pending': 0, 'incomplete': False, 'gathered': False
 			}
+			self._current = item
+			return item
 
 	def add_task(self, task):
-		with self._lock:
-			self._tasks[task] = self._current
-			self._current['pending'] += 1
+		self.add_task_for_items(task, [self._current])
 
-	def mark_incomplete(self):
+	def add_task_for_items(self, task, items):
 		with self._lock:
-			self._current['incomplete'] = True
+			self._tasks[task] = items
+			for item in items:
+				item['pending'] += 1
+
+	def mark_incomplete(self, item=None):
+		with self._lock:
+			(item or self._current)['incomplete'] = True
 
 	def end_item(self):
+		self.end_item_record(self._current)
+
+	def end_item_record(self, item):
 		with self._lock:
-			item = self._current
 			item['gathered'] = True
-			self._current = None
+			if self._current is item:
+				self._current = None
 			url = self._take_ready(item)
 		if url is not None:
 			self._on_item_done(url)
 
 	def task_finished(self, task, succeeded):
 		with self._lock:
-			item = self._tasks.pop(task)
-			item['pending'] -= 1
-			if not succeeded:
-				item['incomplete'] = True
-			url = self._take_ready(item)
-		if url is not None:
+			items = self._tasks.pop(task)
+			urls = []
+			for item in items:
+				item['pending'] -= 1
+				if not succeeded:
+					item['incomplete'] = True
+				url = self._take_ready(item)
+				if url is not None:
+					urls.append(url)
+		for url in urls:
 			self._on_item_done(url)
 
 	@staticmethod

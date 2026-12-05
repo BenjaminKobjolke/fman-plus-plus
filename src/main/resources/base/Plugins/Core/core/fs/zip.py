@@ -1,6 +1,7 @@
 from collections import namedtuple, deque
 from core.fs import archive_password
 from core.fs.move_by_copy import MoveByCopy
+from core.fs import zip_batch
 from core.os_ import is_arch, is_mac
 from core.util import filenotfounderror
 from datetime import datetime
@@ -12,6 +13,7 @@ from os.path import join, dirname
 from pathlib import PurePosixPath, Path
 from subprocess import Popen, PIPE, STDOUT, DEVNULL, CalledProcessError
 from tempfile import TemporaryDirectory
+from typing import Iterable, List, Tuple
 
 import fman.fs
 import os
@@ -131,6 +133,14 @@ class _7ZipFileSystem(FileSystem):
 			)]
 		else:
 			raise UnsupportedOperation()
+	def prepare_copy_batch(self, transfers: Iterable[Tuple[str, str]]) -> List[Task]:
+		return zip_batch.prepare_copy_batch(
+			self, transfers, Extract, ExtractBatch, super().prepare_copy_batch
+		)
+	def prepare_move_batch(self, transfers: Iterable[Tuple[str, str]]) -> List[Task]:
+		return zip_batch.prepare_move_batch(
+			self, transfers, ExtractBatch, super().prepare_move_batch
+		)
 	def move(self, src_url, dst_url):
 		for task in self.prepare_move(src_url, dst_url):
 			task()
@@ -401,6 +411,69 @@ class Extract(_7zipTaskWithProgress):
 					# Moving the archive root may move the temp directory itself.
 					pass
 
+class ExtractBatch(_7zipTaskWithProgress):
+	def __init__(self, fman_fs, zip_path, paths, remove_sources=False):
+		sources = [src_url for _path, _dst, src_url in paths]
+		super().__init__(
+			'Extracting ' + _basename(zip_path, paths[0][0]), size=100
+		)
+		self.transfer_sources = sources
+		self._fman_fs = fman_fs
+		self._zip_path = zip_path
+		self._paths = paths
+		self._remove_sources = remove_sources
+	def __call__(self):
+		password = archive_password.get_password(self._zip_path)
+		while True:
+			# A failed attempt may leave partial files, so retry into a fresh dir.
+			tmp_dir = _create_temp_dir_next_to(self._paths[0][1])
+			try:
+				list_file = Path(tmp_dir.name, 'paths.txt')
+				list_file.write_text(
+					'\n'.join(path for path, _dst, _src in self._paths) + '\n',
+					encoding='utf-8'
+				)
+				args = [
+					'x', self._zip_path, '@' + str(list_file),
+					'-o' + tmp_dir.name, '-scsUTF-8', '-spd'
+				]
+				try:
+					if password is None:
+						self.run_7zip_with_progress(args)
+					else:
+						self.run_7zip_with_progress(
+							args, stdin_text=password + '\n',
+							pty=PLATFORM == 'Windows'
+						)
+				except _7zipError as error:
+					if not archive_password.is_password_error(error.output or ''):
+						raise
+					archive_password.forget_password(self._zip_path)
+					password = archive_password.ask_password(
+						self._zip_path, self, wrong_password=password is not None
+					)
+					continue
+				if password is not None:
+					archive_password.remember_password(self._zip_path, password)
+				for index, (path_in_zip, dst_ospath, src_url) in enumerate(self._paths):
+					self.check_canceled()
+					src_ospath = os.path.join(tmp_dir.name, *path_in_zip.split('/'))
+					dst_url = as_url(dst_ospath)
+					self._fman_fs.move(as_url(src_ospath), dst_url)
+					if self._remove_sources:
+						if not self._fman_fs.exists(dst_url):
+							raise OSError(
+								'Copy completed but the destination is missing; '
+								'the source was kept.'
+							)
+						self._fman_fs.delete(src_url)
+				return
+			finally:
+				try:
+					tmp_dir.cleanup()
+				except FileNotFoundError:
+					pass
+
 class CopyBetweenArchives(Task):
 	def __init__(
 		self, zip_fs, fman_fs, src_zip_path, path_in_src_zip, dst_zip_path,
@@ -587,6 +660,8 @@ def _with_extended_path(argument):
 	path = argument
 	if argument.startswith('-o'):
 		option, path = '-o', argument[2:]
+	elif argument.startswith('@'):
+		option, path = '@', argument[1:]
 	if os.path.isabs(path) and not path.startswith('\\\\?\\'):
 		path = _native_path(path)
 	return option + path

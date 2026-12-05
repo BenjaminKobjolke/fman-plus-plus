@@ -1,7 +1,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from fman.fs import FileSystem, cached
-from fman import fs as fs_api
+from fman import Task, fs as fs_api
 from fman.impl.plugins.mother_fs import MotherFileSystem, CachedIterator
 from fman_unittest.impl.model import StubFileSystem
 from threading import Thread, Lock, Event
@@ -10,6 +10,90 @@ from unittest import TestCase
 from unittest.mock import patch
 
 class MotherFileSystemTest(TestCase):
+	def test_default_batch_copy_prepares_each_single_copy(self):
+		fs = BatchCopyMoveFileSystem()
+		mother_fs = self._create_mother_fs(fs)
+		transfers = [('batch://a', 'batch://copy-a'),
+			('batch://b', 'batch://copy-b')]
+
+		tasks = mother_fs.prepare_copy_batch(transfers)
+		self.assertEqual(
+			['Copying a', 'Copying b'], [task.get_title() for task in tasks]
+		)
+		for task in tasks:
+			task()
+
+		self.assertEqual(transfers, fs.copies)
+
+	def test_default_batch_move_prepares_each_single_move(self):
+		fs = BatchCopyMoveFileSystem()
+		mother_fs = self._create_mother_fs(fs)
+		transfers = [('batch://a', 'batch://move-a'),
+			('batch://b', 'batch://move-b')]
+
+		tasks = mother_fs.prepare_move_batch(transfers)
+		self.assertEqual(['Moving a', 'Moving b'], [task.get_title() for task in tasks])
+		for task in tasks:
+			task()
+
+		self.assertEqual(transfers, fs.moves)
+
+	def test_batch_copy_routes_through_source_filesystem_batch_hook(self):
+		fs = BatchRoutingFileSystem('batchsrc')
+		mother_fs = self._create_mother_fs(fs)
+		transfers = [('batchsrc://a', 'batchsrc://copy-a'),
+			('batchsrc://b', 'batchsrc://copy-b')]
+
+		tasks = mother_fs.prepare_copy_batch(transfers)
+
+		self.assertEqual([transfers], fs.copy_batches)
+		self.assertEqual(['batch copy'], [task.get_title() for task in tasks])
+
+	def test_batch_move_routes_through_source_filesystem_batch_hook(self):
+		fs = BatchRoutingFileSystem('batchsrc')
+		mother_fs = self._create_mother_fs(fs)
+		transfers = [('batchsrc://a', 'batchsrc://move-a'),
+			('batchsrc://b', 'batchsrc://move-b')]
+
+		tasks = mother_fs.prepare_move_batch(transfers)
+
+		self.assertEqual([transfers], fs.move_batches)
+		self.assertEqual(['batch move'], [task.get_title() for task in tasks])
+
+	def test_batch_copy_falls_back_to_destination_batch_hook(self):
+		source = RejectingBatchFileSystem('batchsrc')
+		destination = BatchRoutingFileSystem('batchdst')
+		mother_fs = self._create_mother_fs(source)
+		mother_fs.add_child(destination.scheme, destination)
+		transfers = [('batchsrc://a', 'batchdst://copy-a'),
+			('batchsrc://b', 'batchdst://copy-b')]
+
+		tasks = mother_fs.prepare_copy_batch(transfers)
+
+		self.assertEqual([transfers], destination.copy_batches)
+		self.assertEqual(1, source.copy_batch_calls)
+		self.assertEqual(['batch copy'], [task.get_title() for task in tasks])
+
+	def test_batch_copy_streams_when_both_filesystems_decline(self):
+		source = RejectingBatchFileSystem('batchsrc')
+		destination = RejectingBatchFileSystem('batchdst')
+		mother_fs = self._create_mother_fs(source)
+		mother_fs.add_child(destination.scheme, destination)
+		transfers = [('batchsrc://a', 'batchdst://copy-a'),
+			('batchsrc://b', 'batchdst://copy-b')]
+		stream_task = Task('stream copy')
+
+		with patch('fman.impl.plugins.mother_fs.can_stream', return_value=True), \
+			patch('fman.impl.plugins.mother_fs.prepare_stream_copy',
+				return_value=[stream_task]) as prepare_stream_copy:
+			tasks = mother_fs.prepare_copy_batch(transfers)
+
+		self.assertEqual(
+			transfers,
+			[call.args[1:] for call in prepare_stream_copy.call_args_list]
+		)
+		self.assertEqual([stream_task, stream_task], tasks)
+
 	def test_column_overrides_prefer_folder_then_scheme_then_filesystem(self):
 		fs = StubFileSystem({}, ('core.Name', 'core.Size'))
 		mother_fs = self._create_mother_fs(fs)
@@ -300,6 +384,45 @@ class TrashOnlyFileSystem(FileSystem):
 		self.trashed.append(path)
 	def delete(self, path):
 		self.deleted.append(path)
+
+class BatchCopyMoveFileSystem(FileSystem):
+	scheme = 'batch://'
+
+	def __init__(self):
+		super().__init__()
+		self.copies = []
+		self.moves = []
+
+	def copy(self, src_url, dst_url):
+		self.copies.append((src_url, dst_url))
+
+	def move(self, src_url, dst_url):
+		self.moves.append((src_url, dst_url))
+
+class BatchRoutingFileSystem(FileSystem):
+	def __init__(self, scheme):
+		super().__init__()
+		self.scheme = scheme + '://'
+		self.copy_batches = []
+		self.move_batches = []
+
+	def prepare_copy_batch(self, transfers):
+		self.copy_batches.append(transfers)
+		return [Task('batch copy')]
+
+	def prepare_move_batch(self, transfers):
+		self.move_batches.append(transfers)
+		return [Task('batch move')]
+
+class RejectingBatchFileSystem(FileSystem):
+	def __init__(self, scheme):
+		super().__init__()
+		self.scheme = scheme + '://'
+		self.copy_batch_calls = 0
+
+	def prepare_copy_batch(self, transfers):
+		self.copy_batch_calls += 1
+		raise NotImplementedError()
 
 class FileSystemCountingIsdirCalls(FileSystem):
 

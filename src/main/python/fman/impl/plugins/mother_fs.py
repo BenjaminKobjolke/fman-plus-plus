@@ -7,6 +7,10 @@ from fman.impl.plugins.stream_transfer import (
 from fman.url import splitscheme, basename, dirname
 from io import UnsupportedOperation
 from threading import Lock
+from typing import Iterable, List, Tuple
+from fman import Task
+
+TransferPair = Tuple[str, str]
 
 class MotherFileSystem:
 	def __init__(self, icon_provider, column_settings=None):
@@ -139,6 +143,10 @@ class MotherFileSystem:
 				except Exception as e:
 					# Don't show previous UnsupportedOperation in traceback.
 					raise e from None
+	def prepare_move_batch(self, transfers: Iterable[TransferPair]) -> List[Task]:
+		return self._prepare_transfer_batch(
+			transfers, 'prepare_move_batch', for_move=True
+		)
 	def move_to_trash(self, url):
 		child, path = self._split(url)
 		child.move_to_trash(path)
@@ -197,6 +205,43 @@ class MotherFileSystem:
 				except Exception as e:
 					# Don't show previous UnsupportedOperation in traceback.
 					raise e from None
+	def prepare_copy_batch(self, transfers: Iterable[TransferPair]) -> List[Task]:
+		return self._prepare_transfer_batch(transfers, 'prepare_copy_batch')
+	def _prepare_transfer_batch(
+		self, transfers: Iterable[TransferPair], method_name: str,
+		for_move: bool = False
+	) -> List[Task]:
+		groups = []
+		for src_url, dst_url in transfers:
+			src_fs = self._split(src_url)[0]
+			dst_fs = self._split(dst_url)[0]
+			group = groups[-1] if groups \
+				and groups[-1][0] is src_fs and groups[-1][1] is dst_fs else None
+			if group is None:
+				group = [src_fs, dst_fs, []]
+				groups.append(group)
+			group[2].append((src_url, dst_url))
+
+		tasks = []
+		for src_fs, dst_fs, transfers in groups:
+			try:
+				tasks.extend(getattr(src_fs, method_name)(transfers))
+			except (UnsupportedOperation, NotImplementedError):
+				if src_fs == dst_fs:
+					raise
+				try:
+					tasks.extend(getattr(dst_fs, method_name)(transfers))
+				except (UnsupportedOperation, NotImplementedError) as e:
+					if not can_stream(src_fs, dst_fs, for_move=for_move):
+						raise e from None
+					prepare_stream = prepare_stream_move if for_move \
+						else prepare_stream_copy
+					for src_url, dst_url in transfers:
+						tasks.extend(prepare_stream(self, src_url, dst_url))
+				except Exception as e:
+					# Don't show previous UnsupportedOperation in traceback.
+					raise e from None
+		return tasks
 	def open(self, url, mode='r', encoding=None, errors=None, newline=None):
 		binary_stream_mode = binary_mode(mode)
 		child, path = self._split(url)

@@ -5,6 +5,9 @@ from fman.impl.util.path import parent
 from fman.url import basename, normalize
 from functools import wraps
 from threading import Lock
+from typing import Iterable, List, Tuple
+
+TransferPair = Tuple[str, str]
 
 def exists(url):
 	return _get_mother_fs().exists(url)
@@ -26,6 +29,9 @@ def move(src_url, dst_url):
 
 def prepare_move(src_url, dst_url):
 	return _get_mother_fs().prepare_move(src_url, dst_url)
+
+def prepare_move_batch(transfers: Iterable[TransferPair]) -> List[Task]:
+	return _get_mother_fs().prepare_move_batch(transfers)
 
 def move_to_trash(url):
 	_get_mother_fs().move_to_trash(url)
@@ -53,6 +59,9 @@ def open(url, mode='r', encoding=None, errors=None, newline=None):
 
 def prepare_copy(src_url, dst_url):
 	return _get_mother_fs().prepare_copy(src_url, dst_url)
+
+def prepare_copy_batch(transfers: Iterable[TransferPair]) -> List[Task]:
+	return _get_mother_fs().prepare_copy_batch(transfers)
 
 def get_parallel_transfers(src_url, dst_url):
 	return _get_mother_fs().get_parallel_transfers(src_url, dst_url)
@@ -198,6 +207,11 @@ class FileSystem:
 			'Copying ' + basename(src_url),
 			fn=self.copy, args=(src_url, dst_url)
 		)]
+	def prepare_copy_batch(self, transfers: Iterable[TransferPair]) -> List[Task]:
+		tasks = []
+		for src_url, dst_url in transfers:
+			tasks.extend(self.prepare_copy(src_url, dst_url))
+		return tasks
 	def get_parallel_transfers(self, src_url, dst_url):
 		# How many files a copy or move transfers at once. More than 1 pays
 		# off for transports with a high cost per file, like FTP.
@@ -224,6 +238,11 @@ class FileSystem:
 			'Moving ' + basename(src_url),
 			fn=self.move, args=(src_url, dst_url)
 		)]
+	def prepare_move_batch(self, transfers: Iterable[TransferPair]) -> List[Task]:
+		tasks = []
+		for src_url, dst_url in transfers:
+			tasks.extend(self.prepare_move(src_url, dst_url))
+		return tasks
 	def _operation_not_implemented(self):
 		message = self.__class__.__name__ + ' does not implement this function.'
 		return NotImplementedError(message)

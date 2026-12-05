@@ -2,6 +2,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 import fman
+from fman import fs as fs_api
 
 
 class PublicApiTest(TestCase):
@@ -27,3 +28,25 @@ class PublicApiTest(TestCase):
 		ui.show_alert.assert_called_once_with(
 			'msg', fman.OK, fman.OK, button_texts=None
 		)
+
+	def test_prepare_copy_batch_forwards_to_mother_fs(self):
+		mother_fs = Mock()
+		transfers = [('src://a', 'dst://a'), ('src://b', 'dst://b')]
+		tasks = [object()]
+		mother_fs.prepare_copy_batch.return_value = tasks
+
+		with patch.object(fs_api, '_get_mother_fs', return_value=mother_fs):
+			self.assertIs(tasks, fs_api.prepare_copy_batch(transfers))
+
+		mother_fs.prepare_copy_batch.assert_called_once_with(transfers)
+
+	def test_prepare_move_batch_forwards_to_mother_fs(self):
+		mother_fs = Mock()
+		transfers = [('src://a', 'dst://a'), ('src://b', 'dst://b')]
+		tasks = [object()]
+		mother_fs.prepare_move_batch.return_value = tasks
+
+		with patch.object(fs_api, '_get_mother_fs', return_value=mother_fs):
+			self.assertIs(tasks, fs_api.prepare_move_batch(transfers))
+
+		mother_fs.prepare_move_batch.assert_called_once_with(transfers)
