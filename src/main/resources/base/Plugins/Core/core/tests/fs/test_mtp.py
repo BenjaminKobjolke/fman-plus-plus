@@ -59,6 +59,16 @@ class MtpFileSystemTest(TestCase):
 			self.fs.resolve('Virtual Phone/Internal storage/hello world.txt'),
 		)
 
+	def test_resolve_decodes_url_escaped_shell_item_names(self):
+		self.shell.resolve.side_effect = lambda path: path
+
+		url = self.fs.resolve('Virtual%20Phone/Internal storage')
+
+		self.assertEqual('mtp://Virtual%20Phone/Internal%20storage', url)
+		self.shell.resolve.assert_called_once_with(
+			'Virtual Phone/Internal storage'
+		)
+
 	def test_detects_directories_and_files(self):
 		self.shell.exists.side_effect = lambda path: path in {
 			'Virtual Phone/Internal storage',

@@ -45,7 +45,7 @@ class MtpFileSystem(FileSystem):
 
 	def resolve(self, path):
 		try:
-			resolved = self._shell.resolve(path)
+			resolved = self._shell.resolve(unquote(path))
 		except (OSError, ValueError):
 			raise filenotfounderror(path)
 		return self.scheme + quote(resolved, safe='/')
