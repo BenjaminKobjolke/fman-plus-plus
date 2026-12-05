@@ -111,4 +111,20 @@ VISUAL_VALIDATION_CLIPS = {
 			Screenshot('shift-selection-backtrack'), Pause(0.5),
 		),
 	),
+	45: DemoScript(
+		id=45,
+		name='visual-mtp-browser',
+		steps=(
+			Pause(3.0), PressKey('Tab'), Pause(1.0),
+			Screenshot('mtp-device-entry'), Pause(0.5),
+			PressKey('Home'),
+			*(PressKey('Down') for _ in range(22)),
+			PressKey('Return'), Pause(3.0),
+			PressKey('Home'), PressKey('Return'), Pause(3.0),
+			Screenshot('mtp-sample-folder'), Pause(0.5),
+			PressKey('Home'), PressKey('Return'), Pause(2.0),
+			PressKey('End'), Pause(0.5),
+			Screenshot('mtp-sample-file'), Pause(0.5),
+		),
+	),
 }

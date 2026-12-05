@@ -400,6 +400,11 @@ if "%1"=="43" (
 	)
 )
 
+if "%1"=="45" (
+	call :DEMO45 %1 %2 %3 %4
+	exit /b !ERRORLEVEL!
+)
+
 "%FMAN_PYTHON%" src\main\python\fman\main.py ^
   --automation-demo %1 ^
   --automation-demo-port %2 ^
@@ -410,6 +415,7 @@ if "%1"=="43" (
 set "DEMO40_EXIT=%ERRORLEVEL%"
 set "DEMO41_EXIT=%ERRORLEVEL%"
 set "DEMO43_EXIT=%ERRORLEVEL%"
+set "DEMO_EXIT=%ERRORLEVEL%"
 if "%1"=="40" (
 	copy /y "%DEMO40_SETTINGS_BACKUP%" "%DEMO40_SETTINGS_FILE%" >nul
 	if errorlevel 1 exit /b 1
@@ -447,3 +453,31 @@ if "%1"=="19" if exist "%LOCK_PID%" (
 )
 if "%1"=="19" if exist "%LOCK_READY%" del "%LOCK_READY%"
 if "%1"=="40" exit /b %DEMO40_EXIT%
+exit /b %DEMO_EXIT%
+
+:DEMO45
+set "DEMO45_EXIT=0"
+set "LAUNCH_LEFT=drives://"
+set "LAUNCH_RIGHT=drives://"
+call "D:\GIT\BenjaminKobjolke\virtual-mtp-device\start.bat"
+if errorlevel 1 (
+	set "DEMO45_EXIT=1"
+	goto DEMO45_CLEANUP
+)
+call "D:\GIT\BenjaminKobjolke\virtual-mtp-device\tools\check.bat"
+if errorlevel 1 (
+	set "DEMO45_EXIT=1"
+	goto DEMO45_CLEANUP
+)
+"%FMAN_PYTHON%" src\main\python\fman\main.py ^
+  --automation-demo %1 ^
+  --automation-demo-port %2 ^
+  --automation-demo-width %3 ^
+  --automation-demo-height %4 ^
+  "!LAUNCH_LEFT!" "!LAUNCH_RIGHT!"
+set "DEMO45_EXIT=!ERRORLEVEL!"
+
+:DEMO45_CLEANUP
+call "D:\GIT\BenjaminKobjolke\virtual-mtp-device\stop.bat"
+if errorlevel 1 if "!DEMO45_EXIT!"=="0" set "DEMO45_EXIT=1"
+exit /b !DEMO45_EXIT!

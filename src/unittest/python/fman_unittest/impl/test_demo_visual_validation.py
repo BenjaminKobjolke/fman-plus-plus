@@ -65,6 +65,7 @@ class DemoVisualValidationTest(unittest.TestCase):
 		unsupported_command_demo = DEMOS[42]
 		mapped_drive_demo = DEMOS[43]
 		shift_backtrack_demo = DEMOS[44]
+		mtp_browser_demo = DEMOS[45]
 		self.assertEqual(goto_demo.name, 'visual-goto-multiword')
 		self.assertEqual(archive_demo.name, 'visual-archive-progress')
 		self.assertEqual(
@@ -83,6 +84,13 @@ class DemoVisualValidationTest(unittest.TestCase):
 		self.assertEqual(
 			shift_backtrack_demo.name, 'visual-shift-selection-backtrack',
 		)
+		self.assertEqual(mtp_browser_demo.name, 'visual-mtp-browser')
+		mtp_navigation_keys = [
+			step.chord for step in mtp_browser_demo.steps
+			if step.__class__.__name__ == 'PressKey'
+		]
+		self.assertEqual(mtp_navigation_keys[:2], ['Tab', 'Home'])
+		self.assertEqual(mtp_navigation_keys.count('Down'), 22)
 		self.assertEqual(
 			[step.chord for step in shift_backtrack_demo.steps
 			 if step.__class__.__name__ == 'PressKey'],
@@ -93,15 +101,23 @@ class DemoVisualValidationTest(unittest.TestCase):
 			 if step.__class__.__name__ == 'Screenshot'],
 			['shift-selection-backtrack'],
 		)
+		self.assertEqual(
+			[step.name for step in mtp_browser_demo.steps
+			 if step.__class__.__name__ == 'Screenshot'],
+			[
+				'mtp-device-entry', 'mtp-sample-folder',
+				'mtp-sample-file',
+			],
+		)
 		config = json.loads(
 			(self.project_root / 'tools' / 'create_media' / 'fman.json')
 			.read_text()
 		)
 		registered_demo = next(
-			demo for demo in config['demos'] if demo['id'] == 44
+			demo for demo in config['demos'] if demo['id'] == 45
 		)
 		self.assertEqual(
-			registered_demo['name'], 'visual-shift-selection-backtrack',
+			registered_demo['name'], 'visual-mtp-browser',
 		)
 		self.assertEqual(registered_demo['formats'], [])
 		self.assertEqual(
@@ -259,6 +275,31 @@ class DemoVisualValidationTest(unittest.TestCase):
 			launcher.index('"%FMAN_PYTHON%" src\\main\\python\\fman\\main.py'),
 			launcher.rindex('net use "!DEMO43_DRIVE!" /delete /y'),
 		)
+
+	def test_mtp_demo_starts_checks_and_stops_the_virtual_phone(self):
+		launcher = (
+			self.project_root / 'tools' / 'create_media'
+			/ 'run_fman_demo.bat'
+		).read_text()
+		start = launcher.index('if "%1"=="45" (\n\tcall :DEMO45')
+		demo = launcher.index('\n:DEMO45\n', start)
+		cleanup = launcher.index('\n:DEMO45_CLEANUP\n', demo)
+		start_phone = launcher.index('virtual-mtp-device\\start.bat', demo)
+		check_phone = launcher.index(
+			'virtual-mtp-device\\tools\\check.bat', demo,
+		)
+		launch_fman = launcher.index(
+			'"%FMAN_PYTHON%" src\\main\\python\\fman\\main.py', demo,
+		)
+		stop_phone = launcher.index('virtual-mtp-device\\stop.bat', launch_fman)
+		self.assertLess(start_phone, check_phone)
+		self.assertLess(check_phone, launch_fman)
+		self.assertLess(launch_fman, stop_phone)
+		self.assertEqual(launcher.count('virtual-mtp-device\\stop.bat'), 1)
+		self.assertEqual(launcher[demo:cleanup].count('goto DEMO45_CLEANUP'), 2)
+		self.assertIn('LAUNCH_LEFT=drives://', launcher[demo:cleanup])
+		self.assertIn('LAUNCH_RIGHT=drives://', launcher[demo:cleanup])
+		self.assertIn('set "DEMO_EXIT=%ERRORLEVEL%"', launcher)
 
 	@unittest.skipUnless(
 		shutil.which('powershell'), 'Windows PowerShell is unavailable',
