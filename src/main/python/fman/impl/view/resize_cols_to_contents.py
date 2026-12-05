@@ -92,6 +92,8 @@ class ResizeColumnsToContents(UniformRowHeights):
 			if isinstance(name, str) and type(width) is int
 		} if isinstance(widths, dict) else {}
 	def _resize_cols_to_contents(self, curr_widths=None):
+		if not hasattr(self.model(), 'get_columns'):
+			return
 		visible_columns = self._get_visible_columns()
 		if not visible_columns:
 			return
@@ -108,22 +110,24 @@ class ResizeColumnsToContents(UniformRowHeights):
 		)
 		width = self._get_width_excl_scrollbar()
 		columns = self.model().get_columns()
-		name_index = next(
+		visible_name_index = next(
 			(i for i, c in enumerate(visible_columns)
-			if columns[c].get_qualified_name().split('.')[-1] == 'Name'), 0
+			if columns[c].get_qualified_name().split('.')[-1] == 'Name'), None
 		)
+		name_index = visible_name_index if visible_name_index is not None else 0
 		fixed_width = sum(
 			w for i, w in enumerate(target_widths) if i != name_index
 		)
-		if not self.fit_name_column and fixed_width <= width:
+		fit_name_column = self.fit_name_column and visible_name_index is not None
+		if not fit_name_column and fixed_width <= width:
 			ideal_widths = list(target_widths)
 			ideal_widths[name_index] = width - fixed_width
 		else:
-			if not self.fit_name_column:
+			if not fit_name_column:
 				visible_curr_widths = target_widths
 			ideal_widths = _get_ideal_column_widths(
-				visible_curr_widths, target_widths, width, self.fit_name_column,
-				header.minimumSectionSize()
+				visible_curr_widths, target_widths, width, fit_name_column,
+				header.minimumSectionSize(), name_index
 			)
 		self._handle_col_resize = False
 		try:
@@ -216,14 +220,16 @@ def measure_text_width(view, text):
 
 def _get_ideal_column_widths(
 	curr_widths, min_widths, available_width, fit_name_column=False,
-	min_col_width=0
+	min_col_width=0, name_index=0
 ):
 	if not min_widths:
 		raise ValueError(repr(min_widths))
 	if len(curr_widths) != len(min_widths):
 		curr_widths = [0] * len(min_widths)
 	if fit_name_column:
-		curr_widths = [curr_widths[0]] + min_widths[1:]
+		name_width = curr_widths[name_index]
+		curr_widths = list(min_widths)
+		curr_widths[name_index] = name_width
 	result = list(curr_widths)
 	width = sum(curr_widths)
 	min_width = sum(min_widths)
@@ -238,7 +244,9 @@ def _get_ideal_column_widths(
 				result[c] = min_widths[c]
 			width = sum(result)
 		elif fit_name_column:
-			result[0] = max(result[0], min_widths[0])
+			result[name_index] = max(
+				result[name_index], min_widths[name_index]
+			)
 			width = sum(result)
 	if width > available_width:
 		trim_required = width - available_width
@@ -257,39 +265,43 @@ def _get_ideal_column_widths(
 			if fit_name_column:
 				non_name_excess = [
 					max(0, result[c] - min_col_width)
-					for c in range(1, len(result))
+					for c in range(len(result)) if c != name_index
 				]
 				trim = min(trim_required, sum(non_name_excess))
 				col_trims = _distribute_exponentially(trim, non_name_excess)
 				trimmed = 0
+				non_name_columns = [
+					c for c in range(len(result)) if c != name_index
+				]
 				for c, col_trim, excess in zip(
-					range(1, len(result)), col_trims, non_name_excess
+					non_name_columns, col_trims, non_name_excess
 				):
 					col_trim = min(col_trim, excess)
 					result[c] -= col_trim
 					trimmed += col_trim
 				trim_required -= trimmed
-				for c in range(1, len(result)):
+				for c in non_name_columns:
 					if trim_required and result[c] > min_col_width:
 						col_trim = min(trim_required, result[c] - min_col_width)
 						result[c] -= col_trim
 						trim_required -= col_trim
 				if trim_required > 0:
 					name_trim = min(
-						trim_required, max(0, result[0] - min_col_width)
+						trim_required,
+						max(0, result[name_index] - min_col_width)
 					)
-					result[0] -= name_trim
+					result[name_index] -= name_trim
 					trim_required -= name_trim
 			if trim_required > 0:
 				col_trims = _distribute_exponentially(trim_required, result)
 				for c, trim in enumerate(col_trims):
 					result[c] -= trim
 	elif width < available_width:
-		result[0] += available_width - width
+		result[name_index] += available_width - width
 	last_col_excess = result[-1] - min_widths[-1]
 	if last_col_excess > 0:
 		result[-1] -= last_col_excess
-		result[0] += last_col_excess
+		result[name_index] += last_col_excess
 	return result
 
 
