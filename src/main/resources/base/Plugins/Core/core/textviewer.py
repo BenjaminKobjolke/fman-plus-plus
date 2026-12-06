@@ -74,7 +74,9 @@ class PaneTextView(QPlainTextEdit):
 			# list viewer-only actions anyway.
 			self._open_palette()
 			return
-		key_event = QtKeyEvent(event.key(), event.modifiers())
+		key_event = QtKeyEvent(
+			event.key(), event.modifiers(), event.nativeScanCode()
+		)
 		key_bindings = load_json(KEY_BINDINGS_FILE, default=[])
 		zoom_delta = zoom_delta_for(key_event, key_bindings)
 		if zoom_delta is not None:

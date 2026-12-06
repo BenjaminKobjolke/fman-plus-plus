@@ -228,7 +228,9 @@ class FolderTreeView(DragAndDrop, QTreeView):
 				event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Escape):
 			super().keyPressEvent(event)
 			return
-		key_event = QtKeyEvent(event.key(), event.modifiers())
+		key_event = QtKeyEvent(
+			event.key(), event.modifiers(), event.nativeScanCode()
+		)
 		key_bindings = load_json(KEY_BINDINGS_FILE, default=[])
 		if self._is_command_palette_key(key_event, key_bindings):
 			self._actions.open_palette()

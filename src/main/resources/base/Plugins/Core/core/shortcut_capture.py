@@ -19,6 +19,7 @@ from PyQt5.QtWidgets import (
 )
 
 from fman import PLATFORM
+from fman.impl.util.qt.key_event import digit_for_scan_code
 from fman.impl.util.qt.thread import run_in_main_thread
 
 # Keys that only ever modify another one: on their own they are not a shortcut,
@@ -53,7 +54,7 @@ def capture_shortcut(prompt):
 	dialog.exec_()
 	return dialog.shortcut
 
-def format_key_event(key, modifiers):
+def format_key_event(key, modifiers, native_scan_code=None):
 	"""
 	The shortcut string for a key plus its modifiers, e.g. 'Ctrl+Alt+P'. Keeps
 	one canonical modifier order so two captures of the same combination always
@@ -73,7 +74,8 @@ def format_key_event(key, modifiers):
 		parts.append('Shift')
 	if modifiers & Qt.KeypadModifier:
 		parts.append('Num')
-	parts.append(_key_name(key))
+	digit = digit_for_scan_code(native_scan_code)
+	parts.append('Digit' + digit if digit is not None else _key_name(key))
 	return '+'.join(parts)
 
 def _key_name(key):
@@ -100,5 +102,7 @@ class _ShortcutDialog(QDialog):
 		if key == Qt.Key_Escape:
 			self.reject()
 			return
-		self.shortcut = format_key_event(key, event.modifiers())
+		self.shortcut = format_key_event(
+			key, event.modifiers(), event.nativeScanCode()
+		)
 		self.accept()

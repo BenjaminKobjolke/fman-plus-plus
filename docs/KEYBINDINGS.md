@@ -36,6 +36,14 @@ Qt reports some shifted punctuation by the character it produces, rather than
 the unshifted key. To bind `:` or `?`, use `Shift+:` or `Shift+?`; for example,
 `Shift+.` does not match the `:` produced by Shift+period on a US keyboard.
 
+For the physical number-row keys on Windows, use `Digit0` through `Digit9`.
+These names follow the key position when the active keyboard layout changes.
+The existing `0` through `9` names keep their current meaning: they match the
+logical character reported by the active layout, so saved shortcuts using
+those names remain compatible. When Windows does not provide a supported
+physical scan code, a `Digit` shortcut falls back to matching the logical
+digit.
+
 To add your own binding, edit (or create) your user
 `Key Bindings (<OS>).json` and add an entry to the top-level array — it
 doesn't need to repeat anything from the Core files, only what you're adding

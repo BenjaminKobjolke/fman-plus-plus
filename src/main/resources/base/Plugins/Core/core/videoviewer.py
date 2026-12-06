@@ -162,7 +162,9 @@ class PaneVideoView(QWidget):
 			# PaneTextView.keyPressEvent for why.
 			self._open_palette()
 			return
-		key_event = QtKeyEvent(event.key(), event.modifiers())
+		key_event = QtKeyEvent(
+			event.key(), event.modifiers(), event.nativeScanCode()
+		)
 		key_bindings = load_json(VIEWER_KEY_BINDINGS_FILE, default=[])
 		# A user rebind always wins over the hardcoded defaults below -
 		# checked first for that reason.

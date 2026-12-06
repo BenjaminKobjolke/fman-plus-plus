@@ -1,14 +1,27 @@
-from fbs_runtime.platform import is_mac
+from fbs_runtime.platform import is_mac, is_windows
 from fman.impl.util.qt import KeypadModifier, Key_Down, Key_Up, Key_Left, \
 	Key_Right, Key_Return, Key_Enter, Key_Shift, Key_Control, Key_Meta, \
 	Key_Alt, Key_AltGr, Key_CapsLock, Key_NumLock, Key_ScrollLock
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 
+# Windows Set 1 scan codes for the physical number row, ordered by the digit
+# printed on each key rather than by its position from left to right.
+_DIGIT_SCAN_CODES = {
+	0x0b: '0', 0x02: '1', 0x03: '2', 0x04: '3', 0x05: '4',
+	0x06: '5', 0x07: '6', 0x08: '7', 0x09: '8', 0x0a: '9',
+}
+
+def digit_for_scan_code(scan_code):
+	if not is_windows():
+		return None
+	return _DIGIT_SCAN_CODES.get(scan_code)
+
 class QtKeyEvent:
-	def __init__(self, key, modifiers):
+	def __init__(self, key, modifiers, native_scan_code=None):
 		self.key = key
 		self.modifiers = modifiers
+		self.native_scan_code = native_scan_code
 	def matches(self, keys):
 		if is_mac():
 			keys = self._replace(keys, {'Cmd': 'Ctrl', 'Ctrl': 'Meta'})
@@ -22,6 +35,22 @@ class QtKeyEvent:
 			# [1]: http://doc.qt.io/qt-5/qt.html#KeyboardModifier-enum
 			modifiers &= ~KeypadModifier
 		key, modifiers, keys = self._alias_return_and_enter(modifiers, keys)
+		digit_names = [p for p in keys.split('+') if p.startswith('Digit')]
+		if len(digit_names) == 1 and digit_names[0] in (
+			'Digit%d' % digit for digit in range(10)
+		):
+			digit_name = digit_names[0]
+			digit = digit_name[-1]
+			logical_keys = self._replace(keys, {digit_name: digit})
+			physical_digit = digit_for_scan_code(self.native_scan_code)
+			if physical_digit is not None:
+				if physical_digit != digit:
+					return False
+				expected = QKeySequence(logical_keys)[0]
+				actual_modifiers = int(modifiers) & int(Qt.KeyboardModifierMask)
+				expected_modifiers = expected & int(Qt.KeyboardModifierMask)
+				return actual_modifiers == expected_modifiers
+			keys = logical_keys
 		return QKeySequence(modifiers | key).matches(QKeySequence(keys)) \
 			   == QKeySequence.ExactMatch
 	def is_modifier_only(self):

@@ -80,7 +80,9 @@ class Controller:
 			pass
 	def handle_shortcut(self, pane_widget, qkeyevent):
 		pane = self._panes[pane_widget]
-		key_event = QtKeyEvent(qkeyevent.key(), qkeyevent.modifiers())
+		key_event = QtKeyEvent(
+			qkeyevent.key(), qkeyevent.modifiers(), qkeyevent.nativeScanCode()
+		)
 		for key_binding in self._plugin_support.get_sanitized_key_bindings():
 			keys = key_binding['keys']
 			if key_event.matches(keys[0]):
@@ -97,7 +99,9 @@ class Controller:
 		if is_single_char:
 			return False
 		pane = self._panes[pane_widget]
-		key_event = QtKeyEvent(qkeyevent.key(), qkeyevent.modifiers())
+		key_event = QtKeyEvent(
+			qkeyevent.key(), qkeyevent.modifiers(), qkeyevent.nativeScanCode()
+		)
 		return self._nonexistent_shortcut_handler(key_event, pane)
 	def on_doubleclicked(self, pane_widget, file_path):
 		past_events = self._metrics.past_events[::]
