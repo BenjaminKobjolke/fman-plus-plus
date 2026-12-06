@@ -184,16 +184,23 @@ class AsynchronousMetrics:
 		self._queue = Queue()
 		self._thread = Thread(target=self._work, daemon=True)
 		self._running = False
-	def initialize(self, callback=lambda: None):
+		self._enabled = False
+	def enable(self, callback=lambda: None):
+		self._enabled = True
+		if self._running:
+			return
 		self._queue.put(self._metrics.initialize)
 		self._queue.put(callback)
 		self._running = True
 		self._thread.start()
+	def disable(self):
+		self._enabled = False
 	def get_user(self):
 		return self._metrics.get_user()
 	def track(self, event, properties=None):
 		self.past_events.append(event)
-		self._queue.put(lambda: self._metrics.track(event, properties))
+		if self._enabled:
+			self._queue.put(lambda: self._metrics.track(event, properties))
 	def flush(self, timeout):
 		if not self._running:
 			return

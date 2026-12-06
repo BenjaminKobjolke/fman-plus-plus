@@ -117,6 +117,34 @@ class MetricsTest(TestCase):
 
 		metrics.flush.assert_not_called()
 
+	def test_async_metrics_only_queues_events_while_enabled(self):
+		metrics = MagicMock(spec=Metrics)
+		asynchronous_metrics = AsynchronousMetrics(metrics)
+
+		asynchronous_metrics.track('BeforeEnable')
+		asynchronous_metrics.enable()
+		asynchronous_metrics.track('WhileEnabled')
+		asynchronous_metrics.disable()
+		asynchronous_metrics.track('AfterDisable')
+		asynchronous_metrics.flush(timeout=1)
+
+		self.assertEqual(
+			['BeforeEnable', 'WhileEnabled', 'AfterDisable'],
+			asynchronous_metrics.past_events)
+		metrics.track.assert_called_once_with('WhileEnabled', None)
+		metrics.initialize.assert_called_once_with()
+
+	def test_async_enable_only_starts_thread_once(self):
+		metrics = MagicMock(spec=Metrics)
+		with patch('fman.impl.metrics.Thread') as thread_class:
+			asynchronous_metrics = AsynchronousMetrics(metrics)
+
+			asynchronous_metrics.enable()
+			asynchronous_metrics.enable()
+
+		thread_class.return_value.start.assert_called_once_with()
+		self.assertEqual(2, asynchronous_metrics._queue.qsize())
+
 	def test_async_flush_waits_for_backend_flush(self):
 		metrics = MagicMock(spec=Metrics)
 		initialized = Event()
@@ -126,7 +154,7 @@ class MetricsTest(TestCase):
 		metrics.flush.side_effect = lambda: (
 			flush_started.set(), finish_flush.wait())
 		asynchronous_metrics = AsynchronousMetrics(metrics)
-		asynchronous_metrics.initialize(callback=initialized.set)
+		asynchronous_metrics.enable(callback=initialized.set)
 		self.assertTrue(initialized.wait(1))
 
 		flusher = Thread(

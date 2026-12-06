@@ -223,7 +223,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 	def _start_metrics(self):
 		if self.local_settings.get('usage_metrics', False) is not True:
 			return
-		self.metrics.initialize(callback=self._on_metrics_initialised)
+		self.metrics.enable(callback=self._on_metrics_initialised)
 		self.metrics.track('StartedFman')
 	def _on_metrics_initialised(self):
 		# Overwritten by FrozenApplicationContext below.
@@ -294,6 +294,10 @@ class DevelopmentApplicationContext(ApplicationContext):
 		self.local_settings[ERROR_REPORTS_SETTING] = error_reports
 		self.local_settings['usage_metrics'] = usage_metrics
 		self.local_settings.flush()
+		if usage_metrics:
+			self.metrics.enable()
+		else:
+			self.metrics.disable()
 		error_reports_message = fman.translate(
 			ERROR_REPORTS_ON if error_reports else ERROR_REPORTS_OFF)
 		usage_metrics_message = fman.translate(
@@ -453,7 +457,8 @@ class DevelopmentApplicationContext(ApplicationContext):
 			self.plugin_error_handler,
 			self.application_command_registry, self.pane_command_registry,
 			self.key_bindings, self.mother_fs, self.viewer_registry,
-			self.window, local_settings=self.local_settings
+			self.window, local_settings=self.local_settings,
+			metrics=self.metrics
 		)
 	@cached_property
 	def tray(self):

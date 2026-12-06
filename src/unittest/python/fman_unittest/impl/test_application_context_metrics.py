@@ -69,7 +69,7 @@ class ApplicationContextMetricsTest(TestCase):
 
 		DevelopmentApplicationContext._start_metrics(context)
 
-		metrics.initialize.assert_called_once_with(
+		metrics.enable.assert_called_once_with(
 			callback=context._on_metrics_initialised)
 		metrics.track.assert_called_once_with('StartedFman')
 
@@ -82,7 +82,7 @@ class ApplicationContextMetricsTest(TestCase):
 
 		DevelopmentApplicationContext._start_metrics(context)
 
-		metrics.initialize.assert_not_called()
+		metrics.enable.assert_not_called()
 		metrics.track.assert_not_called()
 
 	def test_start_metrics_stays_off_when_usage_consent_is_false(self):
@@ -94,7 +94,7 @@ class ApplicationContextMetricsTest(TestCase):
 
 		DevelopmentApplicationContext._start_metrics(context)
 
-		metrics.initialize.assert_not_called()
+		metrics.enable.assert_not_called()
 		metrics.track.assert_not_called()
 
 	def test_development_uses_null_backend(self):
