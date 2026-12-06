@@ -18,7 +18,9 @@ Website: **[workflow-tools.com/fman-plus-plus](https://workflow-tools.com/fman-p
 *macOS: download `fman.dmg` from the [Releases page](https://github.com/BenjaminKobjolke/fman/releases/latest).*
 *Linux: [build from source](#build-from-source).*
 
-[![fman++ on YouTube](https://img.youtube.com/vi/1zCDzHlxJW4/maxresdefault.jpg)](https://youtu.be/1zCDzHlxJW4)
+[![fman++ on YouTube](media/youtube-video.jpg)](https://youtu.be/1zCDzHlxJW4)
+
+*▶ [Watch the video on YouTube](https://youtu.be/1zCDzHlxJW4)*
 
 ## See it work
 
