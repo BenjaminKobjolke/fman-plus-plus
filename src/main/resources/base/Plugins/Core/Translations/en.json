@@ -77,6 +77,6 @@
   "consent_no_thanks": "No thanks",
   "error_reports_on": "Error reporting on.",
   "error_reports_off": "Error reporting off.",
-  "usage_metrics_on": "Usage statistics on. Restart fman to apply the change.",
-  "usage_metrics_off": "Usage statistics off. Restart fman to apply the change."
+  "usage_metrics_on": "Usage statistics on.",
+  "usage_metrics_off": "Usage statistics off."
 }

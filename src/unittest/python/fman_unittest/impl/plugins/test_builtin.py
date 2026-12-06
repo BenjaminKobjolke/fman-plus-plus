@@ -18,7 +18,9 @@ class ToggleIncognitoTest(TestCase):
 		incognito.set_incognito(False)
 		self.addCleanup(incognito.set_incognito, False)
 
-	def _registered_commands(self, scripting_control, local_settings=None):
+	def _registered_commands(
+		self, scripting_control, local_settings=None, metrics=None
+	):
 		commands = []
 		with patch.object(
 			BuiltinPlugin, '_register_application_command',
@@ -30,7 +32,8 @@ class ToggleIncognitoTest(TestCase):
 			BuiltinPlugin(
 				None, None, None, MagicMock(), scripting_control, None,
 				*(MagicMock() for _ in range(7)),
-				local_settings=local_settings or MagicMock()
+				local_settings=local_settings or MagicMock(),
+				metrics=metrics
 			)
 		return commands, {command.__name__: command for command in commands}
 
@@ -112,10 +115,12 @@ class ToggleIncognitoTest(TestCase):
 			window._widget.show_status_message.call_args_list,
 			[call('Error reporting on.'), call('Error reporting off.')])
 
-	def test_toggle_usage_metrics_defaults_to_off_and_shows_restart_notice(self):
+	def test_toggle_usage_metrics_applies_change_immediately(self):
 		settings = MagicMock()
 		settings.get.side_effect = [False, True]
-		_, commands = self._registered_commands(MagicMock(), settings)
+		metrics = MagicMock()
+		_, commands = self._registered_commands(
+			MagicMock(), settings, metrics=metrics)
 		command_class = commands['ToggleUsageMetrics']
 		self.assertEqual(('Toggle usage statistics',), command_class.aliases)
 		window = MagicMock()
@@ -129,10 +134,13 @@ class ToggleIncognitoTest(TestCase):
 			[call('usage_metrics', True), call('usage_metrics', False)])
 		self.assertEqual(settings.flush.call_count, 2)
 		self.assertEqual(
+			metrics.method_calls,
+			[call.enable(), call.disable()])
+		self.assertEqual(
 			window._widget.show_status_message.call_args_list,
 			[
-				call('Usage statistics on. Restart fman to apply the change.'),
-				call('Usage statistics off. Restart fman to apply the change.'),
+				call('Usage statistics on.'),
+				call('Usage statistics off.'),
 			])
 
 	def test_error_report_consent_is_deferred_until_after_first_run(self):
@@ -165,10 +173,13 @@ class ToggleIncognitoTest(TestCase):
 				self.assertEqual(
 					context.main_window.show_status_message.call_args,
 					call(
-						'Error reporting {}. Usage statistics {}. Restart fman to '
-						'apply the change.'.format(
+						'Error reporting {}. Usage statistics {}.'.format(
 							'on' if error_reports else 'off',
 							'on' if usage_metrics else 'off')))
+				if usage_metrics:
+					context.metrics.enable.assert_called_once_with()
+				else:
+					context.metrics.disable.assert_called_once_with()
 
 	def test_closing_consent_disables_both_settings(self):
 		context = self._startup_context(first_run=False)
@@ -181,8 +192,8 @@ class ToggleIncognitoTest(TestCase):
 			[call('error_reports', False), call('usage_metrics', False)])
 		context.local_settings.flush.assert_called_once_with()
 		context.main_window.show_status_message.assert_called_once_with(
-			'Error reporting off. Usage statistics off. Restart fman to apply '
-			'the change.')
+			'Error reporting off. Usage statistics off.')
+		context.metrics.disable.assert_called_once_with()
 
 	def test_consent_prompt_uses_four_custom_buttons_and_defaults_to_accept_all(self):
 		context = self._startup_context(first_run=False)
@@ -264,7 +275,7 @@ class ToggleIncognitoTest(TestCase):
 
 			DevelopmentApplicationContext._start_metrics(context)
 
-		context.metrics.initialize.assert_not_called()
+		context.metrics.enable.assert_not_called()
 		context.metrics.track.assert_not_called()
 
 	@staticmethod
@@ -285,6 +296,7 @@ class ToggleIncognitoTest(TestCase):
 			tutorial_factory=lambda pane: MagicMock(),
 			tour_controller=MagicMock(),
 			local_settings=settings,
+			metrics=MagicMock(),
 		)
 		context._ask_error_report_consent = lambda: \
 			DevelopmentApplicationContext._ask_error_report_consent(context)

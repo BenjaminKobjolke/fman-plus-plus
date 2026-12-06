@@ -112,12 +112,8 @@ ENGLISH_TEXT = {
 	CONSENT_NO_THANKS: 'No thanks',
 	ERROR_REPORTS_ON: 'Error reporting on.',
 	ERROR_REPORTS_OFF: 'Error reporting off.',
-	USAGE_METRICS_ON: (
-		'Usage statistics on. Restart fman to apply the change.'
-	),
-	USAGE_METRICS_OFF: (
-		'Usage statistics off. Restart fman to apply the change.'
-	),
+	USAGE_METRICS_ON: 'Usage statistics on.',
+	USAGE_METRICS_OFF: 'Usage statistics off.',
 	SYSTEM_LANGUAGE: 'System language',
 	LANGUAGE_ENGLISH: 'English',
 	LANGUAGE_RUSSIAN: 'Russian',

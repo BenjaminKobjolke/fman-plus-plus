@@ -35,7 +35,7 @@ class BuiltinPlugin(Plugin):
 	def __init__(
 		self, tour_controller, tutorial_factory, cleanupguide_factory,
 		window_chrome, scripting_control, tray, *super_args,
-		local_settings=None
+		local_settings=None, metrics=None
 	):
 		super().__init__(*super_args)
 
@@ -181,6 +181,11 @@ class BuiltinPlugin(Plugin):
 				enabled = not local_settings.get('usage_metrics', False)
 				local_settings['usage_metrics'] = enabled
 				local_settings.flush()
+				if metrics is not None:
+					if enabled:
+						metrics.enable()
+					else:
+						metrics.disable()
 				message_key = USAGE_METRICS_ON if enabled else USAGE_METRICS_OFF
 				self.window._widget.show_status_message(
 					fman.translate(message_key))
