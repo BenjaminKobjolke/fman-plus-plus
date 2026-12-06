@@ -6,10 +6,39 @@ from automated_screenshot_connector import (
 from fman.impl.demo import (
 	AddNewConsoleDefault, ChangeDemoEnvironmentValue, ScreenStill,
 	ChooseContextMenuAction, OpenContextMenu, RaiseExplorerWindow,
-	ShowSavedSettings,
+	ShowSavedSettings, OpenPluginInfoDialog, ClosePluginInfoDialog,
 )
 
 VISUAL_VALIDATION_CLIPS = {
+	48: DemoScript(
+		id=48,
+		name='visual-plugin-info-dialog',
+		steps=(
+			Pause(2.0),
+			OpenPluginInfoDialog(
+				'Plugin description: short',
+				'# Favorites\n\n'
+				'Keep useful folders close at hand.\n\n'
+				'Choose a folder to add it to your favorites.',
+			),
+			Pause(0.8), ScreenStill('plugin-info-short'), Pause(0.4),
+			ClosePluginInfoDialog(), Pause(0.5),
+			OpenPluginInfoDialog(
+				'Plugin description: long',
+				'# Plugin overview\n\n'
+				+ '\n\n'.join(
+					'## Feature %02d\n\n'
+					'Browse and manage your files with a focused set of '
+					'commands. Each section describes a feature and its '
+					'behavior in enough detail to demonstrate a long README.'
+					% index
+					for index in range(1, 19)
+				),
+			),
+			Pause(0.8), ScreenStill('plugin-info-long'), Pause(0.4),
+			ClosePluginInfoDialog(), Pause(0.5),
+		),
+	),
 	47: DemoScript(
 		id=47,
 		name='visual-mega-folder-navigation',

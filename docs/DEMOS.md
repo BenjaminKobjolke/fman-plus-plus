@@ -38,8 +38,9 @@ over a socket so the tool can capture the window. The wiring:
 - `src/main/python/fman/impl/demo_scripts_terminal.py` — the focused UNC terminal
   demo, merged into `DEMOS` by `demo_scripts.py`.
 - `src/main/python/fman/impl/demo_scripts_visual_validation.py` — focused stills
-  for multiword Go To suggestions, active ZIP extraction progress, and saving
-  settings after a shipped nested default is added.
+  for multiword Go To suggestions, active ZIP extraction progress, saving
+  settings after a shipped nested default is added, and the Core plugin-info
+  dialog with short and long descriptions.
 - `src/main/python/fman/impl/demo_terminal_windows.py` — tracks, raises and closes
   console windows opened by the terminal demo.
 - `src/main/python/fman/impl/demo_scripts_column_toggle.py` — plugin column
@@ -882,6 +883,10 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    Use the `OpenContextMenu` step for demos that need the file context menu.
    A demo intended for visual checks should include `Screenshot` steps for each
    UI state those checks need to judge.
+   Demo 48, `visual-plugin-info-dialog`, uses nonblocking Core dialogs and
+   `ScreenStill` captures for a short README description and a long one. The
+   short still checks content fit and pane font sizing; the long still checks
+   the 80% window cap and scrolling.
    A palette command whose flow needs seeded data or several dialogs gets a
    focused stills demo instead of demo 14.
    A feature demo that needs a signed-in fman account goes into demo 16, which

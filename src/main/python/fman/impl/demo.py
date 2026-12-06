@@ -142,6 +142,19 @@ class WaitForOverwriteQuestion:
 	timeout_s: float = 30.0
 
 
+@dataclass(frozen=True)
+class OpenPluginInfoDialog:
+	"""Open a Core plugin description without blocking the demo player."""
+
+	title: str
+	markdown: str
+
+
+@dataclass(frozen=True)
+class ClosePluginInfoDialog:
+	"""Close the dialog opened by OpenPluginInfoDialog."""
+
+
 class DemoPlayer(QObject):
 	"""Plays one DemoScript by posting key events, then quits the app.
 
@@ -158,6 +171,7 @@ class DemoPlayer(QObject):
 		self._child_window_hwnd = None
 		self._screenshots = screenshots
 		self._plugin_support = plugin_support
+		self._plugin_info_dialog = None
 		self._terminal_windows = TerminalWindows()
 		self._explorer_window_hwnd = None
 		self._children = []
@@ -248,8 +262,24 @@ class DemoPlayer(QObject):
 				self._show_saved_settings()
 			elif isinstance(action.step, ChangeDemoEnvironmentValue):
 				self._change_demo_environment_value()
+			elif isinstance(action.step, OpenPluginInfoDialog):
+				self._open_plugin_info_dialog(action.step)
+			elif isinstance(action.step, ClosePluginInfoDialog):
+				if self._plugin_info_dialog is not None:
+					self._plugin_info_dialog.close()
+					self._plugin_info_dialog = None
 			# Other custom steps remain ignored; a Wait's delay already elapsed.
 		self._advance()
+
+	def _open_plugin_info_dialog(self, step):
+		from core.plugin_info_dialog import _PluginInfoDialog
+
+		pane = self._window.get_panes()[0]
+		font_pts = pane.get_file_view().font().pointSizeF()
+		self._plugin_info_dialog = _PluginInfoDialog(
+			step.title, step.markdown, font_pts, self._window,
+		)
+		self._plugin_info_dialog.show()
 
 	def _choose_context_menu_action(self, step):
 		menu = QApplication.activePopupWidget()
