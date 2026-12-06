@@ -152,6 +152,13 @@ class CompactFileViewTest(TestCase):
 		self.view.setCurrentIndex(QModelIndex())
 		self.assertIsNone(self.view.get_file_under_cursor())
 
+	def test_get_selected_files(self):
+		self.file_view.select(['stub://name-02.txt', 'stub://name-04.txt'])
+		self.assertEqual(
+			['stub://name-02.txt', 'stub://name-04.txt'],
+			self.view.get_selected_files(),
+		)
+
 	def test_paint_requests_only_visible_unloaded_rows(self):
 		self.view.resize(240, 80)
 		self.app.processEvents()

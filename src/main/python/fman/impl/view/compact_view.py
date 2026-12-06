@@ -55,6 +55,8 @@ class CompactFileView(
 		index = self.currentIndex()
 		if index.isValid():
 			return self.model().url(index)
+	def get_selected_files(self):
+		return self._file_view.get_selected_files()
 
 	def setModel(self, model):
 		old_model = self.model()
