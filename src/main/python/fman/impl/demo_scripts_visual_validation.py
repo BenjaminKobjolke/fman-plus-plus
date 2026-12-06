@@ -10,6 +10,24 @@ from fman.impl.demo import (
 )
 
 VISUAL_VALIDATION_CLIPS = {
+	46: DemoScript(
+		id=46,
+		name='visual-compact-delete-command',
+		steps=(
+			Pause(1.5),
+			PressKey('Ctrl+P'), Pause(1.7),
+			TypeText(
+				'D:\\GIT\\BenjaminKobjolke\\fman\\src\\main\\python'
+				'\\fman\\impl'
+			), Pause(1.7),
+			PressKey('Return'), Pause(3.0),
+			PressKey('Ctrl+Shift+P'), Pause(0.7),
+			Command('Toggle compact view'), Pause(1.0),
+			PressKey('Ctrl+Shift+P'), Pause(0.7),
+			TypeText('Delete'), Pause(0.8),
+			Screenshot('delete-command-in-compact-view'), Pause(0.5),
+		),
+	),
 	38: DemoScript(
 		id=38,
 		name='visual-goto-multiword',

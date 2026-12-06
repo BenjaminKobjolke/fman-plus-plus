@@ -17,6 +17,19 @@ class DemoVisualValidationTest(unittest.TestCase):
 	def setUp(self):
 		self.project_root = Path(__file__).resolve().parents[5]
 
+	def test_compact_delete_demo_is_registered_for_stills(self):
+		config = json.loads(
+			(self.project_root / 'tools' / 'create_media' / 'fman.json')
+			.read_text()
+		)
+		registered_demo = next(
+			demo for demo in config['demos'] if demo['id'] == 46
+		)
+		self.assertEqual(
+			registered_demo['name'], 'visual-compact-delete-command',
+		)
+		self.assertEqual(registered_demo['formats'], [])
+
 	def test_archive_progress_fixture_contains_the_existing_large_sample(self):
 		helper_path = (
 			self.project_root / 'tools' / 'create_media'
@@ -66,6 +79,7 @@ class DemoVisualValidationTest(unittest.TestCase):
 		mapped_drive_demo = DEMOS[43]
 		shift_backtrack_demo = DEMOS[44]
 		mtp_browser_demo = DEMOS[45]
+		compact_delete_demo = DEMOS[46]
 		self.assertEqual(goto_demo.name, 'visual-goto-multiword')
 		self.assertEqual(archive_demo.name, 'visual-archive-progress')
 		self.assertEqual(
@@ -85,6 +99,9 @@ class DemoVisualValidationTest(unittest.TestCase):
 			shift_backtrack_demo.name, 'visual-shift-selection-backtrack',
 		)
 		self.assertEqual(mtp_browser_demo.name, 'visual-mtp-browser')
+		self.assertEqual(
+			compact_delete_demo.name, 'visual-compact-delete-command',
+		)
 		mtp_navigation_keys = [
 			step.chord for step in mtp_browser_demo.steps
 			if step.__class__.__name__ == 'PressKey'
@@ -108,6 +125,17 @@ class DemoVisualValidationTest(unittest.TestCase):
 				'mtp-device-entry', 'mtp-sample-folder',
 				'mtp-sample-file',
 			],
+		)
+		self.assertEqual(
+			[step.name for step in compact_delete_demo.steps
+			 if step.__class__.__name__ == 'Screenshot'],
+			['delete-command-in-compact-view'],
+		)
+		self.assertIn(
+			'D:\\GIT\\BenjaminKobjolke\\fman\\src\\main\\python'
+			'\\fman\\impl',
+			[step.text for step in compact_delete_demo.steps
+			 if step.__class__.__name__ == 'TypeText'],
 		)
 		config = json.loads(
 			(self.project_root / 'tools' / 'create_media' / 'fman.json')
