@@ -6,6 +6,8 @@ from urllib.parse import quote
 from typing import Any
 
 import hashlib
+import json
+import os
 import requests
 
 
@@ -206,6 +208,23 @@ class FmanApiClient:
 	def search_catalog(
 		self, query: str, limit: int = 20
 	) -> tuple[CatalogPluginInfo, ...]:
+		fixture_catalog = os.environ.get('FMAN_UI_PLUGIN_INFO_CATALOG')
+		if (os.environ.get('FMAN_UI_PLUGIN_INFO_FIXTURES') == '1'
+				and fixture_catalog is not None):
+			try:
+				plugins = json.loads(fixture_catalog)
+				if not isinstance(plugins, list):
+					raise ValueError()
+				entries = tuple(CatalogPluginInfo(
+					name=plugin['name'], description=plugin['description']
+				) for plugin in plugins if isinstance(plugin, dict)
+					and isinstance(plugin.get('name'), str)
+					and isinstance(plugin.get('description'), str)
+					and query.casefold() in plugin['name'].casefold())
+				return entries[:limit]
+			except (KeyError, TypeError, ValueError) as error:
+				raise FmanApiError(
+					'Invalid plugin info fixture catalog') from error
 		response = self._request(
 			'get', _API_V1 + '/plugins', authenticated=False,
 			params={'q': query, 'limit': limit}

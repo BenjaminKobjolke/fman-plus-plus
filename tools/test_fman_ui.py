@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import sys
@@ -101,6 +102,34 @@ class FmanUiParserTest(TestCase):
 			['launch', '--platform-test-plugin']).platform_test_plugin)
 		self.assertFalse(parser().parse_args(
 			['launch']).platform_test_plugin)
+
+	def test_accepts_plugin_info_fixtures(self):
+		self.assertTrue(parser().parse_args(
+			['launch', '--plugin-info-fixtures']).plugin_info_fixtures)
+		self.assertFalse(parser().parse_args(
+			['launch']).plugin_info_fixtures)
+
+	def test_plugin_info_fixtures_reach_the_isolated_fman_process(self):
+		with tempfile.TemporaryDirectory() as temp:
+			session = {
+				'profile': str(Path(temp) / 'profile'),
+				'left': str(Path(temp) / 'left'),
+				'right': str(Path(temp) / 'right'),
+				'plugin_info_fixtures': True,
+			}
+			with patch.object(fman_ui, 'detached_popen') as popen, \
+				patch.object(fman_ui, '_wait_for_state', return_value={}), \
+				patch.object(fman_ui, 'read_startup_prompts', return_value={}), \
+				patch.object(fman_ui, '_api', return_value={}), \
+				patch.object(fman_ui, 'process_start_time', return_value=1), \
+				patch.object(fman_ui, 'fman_process_identity', return_value=None):
+				popen.return_value.pid = 123
+				fman_ui._start_fman(session, Path(temp))
+			environment = popen.call_args.kwargs['env']
+			catalog = json.loads(environment['FMAN_UI_PLUGIN_INFO_CATALOG'])
+			self.assertEqual(
+				{'FmanShortReadmeFixture', 'FmanLongReadmeFixture'},
+				{entry['name'] for entry in catalog})
 
 
 

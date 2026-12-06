@@ -29,6 +29,7 @@ from fixtures import (
 	validate_archive_count, validate_deep_count, validate_large_count,
 	write_core_settings,
 )
+from plugin_info_catalog import plugin_info_catalog
 from mapped_drive import map_drive, unmap_session_drive
 from network_share import make_network_share
 from dispatch import dispatch
@@ -105,6 +106,12 @@ def _start_fman(session, session_root):
 	profile = session['profile']
 	environment = os.environ.copy()
 	environment['FMAN_DATA_DIRECTORY'] = profile
+	environment.pop('FMAN_UI_PLUGIN_INFO_FIXTURES', None)
+	environment.pop('FMAN_UI_PLUGIN_INFO_CATALOG', None)
+	if session.get('plugin_info_fixtures'):
+		environment['FMAN_UI_PLUGIN_INFO_FIXTURES'] = '1'
+		environment['FMAN_UI_PLUGIN_INFO_CATALOG'] = json.dumps(
+			plugin_info_catalog())
 	environment['PYTHONPATH'] = str(
 		Path(__file__).resolve().parents[2] / 'src' / 'main' / 'python'
 	)
@@ -154,6 +161,7 @@ def _launch(args):
 	demo = getattr(args, 'demo', None)
 	drop_plugin = getattr(args, 'drop_plugin', False)
 	platform_test_plugin = getattr(args, 'platform_test_plugin', False)
+	plugin_info_fixtures = getattr(args, 'plugin_info_fixtures', False)
 	mapped_drive = getattr(args, 'mapped_drive', False)
 	virtual_phone = getattr(args, 'virtual_phone', False)
 	if virtual_phone and os.name != 'nt':
@@ -235,6 +243,8 @@ def _launch(args):
 		session['archive'] = str(archive)
 	if demo is not None:
 		session['demo'] = demo
+	if plugin_info_fixtures:
+		session['plugin_info_fixtures'] = True
 	if virtual_phone_storage is not None:
 		session['virtual_phone'] = {
 			'session_id': session_id,

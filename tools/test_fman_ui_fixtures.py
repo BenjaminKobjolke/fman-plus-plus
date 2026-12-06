@@ -1,19 +1,63 @@
 """Tests for the isolated fman UI driver's fixture setup."""
 
 import json
+import os
 from pathlib import Path
 import struct
 import sys
 from tempfile import TemporaryDirectory
 import zipfile
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fixtures
+import plugin_info_catalog
+
+sys.path.insert(0, str(
+	Path(__file__).resolve().parents[1] / 'src' / 'main' / 'resources' /
+	'base' / 'Plugins' / 'Core'))
+from core.fman_api import FmanApiClient
 
 
 class FixturesTest(TestCase):
+	def test_plugin_info_catalog_has_short_and_long_readme_descriptions(self):
+		entries = plugin_info_catalog.plugin_info_catalog()
+		self.assertEqual(
+			{'FmanShortReadmeFixture', 'FmanLongReadmeFixture'},
+			{entry['name'] for entry in entries})
+		by_name = {entry['name']: entry['description'] for entry in entries}
+		self.assertIn('# Short description', by_name['FmanShortReadmeFixture'])
+		self.assertLess(len(by_name['FmanShortReadmeFixture']), 300)
+		self.assertIn('# Long description', by_name['FmanLongReadmeFixture'])
+		self.assertGreater(len(by_name['FmanLongReadmeFixture']), 4000)
+
+	def test_plugin_info_catalog_is_used_without_api_or_package_downloads(self):
+		client = object.__new__(FmanApiClient)
+		client._session = Mock()
+		with patch.dict(os.environ, {
+			'FMAN_UI_PLUGIN_INFO_FIXTURES': '1',
+			'FMAN_UI_PLUGIN_INFO_CATALOG': json.dumps(
+				plugin_info_catalog.plugin_info_catalog())
+		}):
+			entries = client.search_catalog('Fman', limit=20)
+		self.assertEqual(2, len(entries))
+		self.assertTrue(all(entry.description for entry in entries))
+		client._session.get.assert_not_called()
+
+	def test_plugin_info_catalog_requires_explicit_fixture_mode(self):
+		client = object.__new__(FmanApiClient)
+		client._session = Mock()
+		response = Mock(status_code=200)
+		response.json.return_value = {'plugins': []}
+		client._request = Mock(return_value=response)
+		with patch.dict(os.environ, {
+			'FMAN_UI_PLUGIN_INFO_CATALOG': json.dumps(
+				plugin_info_catalog.plugin_info_catalog())
+		}, clear=True):
+			client.search_catalog('Fman', limit=20)
+		client._request.assert_called_once()
+
 	def test_make_virtual_phone_fixture_creates_sample_storage(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp) / 'session'
