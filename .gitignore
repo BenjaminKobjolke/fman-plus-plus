@@ -99,6 +99,8 @@ media/demos/visual-unsupported-plugin-command/
 media/demos/visual-open-with-mapped-drive/
 # Shift-selection backtrack stills - recorded on demand for the screenshot check
 media/demos/visual-shift-selection-backtrack/
+# Compact-view delete-command stills - recorded on demand for the screenshot check
+media/demos/visual-compact-delete-command/
 # Initial combined-capture output from the demo timing check
 media/demos/delete-progress/
 tmp
