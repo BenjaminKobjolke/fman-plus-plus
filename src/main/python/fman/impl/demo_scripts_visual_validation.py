@@ -10,6 +10,21 @@ from fman.impl.demo import (
 )
 
 VISUAL_VALIDATION_CLIPS = {
+	47: DemoScript(
+		id=47,
+		name='visual-mega-folder-navigation',
+		steps=(
+			Pause(2.0),
+			Screenshot('mega-sync-root'), Pause(0.5),
+			PressKey('Ctrl+P'), Pause(1.7),
+			TypeText(
+				'C:\\Users\\XIDA\\Documents\\MEGA\\'
+				'fman-19230-mega-visual-validation'
+			), Pause(0.8),
+			PressKey('Return'), Pause(2.0),
+			Screenshot('mega-test-folder'), Pause(0.5),
+		),
+	),
 	46: DemoScript(
 		id=46,
 		name='visual-compact-delete-command',

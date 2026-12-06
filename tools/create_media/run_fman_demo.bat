@@ -405,6 +405,9 @@ if "%1"=="45" (
 	exit /b !ERRORLEVEL!
 )
 
+REM Demo 47 reproduces MEGA-folder navigation in one fman process.
+if "%1"=="47" set "LAUNCH_LEFT=C:\Users\XIDA\Documents\MEGA"
+
 "%FMAN_PYTHON%" src\main\python\fman\main.py ^
   --automation-demo %1 ^
   --automation-demo-port %2 ^

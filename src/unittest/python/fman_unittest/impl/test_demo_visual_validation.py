@@ -17,6 +17,28 @@ class DemoVisualValidationTest(unittest.TestCase):
 	def setUp(self):
 		self.project_root = Path(__file__).resolve().parents[5]
 
+	def test_mega_reproduction_demo_is_registered_for_stills(self):
+		config = json.loads(
+			(self.project_root / 'tools' / 'create_media' / 'fman.json')
+			.read_text()
+		)
+		registered_demo = next(
+			demo for demo in config['demos'] if demo['id'] == 47
+		)
+		self.assertEqual(
+			registered_demo['name'], 'visual-mega-folder-navigation',
+		)
+		self.assertEqual(registered_demo['formats'], [])
+
+		launcher = (
+			self.project_root / 'tools' / 'create_media'
+			/ 'run_fman_demo.bat'
+		).read_text()
+		self.assertIn('if "%1"=="47"', launcher)
+		self.assertIn(
+			'LAUNCH_LEFT=C:\\Users\\XIDA\\Documents\\MEGA', launcher,
+		)
+
 	def test_compact_delete_demo_is_registered_for_stills(self):
 		config = json.loads(
 			(self.project_root / 'tools' / 'create_media' / 'fman.json')
@@ -80,6 +102,7 @@ class DemoVisualValidationTest(unittest.TestCase):
 		shift_backtrack_demo = DEMOS[44]
 		mtp_browser_demo = DEMOS[45]
 		compact_delete_demo = DEMOS[46]
+		mega_demo = DEMOS[47]
 		self.assertEqual(goto_demo.name, 'visual-goto-multiword')
 		self.assertEqual(archive_demo.name, 'visual-archive-progress')
 		self.assertEqual(
@@ -101,6 +124,18 @@ class DemoVisualValidationTest(unittest.TestCase):
 		self.assertEqual(mtp_browser_demo.name, 'visual-mtp-browser')
 		self.assertEqual(
 			compact_delete_demo.name, 'visual-compact-delete-command',
+		)
+		self.assertEqual(mega_demo.name, 'visual-mega-folder-navigation')
+		self.assertEqual(
+			[step.name for step in mega_demo.steps
+			 if step.__class__.__name__ == 'Screenshot'],
+			['mega-sync-root', 'mega-test-folder'],
+		)
+		self.assertIn(
+			'C:\\Users\\XIDA\\Documents\\MEGA\\'
+			'fman-19230-mega-visual-validation',
+			[step.text for step in mega_demo.steps
+			 if step.__class__.__name__ == 'TypeText'],
 		)
 		mtp_navigation_keys = [
 			step.chord for step in mtp_browser_demo.steps

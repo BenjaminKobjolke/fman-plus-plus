@@ -117,6 +117,8 @@
     {"id": 45, "name": "visual-mtp-browser", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 46, "name": "visual-compact-delete-command", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 47, "name": "visual-mega-folder-navigation", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [
