@@ -1,14 +1,11 @@
 """Tutorial overlay widgets."""
 
-from PyQt5.QtCore import Qt, QEvent
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
 	QFrame, QVBoxLayout, QHBoxLayout, QLabel, QSizePolicy, QWidget,
 	QPushButton, QApplication,
 )
-
-ARROW_KEY_OFFSETS = {
-	Qt.Key_Left: -1, Qt.Key_Up: -1, Qt.Key_Right: 1, Qt.Key_Down: 1
-}
+from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
 
 class Overlay(QFrame):
 
@@ -27,6 +24,9 @@ class Overlay(QFrame):
 		self._takes_focus = takes_focus
 		self._default_button = None
 		self._focusable_buttons = []
+		self._arrow_key_button_focus = ArrowKeyButtonFocus(
+			lambda: self._focusable_buttons
+		)
 		self._focus_before_show = None
 
 		self.setFrameShape(QFrame.Box)
@@ -61,8 +61,7 @@ class Overlay(QFrame):
 					# one as the default button, so the user can see where
 					# Enter would go.
 					button.setAutoDefault(True)
-					# For the arrow keys - see #eventFilter(...):
-					button.installEventFilter(self)
+					button.installEventFilter(self._arrow_key_button_focus)
 					self._focusable_buttons.append(button)
 				else:
 					# Prevent button from stealing focus from the directory
@@ -77,24 +76,6 @@ class Overlay(QFrame):
 			layout.addWidget(button_container)
 
 		self.setLayout(layout)
-	def eventFilter(self, watched, event):
-		# Qt only moves focus with Tab/Backtab, and MainWindow claims Tab for
-		# switching panes (see its #focusNextPrevChild(...)). So we move focus
-		# between our buttons ourselves, on the arrow keys the rest of fman
-		# uses for navigation. The buttons' Alt+letter mnemonics ("&Yes") work
-		# regardless of focus and stay as a shortcut.
-		if event.type() == QEvent.KeyPress:
-			offset = ARROW_KEY_OFFSETS.get(event.key())
-			if offset is not None and self._focus_button(watched, offset):
-				return True
-		return super().eventFilter(watched, event)
-	def _focus_button(self, from_button, offset):
-		buttons = self._focusable_buttons
-		if len(buttons) < 2 or from_button not in buttons:
-			return False
-		index = (buttons.index(from_button) + offset) % len(buttons)
-		buttons[index].setFocus(Qt.OtherFocusReason)
-		return True
 	def showEvent(self, event):
 		super().showEvent(event)
 		if self._takes_focus and self._default_button is not None:

@@ -18,6 +18,7 @@ from fman.impl.text_input_popup import TextInputPrompt
 from fman.impl.util.qt import disable_window_animations_mac, Key_Escape, \
 	NoFocus, Key_Backspace, DisplayRole
 from fman.impl.util.qt.wheel_zoom import CtrlWheelZoom
+from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.view.backgrounds import PAINTER, set_transparent
 from fman.impl.view.location_bar import LocationBar
@@ -1032,6 +1033,7 @@ class MessageBox(QMessageBox):
 		super().__init__(parent)
 		self._allow_escape = allow_escape
 		self._width_floor_applied = False
+		self._arrow_key_button_focus = None
 	def _apply_layout_fixes(self):
 		"""
 		Give the message text a minimum width, and left-align it when it spans
@@ -1163,6 +1165,18 @@ class MessageBox(QMessageBox):
 				lambda: self._update_text_scroll_area_height(label, scroll_area)
 			)
 		self._fit_buttons()
+		buttons = self.buttons()
+		if buttons:
+			if self._arrow_key_button_focus is None:
+				self._arrow_key_button_focus = ArrowKeyButtonFocus(
+					lambda: sorted(self.buttons(), key=lambda button: button.x())
+				)
+			for button in buttons:
+				button.installEventFilter(self._arrow_key_button_focus)
+			self.setFocusProxy(
+				self.defaultButton() or
+				sorted(buttons, key=lambda button: button.x())[0]
+			)
 		self.shown.emit()
 	def _scroll_area_of(self, label):
 		parent = label.parentWidget()

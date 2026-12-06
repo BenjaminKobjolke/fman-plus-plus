@@ -9,14 +9,32 @@ tools\\run_overlay_focus_tests.bat.
 """
 
 from fman.impl.overlay import Overlay
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QKeySequence
+from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
+from PyQt5.QtCore import Qt, QEvent
+from PyQt5.QtGui import QKeyEvent, QKeySequence
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication, QLineEdit, QPushButton, QVBoxLayout, \
 	QWidget
 from unittest import TestCase
 
 class OverlayFocusTest(TestCase):
+	def test_arrow_key_focus_moves_in_order_and_wraps(self):
+		buttons = self._show_arrow_focus_buttons(3)
+		for key, expected_index in (
+			(Qt.Key_Right, 1), (Qt.Key_Down, 2),
+			(Qt.Key_Right, 0), (Qt.Key_Left, 2), (Qt.Key_Up, 1)
+		):
+			QTest.keyClick(QApplication.focusWidget(), key)
+			self.assertIs(buttons[expected_index], QApplication.focusWidget())
+	def test_arrow_key_focus_ignores_single_button_and_other_widgets(self):
+		button, = self._show_arrow_focus_buttons(1)
+		event = QKeyEvent(QEvent.KeyPress, Qt.Key_Right, Qt.NoModifier)
+		self.assertFalse(self.arrow_key_button_focus.eventFilter(button, event))
+		buttons = self._show_arrow_focus_buttons(2)
+		self.assertFalse(
+			self.arrow_key_button_focus.eventFilter(self.edit, event)
+		)
+		self.assertEqual(2, len(buttons))
 	def test_affirmative_button_starts_focused(self):
 		self._show_overlay(takes_focus=True)
 		self.assertEqual('&Yes', self._focused().text())
@@ -85,6 +103,17 @@ class OverlayFocusTest(TestCase):
 		result.show()
 		self._process_events()
 		return result
+	def _show_arrow_focus_buttons(self, count):
+		buttons = [QPushButton(str(index), self.window) for index in range(count)]
+		for button in buttons:
+			self.window.layout().addWidget(button)
+		self.arrow_key_button_focus = ArrowKeyButtonFocus(lambda: buttons)
+		for button in buttons:
+			button.installEventFilter(self.arrow_key_button_focus)
+		self.window.show()
+		buttons[0].setFocus()
+		self._process_events()
+		return buttons
 	def _focused(self):
 		return QApplication.focusWidget()
 	def _process_events(self):

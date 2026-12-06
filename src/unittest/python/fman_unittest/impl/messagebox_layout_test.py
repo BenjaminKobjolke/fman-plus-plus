@@ -16,7 +16,7 @@ tools\\run_messagebox_tests.bat.
 
 from fman.impl.widgets import MessageBox
 from PyQt5.QtCore import QEvent, Qt
-from PyQt5.QtGui import QFont, QShowEvent
+from PyQt5.QtGui import QFont, QKeyEvent, QShowEvent
 from PyQt5.QtWidgets import QApplication, QDialogButtonBox, QLabel, QMessageBox, \
 	QMainWindow, QScrollArea
 from unittest import TestCase
@@ -147,6 +147,40 @@ class MessageBoxLayoutTest(TestCase):
 		# than the display.
 		screen = QApplication.primaryScreen().availableGeometry().width()
 		self.assertLessEqual(self._box(ONE_LINE).width(), screen)
+	def test_buttons_receive_focus_and_navigate_in_visual_order(self):
+		box = MessageBox(None)
+		box.setStandardButtons(
+			QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel |
+			QMessageBox.Help
+		)
+		default = box.button(QMessageBox.No)
+		box.setDefaultButton(default)
+		self.addCleanup(box.deleteLater)
+		box.ensurePolished()
+		box._apply_layout_fixes()
+		box.adjustSize()
+		box.layout().activate()
+		box.layout().setGeometry(box.rect())
+		QApplication.sendEvent(box, QShowEvent())
+		self.assertIs(default, box.focusProxy())
+		buttons = sorted(box.buttons(), key=lambda button: button.x())
+		helper = box._arrow_key_button_focus
+		self.assertEqual(buttons, helper._get_buttons())
+		focus_calls = []
+		for button in buttons:
+			button.setFocus = lambda reason, button=button: focus_calls.append(
+				(button, reason)
+			)
+		for source, key, expected in (
+			(buttons[0], Qt.Key_Right, buttons[1]),
+			(buttons[1], Qt.Key_Left, buttons[0]),
+			(buttons[-1], Qt.Key_Right, buttons[0]),
+			(buttons[0], Qt.Key_Left, buttons[-1]),
+		):
+			event = QKeyEvent(QEvent.KeyPress, key, Qt.NoModifier)
+			focus_calls.clear()
+			self.assertTrue(helper.eventFilter(source, event))
+			self.assertEqual([(expected, Qt.OtherFocusReason)], focus_calls)
 	def test_many_buttons_widen_the_box(self):
 		box = self._box('waiting.mp3 exists. Do you want to overwrite it?')
 		box.setStandardButtons(
