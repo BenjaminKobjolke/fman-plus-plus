@@ -30,9 +30,12 @@ class PickRepoTest(TestCase):
 	def test_install_on_info_screen_returns_picked_repo(self):
 		self.quicksearch.return_value = ('plug', self.repo)
 		self.show_info.return_value = True
-		with patch.object(self.repo, 'fetch_description', return_value='# Details'):
+		self.command.window = Mock()
+		self.command.window.get_panes.return_value = [Mock()]
+		with patch.object(self.repo, 'fetch_description', return_value='# Details'), \
+				patch.object(plugins_module, 'effective_font_size', return_value=12):
 			self.assertIs(self.repo, self.command._pick_repo())
-		self.show_info.assert_called_once_with('Plugin', '# Details')
+		self.show_info.assert_called_once_with('Plugin', '# Details', 12)
 		self.quicksearch.assert_called_once_with(
 			self.command._get_matching_repos, query=''
 		)

@@ -22,6 +22,7 @@ from fman.impl.util.qt.thread import run_in_main_thread
 __all__ = [
 	'AddPane', 'DecreasePaneFontSize', 'IncreasePaneFontSize', 'InitPaneFontSize',
 	'Reload', 'ResetPaneFontSize', 'ShowAllPanes', 'ShowOnlyActivePane',
+	'pane_font',
 	'SwitchPanes', 'RemovePane'
 ]
 
@@ -109,7 +110,7 @@ PANE_FONT_SIZE_KEY = 'pane_font_size'
 # first moment either code path has a pane in hand - see docs/ICONS.md.
 _base_pane_font_size = None
 
-def _pane_font(pane):
+def pane_font(pane):
 	# The theme's actual pane font (respects a user Theme.css), read off the
 	# live view. Passed to core/font_size as a callable, not a QFont: reaching
 	# through a pane that is going away raises, and that has to be caught
@@ -135,7 +136,7 @@ def _remember_base_pane_font_size(pane):
 	# the override, and the theme's own size is gone for the session.
 	global _base_pane_font_size
 	if _base_pane_font_size is None:
-		_base_pane_font_size = effective_font_size(lambda: _pane_font(pane))
+		_base_pane_font_size = effective_font_size(lambda: pane_font(pane))
 
 def _apply_zoom_scale(size):
 	# The palette and window chrome grow by the same number of points as the
@@ -162,7 +163,7 @@ def _change_pane_font_size(window, delta):
 	# it, and the theme's own size - the icon scale's baseline - is gone.
 	_remember_base_pane_font_size(first_pane)
 	change_font_size(
-		PANE_FONT_SIZE_KEY, lambda: _pane_font(first_pane),
+		PANE_FONT_SIZE_KEY, lambda: pane_font(first_pane),
 		lambda size: _apply_to_all_panes(window, size), delta
 	)
 

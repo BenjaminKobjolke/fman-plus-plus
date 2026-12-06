@@ -6,6 +6,8 @@ across that (`PreservePanePaths`) because a filesystem that is reloaded takes
 the location displaying it down with it.
 """
 from core.github import find_repos, GitHubRepo
+from core.commands.pane_view import pane_font
+from core.font_size import effective_font_size
 from core.plugin_info_dialog import show_plugin_info
 from core.fman_api import FmanApiClient, FmanApiError
 from core.plugin_catalog import CatalogPlugin, search as search_catalog
@@ -100,8 +102,11 @@ class InstallPlugin(ApplicationCommand):
 			query, repo = result[0], result[1]
 			with StatusMessage('Fetching description of %s...' % repo.name):
 				description = repo.fetch_description()
+			font_pts = effective_font_size(
+				lambda: pane_font(self.window.get_panes()[0])
+			)
 			if show_plugin_info(repo.name,
-					description or _fallback_description(repo)):
+					description or _fallback_description(repo), font_pts):
 				return repo
 	def _get_matching_repos(self, query):
 		installed_plugins = set(
