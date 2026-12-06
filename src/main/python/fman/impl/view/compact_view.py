@@ -51,6 +51,11 @@ class CompactFileView(
 	def _header(self):
 		return None
 
+	def get_file_under_cursor(self):
+		index = self.currentIndex()
+		if index.isValid():
+			return self.model().url(index)
+
 	def setModel(self, model):
 		old_model = self.model()
 		if old_model is not None:

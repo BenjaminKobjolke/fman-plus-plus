@@ -3,7 +3,7 @@
 from fman.impl.view import FileListView
 from fman.impl.view.compact_view import CompactFileView
 from fman_unittest.impl.model import StubFileSystem
-from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtCore import QModelIndex, Qt, pyqtSignal
 from PyQt5.QtGui import QKeyEvent, QStandardItem, QStandardItemModel
 from PyQt5.QtWidgets import QApplication
 from unittest import TestCase
@@ -144,6 +144,13 @@ class CompactFileViewTest(TestCase):
 		self.assertTrue(self.view.selectionModel().isSelected(self.model.index(2, 0)))
 		self.file_view.setCurrentIndex(self.model.index(4, 0))
 		self.assertEqual(self.model.index(4, 0), self.view.currentIndex())
+
+	def test_get_file_under_cursor(self):
+		self.view.setCurrentIndex(self.model.index(4, 0))
+		self.assertEqual('stub://name-04.txt', self.view.get_file_under_cursor())
+
+		self.view.setCurrentIndex(QModelIndex())
+		self.assertIsNone(self.view.get_file_under_cursor())
 
 	def test_paint_requests_only_visible_unloaded_rows(self):
 		self.view.resize(240, 80)
