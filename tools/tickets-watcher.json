@@ -51,7 +51,7 @@
       "test": "green"
     },
     "uv run python tools\\test_fman_ui.py": {
-      "test": "failed"
+      "test": "green"
     },
     "tools\\run_automation_tests.bat": {
       "test": "green"
