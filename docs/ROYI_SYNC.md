@@ -33,9 +33,9 @@ Notes starting with easy / adapt carry the triage of 2026-10-20 (todo #12159).
 | 0.23.0 | Move native item module into application bundle | pending | |
 | 0.23.0 | Remove bytes values from Listing extras | pending | |
 | 0.23.0 | Document native Listing rules | skipped | Royi-only API docs; this fork has a different Listing contract |
-| 0.22.1 | Add Nano Anvil text editor preset | pending | |
-| 0.22.1 | Add Token text editor preset | pending | |
-| 0.22.1 | Add Fulgur text editor preset | pending | |
+| 0.22.1 | Add Nano Anvil text editor preset | ported | 2026-12-07 — `src/main/resources/base/Plugins/Core/core/text_editor.py`, `src/main/resources/base/Plugins/Core/core/tests/test_text_editor.py` |
+| 0.22.1 | Add Token text editor preset | ported | 2026-12-07 — `src/main/resources/base/Plugins/Core/core/text_editor.py`, `src/main/resources/base/Plugins/Core/core/tests/test_text_editor.py` |
+| 0.22.1 | Add Fulgur text editor preset | ported | 2026-12-07 — `src/main/resources/base/Plugins/Core/core/text_editor.py`, `src/main/resources/base/Plugins/Core/core/tests/test_text_editor.py` |
 | 0.22.1 | Read Session and Dialogs files as UTF-8 | pending | |
 | 0.22.1 | Open terminal at a drive root | pending | |
 | 0.22.1 | Cancel empty Sort by column and Open with choices | pending | |

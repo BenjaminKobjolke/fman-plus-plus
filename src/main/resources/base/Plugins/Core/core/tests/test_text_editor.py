@@ -86,4 +86,7 @@ class ParseArgumentsTest(TestCase):
 			('Notepad 4', ('-ns',)),
 			('EmEditor', ('-nr', '-sp')),
 			('Ecode', ('--zen-mode',)),
+			('Nano Anvil', ()),
+			('Token', ('--new-window', '--single-file')),
+			('Fulgur', ()),
 		), PRESETS)
