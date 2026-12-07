@@ -1,11 +1,13 @@
 """Tests for the isolated fman UI driver's fixture setup."""
 
+import importlib
 import json
 import os
 from pathlib import Path
 import struct
 import sys
 from tempfile import TemporaryDirectory
+from types import ModuleType
 import zipfile
 from unittest import TestCase
 from unittest.mock import Mock, patch
@@ -14,10 +16,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fixtures
 import plugin_info_catalog
 
-sys.path.insert(0, str(
+if 'fman' not in sys.modules:
+	fman_module = ModuleType('fman')
+	fman_module.FMAN_VERSION = 'test'
+	fman_module.PLATFORM = 'Windows'
+	sys.modules['fman'] = fman_module
+
+core_path = (
 	Path(__file__).resolve().parents[1] / 'src' / 'main' / 'resources' /
-	'base' / 'Plugins' / 'Core'))
-from core.fman_api import FmanApiClient
+	'base' / 'Plugins' / 'Core')
+sys.path.insert(0, str(core_path))
+if 'core' not in sys.modules:
+	core_package = ModuleType('core')
+	core_package.__path__ = [str(core_path / 'core')]
+	sys.modules['core'] = core_package
+FmanApiClient = importlib.import_module('core.fman_api').FmanApiClient
 
 
 class FixturesTest(TestCase):
@@ -336,4 +349,3 @@ class FixturesTest(TestCase):
 if __name__ == '__main__':
 	from unittest import main
 	main()
-
