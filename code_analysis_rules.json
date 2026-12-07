@@ -92,7 +92,7 @@
   },
   "ruff_analyze": {
     "enabled": true,
-    "select": ["E", "F", "W"],
+    "select": ["E", "F", "W", "C901"],
     "ignore": ["W191", "E101", "E731"],
     "exclude_patterns": ["venv", "__pycache__", ".git", "target", "tmp", "cache"]
   }
