@@ -4,7 +4,7 @@ Which changes from the RoyiFileManager fork have been ported into this fork.
 Maintained by the `royi-sync` skill (`.claude/skills/royi-sync/SKILL.md`).
 
 Source: https://github.com/RoyiAvital/RoyiFileManager (local: `D:\GIT\GitHub\RoyiFileManager`)
-Last reviewed: v0.20.4 (83f5d66)
+Last reviewed: v0.25.0 (9322470)
 
 The two repositories share no git history, so nothing can be merged or
 cherry-picked — every row is a manual re-implementation. Rows follow the
@@ -15,6 +15,61 @@ Notes starting with easy / adapt carry the triage of 2026-10-20 (todo #12159).
 
 | Version | Change | Status | Note |
 |---------|--------|--------|------|
+| 0.25.0 | Native Filter Bar filtering on the item table | pending | |
+| 0.25.0 | Handle bytes and bytearray column ordering while hiding files | pending | |
+| 0.24.0 | Keep marks across refreshes without file IDs | pending | |
+| 0.24.0 | Add notify_file_moved plug-in API | pending | |
+| 0.24.0 | Route change reports through a numbered journal | pending | |
+| 0.24.0 | Report changed archive and attribute-editor items precisely | pending | |
+| 0.24.0 | Speed up mark carry-over by file ID | pending | |
+| 0.24.0 | Refresh panes when shown files are overwritten or touched | pending | |
+| 0.24.0 | Avoid stale marks on same-size replacement files | pending | |
+| 0.24.0 | Find the nearest folder without blocking after a move | pending | |
+| 0.24.0 | Document change notifications and mark behavior | pending | |
+| 0.23.0 | Store pane entries in a native item table | pending | |
+| 0.23.0 | Sort Size and Modified natively | pending | |
+| 0.23.0 | Standardize sort order across columns | pending | |
+| 0.23.0 | Expose immutable native Listing API | pending | |
+| 0.23.0 | Move native item module into application bundle | pending | |
+| 0.23.0 | Remove bytes values from Listing extras | pending | |
+| 0.23.0 | Document native Listing rules | skipped | Royi-only API docs; this fork has a different Listing contract |
+| 0.22.1 | Add Nano Anvil text editor preset | pending | |
+| 0.22.1 | Add Token text editor preset | pending | |
+| 0.22.1 | Add Fulgur text editor preset | pending | |
+| 0.22.1 | Read Session and Dialogs files as UTF-8 | pending | |
+| 0.22.1 | Open terminal at a drive root | pending | |
+| 0.22.1 | Cancel empty Sort by column and Open with choices | pending | |
+| 0.22.1 | Hide disabled or shadowed shortcuts | pending | |
+| 0.22.1 | Skip malformed key binding entries with an error | pending | |
+| 0.22.1 | Fix Go To drive, home-folder and unreadable-home behavior | pending | |
+| 0.22.1 | Normalize URL parent segments without crossing roots | pending | |
+| 0.22.0 | Add Column.order plug-in API | pending | |
+| 0.22.0 | Speed up NTFS and ReFS folder enumeration | pending | |
+| 0.22.0 | Reuse unchanged NTFS and ReFS listings | pending | |
+| 0.22.0 | Replace the C parser with Rust enumeration | pending | |
+| 0.22.0 | Remove the C directory parser | pending | |
+| 0.22.0 | Update performance and README documentation | skipped | Royi-specific release measurements and docs |
+| 0.22.0 | Add Rust enumeration architecture documentation | skipped | Documents Royi's architecture |
+| 0.22.0 | Add search-tool comparison documentation | skipped | Royi-specific docs |
+| 0.22.0 | Add tool and installation documentation | skipped | Royi-specific docs |
+| 0.22.0 | Add archive and UI flow diagrams | skipped | Royi-specific docs |
+| 0.22.0 | Link Everyday Workflows in site navigation | skipped | Royi-specific site navigation |
+| 0.21.0 | Embed product version details in the executable | pending | |
+| 0.21.0 | Browse compressed TAR archives read-only | skipped | Already supported by `CompressedTarFileSystem` and documented in `docs/ARCHIVES.md` |
+| 0.21.0 | Add Unpack to for a chosen destination | pending | |
+| 0.21.0 | Add Unpack here and Unpack to context actions | pending | |
+| 0.21.0 | Add FileSystem.read_only_message API | pending | |
+| 0.21.0 | Extract selected archive items in one 7-Zip run | pending | |
+| 0.21.0 | Cache archive folder listings in memory | pending | |
+| 0.21.0 | Reject unreadable archives with a clear error | pending | |
+| 0.21.0 | Create archives in one 7-Zip run with validation | pending | |
+| 0.21.0 | Skip and report symbolic links during archive extraction | pending | |
+| 0.21.0 | Hide New folder inside archives | pending | |
+| 0.21.0 | Make archive contents read-only | pending | |
+| 0.21.0 | Support archive entries prefixed with ./ | pending | |
+| 0.21.0 | Explain unreadable folders and keep the pane open | pending | |
+| 0.21.0 | Preserve case-distinct archive item contents when copying | pending | |
+| 0.21.0 | Document archive read-only and unpack behavior | skipped | `docs/ARCHIVES.md` already documents read-only compressed TAR and archive behavior |
 | 0.20.4 | Explorer archive copy/paste and drag/drop | pending | easy — archive items enter panes through the normal copy flow |
 | 0.20.4 | Archives nested in archive-named folders fail to open or copy | ported | 2026-11-17 — `core/fs/zip.py`, `core/tests/fs/zip_test.py` |
 | 0.20.4 | Archives guide and plug-in API documentation | skipped | his docs |
