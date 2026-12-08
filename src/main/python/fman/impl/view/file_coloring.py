@@ -1,11 +1,23 @@
 """Paint per-file text colors in the shared file-list delegate."""
+from typing import Callable
+
+from PyQt5.QtCore import QModelIndex
+from PyQt5.QtGui import QColor, QFontMetrics, QPainter
+from PyQt5.QtWidgets import (
+	QApplication, QStyle, QStyleOptionViewItem, QStyledItemDelegate
+)
+
 from fman.impl.model.coloring import ColorRole
 from fman.impl import themes
-from PyQt5.QtGui import QColor, QFontMetrics
-from PyQt5.QtWidgets import QApplication, QStyle, QStyleOptionViewItem
 
 
-def paint_colored(delegate, paint, painter, option, index):
+def paint_colored(
+	delegate: QStyledItemDelegate,
+	paint: Callable[[QPainter, QStyleOptionViewItem, QModelIndex], None],
+	painter: QPainter,
+	option: QStyleOptionViewItem,
+	index: QModelIndex,
+) -> None:
 	color = index.data(ColorRole)
 	if color is None or option.state & (
 		QStyle.State_Selected | QStyle.State_HasFocus | QStyle.State_On
