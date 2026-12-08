@@ -14,6 +14,25 @@ import fman_ui
 
 
 class FmanUiLaunchTest(TestCase):
+	def test_launch_publishes_current_session_before_fman_startup(self):
+		with TemporaryDirectory() as temp, \
+			patch.dict(os.environ, {'TEMP': temp}):
+			root = Path(temp) / 'fman-ui'
+			current = root / 'current.json'
+			def start_fman(session, session_root):
+				self.assertEqual(session['session_id'], json.loads(
+					current.read_text(encoding='utf-8'))['session_id'])
+				self.assertTrue((session_root / fman_ui.SESSION_FILE).is_file())
+				return {'ok': True}
+			with patch.object(fman_ui, '_root', return_value=root), \
+				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, '_reserve_port', return_value=45678), \
+				patch.object(fman_ui, '_start_fman', side_effect=start_fman), \
+				patch.object(fman_ui, 'detached_popen'):
+				session = fman_ui._launch(fman_ui._parser().parse_args(['launch']))
+			self.assertEqual(session,
+				json.loads(current.read_text(encoding='utf-8')))
+
 	def test_launch_creates_archive_fixture_and_reports_its_path(self):
 		with TemporaryDirectory() as temp:
 			session = self._launch(temp, archive=3)

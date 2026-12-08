@@ -54,6 +54,24 @@ def _read_current():
 	return json.loads(_current_path().read_text(encoding='utf-8'))
 
 
+def _write_session(session, session_root):
+	data = json.dumps(session, indent=2)
+	Path(session_root, SESSION_FILE).write_text(data, encoding='utf-8')
+	current_path = _current_path()
+	current_path.parent.mkdir(parents=True, exist_ok=True)
+	current_path.write_text(data, encoding='utf-8')
+
+
+def _clear_current(session):
+	current_path = _current_path()
+	try:
+		current = _read_current()
+	except (OSError, ValueError):
+		return
+	if current.get('session_id') == session.get('session_id'):
+		current_path.unlink(missing_ok=True)
+
+
 def _api(session, method, path, payload=None):
 	token = Path(session['token_path']).read_text(encoding='utf-8').strip()
 	data = None if payload is None else json.dumps(payload).encode('utf-8')
@@ -87,8 +105,7 @@ def _wait_for_state(session, process, log_path):
 		if identity is not None and identity != (
 				session.get('fman_pid'), session.get('fman_start_time')):
 			session['fman_pid'], session['fman_start_time'] = identity
-			Path(session['profile']).parent.joinpath(SESSION_FILE).write_text(
-				json.dumps(session, indent=2), encoding='utf-8')
+			_write_session(session, Path(session['profile']).parent)
 		try:
 			return _api(session, 'GET', '/v1/state')
 		except (OSError, RuntimeError, URLError):
@@ -136,8 +153,7 @@ def _start_fman(session, session_root):
 	identity = fman_process_identity(process.pid)
 	if identity is not None:
 		session['fman_pid'], session['fman_start_time'] = identity
-	(Path(session_root) / SESSION_FILE).write_text(
-		json.dumps(session, indent=2), encoding='utf-8')
+	_write_session(session, session_root)
 	state = _wait_for_state(session, process, log_path)
 	prompts = read_startup_prompts(session, _api)
 	state['startup_prompts'] = prompts
@@ -145,12 +161,11 @@ def _start_fman(session, session_root):
 	window = _api(session, 'POST', '/v1/window', WINDOW_SIZE)
 	state['window'] = window
 	session['window'] = window
-	Path(session_root).joinpath(SESSION_FILE).write_text(
-		json.dumps(session, indent=2), encoding='utf-8')
+	_write_session(session, session_root)
 	return state
 
 
-def _launch(args):
+def _validate_launch_args(args):
 	validate_large_count(args.large)
 	validate_deep_count(args.deep)
 	validate_archive_count(args.archive)
@@ -174,13 +189,13 @@ def _launch(args):
 		raise ValueError('--first-start cannot be used with --previous-version.')
 	if previous_version is not None and not previous_version.strip():
 		raise ValueError('previous version must not be empty.')
-	now = time.time()
-	root = _root()
-	root.mkdir(parents=True, exist_ok=True)
-	reap_stale(root, now)
-	session_id = uuid.uuid4().hex
-	session_root = root / session_id
-	profile = session_root / 'profile'
+	return (archive_large_file, core_settings, previous_version, first_start,
+		demo, drop_plugin, platform_test_plugin, plugin_info_fixtures,
+		mapped_drive, virtual_phone)
+
+
+def _make_launch_fixtures(args, session_root, now, mapped_drive, virtual_phone,
+		archive_large_file):
 	left = Path(args.left).resolve() if args.left else session_root / 'left'
 	right = Path(args.right).resolve() if args.right else session_root / 'right'
 	mapped_fixture = None
@@ -203,15 +218,18 @@ def _launch(args):
 	else:
 		deep = None
 		archive = None
+	return left, right, mapped_fixture, virtual_phone_storage, deep, archive
+
+
+def _write_launch_settings(profile, port, core_settings, first_start, demo,
+		previous_version):
 	local = profile / 'Local'
 	local.mkdir(parents=True, exist_ok=True)
-	port = _reserve_port()
 	settings = {'single_instance': False, 'scripting_api': {
 		'enabled': True, 'automation': True, 'port': port,
 		'command_access': 'all', 'allowed_hosts': [],
 	}}
 	if not first_start and demo is None:
-		# A demo check needs the consent question to remain unanswered.
 		settings.update({'error_reports': False, 'usage_metrics': False})
 	settings_path = local / 'Settings.json'
 	settings_path.write_text(json.dumps(settings, indent=2), encoding='utf-8')
@@ -226,17 +244,11 @@ def _launch(args):
 	token_path = local / 'ScriptingApiToken.txt'
 	token_path.write_text(uuid.uuid4().hex, encoding='utf-8')
 	write_core_settings(profile, core_settings)
-	drop_source = make_drop_source(session_root)
-	session = {
-		'session_id': session_id, 'pid': None, 'port': port,
-		'token_path': str(token_path), 'profile': str(profile),
-		'left': str(left), 'right': str(right),
-		'drop_source': str(drop_source),
-		'build': describe_build(
-			Path(__file__).resolve().parents[2],
-			os.environ.get('FMAN_PYTHON', sys.executable),
-		).to_dict(),
-	}
+	return token_path
+
+
+def _add_optional_session_data(session, virtual_phone_storage, session_id,
+		deep, archive, demo, plugin_info_fixtures):
 	if deep is not None:
 		session['deep'] = str(deep)
 	if archive is not None:
@@ -252,6 +264,61 @@ def _launch(args):
 			'device_name': VIRTUAL_PHONE_DEVICE_NAME,
 			'mtp_root': VIRTUAL_PHONE_MTP_ROOT,
 		}
+
+
+def _cleanup_failed_launch(session, session_root):
+	_clear_current(session)
+	try:
+		unmap_session_drive(session)
+	except OSError:
+		pass
+	if 'virtual_phone' in session:
+		stop_error_message = None
+		try:
+			stop_virtual_phone(session['virtual_phone'])
+		except RuntimeError as stop_error:
+			stop_error_message = str(stop_error)
+			session['virtual_phone_cleanup_error'] = stop_error_message
+		(session_root / SESSION_FILE).write_text(
+			json.dumps(session, indent=2), encoding='utf-8')
+		if 'virtual_phone_cleanup_error' in session:
+			return stop_error_message
+	shutil.rmtree(session_root, ignore_errors=True)
+	return None
+
+
+def _launch(args):
+	(archive_large_file, core_settings, previous_version, first_start, demo,
+		drop_plugin, platform_test_plugin, plugin_info_fixtures, mapped_drive,
+		virtual_phone) = _validate_launch_args(args)
+	now = time.time()
+	root = _root()
+	root.mkdir(parents=True, exist_ok=True)
+	reap_stale(root, now)
+	session_id = uuid.uuid4().hex
+	session_root = root / session_id
+	profile = session_root / 'profile'
+	(left, right, mapped_fixture, virtual_phone_storage, deep,
+		archive) = _make_launch_fixtures(
+			args, session_root, now, mapped_drive, virtual_phone,
+			archive_large_file)
+	port = _reserve_port()
+	token_path = _write_launch_settings(
+		profile, port, core_settings, first_start, demo, previous_version)
+	drop_source = make_drop_source(session_root)
+	session = {
+		'session_id': session_id, 'pid': None, 'port': port,
+		'token_path': str(token_path), 'profile': str(profile),
+		'left': str(left), 'right': str(right),
+		'drop_source': str(drop_source),
+		'build': describe_build(
+			Path(__file__).resolve().parents[2],
+			os.environ.get('FMAN_PYTHON', sys.executable),
+		).to_dict(),
+	}
+	_add_optional_session_data(
+		session, virtual_phone_storage, session_id, deep, archive, demo,
+		plugin_info_fixtures)
 	try:
 		if virtual_phone_storage is not None:
 			(session_root / SESSION_FILE).write_text(
@@ -292,26 +359,13 @@ def _launch(args):
 			fixture = make_network_share(session_root, now)
 			session['network_share'] = fixture.url
 			session['network_share_unc'] = fixture.unc
+		_write_session(session, session_root)
 		_start_fman(session, session_root)
-		(session_root / SESSION_FILE).write_text(
-			json.dumps(session, indent=2), encoding='utf-8')
+		_write_session(session, session_root)
 	except Exception as error:
-		try:
-			unmap_session_drive(session)
-		except OSError:
-			pass
-		if 'virtual_phone' in session:
-			stop_error_message = None
-			try:
-				stop_virtual_phone(session['virtual_phone'])
-			except RuntimeError as stop_error:
-				stop_error_message = str(stop_error)
-				session['virtual_phone_cleanup_error'] = stop_error_message
-			(session_root / SESSION_FILE).write_text(
-				json.dumps(session, indent=2), encoding='utf-8')
-			if 'virtual_phone_cleanup_error' in session:
-				raise RuntimeError('%s; %s' % (error, stop_error_message)) from error
-		shutil.rmtree(session_root, ignore_errors=True)
+		cleanup_error_message = _cleanup_failed_launch(session, session_root)
+		if cleanup_error_message is not None:
+			raise RuntimeError('%s; %s' % (error, cleanup_error_message)) from error
 		raise
 	detached_popen(
 		[
@@ -339,7 +393,7 @@ def _run(args):
 	session = _read_current()
 	if args.action == 'close':
 		session_root = Path(session['profile']).parent
-		if 'start_time' not in session:
+		if 'start_time' not in session and session.get('pid') is not None:
 			subprocess.run(['taskkill', '/PID', str(session['pid']), '/T', '/F'],
 				check=False, stdout=subprocess.DEVNULL,
 				stderr=subprocess.DEVNULL)

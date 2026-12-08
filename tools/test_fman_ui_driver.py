@@ -16,6 +16,33 @@ import test_fman_ui_process_launch
 
 
 class FmanUiTest(TestCase):
+	def test_close_resolves_partial_launch_and_failed_launch_clears_current(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'fman-ui'
+			current = root / 'current.json'
+			args = fman_ui._parser().parse_args(['launch'])
+			def fail_after_close(session, session_root):
+				active = json.loads(current.read_text(encoding='utf-8'))
+				self.assertEqual(session['session_id'], active['session_id'])
+				self.assertEqual(session_root, Path(active['profile']).parent)
+				fman_ui._run(SimpleNamespace(action='close'))
+				raise RuntimeError('startup failed')
+			with patch.object(fman_ui, '_root', return_value=root), \
+				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, '_reserve_port', return_value=12345), \
+				patch.object(fman_ui, '_start_fman', side_effect=fail_after_close), \
+				patch.object(
+					fman_ui, 'close_session', return_value=0
+				) as close_session, \
+				patch.object(fman_ui.subprocess, 'run') as run:
+				with self.assertRaisesRegex(RuntimeError, 'startup failed'):
+					fman_ui._launch(args)
+			close_session.assert_called_once()
+			taskkill_calls = [call.args[0] for call in run.call_args_list
+				if call.args and call.args[0][0] == 'taskkill']
+			self.assertEqual([], taskkill_calls)
+			self.assertFalse(current.exists())
+
 	def _write_session(self, temp):
 		root = Path(temp) / 'fman-ui'
 		left = root / 'left'
