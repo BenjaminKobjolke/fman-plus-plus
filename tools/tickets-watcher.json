@@ -185,7 +185,8 @@
   ],
   "analysis_command_failing_tests": {
     "tools\\run_tests.bat": [
-      "(errors=5)"
+      "(errors=5)",
+      "(failures=1)"
     ]
   }
 }
