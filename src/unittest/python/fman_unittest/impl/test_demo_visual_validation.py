@@ -17,6 +17,31 @@ class DemoVisualValidationTest(unittest.TestCase):
 	def setUp(self):
 		self.project_root = Path(__file__).resolve().parents[5]
 
+	def test_set_text_editor_demo_registered_for_stills(self):
+		from fman.impl.demo_scripts import DEMOS
+
+		demo = DEMOS[49]
+		self.assertEqual(demo.name, 'visual-set-text-editor')
+		self.assertIn(
+			'Set text editor',
+			[step.line for step in demo.steps
+			 if step.__class__.__name__ == 'Command'],
+		)
+		self.assertEqual(
+			[step.name for step in demo.steps
+			 if step.__class__.__name__ == 'ScreenStill'],
+			['set-text-editor-choices'],
+		)
+		config = json.loads(
+			(self.project_root / 'tools' / 'create_media' / 'fman.json')
+			.read_text()
+		)
+		registered_demo = next(
+			item for item in config['demos'] if item['id'] == 49
+		)
+		self.assertEqual(registered_demo['name'], demo.name)
+		self.assertEqual(registered_demo['formats'], [])
+
 	def test_plugin_info_demo_is_registered_for_short_and_long_stills(self):
 		from fman.impl.demo_scripts import DEMOS
 

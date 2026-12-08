@@ -1,4 +1,5 @@
-"""Focused stills for Go To, archive extraction and settings-save checks."""
+"""Focused stills for Set text editor, plugin info, navigation, archive,
+and settings checks."""
 
 from automated_screenshot_connector import (
 	Command, DemoScript, Pause, PressKey, Screenshot, TypeText,
@@ -10,6 +11,17 @@ from fman.impl.demo import (
 )
 
 VISUAL_VALIDATION_CLIPS = {
+	49: DemoScript(
+		id=49,
+		name='visual-set-text-editor',
+		steps=(
+			Pause(1.5),
+			PressKey('Ctrl+Shift+P'), Pause(0.7),
+			Command('Set text editor'), Pause(1.0),
+			*(PressKey('Down') for _ in range(7)), Pause(0.5),
+			ScreenStill('set-text-editor-choices'), Pause(0.5),
+		),
+	),
 	48: DemoScript(
 		id=48,
 		name='visual-plugin-info-dialog',

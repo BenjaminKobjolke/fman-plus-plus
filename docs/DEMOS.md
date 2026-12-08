@@ -887,6 +887,8 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    `ScreenStill` captures for a short README description and a long one. The
    short still checks content fit and pane font sizing; the long still checks
    the 80% window cap and scrolling.
+   Demo 49, `visual-set-text-editor`, opens Set text editor from the command
+   palette and captures the available choices in a still before one is selected.
    A palette command whose flow needs seeded data or several dialogs gets a
    focused stills demo instead of demo 14.
    A feature demo that needs a signed-in fman account goes into demo 16, which
