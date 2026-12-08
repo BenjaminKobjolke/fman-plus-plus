@@ -350,6 +350,37 @@ class DemoPlayerTest(TestCase):
 		view.setFocus.assert_called_once_with()
 		advance.assert_called_once_with()
 
+	def test_close_native_dialogs_restores_last_pane_when_fman_is_inactive(self):
+		plugin_support = MagicMock()
+		plugin_support.get_active_pane.return_value = None
+		left_pane, right_pane = MagicMock(), MagicMock()
+		focus_widget = MagicMock()
+		left_pane._widget.isAncestorOf.return_value = False
+		right_pane._widget.isAncestorOf.return_value = True
+		plugin_support.get_panes.return_value = [left_pane, right_pane]
+		player = DemoPlayer(
+			self.window, MagicMock(),
+			DemoScript(
+				id=99, name='test',
+				steps=(CustomStep(CloseNativeDialogs()),),
+			),
+			1, MagicMock(), plugin_support=plugin_support,
+		)
+
+		with patch('fman.impl.demo_native_dialogs.close_native_dialogs'):
+			with patch('fman.impl.demo.QTimer.singleShot') as single_shot:
+				with patch.object(self.window, 'focusWidget',
+						return_value=focus_widget):
+					with patch.object(self.window, 'activateWindow') as activate:
+						with patch.object(player, '_advance') as advance:
+							player._close_native_dialogs()
+							single_shot.call_args.args[1]()
+
+		activate.assert_called_once_with()
+		right_pane._widget._view_mode.visible_view().setFocus.assert_called_once_with()
+		left_pane._widget._view_mode.visible_view().setFocus.assert_not_called()
+		advance.assert_called_once_with()
+
 	def test_raise_native_dialogs_lifts_only_own_visible_shell_dialogs(self):
 		client = MagicMock(spec=DemoClient)
 		player = DemoPlayer(

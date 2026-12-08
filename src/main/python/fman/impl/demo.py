@@ -83,6 +83,13 @@ class RaiseExplorerWindow:
 
 
 @dataclass(frozen=True)
+class OpenExplorerWindow:
+	"""Open an Explorer window for a demo folder."""
+
+	path: str
+
+
+@dataclass(frozen=True)
 class CloseNativeDialogs:
 	"""Close this process's native shell dialogs and return focus to the file list."""
 
@@ -248,6 +255,8 @@ class DemoPlayer(QObject):
 			elif isinstance(action.step, RaiseExplorerWindow):
 				if not self._raise_explorer_window(action.step):
 					return
+			elif isinstance(action.step, OpenExplorerWindow):
+				subprocess.Popen(['explorer.exe', action.step.path])
 			elif isinstance(action.step, LaunchFman):
 				self._launch_fman(action.step)
 			elif isinstance(action.step, ExpectChildWindow):
@@ -425,7 +434,18 @@ class DemoPlayer(QObject):
 		def restore_focus():
 			self._window.activateWindow()
 			pane = self._plugin_support.get_active_pane()
-			pane._widget._view_mode.visible_view().setFocus()
+			if pane is None:
+				focus_widget = self._window.focusWidget()
+				panes = self._plugin_support.get_panes()
+				pane = next((
+					candidate for candidate in panes
+					if focus_widget is not None and (
+						focus_widget is candidate._widget
+						or candidate._widget.isAncestorOf(focus_widget)
+					)
+				), panes[0] if panes else None)
+			if pane is not None:
+				pane._widget._view_mode.visible_view().setFocus()
 			self._advance()
 
 		QTimer.singleShot(500, restore_focus)

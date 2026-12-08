@@ -17,6 +17,91 @@ class DemoVisualValidationTest(unittest.TestCase):
 	def setUp(self):
 		self.project_root = Path(__file__).resolve().parents[5]
 
+	def test_cursor_focus_demo_captures_panes_popups_and_background_by_theme(self):
+		from fman.impl.demo_scripts import DEMOS
+
+		demo = DEMOS[50]
+		self.assertEqual(demo.name, 'visual-cursor-focus')
+		self.assertEqual(
+			[step.name for step in demo.steps
+			 if step.__class__.__name__ == 'ScreenStill'],
+			[
+				f'cursor-{state}-{theme.lower().replace(" ", "-")}'
+				for theme in ('Light', 'Dark', 'High Contrast')
+				for state in ('pane-focus', 'popup-focus', 'background')
+			],
+		)
+		keys = [step.chord for step in demo.steps
+			if step.__class__.__name__ == 'PressKey']
+		self.assertTrue(any(
+			keys[index:index + 3] == ['Home', 'Tab', 'Home']
+			for index in range(len(keys) - 2)
+		))
+		self.assertIn(
+			'RaiseExplorerWindow',
+			[step.__class__.__name__ for step in demo.steps],
+		)
+		self.assertEqual(
+			[step.title_part for step in demo.steps
+			 if step.__class__.__name__ == 'RaiseExplorerWindow'],
+			['visual-cursor-focus'] * 3,
+		)
+		self.assertEqual(
+			sum(step.__class__.__name__ == 'OpenExplorerWindow'
+				for step in demo.steps),
+			3,
+		)
+		commands = [step.line for step in demo.steps
+			if step.__class__.__name__ == 'Command']
+		for theme in ('Light', 'Dark', 'High Contrast'):
+			self.assertEqual(commands.count(theme), 1)
+		steps = [step.__class__.__name__ for step in demo.steps]
+		for theme in ('Light', 'Dark', 'High Contrast'):
+			still = f'cursor-popup-focus-{theme.lower().replace(" ", "-")}'
+			still_index = next(
+				index for index, step in enumerate(demo.steps)
+				if getattr(step, 'name', None) == still
+			)
+			self.assertEqual(steps[still_index - 2:still_index],
+				['TypeText', 'Pause'])
+			self.assertEqual(steps[still_index + 1], 'Pause')
+			background = f'cursor-background-{theme.lower().replace(" ", "-")}'
+			background_index = next(
+				index for index, step in enumerate(demo.steps)
+				if getattr(step, 'name', None) == background
+			)
+			self.assertEqual(
+				[(step.__class__.__name__, getattr(step, 'chord', None))
+				 for step in demo.steps[background_index + 1:background_index + 3]],
+				[('Pause', None), ('CloseNativeDialogs', None)],
+			)
+			self.assertEqual(
+				demo.steps[background_index - 2].__class__.__name__,
+				'RaiseExplorerWindow',
+			)
+			self.assertEqual(
+				demo.steps[background_index - 4].__class__.__name__,
+				'OpenExplorerWindow',
+			)
+			self.assertEqual(
+				demo.steps[background_index + 3].__class__.__name__,
+				'Pause',
+			)
+		self.assertEqual(
+			sum(step.__class__.__name__ == 'TypeText'
+				for step in demo.steps), 3,
+		)
+
+		config = json.loads(
+			(self.project_root / 'tools' / 'create_media' / 'fman.json')
+			.read_text()
+		)
+		registered_demo = next(
+			item for item in config['demos'] if item['id'] == 50
+		)
+		self.assertEqual(registered_demo['name'], demo.name)
+		self.assertEqual(registered_demo['formats'], [])
+
 	def test_set_text_editor_demo_registered_for_stills(self):
 		from fman.impl.demo_scripts import DEMOS
 

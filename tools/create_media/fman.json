@@ -123,6 +123,8 @@
     {"id": 48, "name": "visual-plugin-info-dialog", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 49, "name": "visual-set-text-editor", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 50, "name": "visual-cursor-focus", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

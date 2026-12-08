@@ -1,16 +1,50 @@
 """Focused stills for Set text editor, plugin info, navigation, archive,
 and settings checks."""
 
+import os
+
 from automated_screenshot_connector import (
 	Command, DemoScript, Pause, PressKey, Screenshot, TypeText,
 )
 from fman.impl.demo import (
 	AddNewConsoleDefault, ChangeDemoEnvironmentValue, ScreenStill,
-	ChooseContextMenuAction, OpenContextMenu, RaiseExplorerWindow,
+	ChooseContextMenuAction, CloseNativeDialogs, OpenContextMenu,
+	OpenExplorerWindow, RaiseExplorerWindow,
 	ShowSavedSettings, OpenPluginInfoDialog, ClosePluginInfoDialog,
 )
+from fman.impl.demo_scripts_listing import select_theme_steps
+
+
+def cursor_focus_steps(theme):
+	steps = [*select_theme_steps(theme, 0.8)]
+	steps.extend((
+		PressKey('Home'), PressKey('Tab'), PressKey('Home'), Pause(0.8),
+		ScreenStill(f'cursor-pane-focus-{theme.lower().replace(" ", "-")}'),
+		Pause(0.5),
+		PressKey('Ctrl+Shift+P'), Pause(0.7),
+		TypeText('select theme'), Pause(0.5),
+		ScreenStill(f'cursor-popup-focus-{theme.lower().replace(" ", "-")}'),
+		Pause(0.5), PressKey('Escape'), Pause(0.5),
+		OpenExplorerWindow(os.path.abspath(os.path.join(
+			os.path.dirname(__file__), '..', '..', '..', '..', '..',
+			'media', 'demos', 'visual-cursor-focus',
+		))),
+		Pause(1.0), RaiseExplorerWindow('visual-cursor-focus'), Pause(0.8),
+		ScreenStill(f'cursor-background-{theme.lower().replace(" ", "-")}'),
+		Pause(0.5), CloseNativeDialogs(), Pause(1.0),
+	))
+	return tuple(steps)
 
 VISUAL_VALIDATION_CLIPS = {
+	50: DemoScript(
+		id=50,
+		name='visual-cursor-focus',
+		steps=(
+			Pause(2.0),
+			*(step for theme in ('Light', 'Dark', 'High Contrast')
+				for step in cursor_focus_steps(theme)),
+		),
+	),
 	49: DemoScript(
 		id=49,
 		name='visual-set-text-editor',
