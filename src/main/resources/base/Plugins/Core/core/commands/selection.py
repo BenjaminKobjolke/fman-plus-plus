@@ -56,6 +56,9 @@ def _matches_pattern(pattern, name, is_folder):
 		pattern = pattern[:-1]
 	if pattern == ALL_FILES_MASK:
 		return not is_folder
+	if not any(wildcard in pattern for wildcard in '*?['):
+		# A plain word means "contains".
+		pattern = '*' + pattern + '*'
 	return fnmatchcase(name.lower(), pattern.lower())
 
 

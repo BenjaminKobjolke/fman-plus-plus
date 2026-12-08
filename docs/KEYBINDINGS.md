@@ -85,7 +85,7 @@ command palette — see
 | `PgUp` / `Num+PgUp` | `move_cursor_page_up` |
 | `Shift+PgUp` | `move_cursor_page_up` (extends selection) |
 | `Space` | `toggle_selection` |
-| `Num++` / `Num+-` | `select_group` / `deselect_group` (wildcard mask) |
+| `Num++` / `Num+-` | `select_group` / `deselect_group` (wildcard masks; masks without wildcards match names containing them, e.g. `invoice`) |
 | `Num+*` | `invert_selection` (files only) |
 | `Ctrl+Num++` / `Ctrl+Num+-` | `select_group` (all files) / `deselect` (all) |
 | `Alt+Num++` / `Alt+Num+-` | `select_same_extension` / `deselect_same_extension` |
