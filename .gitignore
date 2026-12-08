@@ -107,6 +107,8 @@ media/demos/visual-mega-folder-navigation/
 media/demos/visual-plugin-info-dialog/
 # Set-text-editor stills - recorded on demand for the screenshot check
 media/demos/visual-set-text-editor/
+# Cursor-focus stills - recorded on demand for the screenshot check
+media/demos/visual-cursor-focus/
 # Initial combined-capture output from the demo timing check
 media/demos/delete-progress/
 tmp
