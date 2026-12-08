@@ -61,9 +61,10 @@ def exec_in_window(dialog, parent, handoff=None):
 		dialog.setFocus()
 		if old_dialog:
 			old_dialog.close_for_switch()
-			old_dialog.deleteLater()
 		event_loop.exec()
 	finally:
+		if old_dialog:
+			old_dialog.deleteLater()
 		if not switched:
 			dialog.removeEventFilter(resize_filter)
 			parent.removeEventFilter(resize_filter)
