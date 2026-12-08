@@ -318,6 +318,21 @@ class SuggestLocationsTest(TestCase):
 		self.instance = SuggestLocations({}, self.fs)
 		# Should still find Downloads by prefix:
 		self._check_query_returns('dow', ['~/Downloads'], [[2, 3, 4]])
+	def test_pending_folder_search_keeps_visited_suggestions(self):
+		instance = SuggestLocations(
+			self.instance.visited_paths, self.fs,
+			folder_search=lambda _query: None
+		)
+
+		self.assertEqual(
+			[
+				os.path.join('~', 'Downloads'),
+				os.path.join('~', 'Dropbox', 'Work'),
+			],
+			[item.title for item in instance('dow')]
+		)
+		self.assertEqual([], self.fs.queried_prefixes)
+		self.assertEqual([], instance._prefixes_without_folders)
 	def test_longer_query_skips_search_after_a_miss(self):
 		instance = SuggestLocations({}, self.fs)
 		for query in ['xyz', 'xyzq', 'xyzqw']:

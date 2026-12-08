@@ -57,8 +57,10 @@ class SuggestLocations:
 					yield item.valueForAttribute_("kMDItemPath")
 			elif PLATFORM == 'Windows':
 				import adodbapi
+				import pythoncom
 				from pythoncom import com_error
 				try:
+					pythoncom.CoInitialize()
 					conn = adodbapi.connect(
 						"Provider=Search.CollatorDSO;"
 						"Extended Properties='Application=Windows';"
@@ -77,8 +79,9 @@ class SuggestLocations:
 						"SELECT TOP 5 System.ItemPathDisplay FROM SYSTEMINDEX "
 						"WHERE "
 						"System.ItemType = 'Directory' AND "
-						"System.ItemNameDisplay LIKE %r "
-						"ORDER BY System.ItemPathDisplay"
+						"System.ItemNameDisplay LIKE %r"
+						# Sorting makes Windows Search rank every matching folder (up
+						# to ~1.4 s); _gather_dirs re-sorts the results anyway.
 						% (escape(pattern) + '%')
 					)
 					for row in iter(cursor.fetchone, None):
@@ -89,7 +92,10 @@ class SuggestLocations:
 				except (adodbapi.Error, com_error):
 					pass
 
-	def __init__(self, visited_paths, file_system=None, labels=None, network=None):
+	def __init__(
+		self, visited_paths, file_system=None, labels=None, network=None,
+		folder_search=None
+	):
 		if file_system is None:
 			# Encapsulating filesystem-related functionality in a separate field
 			# allows us to use a different implementation for testing.
@@ -97,6 +103,7 @@ class SuggestLocations:
 		self.visited_paths = visited_paths
 		self.fs = file_system
 		self.network = network
+		self.folder_search = folder_search
 		# A longer name-prefix query cannot match after a prefix found no folders.
 		self._prefixes_without_folders = []
 		# {path: name} for directories that have a name of their own, such as
@@ -136,12 +143,16 @@ class SuggestLocations:
 			"""Compensate for directories not yet in self.visited_paths:"""
 			prefix = query.lower()
 			if not any(prefix.startswith(p) for p in self._prefixes_without_folders):
-				fs_folders = list(islice(
-					self.fs.find_folders_starting_with(query), 100
-				))
-				if not fs_folders:
-					self._prefixes_without_folders.append(prefix)
-				result.update(self._sorted(fs_folders)[:10])
+				if self.folder_search is None:
+					fs_folders = list(islice(
+						self.fs.find_folders_starting_with(query), 100
+					))
+				else:
+					fs_folders = self.folder_search(query)
+				if fs_folders is not None:
+					if not fs_folders:
+						self._prefixes_without_folders.append(prefix)
+					result.update(self._sorted(fs_folders)[:10])
 		return self._sorted(result)
 	def _normalize_query(self, query):
 		result = normpath(self.fs.expanduser(query))

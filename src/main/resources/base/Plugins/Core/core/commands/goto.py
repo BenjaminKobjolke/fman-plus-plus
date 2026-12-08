@@ -1,4 +1,5 @@
 from core.commands.util import get_user, get_well_known_dirs, is_hidden
+from core.debounced_folder_search import DebouncedFolderSearch
 from core.suggest_locations import SuggestLocations
 from core.palette_switch import COMMAND_PALETTE, GO_TO, palette_exit_keys, \
 	run_palette_switch, strip_command_prefix, goto_query_exit
@@ -28,18 +29,29 @@ class GoTo(DirectoryPaneCommand):
 			'query_exit': goto_query_exit,
 			'select_from': len(query) if continue_typing else 0
 		}
+		file_system = SuggestLocations.LocalFileSystem()
+		folder_search = DebouncedFolderSearch(
+			lambda text: list(islice(
+				file_system.find_folders_starting_with(text), 100
+			))
+		)
+		network = None
 		if PLATFORM == 'Windows':
 			from core.network_suggestions import NetworkSuggestions
 			network = NetworkSuggestions(visited_paths)
-			get_items = SuggestLocations(
-				_with_well_known_dirs(visited_paths),
-				labels=get_well_known_dirs(), network=network
-			)
-			quicksearch_kwargs['set_refresh'] = network.set_refresh
-		else:
-			get_items = SuggestLocations(
-				_with_well_known_dirs(visited_paths), labels=get_well_known_dirs()
-			)
+
+		get_items = SuggestLocations(
+			_with_well_known_dirs(visited_paths), file_system,
+			labels=get_well_known_dirs(), network=network,
+			folder_search=folder_search
+		)
+
+		def set_refresh(fn):
+			folder_search.set_refresh(fn)
+			if network is not None:
+				network.set_refresh(fn)
+
+		quicksearch_kwargs['set_refresh'] = set_refresh
 		result = show_quicksearch(
 			get_items, self._get_tab_completion, query,
 		title=translate(GOTO_TITLE), **quicksearch_kwargs
