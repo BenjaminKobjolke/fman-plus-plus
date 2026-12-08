@@ -825,7 +825,10 @@ class MainWindow(QMainWindow):
 		finally:
 			self._dialog = None
 			# A finished child is re-polished on every app-wide stylesheet change.
-			dialog.deleteLater()
+			# The next palette needs a handed-off Quicksearch's position.
+			if self._quicksearch_handoff is None or \
+				self._quicksearch_handoff.dialog is not dialog:
+				dialog.deleteLater()
 	@run_in_main_thread
 	def end_quicksearch_handoff(self):
 		handoff = self._quicksearch_handoff
@@ -841,6 +844,7 @@ class MainWindow(QMainWindow):
 			handoff.previous_focus
 		):
 			handoff.previous_focus.setFocus()
+		dialog.deleteLater()
 	@run_in_main_thread
 	def show_status_message(self, text, timeout_secs=None):
 		self._status_history.append(text)

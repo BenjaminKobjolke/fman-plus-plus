@@ -1,14 +1,17 @@
 """Focus, positioning and cancellation behavior of in-window dialogs."""
 
 from unittest import TestCase
+from unittest.mock import patch
 
-from PyQt5.QtCore import Qt, QTimer, pyqtSignal
+from PyQt5 import sip
+from PyQt5.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication, QDialog, QLineEdit, QMessageBox, \
 	QVBoxLayout, QWidget
 
 from fman.impl.in_window_dialog import Scrim, exec_in_window
 from fman.impl.prompt_popup import Prompt
+from fman.impl.quicksearch import Quicksearch
 from fman.impl.widgets import MainWindow, MessageBox
 
 
@@ -179,14 +182,41 @@ class InWindowDialogTest(TestCase):
 			second.reject()
 		QTimer.singleShot(0, check_handoff)
 		_, next_handoff = exec_in_window(second, self.parent, handoff)
+		first_is_visible = not sip.isdeleted(first) and first.isVisible()
 
 		self.assertIsNone(next_handoff)
 		self.assertEqual([(True, old_position, True)], observed)
-		self.assertFalse(first.isVisible())
+		self.assertFalse(first_is_visible)
 		self.assertIsNone(self.parent.findChild(Scrim))
 
+	def test_handed_off_dialog_survives_deferred_delete_until_next_palette_shows(self):
+		window = MainWindow(self.app, [], None, None, None, None)
+		window.resize(600, 400)
+		window.show()
+		self.app.processEvents()
+
+		with patch('fman.impl.widgets.Quicksearch', _SwitchingDialog):
+			first = _SwitchingDialog()
+			QTimer.singleShot(0, first.switching.emit)
+			window.exec_dialog(first)
+
+			QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+			self.assertFalse(sip.isdeleted(first))
+			self.assertIs(first, window._quicksearch_handoff.dialog)
+
+			second = _SwitchingDialog()
+			QTimer.singleShot(0, second.reject)
+			window.exec_dialog(second)
+
+		QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+		self.assertTrue(sip.isdeleted(first))
+		self.assertIsNone(window._quicksearch_handoff)
+		window.close()
+		window.deleteLater()
+		self.app.processEvents()
+
 	def test_ending_handoff_without_replacement_cleans_up_dialog_and_scrim(self):
-		window = MainWindow(None, [], None, None, None, None)
+		window = MainWindow(self.app, [], None, None, None, None)
 		window.resize(600, 400)
 		edit = QLineEdit(window)
 		window.show()
@@ -209,6 +239,8 @@ class InWindowDialogTest(TestCase):
 		self.assertIsNone(window._quicksearch_handoff)
 		self.assertFalse(first.isVisible())
 		self.assertEqual(dialog_position, first.pos())
+		QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+		self.assertTrue(sip.isdeleted(first))
 		self.assertIsNone(handoff.scrim.parent())
 		self.assertIs(edit, QApplication.focusWidget())
 		window.close()
