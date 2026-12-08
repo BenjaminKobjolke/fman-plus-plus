@@ -56,7 +56,10 @@ class PaletteExitKeysTest(TestCase):
 
 
 class RunPaletteSwitchTest(TestCase):
-	def test_runs_other_palette_with_current_query_and_typing_state(self):
+	@patch('core.palette_switch.end_quicksearch_handoff')
+	def test_runs_other_palette_with_current_query_and_typing_state(
+		self, end_quicksearch_handoff
+	):
 		pane = Mock(spec=['run_command'])
 		for from_text in (False, True):
 			with self.subTest(from_text=from_text):
@@ -67,3 +70,13 @@ class RunPaletteSwitchTest(TestCase):
 				pane.run_command.assert_called_once_with(GO_TO, {
 					'query': 'abc', 'continue_typing': from_text
 				})
+		self.assertEqual(2, end_quicksearch_handoff.call_count)
+	@patch('core.palette_switch.end_quicksearch_handoff')
+	def test_ends_handoff_when_target_command_raises(self, end_handoff):
+		pane = Mock(spec=['run_command'])
+		pane.run_command.side_effect = RuntimeError('failed')
+
+		with self.assertRaisesRegex(RuntimeError, 'failed'):
+			run_palette_switch(pane, QuicksearchExit('', GO_TO))
+
+		end_handoff.assert_called_once_with()

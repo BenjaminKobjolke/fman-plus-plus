@@ -23,6 +23,7 @@ from PyQt5.QtWidgets import QDialog, QLayout, QFrame, QVBoxLayout, QLineEdit, \
 class Quicksearch(QDialog):
 
 	shown = pyqtSignal()
+	switching = pyqtSignal()
 	_refresh_requested = pyqtSignal()
 
 	def __init__(
@@ -55,6 +56,8 @@ class Quicksearch(QDialog):
 		self._place_cursor_at_item(self._initial_item)
 	def get_result(self):
 		return self._result
+	def close_for_switch(self):
+		self.accept()
 	def request_refresh(self):
 		try:
 			self._refresh_requested.emit()
@@ -218,7 +221,7 @@ class Quicksearch(QDialog):
 					self._result = QuicksearchExit(
 						self._query.text(), command
 					)
-					self.accept()
+					self.switching.emit()
 				return True
 		if self._alt_accept and event.key() in (Key_Return, Key_Enter) \
 				and event.modifiers() & ShiftModifier:
@@ -249,7 +252,7 @@ class Quicksearch(QDialog):
 			command = self._query_exit(text)
 			if command:
 				self._result = QuicksearchExit(text, command, from_text=True)
-				self.accept()
+				self.switching.emit()
 				return
 		self._update_items(text)
 		self._place_cursor_at_item(0)

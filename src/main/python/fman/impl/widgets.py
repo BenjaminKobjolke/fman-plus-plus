@@ -27,6 +27,7 @@ from fman.impl.view.pane_view_mode import PaneViewMode
 from fman.url import as_human_readable, basename, splitscheme
 from PyQt5.QtCore import pyqtSignal, QTimer, Qt, QEvent, QSize, QPoint, \
 	QRect
+from PyQt5 import sip
 from PyQt5.QtGui import QKeySequence, QPainter
 from PyQt5.QtWidgets import QWidget, QMainWindow, QSplitter, QStatusBar, \
 	QMessageBox, QLineEdit, QFileDialog, QLabel, QDialog, \
@@ -597,6 +598,7 @@ class MainWindow(QMainWindow):
 		self._timer.timeout.connect(self.clear_status_message)
 		self._timer.setSingleShot(True)
 		self._dialog = None
+		self._quicksearch_handoff = None
 		self._help_menu = None
 		self._framed_geometry = None
 		self._init_help_menu(help_menu_actions)
@@ -790,12 +792,20 @@ class MainWindow(QMainWindow):
 		return self._dialog
 	@run_in_main_thread
 	def exec_dialog(self, dialog):
+		if not isinstance(dialog, Quicksearch):
+			self.end_quicksearch_handoff()
 		self._dialog = dialog
 		try:
 			self.before_dialog.emit(dialog)
 			dialog.moveToThread(self._app.thread())
 			if QApplication.activeModalWidget() is None:
-				return exec_in_window(dialog, self)
+				handoff = self._quicksearch_handoff if isinstance(
+					dialog, Quicksearch
+				) else None
+				self._quicksearch_handoff = None
+				result, new_handoff = exec_in_window(dialog, self, handoff)
+				self._quicksearch_handoff = new_handoff
+				return result
 			dialog.setParent(self)
 			make_frameless(dialog)
 			# Embedded dialogs share the window's opacity. Top-level dialogs
@@ -816,6 +826,21 @@ class MainWindow(QMainWindow):
 			self._dialog = None
 			# A finished child is re-polished on every app-wide stylesheet change.
 			dialog.deleteLater()
+	@run_in_main_thread
+	def end_quicksearch_handoff(self):
+		handoff = self._quicksearch_handoff
+		if handoff is None:
+			return
+		self._quicksearch_handoff = None
+		dialog = handoff.dialog
+		dialog.close_for_switch()
+		dialog.removeEventFilter(handoff.resize_filter)
+		self.removeEventFilter(handoff.resize_filter)
+		handoff.scrim.close()
+		if handoff.previous_focus is not None and not sip.isdeleted(
+			handoff.previous_focus
+		):
+			handoff.previous_focus.setFocus()
 	@run_in_main_thread
 	def show_status_message(self, text, timeout_secs=None):
 		self._status_history.append(text)

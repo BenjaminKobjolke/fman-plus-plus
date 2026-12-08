@@ -162,7 +162,23 @@ class QuicksearchTest(TestCase):
 			QuicksearchExit('>', 'command_palette', from_text=True),
 			dialog.get_result()
 		)
-		self.assertFalse(dialog.isVisible())
+		self.assertTrue(dialog.isVisible())
+		dialog.close()
+	def test_query_exit_emits_switching_without_finishing(self):
+		dialog = Quicksearch(
+			self.parent, _StubApp(), _CSS, lambda _query: [],
+			query_exit=lambda _text: 'command_palette'
+		)
+		finished = []
+		switching = []
+		dialog.finished.connect(finished.append)
+		dialog.switching.connect(lambda: switching.append(True))
+		dialog.show()
+		dialog._query.setText('>')
+
+		self.assertEqual([True], switching)
+		self.assertEqual([], finished)
+		self.assertTrue(dialog.isVisible())
 		dialog.close()
 	def test_query_without_exit_updates_items_and_keeps_dialog_open(self):
 		queries = []
@@ -295,13 +311,20 @@ class QuicksearchTest(TestCase):
 			self.parent, _StubApp(), _CSS, lambda _query: [],
 			exit_keys={'Ctrl+P': 'go_to'}
 		)
+		finished = []
+		switching = []
+		dialog.finished.connect(finished.append)
+		dialog.switching.connect(lambda: switching.append(True))
 		dialog.show()
 		QTest.keyClicks(dialog._query, 'abc')
 		QTest.keyClick(dialog._query, Qt.Key_P, Qt.ControlModifier)
 		self.app.processEvents()
 
 		self.assertEqual(QuicksearchExit('abc', 'go_to'), dialog.get_result())
-		self.assertFalse(dialog.isVisible())
+		self.assertTrue(dialog.isVisible())
+		self.assertEqual(0, dialog.result())
+		self.assertEqual([True], switching)
+		self.assertEqual([], finished)
 		dialog.close()
 
 	def test_exit_key_mapped_to_none_closes_without_result(self):
