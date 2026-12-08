@@ -17,6 +17,38 @@ class DemoVisualValidationTest(unittest.TestCase):
 	def setUp(self):
 		self.project_root = Path(__file__).resolve().parents[5]
 
+	def test_quicksearch_handoff_demo_captures_each_palette_transition(self):
+		from fman.impl.demo_scripts import DEMOS
+
+		demo = DEMOS[51]
+		self.assertEqual(demo.name, 'visual-quicksearch-handoff')
+		sequence = [
+			(step.__class__.__name__, getattr(step, 'chord', None),
+			 getattr(step, 'text', None), getattr(step, 'name', None))
+			for step in demo.steps
+			if step.__class__.__name__ in ('PressKey', 'TypeText', 'Screenshot')
+		]
+		self.assertEqual(sequence, [
+			('PressKey', 'Ctrl+P', None, None),
+			('Screenshot', None, None, 'quicksearch-goto-before-file-mention'),
+			('TypeText', None, '@', None),
+			('Screenshot', None, None, 'quicksearch-file-mention'),
+			('PressKey', 'Backspace', None, None),
+			('Screenshot', None, None, 'quicksearch-goto-after-backspace'),
+			('TypeText', None, '>', None),
+			('Screenshot', None, None, 'quicksearch-command-palette'),
+		])
+
+		config = json.loads(
+			(self.project_root / 'tools' / 'create_media' / 'fman.json')
+			.read_text()
+		)
+		registered_demo = next(
+			item for item in config['demos'] if item['id'] == 51
+		)
+		self.assertEqual(registered_demo['name'], demo.name)
+		self.assertEqual(registered_demo['formats'], [])
+
 	def test_cursor_focus_demo_captures_panes_popups_and_background_by_theme(self):
 		from fman.impl.demo_scripts import DEMOS
 

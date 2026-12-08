@@ -36,6 +36,21 @@ def cursor_focus_steps(theme):
 	return tuple(steps)
 
 VISUAL_VALIDATION_CLIPS = {
+	51: DemoScript(
+		id=51,
+		name='visual-quicksearch-handoff',
+		steps=(
+			Pause(2.0),
+			PressKey('Ctrl+P'), Pause(1.7),
+			Screenshot('quicksearch-goto-before-file-mention'), Pause(0.5),
+			TypeText('@'), Pause(0.8),
+			Screenshot('quicksearch-file-mention'), Pause(0.5),
+			PressKey('Backspace'), Pause(0.8),
+			Screenshot('quicksearch-goto-after-backspace'), Pause(0.5),
+			TypeText('>'), Pause(0.8),
+			Screenshot('quicksearch-command-palette'), Pause(0.5),
+		),
+	),
 	50: DemoScript(
 		id=50,
 		name='visual-cursor-focus',

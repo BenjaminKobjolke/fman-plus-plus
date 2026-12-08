@@ -339,6 +339,11 @@ composing stale inputs.
   commands newest first, followed by the remaining commands alphabetically. Use
   it to check recent-command ordering; a change that adds a palette command should
   add a `TypeText` query plus a `Screenshot` still here.
+- **51 `visual-quicksearch-handoff`** — focused stills of Go To before typing
+  `@`, File Mention after the switch, Go To after Backspace, and Command Palette
+  after typing `>`. Use it for screenshot checks of quicksearch handoffs; the
+  captures show whether the popup and dimmed background stay in place as the
+  palette changes.
 - **15 `listing`** — stills of both panes without and with file age shading on
   backdated scratch files. It also takes `listing-file-colors` and
   `listing-file-colors-with-age` with **Toggle file coloring** on, then turns
@@ -883,6 +888,9 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    Use the `OpenContextMenu` step for demos that need the file context menu.
    A demo intended for visual checks should include `Screenshot` steps for each
    UI state those checks need to judge.
+   Demo 51, `visual-quicksearch-handoff`, captures the Go To, File Mention and
+   Command Palette states around `@`, `>`, and Backspace switches. Use it for
+   screenshot checks that need to judge quicksearch handoffs.
    Demo 48, `visual-plugin-info-dialog`, uses nonblocking Core dialogs and
    `ScreenStill` captures for a short README description and a long one. The
    short still checks content fit and pane font sizing; the long still checks
