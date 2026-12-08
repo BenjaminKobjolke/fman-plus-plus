@@ -836,15 +836,16 @@ class MainWindow(QMainWindow):
 			return
 		self._quicksearch_handoff = None
 		dialog = handoff.dialog
-		dialog.close_for_switch()
-		dialog.removeEventFilter(handoff.resize_filter)
+		if not sip.isdeleted(dialog):
+			dialog.close_for_switch()
+			dialog.removeEventFilter(handoff.resize_filter)
+			dialog.deleteLater()
 		self.removeEventFilter(handoff.resize_filter)
 		handoff.scrim.close()
 		if handoff.previous_focus is not None and not sip.isdeleted(
 			handoff.previous_focus
 		):
 			handoff.previous_focus.setFocus()
-		dialog.deleteLater()
 	@run_in_main_thread
 	def show_status_message(self, text, timeout_secs=None):
 		self._status_history.append(text)

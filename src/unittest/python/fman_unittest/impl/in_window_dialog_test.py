@@ -247,6 +247,34 @@ class InWindowDialogTest(TestCase):
 		window.deleteLater()
 		self.app.processEvents()
 
+	def test_ending_handoff_after_dialog_was_deleted_cleans_up_live_resources(self):
+		window = MainWindow(self.app, [], None, None, None, None)
+		window.resize(600, 400)
+		edit = QLineEdit(window)
+		window.show()
+		self.app.processEvents()
+		window.activateWindow()
+		edit.setFocus()
+		self.app.processEvents()
+
+		first = _SwitchingDialog()
+		QTimer.singleShot(0, first.switching.emit)
+		_, handoff = exec_in_window(first, window)
+		window._quicksearch_handoff = handoff
+		first.deleteLater()
+		QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+		self.assertTrue(sip.isdeleted(first))
+
+		window.end_quicksearch_handoff()
+		self.app.processEvents()
+
+		self.assertIsNone(window._quicksearch_handoff)
+		self.assertIsNone(handoff.scrim.parent())
+		self.assertIs(edit, QApplication.focusWidget())
+		window.close()
+		window.deleteLater()
+		self.app.processEvents()
+
 	def test_prompt_focus_tab_and_enter_work_when_embedded(self):
 		prompt = Prompt(
 			self.parent, self.app, {}, 'Name', default='archive.tar.gz',
