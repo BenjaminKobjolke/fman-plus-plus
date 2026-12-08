@@ -30,6 +30,6 @@ def paint_colored(delegate, paint, painter, option, index):
 	)
 	color = QColor(color)
 	if not opt.state & QStyle.State_Enabled:
-		color.setAlphaF(color.alphaF() * themes._HIDDEN_OPACITY)
+		color.setAlphaF(color.alphaF() * themes._FADED_OPACITY)
 	painter.setPen(color)
 	painter.drawText(text_rect, opt.displayAlignment, text)
