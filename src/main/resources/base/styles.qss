@@ -17,9 +17,11 @@ FolderTreeView::item:selected {
 	background-color: $pane_bg;
 }
 
-FolderTreeView::item:selected:active,
 FolderTreeView::item:selected:focus {
 	background-color: $pane_cursor_bg;
+}
+FolderTreeView::item:selected:!focus {
+	background-color: $pane_cursor_bg_muted;
 }
 
 FolderTreeView::branch:selected {
@@ -86,8 +88,11 @@ CompactFileView::item:selected, CompactFileView::item:selected:disabled {
 	background-color: $pane_bg;
 }
 
-QTableView::item:focus, CompactFileView::item:focus {
+QTableView::item:focus:active, CompactFileView::item:focus:active {
 	background-color: $pane_cursor_bg;
+}
+QTableView::item:focus:!active, CompactFileView::item:focus:!active {
+	background-color: $pane_cursor_bg_muted;
 }
 
 /*
@@ -120,9 +125,11 @@ FolderTreeView[fman_background="true"]::branch {
 	background: transparent;
 }
 
-FolderTreeView[fman_background="true"]::item:selected:active,
 FolderTreeView[fman_background="true"]::item:selected:focus {
 	background-color: $pane_cursor_bg;
+}
+FolderTreeView[fman_background="true"]::item:selected:!focus {
+	background-color: $pane_cursor_bg_muted;
 }
 
 QTableView #editor, CompactFileView #editor {

@@ -135,6 +135,7 @@ DEFAULT_COLORS = {
 	'pane_selected_fg': '#f92672',
 	'pane_new_fg': '#a6e22e',
 	'pane_cursor_bg': '#49483e',
+	'pane_cursor_bg_muted': '#9949483e',
 	'header_bg': '#363731',
 	# File coloring (Core's default file_color_rules)
 	FILE_IMAGE_FG: '#e6db74',
@@ -230,9 +231,10 @@ FALLBACKS = {
 # a theme's pane foreground.
 _FADED = {
 	'pane_hidden_fg': 'pane_fg',
-	'pane_hidden_fg_dir': 'pane_fg_dir'
+	'pane_hidden_fg_dir': 'pane_fg_dir',
+	'pane_cursor_bg_muted': 'pane_cursor_bg'
 }
-_HIDDEN_OPACITY = 0.6
+_FADED_OPACITY = 0.6
 
 # A theme's value ends up inside a QSS declaration, so anything that could
 # close it turns a theme file into a stylesheet injection. The quotes are
@@ -264,7 +266,7 @@ def resolve_colors(theme_json):
 
 def _faded(color):
 	color = QColor(color)
-	color.setAlphaF(color.alphaF() * _HIDDEN_OPACITY)
+	color.setAlphaF(color.alphaF() * _FADED_OPACITY)
 	return color.name(QColor.HexArgb)
 
 def build_tokens(colors, font):

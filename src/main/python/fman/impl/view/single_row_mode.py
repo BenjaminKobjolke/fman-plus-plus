@@ -62,6 +62,10 @@ class SingleRowModeDelegate(QStyledItemDelegate):
 	def adapt_style_option(self, option, index):
 		if self._should_draw_cursor(index):
 			option.state |= QStyle.State_HasFocus
+			if self._cursor_is_active():
+				option.state |= QStyle.State_Active
+			else:
+				option.state &= ~QStyle.State_Active
 	def _should_draw_cursor(self, index):
 		# Highlight the entire row (rather than just the first column) on focus.
 		view = self._view
@@ -71,8 +75,11 @@ class SingleRowModeDelegate(QStyledItemDelegate):
 			return True
 		nofocus_reason = view._focus_out_reason
 		if view.isActiveWindow():
-			# Check if the reason we don't have focus is a context menu:
-			return nofocus_reason == Qt.PopupFocusReason
+			# Keep the marker visible when focus moves to another pane or a
+			# popup. The other pane's delegate will draw its cursor as active.
+			return nofocus_reason in (
+				Qt.OtherFocusReason, Qt.PopupFocusReason
+			)
 		# QTableView::item:focus is only applied when the window has focus. This
 		# means that the cursor disappears when the window is in the background
 		# (or behind a modal). This leads to non-pleasant flickering effects.
@@ -83,3 +90,9 @@ class SingleRowModeDelegate(QStyledItemDelegate):
 			Qt.MenuBarFocusReason
 		)
 		return would_have_focus
+	def _cursor_is_active(self):
+		view = self._view
+		return view.hasFocus() or (
+			view.isActiveWindow()
+			and view._focus_out_reason == Qt.PopupFocusReason
+		)

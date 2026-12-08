@@ -53,6 +53,13 @@ class SubstituteTest(TestCase):
 		self.assertEqual('100$ ', substitute('100$ ', {'foo': 'x'}))
 
 class ResolveColorsTest(TestCase):
+	def test_muted_cursor_color_follows_the_theme_cursor_color(self):
+		self.assertEqual(
+			'#99443322',
+			resolve_colors({'colors': {'pane_cursor_bg': '#443322'}})[
+				'pane_cursor_bg_muted'
+			]
+		)
 	def test_hidden_file_colors_follow_pane_foreground_at_sixty_percent(self):
 		result = resolve_colors({'colors': {'pane_fg': '#abcdef'}})
 		self.assertEqual('#99abcdef', result['pane_hidden_fg'])
