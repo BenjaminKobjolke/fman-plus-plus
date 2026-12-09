@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Flexibilnejší spôsob prehliadania",
+  "notes": [
+    "Novinka: Vyberte si motív Finder Light alebo Finder Dark s pruhovanými riadkami a výraznejším zvýraznením výberu.",
+    "Vylepšenie: Millerove stĺpce si teraz pamätajú otvorené stĺpce, podporujú navigáciu klávesom Tab aj filtrovanie jednotlivých stĺpcov a zachovávajú nastavenia zoradenia a viditeľnosti pre každý stĺpec."
+  ]
+}

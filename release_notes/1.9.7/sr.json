@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Fleksibilniji način pregledanja",
+  "notes": [
+    "Novo: Izaberite temu Finder Light ili Finder Dark, sa naizmenično obojenim redovima i uočljivijim isticanjem izbora.",
+    "Poboljšano: Millerove kolone sada pamte otvorene kolone, podržavaju navigaciju tasterom Tab i filtriranje po kolonama, a zadržavaju i podešavanja sortiranja i vidljivosti za svaku kolonu."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Un modo più flessibile per esplorare",
+  "notes": [
+    "Novità: scegli i temi Finder Light o Finder Dark, con righe a bande alternate e selezioni evidenziate più chiaramente.",
+    "Miglioramenti: le colonne Miller ora ricordano le colonne aperte, supportano la navigazione con il tasto Tab e i filtri per colonna, e mantengono le impostazioni di ordinamento e visibilità di ogni colonna."
+  ]
+}

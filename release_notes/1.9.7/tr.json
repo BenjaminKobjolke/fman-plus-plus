@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Gezinmenin daha esnek bir yolu",
+  "notes": [
+    "Yeni: Çizgili satırlar ve daha belirgin seçim vurgularıyla Finder Açık veya Finder Koyu temalarını seçin.",
+    "İyileştirildi: Miller sütunları artık açık sütunlarınızı hatırlıyor, Tab tuşuyla gezinmeyi ve sütun bazında filtrelemeyi destekliyor; her sütunun sıralama ve görünürlük ayarlarını koruyor."
+  ]
+}

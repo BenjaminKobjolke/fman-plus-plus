@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Uma forma mais flexível de navegar",
+  "notes": [
+    "Novo: escolha os temas Finder Light ou Finder Dark, com linhas às riscas e realces de seleção mais nítidos.",
+    "Melhorias: as colunas Miller memorizam agora as colunas abertas, permitem navegar com a tecla Tab e filtrar por coluna, e mantêm as definições de ordenação e visibilidade de cada coluna."
+  ]
+}

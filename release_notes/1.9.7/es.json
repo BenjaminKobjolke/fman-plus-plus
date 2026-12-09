@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Una forma más flexible de explorar",
+  "notes": [
+    "Nuevo: Elige los temas Finder claro o Finder oscuro, con filas alternas y resaltados de selección más visibles.",
+    "Mejorado: Las columnas Miller ahora recuerdan las columnas abiertas, permiten navegar con Tab y filtrar por columna, y conservan la configuración de ordenación y visibilidad de cada columna."
+  ]
+}

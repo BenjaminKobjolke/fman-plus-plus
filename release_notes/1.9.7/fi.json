@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Joustavampi tapa selata",
+  "notes": [
+    "Uutta: Valitse Finder Light- tai Finder Dark -teema, joissa on raidalliset rivit ja selkeämmät valintakorostukset.",
+    "Parannettu: Miller-sarakkeet muistavat nyt avoimet sarakkeesi, tukevat sarkainnäppäimellä siirtymistä ja sarakekohtaista suodatusta sekä säilyttävät kunkin sarakkeen lajittelu- ja näkyvyysasetukset."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "O modalitate mai flexibilă de navigare",
+  "notes": [
+    "Nou: Alegeți temele Finder Light sau Finder Dark, cu rânduri vărgate și evidențieri mai clare ale selecției.",
+    "Îmbunătățit: Coloanele Miller memorează acum coloanele deschise, permit navigarea cu tasta Tab și filtrarea pe fiecare coloană și păstrează setările de sortare și vizibilitate pentru fiecare coloană."
+  ]
+}

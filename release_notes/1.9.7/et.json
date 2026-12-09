@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Paindlikum viis sirvimiseks",
+  "notes": [
+    "Uus: vali Finder Light või Finder Dark kujundus, millel on triibulised read ja selgemalt esile tõstetud valikud.",
+    "Täiustatud: Milleri veerud jätavad nüüd avatud veerud meelde, toetavad Tab-klahviga navigeerimist ja veerupõhist filtreerimist ning säilitavad iga veeru sortimis- ja nähtavusseaded."
+  ]
+}

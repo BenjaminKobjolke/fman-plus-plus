@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Prilagodljivejše brskanje",
+  "notes": [
+    "Novo: Izbirajte med svetlo in temno temo Finderja, s črtastimi vrsticami in jasneje označenim izborom.",
+    "Izboljšano: Millerjevi stolpci si zdaj zapomnijo odprte stolpce, podpirajo navigacijo s tipko Tab in filtriranje posameznih stolpcev ter ohranijo nastavitve razvrščanja in vidnosti za vsak stolpec."
+  ]
+}

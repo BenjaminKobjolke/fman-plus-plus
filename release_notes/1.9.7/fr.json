@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Une navigation plus flexible",
+  "notes": [
+    "Nouveau : choisissez les thèmes Finder clair ou Finder sombre, avec des lignes alternées et une sélection mieux mise en évidence.",
+    "Amélioration : les colonnes Miller mémorisent désormais les colonnes ouvertes, prennent en charge la navigation avec la touche Tab et le filtrage par colonne, et conservent les paramètres de tri et de visibilité de chaque colonne."
+  ]
+}

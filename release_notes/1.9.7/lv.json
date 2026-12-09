@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Elastīgāks pārlūkošanas veids",
+  "notes": [
+    "Jauns: izvēlieties Finder Light vai Finder Dark motīvu ar svītrainām rindām un skaidrāk izceltu atlasi.",
+    "Uzlabots: Millera kolonnas tagad atceras atvērtās kolonnas, atbalsta navigāciju ar tabulēšanas taustiņu un filtrēšanu katrā kolonnā, kā arī saglabā katras kolonnas kārtošanas un redzamības iestatījumus."
+  ]
+}

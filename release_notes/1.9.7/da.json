@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "En mere fleksibel måde at gennemse på",
+  "notes": [
+    "Nyt: Vælg temaerne Finder Light eller Finder Dark med stribede rækker og tydeligere markering af det valgte.",
+    "Forbedret: Miller-kolonner husker nu dine åbne kolonner, understøtter navigation med Tab og filtrering pr. kolonne og bevarer sorterings- og synlighedsindstillingerne for hver kolonne."
+  ]
+}

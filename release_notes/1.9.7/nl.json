@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Een flexibelere manier om te browsen",
+  "notes": [
+    "Nieuw: kies het thema Finder Light of Finder Dark, met gestreepte rijen en duidelijkere markeringen voor selecties.",
+    "Verbeterd: Miller-kolommen onthouden nu welke kolommen je hebt geopend, ondersteunen navigatie met Tab en filteren per kolom, en bewaren de sorteer- en zichtbaarheidsinstellingen van elke kolom."
+  ]
+}

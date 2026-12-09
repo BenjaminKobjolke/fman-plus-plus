@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Flexibilnější procházení",
+  "notes": [
+    "Novinka: Vyberte si motiv Finder Light nebo Finder Dark s pruhovanými řádky a výraznějším zvýrazněním výběru.",
+    "Vylepšení: Millerovy sloupce si nyní pamatují otevřené sloupce, podporují navigaci klávesou Tab a filtrování jednotlivých sloupců a uchovávají nastavení řazení a viditelnosti pro každý sloupec."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "A more flexible way to browse",
+  "notes": [
+    "New: Choose Finder Light or Finder Dark themes, with striped rows and clearer selection highlights.",
+    "Improved: Miller columns now remember your open columns, support Tab navigation and per-column filtering, and keep each column's sorting and visibility settings."
+  ]
+}

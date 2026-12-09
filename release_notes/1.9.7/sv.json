@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Ett mer flexibelt sätt att bläddra",
+  "notes": [
+    "Nytt: Välj teman för Finder Light eller Finder Dark, med randiga rader och tydligare markering av val.",
+    "Förbättrat: Miller-kolumner kommer nu ihåg vilka kolumner du har öppna, har stöd för Tab-navigering och filtrering per kolumn samt behåller sorterings- och synlighetsinställningarna för varje kolumn."
+  ]
+}

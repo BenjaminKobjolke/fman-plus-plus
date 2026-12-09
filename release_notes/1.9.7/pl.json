@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Bardziej elastyczne przeglądanie",
+  "notes": [
+    "Nowość: wybierz jasny motyw Finder Light lub ciemny Finder Dark — z pasiastymi wierszami i wyraźniejszym podświetleniem zaznaczenia.",
+    "Ulepszenie: kolumny Millera zapamiętują teraz otwarte kolumny, obsługują nawigację klawiszem Tab i filtrowanie w poszczególnych kolumnach, a także zachowują ustawienia sortowania i widoczności każdej kolumny."
+  ]
+}

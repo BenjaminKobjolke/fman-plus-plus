@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Flexibleres Durchsuchen",
+  "notes": [
+    "Neu: Wähle die Themes Finder Light oder Finder Dark – mit gestreiften Zeilen und besser erkennbaren Auswahlmarkierungen.",
+    "Verbessert: Miller-Spalten merken sich jetzt deine geöffneten Spalten, unterstützen die Navigation per Tabulator und Filter pro Spalte und behalten die Sortier- und Sichtbarkeitseinstellungen jeder Spalte bei."
+  ]
+}

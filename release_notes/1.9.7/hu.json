@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Rugalmasabb böngészés",
+  "notes": [
+    "Újdonság: Válassz a Finder Világos és Finder Sötét téma közül, csíkozott sorokkal és jól látható kijelölésekkel.",
+    "Továbbfejlesztve: A Miller-oszlopok megjegyzik a megnyitott oszlopokat, támogatják a Tab billentyűvel történő navigációt és az oszloponkénti szűrést, továbbá megőrzik az egyes oszlopok rendezési és láthatósági beállításait."
+  ]
+}

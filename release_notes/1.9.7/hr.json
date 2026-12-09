@@ -1,0 +1,9 @@
+{
+  "version": "1.9.7",
+  "date": "2026-12-09",
+  "title": "Fleksibilniji način pregledavanja",
+  "notes": [
+    "Novo: Odaberite svijetlu ili tamnu temu Findera, s prugastim redovima i jasnijim isticanjem odabira.",
+    "Poboljšano: Millerovi stupci sada pamte otvorene stupce, podržavaju navigaciju tipkom Tab i filtriranje po stupcima te zadržavaju postavke sortiranja i vidljivosti za svaki stupac."
+  ]
+}
