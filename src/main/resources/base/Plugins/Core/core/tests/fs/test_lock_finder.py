@@ -8,9 +8,13 @@ from unittest.mock import patch
 
 from fman import PLATFORM
 
+import psutil
+
 from core.fs.local.lock_finder import (
 	REASON_OPEN_FILE,
 	REASON_WORKING_DIR,
+	LockingProcess,
+	end_processes,
 	find_locking_processes,
 	list_files,
 )
@@ -61,6 +65,41 @@ class LockFinderTest(TestCase):
 			(process.pid, REASON_WORKING_DIR),
 			[(item.pid, item.reason) for item in processes],
 		)
+
+	def test_end_processes_terminates_a_running_process(self):
+		# The venv python.exe is a launcher; its interpreter child outlives terminate().
+		process = subprocess.Popen(
+			[sys._base_executable, '-c', 'import time; time.sleep(60)']
+		)
+		try:
+			failed = end_processes(
+				[LockingProcess(process.pid, 'python', REASON_OPEN_FILE)]
+			)
+			self.assertEqual([], failed)
+			self.assertIsNotNone(process.wait(timeout=10))
+		finally:
+			process.kill()
+			process.wait()
+
+	def test_end_processes_never_ends_fman_itself(self):
+		own = LockingProcess(os.getpid(), 'fman', REASON_OPEN_FILE)
+		with patch('core.fs.local.lock_finder.psutil.Process') as process_class:
+			self.assertEqual([own], end_processes([own]))
+		process_class.assert_not_called()
+
+	def test_end_processes_counts_a_vanished_process_as_ended(self):
+		gone = LockingProcess(999999, 'gone', REASON_OPEN_FILE)
+		with patch(
+			'core.fs.local.lock_finder.psutil.Process',
+			side_effect=psutil.NoSuchProcess(gone.pid),
+		):
+			self.assertEqual([], end_processes([gone]))
+
+	def test_end_processes_reports_a_process_it_may_not_end(self):
+		elevated = LockingProcess(4, 'System', REASON_OPEN_FILE)
+		with patch('core.fs.local.lock_finder.psutil.Process') as process_class:
+			process_class.return_value.terminate.side_effect = psutil.AccessDenied(4)
+			self.assertEqual([elevated], end_processes([elevated]))
 
 	def test_list_files_walks_nested_directories_and_keeps_plain_files(self):
 		with TemporaryDirectory() as directory:

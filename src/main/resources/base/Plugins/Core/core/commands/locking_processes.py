@@ -3,7 +3,9 @@ from fman import DirectoryPaneCommand, NO, PLATFORM, YES, Task, submit_task
 from fman.url import as_human_readable
 
 from core.commands.util import chosen_files, is_file_url
-from core.fs.local.lock_finder import find_locking_processes, list_files
+from core.fs.local.lock_finder import (
+	end_processes, find_locking_processes, list_files
+)
 
 
 __all__ = ['FindLockingProcesses']
@@ -18,6 +20,10 @@ NO_LOCKING_PROCESS_MESSAGE = (
 	'No locking process found. Processes running as administrator and open '
 	'folder handles (e.g. Explorer) are not visible.'
 )
+END_BUTTON = 'End process'
+END_ALL_BUTTON = 'End all'
+END_HINT = 'Ending a process discards its unsaved work.'
+END_FAILED_MESSAGE = 'Could not end:\n%s'
 
 
 class FindLockingProcesses(DirectoryPaneCommand):
@@ -64,10 +70,22 @@ class _FindLocks(Task):
 		processes = find_locking_processes(
 			self._paths, files, on_progress=report_check_progress
 		)
-		if processes:
-			self.show_alert('\n'.join(
-				RESULT_LINE % (process.name, process.pid, process.reason)
-				for process in processes
-			))
-		else:
+		if not processes:
 			self.show_alert(NO_LOCKING_PROCESS_MESSAGE)
+			return
+		end_label = END_BUTTON if len(processes) == 1 else END_ALL_BUTTON
+		choice = self.show_alert(
+			_process_lines(processes) + '\n\n' + END_HINT, YES | NO, NO,
+			button_texts={YES: end_label, NO: 'Close'},
+		)
+		if choice & YES:
+			failed = end_processes(processes)
+			if failed:
+				self.show_alert(END_FAILED_MESSAGE % _process_lines(failed))
+
+
+def _process_lines(processes):
+	return '\n'.join(
+		RESULT_LINE % (process.name, process.pid, process.reason)
+		for process in processes
+	)

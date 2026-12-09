@@ -94,7 +94,7 @@ fman++ is a fork of [mherrmann/fman](https://github.com/mherrmann/fman). This pa
 - **React when a pane becomes active.** Plugins can register an activation callback and show pane-specific messages. See [Plugins API](PLUGINS_API.md) (upstream [#68](https://github.com/mherrmann/fman/issues/68)).
 - **Debug plugins in an embedded console.** Inspect plugin output from inside fman. See [Console](CONSOLE.md).
 - **Control fman from local scripts.** The authenticated scripting API exposes pane state and an allowlist of commands. See [Scripting API](SCRIPTING_API.md) (upstream [#76](https://github.com/mherrmann/fman/issues/76)).
-- **Browse and operate on processes.** The optional ProcessFS plugin provides process browsing, and the built-in locking-process command finds which app is using selected files. See [Plugins](PLUGINS.md) and [Command palette](COMMAND_PALLETTE.md).
+- **Browse and operate on processes.** The optional ProcessFS plugin provides process browsing, and the built-in locking-process command finds which app is using selected files and can end it (see [Find locking processes](functions/FIND_LOCKING_PROCESSES.md)). See [Plugins](PLUGINS.md) and [Command palette](COMMAND_PALLETTE.md).
 
 ## Updates and release notes
 

@@ -1,4 +1,4 @@
-"""Find Windows processes that hold files open or work inside selected folders."""
+"""Find and end Windows processes that hold files open or work inside folders."""
 import ctypes
 from ctypes import wintypes
 from collections import namedtuple
@@ -71,6 +71,26 @@ def find_locking_processes(
 		unique.values(),
 		key=lambda process: (process.name or '').casefold(),
 	)
+
+
+def end_processes(processes: Sequence[LockingProcess]) -> list[LockingProcess]:
+	"""Terminate each process; return the ones that are still running."""
+	# shortcut: a PID reused between search and click is not detected; keep RM's
+	# ProcessStartTime in LockingProcess and compare create_time() if that matters.
+	failed = []
+	own_pid = os.getpid()
+	for process in processes:
+		if process.pid == own_pid:
+			# fman can hold a selected file open itself; ending it would kill fman.
+			failed.append(process)
+			continue
+		try:
+			psutil.Process(process.pid).terminate()
+		except psutil.NoSuchProcess:
+			pass  # already gone
+		except psutil.AccessDenied:
+			failed.append(process)
+	return failed
 
 
 def _restart_manager(files: Sequence[str], on_progress=None) -> list[LockingProcess]:
