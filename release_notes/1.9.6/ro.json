@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Mai multe moduri de navigare și de lucru rapid",
+  "notes": [
+    "Nou: Navigați prin foldere în coloane Miller, conectați-vă la dispozitive MTP, precum telefoanele, și folosiți scurtături fizice de pe rândul de cifre, care rămân consecvente indiferent de configurația tastaturii.",
+    "Îmbunătățit: Căutările Go To rămân responsive în timp ce Windows caută foldere, comenzile recente apar primele în paleta goală, iar mai multe fișiere selectate pot fi extrase din arhive solide într-o singură operațiune.",
+    "Remediat: Selectarea, acțiunile „Deschide cu” pentru unitățile mapate, avertismentele privind compatibilitatea pluginurilor, modificările statisticilor de utilizare și tranzițiile dintre casetele de dialog funcționează acum mai fiabil."
+  ]
+}

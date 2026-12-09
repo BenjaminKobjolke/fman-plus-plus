@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Più modi per esplorare e lavorare più velocemente",
+  "notes": [
+    "Novità: esplora le cartelle nelle colonne Miller, connettiti a dispositivi MTP come i telefoni e usa scorciatoie con i tasti della riga numerica che restano coerenti con i diversi layout di tastiera.",
+    "Miglioramenti: le ricerche «Vai a» rimangono reattive mentre Windows individua le cartelle, i comandi recenti compaiono per primi nella tavolozza vuota e ora è possibile estrarre più file selezionati da archivi con compressione solida in un'unica operazione.",
+    "Correzioni: la selezione, le azioni «Apri con» per le unità mappate, gli avvisi di compatibilità dei plug-in, le modifiche alle statistiche di utilizzo e le transizioni delle finestre di dialogo ora funzionano in modo più affidabile."
+  ]
+}

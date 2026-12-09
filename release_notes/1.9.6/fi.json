@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Lisää tapoja selata ja työskennellä nopeammin",
+  "notes": [
+    "Uutta: Selaa kansioita Miller-sarakkeissa, yhdistä MTP-laitteisiin, kuten puhelimiin, ja käytä fyysisen numerorivin pikanäppäimiä, jotka pysyvät samoina näppäimistöasettelusta riippumatta.",
+    "Parannettu: Siirry-haku pysyy reagoivana, kun Windows etsii kansioita, viimeksi käytetyt komennot näkyvät ensin tyhjässä komentopaletissa, ja useita valittuja tiedostoja voi purkaa kiinteästi pakatuista arkistoista yhdellä kertaa.",
+    "Korjattu: Valinta, yhdistettyjen asemien Avaa sovelluksella -toiminnot, laajennusten yhteensopivuusvaroitukset, käyttötilastojen muutokset ja valintaikkunoiden siirtymät toimivat nyt luotettavammin."
+  ]
+}

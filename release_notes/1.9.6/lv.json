@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Vairāk pārlūkošanas iespēju un ātrāks darbs",
+  "notes": [
+    "Jauns: Pārlūkojiet mapes Millera kolonnās, izveidojiet savienojumu ar MTP ierīcēm, piemēram, tālruņiem, un izmantojiet fiziskās ciparu rindas īsinājumtaustiņus, kas visos tastatūras izkārtojumos darbojas vienādi.",
+    "Uzlabots: “Doties uz” meklēšana joprojām darbojas atsaucīgi, kamēr Windows meklē mapes; tukšajā komandu paletē vispirms tiek rādītas nesen izmantotās komandas; un vairākus atlasītos failus tagad var izvilkt no cietajiem arhīviem vienā darbībā.",
+    "Novērsts: atlase, darbības “Atvērt ar” tīkla diskos, brīdinājumi par spraudņu saderību, lietojuma statistikas izmaiņas un pārejas starp dialoglodziņiem tagad darbojas uzticamāk."
+  ]
+}

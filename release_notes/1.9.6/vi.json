@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Thêm cách duyệt và làm việc nhanh hơn",
+  "notes": [
+    "Mới: Duyệt thư mục bằng cột Miller, kết nối với thiết bị MTP như điện thoại và sử dụng các phím tắt trên hàng phím số vật lý luôn nhất quán giữa các bố cục bàn phím.",
+    "Cải tiến: Tìm kiếm bằng Go To vẫn phản hồi nhanh trong khi Windows tìm thư mục, các lệnh gần đây xuất hiện đầu tiên trong bảng lệnh trống và có thể giải nén nhiều tệp đã chọn từ kho lưu trữ dạng solid chỉ trong một thao tác.",
+    "Đã sửa: Các thao tác chọn, hành động Mở bằng trên ổ đĩa được ánh xạ, cảnh báo về khả năng tương thích của plugin, thay đổi trong thống kê sử dụng và chuyển tiếp giữa các hộp thoại nay hoạt động đáng tin cậy hơn."
+  ]
+}

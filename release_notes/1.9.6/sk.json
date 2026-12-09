@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Viac možností prehliadania a rýchlejšia práca",
+  "notes": [
+    "Novinka: Prehliadajte priečinky v Millerových stĺpcoch, pripájajte zariadenia MTP, napríklad telefóny, a používajte klávesové skratky s číslami v hornom rade klávesnice, ktoré zostávajú rovnaké pri rôznych rozloženiach klávesnice.",
+    "Vylepšenia: Vyhľadávanie v príkaze Prejsť na zostáva pohotové aj počas vyhľadávania priečinkov v systéme Windows, v prázdnej palete sa najskôr zobrazujú nedávne príkazy a z archívov so súvislým ukladaním možno jednou operáciou extrahovať viacero vybraných súborov.",
+    "Opravy: Výber, akcie Otvoriť v programe pre namapované jednotky, upozornenia na kompatibilitu doplnkov, zmeny štatistík používania a prechody medzi dialógovými oknami teraz fungujú spoľahlivejšie."
+  ]
+}

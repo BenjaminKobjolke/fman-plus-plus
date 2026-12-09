@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Više načina pregledavanja i bržeg rada",
+  "notes": [
+    "Novo: Pregledavajte mape u Millerovim stupcima, povežite se s MTP uređajima kao što su telefoni i koristite fizičke prečace s reda brojki koji ostaju isti bez obzira na raspored tipkovnice.",
+    "Poboljšano: Pretraživanje naredbom „Idi na” ostaje responzivno dok Windows traži mape, nedavne naredbe prikazuju se na vrhu prazne palete, a nekoliko odabranih datoteka može se izdvojiti iz arhiva sa solidnom kompresijom u jednom koraku.",
+    "Ispravljeno: Odabir, radnje „Otvori pomoću” za mapirane pogone, upozorenja o kompatibilnosti dodataka, promjene statistike korištenja i prijelazi dijaloških okvira sada rade pouzdanije."
+  ]
+}

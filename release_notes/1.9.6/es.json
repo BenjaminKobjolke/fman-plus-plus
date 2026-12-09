@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Más formas de explorar y trabajar más rápido",
+  "notes": [
+    "Nuevo: Explora carpetas en columnas Miller, conéctate a dispositivos MTP, como teléfonos, y usa atajos de la fila numérica física que se mantienen igual en distintas distribuciones de teclado.",
+    "Mejorado: Las búsquedas de «Ir a» siguen respondiendo mientras Windows busca carpetas, los comandos recientes aparecen primero en la paleta vacía y ahora se pueden extraer varios archivos seleccionados de archivos sólidos en una sola operación.",
+    "Corregido: La selección, las acciones de «Abrir con» para unidades asignadas, las advertencias de compatibilidad de complementos, los cambios en las estadísticas de uso y las transiciones de los cuadros de diálogo ahora funcionan de forma más fiable."
+  ]
+}

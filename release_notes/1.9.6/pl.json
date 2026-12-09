@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Więcej sposobów przeglądania i szybsza praca",
+  "notes": [
+    "Nowość: Przeglądaj foldery w kolumnach Millera, łącz się z urządzeniami MTP, takimi jak telefony, i korzystaj ze skrótów przypisanych do fizycznego rzędu cyfr, które działają tak samo niezależnie od układu klawiatury.",
+    "Ulepszenia: Wyszukiwanie „Przejdź do” pozostaje responsywne podczas wyszukiwania folderów przez system Windows, ostatnio używane polecenia pojawiają się jako pierwsze w pustej palecie, a kilka zaznaczonych plików można wyodrębnić z archiwów ciągłych za jednym razem.",
+    "Poprawki: Zaznaczanie, akcje „Otwórz za pomocą” dla dysków sieciowych, ostrzeżenia o zgodności wtyczek, zmiany statystyk użycia i przejścia między oknami dialogowymi działają teraz niezawodniej."
+  ]
+}

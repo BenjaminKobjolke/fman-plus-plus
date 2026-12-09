@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Več načinov za brskanje in hitrejše delo",
+  "notes": [
+    "Novo: Brskajte po mapah v Millerjevih stolpcih, povežite se z napravami MTP, kot so telefoni, in uporabljajte fizične bližnjice v številski vrstici, ki ostanejo enake pri različnih razporeditvah tipkovnice.",
+    "Izboljšano: Iskanje »Pojdi na« ostane odzivno, medtem ko Windows išče mape, nedavno uporabljeni ukazi so v prazni paleti prikazani prvi, iz več izbranih datotek pa lahko z eno operacijo ustvarite izvleček iz arhivov s trdnim stiskanjem.",
+    "Odpravljeno: Izbira, dejanja »Odpri z« za preslikane pogone, opozorila o združljivosti vtičnikov, spremembe statistike uporabe in prehodi med pogovornimi okni zdaj delujejo zanesljiveje."
+  ]
+}

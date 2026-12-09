@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Flere måter å bla gjennom filer på og jobbe raskere",
+  "notes": [
+    "Nytt: Bla gjennom mapper i Miller-kolonner, koble til MTP-enheter som telefoner, og bruk snarveier med tallrekken som fungerer likt på tvers av tastaturoppsett.",
+    "Forbedret: Gå til-søkene forblir raske mens Windows slår opp mapper, nylige kommandoer vises først i den tomme kommandopaletten, og flere valgte filer kan pakkes ut fra solid-komprimerte arkiver i én operasjon.",
+    "Rettet: Markering, Åpne med-handlinger for tilordnede nettverksstasjoner, advarsler om programtilleggskompatibilitet, endringer i bruksstatistikk og overganger mellom dialogbokser fungerer nå mer pålitelig."
+  ]
+}

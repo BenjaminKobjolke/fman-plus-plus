@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Više načina za pregledanje i brži rad",
+  "notes": [
+    "Novo: Pregledajte fascikle u Millerovim kolonama, povežite MTP uređaje kao što su telefoni i koristite prečice sa fizičkog reda brojeva koje ostaju iste bez obzira na raspored tastature.",
+    "Poboljšano: Pretrage pomoću opcije „Idi na“ ostaju responzivne dok Windows traži fascikle, nedavne komande se prikazuju prve u praznoj paleti, a više izabranih datoteka može da se izdvoji iz arhiva sa čvrstom kompresijom u jednom koraku.",
+    "Ispravljeno: Izbor stavki, radnje „Otvori pomoću“ za mapirane diskove, upozorenja o kompatibilnosti dodataka, promene statistike korišćenja i prelazi između dijaloga sada rade pouzdanije."
+  ]
+}

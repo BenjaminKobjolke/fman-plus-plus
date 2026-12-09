@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Plus de façons de parcourir vos fichiers et de travailler plus vite",
+  "notes": [
+    "Nouveau : Parcourez les dossiers en colonnes Miller, connectez des appareils MTP tels que des téléphones et utilisez des raccourcis physiques de la rangée de chiffres qui restent cohérents d’une disposition de clavier à l’autre.",
+    "Améliorations : Les recherches « Aller à » restent réactives pendant que Windows recherche des dossiers, les commandes récentes s’affichent en premier dans la palette vide et plusieurs fichiers sélectionnés peuvent être extraits d’archives solides en une seule opération.",
+    "Corrections : La sélection, les actions « Ouvrir avec » sur les lecteurs réseau mappés, les avertissements de compatibilité des plug-ins, les modifications des statistiques d’utilisation et les transitions entre les boîtes de dialogue fonctionnent désormais de manière plus fiable."
+  ]
+}

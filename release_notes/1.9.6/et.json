@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Rohkem võimalusi sirvimiseks ja kiiremaks töötamiseks",
+  "notes": [
+    "Uus: Sirvi kaustu Milleri veergudes, ühenda MTP-seadmetega, näiteks telefonidega, ning kasuta füüsilise numbrirea otseteid, mis jäävad klaviatuuripaigutusest sõltumata samaks.",
+    "Täiustatud: „Mine” otsingud reageerivad ka siis, kui Windows kaustu otsib, hiljutised käsud kuvatakse tühjas käsupaletis esimesena ning solid-arhiividest saab ühe toiminguga eraldada mitu valitud faili.",
+    "Parandatud: Valimine, võrgukettal olevate failide „Ava rakendusega” toimingud, pistikprogrammide ühilduvuse hoiatused, kasutusstatistika muudatused ja dialoogide üleminekud toimivad nüüd usaldusväärsemalt."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "More ways to browse and work faster",
+  "notes": [
+    "New: Browse folders in Miller columns, connect to MTP devices such as phones, and use physical number-row shortcuts that stay consistent across keyboard layouts.",
+    "Improved: Go To searches stay responsive while Windows looks up folders, recent commands appear first in the empty palette, and several selected files can be extracted from solid archives in one operation.",
+    "Fixed: Selection, mapped-drive Open with actions, plugin compatibility warnings, usage-statistics changes, and dialog transitions now behave more reliably."
+  ]
+}

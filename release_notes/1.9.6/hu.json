@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Böngésszen többféleképpen, és dolgozzon gyorsabban",
+  "notes": [
+    "Újdonság: Böngésszen a mappák között Miller-oszlopokkal, csatlakozzon MTP-eszközökhöz, például telefonokhoz, és használja a billentyűzetkiosztástól független, fizikai számsorbillentyűkhöz rendelt gyorsbillentyűket.",
+    "Továbbfejlesztve: Az Ugrás keresője akkor is gyorsan reagál, miközben a Windows megkeresi a mappákat; az üres parancspalettán először a legutóbbi parancsok jelennek meg; és több kijelölt fájl is kibontható egyetlen művelettel a solid archívumokból.",
+    "Javítva: A kijelölés, a hálózati meghajtókra vonatkozó „Megnyitás ezzel” műveletek, a bővítmények kompatibilitási figyelmeztetései, a használati statisztikák módosításai és a párbeszédablakok közötti átmenetek most megbízhatóbban működnek."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Meer manieren om te bladeren en sneller te werken",
+  "notes": [
+    "Nieuw: Blader door mappen in Miller-kolommen, maak verbinding met MTP-apparaten zoals telefoons en gebruik sneltoetsen op de fysieke cijferrij die hetzelfde blijven bij verschillende toetsenbordindelingen.",
+    "Verbeterd: Zoekopdrachten met Ga naar blijven vlot reageren terwijl Windows mappen opzoekt, recente opdrachten verschijnen bovenaan in het lege opdrachtenpalet en meerdere geselecteerde bestanden kunnen in één bewerking uit solid-archieven worden uitgepakt.",
+    "Opgelost: Selectie, acties voor Openen met op gekoppelde stations, waarschuwingen over plug-incompatibiliteit, wijzigingen in gebruiksstatistieken en overgangen tussen dialoogvensters werken nu betrouwbaarder."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Daugiau naršymo būdų ir spartesnis darbas",
+  "notes": [
+    "Nauja: naršykite aplankus Millerio stulpeliuose, prijunkite MTP įrenginius, pavyzdžiui, telefonus, ir naudokite fizinius skaičių eilutės sparčiuosius klavišus, kurie išlieka vienodi naudojant skirtingus klaviatūros išdėstymus.",
+    "Patobulinta: paieška naudojant „Eiti į“ išlieka sklandi, kol „Windows“ ieško aplankų; tuščioje komandų paletėje naujausios komandos rodomos pirmiausia; kelis pasirinktus failus dabar galima išskleisti iš vientiso glaudinimo archyvų vienu veiksmu.",
+    "Pataisyta: dabar patikimiau veikia pasirinkimas, veiksmai „Atidaryti naudojant“ su susietaisiais diskais, įspėjimai apie papildinių suderinamumą, naudojimo statistikos pakeitimai ir dialogo langų perėjimai."
+  ]
+}

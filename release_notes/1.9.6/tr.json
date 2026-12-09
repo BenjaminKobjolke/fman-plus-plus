@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Daha fazla gezinme seçeneği ve daha hızlı çalışma",
+  "notes": [
+    "Yeni: Klasörlere Miller sütunları görünümünde göz atın, telefonlar gibi MTP aygıtlarına bağlanın ve klavye düzenleri arasında tutarlı kalan fiziksel sayı satırı kısayollarını kullanın.",
+    "İyileştirildi: Windows klasörleri ararken Git menüsü aramaları yanıt vermeye devam ediyor, boş komut paletinde son komutlar önce gösteriliyor ve birden fazla seçili dosya katı arşivlerden tek işlemde çıkarılabiliyor.",
+    "Düzeltildi: Seçim, eşlenen sürücülerdeki Birlikte Aç eylemleri, eklenti uyumluluğu uyarıları, kullanım istatistiklerindeki değişiklikler ve iletişim kutusu geçişleri artık daha güvenilir çalışıyor."
+  ]
+}

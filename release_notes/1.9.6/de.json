@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Mehr Möglichkeiten zum Durchsuchen und schnelleres Arbeiten",
+  "notes": [
+    "Neu: Ordner in Miller-Spalten durchsuchen, Verbindungen zu MTP-Geräten wie Smartphones herstellen und physische Tastenkombinationen der Ziffernreihe verwenden, die bei verschiedenen Tastaturlayouts gleich bleiben.",
+    "Verbessert: „Gehe zu“-Suchen bleiben reaktionsschnell, während Windows nach Ordnern sucht. Zuletzt verwendete Befehle werden in der leeren Befehlspalette zuerst angezeigt, und mehrere ausgewählte Dateien lassen sich in einem Schritt aus Solid-Archiven entpacken.",
+    "Behoben: Auswahl, „Öffnen mit“-Aktionen für zugeordnete Laufwerke, Warnungen zur Plugin-Kompatibilität, Änderungen an Nutzungsstatistiken und Dialogübergänge funktionieren jetzt zuverlässiger."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Flere måder at gennemse på og arbejde hurtigere",
+  "notes": [
+    "Nyt: Gennemse mapper i Miller-kolonner, tilslut MTP-enheder som f.eks. telefoner, og brug genveje med taltasterne, der altid fungerer ens på tværs af tastaturlayouts.",
+    "Forbedret: Go To-søgninger forbliver responsive, mens Windows slår mapper op, de seneste kommandoer vises først i den tomme kommandopalet, og flere markerede filer kan udpakkes fra solid-arkiver i én arbejdsgang.",
+    "Rettet: Markering, Åbn med-handlinger for tilknyttede drev, advarsler om plugin-kompatibilitet, ændringer i brugsstatistik og overgange mellem dialogbokse fungerer nu mere pålideligt."
+  ]
+}

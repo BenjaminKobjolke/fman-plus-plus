@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Fler sätt att bläddra och arbeta snabbare",
+  "notes": [
+    "Nytt: Bläddra bland mappar i Miller-kolumner, anslut till MTP-enheter som telefoner och använd fysiska genvägar på sifferraden som fungerar likadant oavsett tangentbordslayout.",
+    "Förbättrat: Sökningar med Gå till förblir responsiva medan Windows letar upp mappar, de senaste kommandona visas först i den tomma kommandopaletten och flera markerade filer kan extraheras från solidarkiv i en enda åtgärd.",
+    "Åtgärdat: Markering, Öppna med-åtgärder för mappade enheter, kompatibilitetsvarningar för plugin-program, ändringar av användningsstatistik och övergångar mellan dialogrutor fungerar nu mer tillförlitligt."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Více možností procházení a rychlejší práce",
+  "notes": [
+    "Nově: Procházejte složky ve sloupcích Millerova rozhraní, připojujte zařízení MTP, například telefony, a používejte klávesové zkratky s fyzickou řadou čísel, které zůstávají stejné napříč rozloženími klávesnice.",
+    "Vylepšeno: Vyhledávání v části Přejít na zůstává svižné, zatímco Windows vyhledává složky, v prázdné paletě se nejprve zobrazují nedávné příkazy a několik vybraných souborů lze rozbalit ze solidních archivů najednou.",
+    "Opraveno: Výběr, akce Otevřít v aplikaci u jednotek s přiřazeným písmenem, varování ohledně kompatibility zásuvných modulů, změny statistik používání a přechody mezi dialogovými okny nyní fungují spolehlivěji."
+  ]
+}

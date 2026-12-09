@@ -1,0 +1,10 @@
+{
+  "version": "1.9.6",
+  "date": "2026-12-09",
+  "title": "Mais formas de navegar e trabalhar mais depressa",
+  "notes": [
+    "Novo: Navegue pelas pastas em colunas Miller, ligue-se a dispositivos MTP, como telemóveis, e use atalhos físicos da fila de números que se mantêm consistentes em diferentes disposições de teclado.",
+    "Melhorado: As pesquisas de «Ir para» continuam a responder enquanto o Windows procura pastas, os comandos recentes aparecem primeiro na paleta vazia e é possível extrair vários ficheiros selecionados de arquivos sólidos numa só operação.",
+    "Corrigido: A seleção, as ações «Abrir com» em unidades mapeadas, os avisos de compatibilidade dos plug-ins, as alterações às estatísticas de utilização e as transições das caixas de diálogo funcionam agora de forma mais fiável."
+  ]
+}
