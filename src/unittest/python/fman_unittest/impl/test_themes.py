@@ -83,6 +83,16 @@ class ResolveColorsTest(TestCase):
 		# on the previous theme's background.
 		result = resolve_colors({'colors': {'pane_bg': '#101010'}})
 		self.assertEqual('#101010', result['base_bg'])
+	def test_row_fills_follow_the_pane_colors(self):
+		# A theme that sets no stripe or selection fill keeps today's look:
+		# both are pane_bg, and the cursor on a selected row is the cursor.
+		result = resolve_colors({'colors': {
+			'pane_bg': '#101010', 'pane_cursor_bg': '#443322'
+		}})
+		self.assertEqual('#101010', result['pane_alt_row_bg'])
+		self.assertEqual('#101010', result['pane_selected_bg'])
+		self.assertEqual('#443322', result['pane_selected_cursor_bg'])
+		self.assertEqual('#99443322', result['pane_selected_cursor_bg_muted'])
 	def test_fallback_chain(self):
 		# border -> popup_input_border -> popup_input_border_top
 		result = resolve_colors({'colors': {'border': '#111111'}})
@@ -172,7 +182,7 @@ class BundledThemesTest(TestCase):
 	def test_themes_are_valid(self):
 		names = list_themes([_THEMES_DIR])
 		self.assertIn(DEFAULT_THEME, names)
-		self.assertEqual(13, len(names), names)
+		self.assertEqual(15, len(names), names)
 		for name in names:
 			with open(join(_THEMES_DIR, name + '.json'), 'r') as f:
 				data = json.load(f)
@@ -219,10 +229,12 @@ class BundledThemesTest(TestCase):
 					data['font'], bundled_font_families(),
 					'%s: font=%r' % (name, data['font'])
 				)
-	def test_windows_11_themes_keep_the_shell_icons(self):
-		# Explorer uses the System icons; naming an icon set or font would make
-		# these themes less like Explorer.
-		for name in ('Windows 11 Light', 'Windows 11 Dark'):
+	def test_os_imitation_themes_keep_the_shell_icons(self):
+		# Explorer and Finder use the System icons; naming an icon set or font
+		# would make these themes less like the file manager they imitate.
+		for name in (
+			'Windows 11 Light', 'Windows 11 Dark', 'Finder Light', 'Finder Dark'
+		):
 			with open(join(_THEMES_DIR, name + '.json'), 'r', encoding='utf-8') as f:
 				data = json.load(f)
 			self.assertNotIn('icons', data, name)
@@ -494,6 +506,8 @@ class LegibilityTest(TestCase):
 		('query field', 'popup_input_fg', 'popup_input_bg'),
 		('file row', 'pane_fg', 'pane_bg'),
 		('directory row', 'pane_fg_dir', 'pane_bg'),
+		('file row on stripe', 'pane_fg', 'pane_alt_row_bg'),
+		('directory row on stripe', 'pane_fg_dir', 'pane_alt_row_bg'),
 		('column header', 'muted_fg', 'header_bg')
 	)
 
@@ -525,6 +539,19 @@ class LegibilityTest(TestCase):
 				'%s: selected row barely differs from the popup (%.2f:1)'
 				% (name, ratio)
 			)
+	def test_filled_selection_text_is_readable(self):
+		# Only for themes that fill selected rows: several older themes miss
+		# 4.5:1 for pane_selected_fg on their plain pane_bg, and recoloring
+		# them would change looks this check has no business changing.
+		for name, colors in self._themes():
+			if colors['pane_selected_bg'] == colors['pane_bg']:
+				continue
+			for bg in ('pane_selected_bg', 'pane_selected_cursor_bg'):
+				ratio = contrast_ratio(colors['pane_selected_fg'], colors[bg])
+				self.assertGreaterEqual(
+					ratio, self._MIN_TEXT,
+					'%s: selected text on %s is %.1f:1' % (name, bg, ratio)
+				)
 	def test_no_separator_inherits_its_own_surface(self):
 		# The root cause, asserted directly: a separator whose fallback is
 		# the surface it is drawn on can never be seen, whatever the theme.

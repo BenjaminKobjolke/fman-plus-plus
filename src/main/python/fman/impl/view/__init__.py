@@ -39,6 +39,8 @@ class FileListView(
 		self.key_press_event_filter = lambda event: False
 		self.wheel_event_filter = lambda event: False
 		self.setShowGrid(False)
+		# Invisible unless the theme sets pane_alt_row_bg apart from pane_bg:
+		self.setAlternatingRowColors(True)
 		self.setSortingEnabled(True)
 		self.setAttribute(WA_MacShowFocusRect, 0)
 		self.horizontalHeader().setStretchLastSection(True)

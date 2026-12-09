@@ -40,7 +40,7 @@ Bind it to a key in `Key Bindings.json` like any other command
 Bundled: **Monokai** (default), **Dark**, **Light**, **Solarized Dark**,
 **Solarized Light**, **Nord**, **Dracula**, **Gruvbox Dark**,
 **High Contrast**, **WezTerm**, **Matrix**, **Windows 11 Light**,
-**Windows 11 Dark**.
+**Windows 11 Dark**, **Finder Light**, **Finder Dark**.
 
 **Matrix** also ships slightly translucent (`"opacity": 0.92`) — see
 [Set window opacity](window-opacity.md) to override that, or to fade any

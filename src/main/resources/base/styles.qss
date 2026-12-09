@@ -3,6 +3,11 @@ QTableView, QMessageBox, QDialog, QListView {
 	border: none;
 }
 
+/* Only drawn where setAlternatingRowColors is on: the detail list. */
+QTableView {
+	alternate-background-color: $pane_alt_row_bg;
+}
+
 FolderTreeView {
 	background-color: $pane_bg;
 	border: none;
@@ -14,18 +19,18 @@ FolderTreeView::item {
 
 FolderTreeView::item:selected {
 	color: $pane_selected_fg;
-	background-color: $pane_bg;
+	background-color: $pane_selected_bg;
 }
 
 FolderTreeView::item:selected:focus {
-	background-color: $pane_cursor_bg;
+	background-color: $pane_selected_cursor_bg;
 }
 FolderTreeView::item:selected:!focus {
-	background-color: $pane_cursor_bg_muted;
+	background-color: $pane_selected_cursor_bg_muted;
 }
 
 FolderTreeView::branch:selected {
-	background-color: $pane_bg;
+	background-color: $pane_selected_bg;
 }
 
 QHeaderView, QHeaderView::section {
@@ -84,8 +89,9 @@ QTableView::item:has-children:on, CompactFileView::item:has-children:on {
 QTableView::item:selected, QTableView::item:selected:disabled,
 CompactFileView::item:selected, CompactFileView::item:selected:disabled {
 	color: $pane_selected_fg;
-	/* Avoid the ugly default blue background color for selected cells: */
-	background-color: $pane_bg;
+	/* Avoid Qt's default blue: unless a theme fills selected rows, this is
+	 * $pane_bg. */
+	background-color: $pane_selected_bg;
 }
 
 QTableView::item:focus:active, CompactFileView::item:focus:active {
@@ -93,6 +99,15 @@ QTableView::item:focus:active, CompactFileView::item:focus:active {
 }
 QTableView::item:focus:!active, CompactFileView::item:focus:!active {
 	background-color: $pane_cursor_bg_muted;
+}
+/* Three pseudo-states, so these win over the two above. A theme with a filled
+ * selection needs its own cursor color there, or $pane_selected_fg would sit
+ * on the plain cursor fill. */
+QTableView::item:selected:focus:active, CompactFileView::item:selected:focus:active {
+	background-color: $pane_selected_cursor_bg;
+}
+QTableView::item:selected:focus:!active, CompactFileView::item:selected:focus:!active {
+	background-color: $pane_selected_cursor_bg_muted;
 }
 
 /*
@@ -126,10 +141,15 @@ FolderTreeView[fman_background="true"]::branch {
 }
 
 FolderTreeView[fman_background="true"]::item:selected:focus {
-	background-color: $pane_cursor_bg;
+	background-color: $pane_selected_cursor_bg;
 }
 FolderTreeView[fman_background="true"]::item:selected:!focus {
-	background-color: $pane_cursor_bg_muted;
+	background-color: $pane_selected_cursor_bg_muted;
+}
+
+/* Stripes would cover the artwork the same way a row fill does. */
+QTableView[fman_background="true"] {
+	alternate-background-color: transparent;
 }
 
 QTableView #editor, CompactFileView #editor {

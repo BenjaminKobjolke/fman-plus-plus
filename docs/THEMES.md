@@ -13,8 +13,11 @@ restart — and remembers it across restarts.
 Bundled themes: **Monokai** (the default, fman's classic look), **Dark**,
 **Light**, **Solarized Dark**, **Solarized Light**, **Nord**, **Dracula**,
 **Gruvbox Dark**, **High Contrast**, **WezTerm**, **Matrix**,
-**Windows 11 Light**, **Windows 11 Dark**. These imitate Windows 11 Explorer
-and keep the System icons and default font on purpose (Segoe UI cannot be bundled).
+**Windows 11 Light**, **Windows 11 Dark**, **Finder Light**, **Finder Dark**.
+The last four imitate Windows 11 Explorer and the macOS Finder, and keep the
+System icons and default font on purpose (neither Segoe UI nor SF Pro can be
+bundled). The Finder pair also stripes the file list and fills selected rows
+in blue — see `pane_alt_row_bg` and `pane_selected_bg` below.
 
 What they look like, two seconds each (regenerate with
 `tools\demos_record.bat --demo 2 --compose themes` — see [DEMOS.md](DEMOS.md)):
@@ -138,11 +141,15 @@ them; they only appear when Core's file coloring is enabled:
 | `popup_input_fg` | `bright_fg` |
 | `popup_input_border_top` / `_left` / `_right` | `popup_input_border` |
 | `main_window_bg`, `button_bg` | `window_bg` |
-| `alt_row_bg` | `pane_cursor_bg` |
+| `alt_row_bg` | `pane_cursor_bg` (`QPalette.AlternateBase`, not the stripe color) |
+| `pane_alt_row_bg` | `pane_bg`: every other row of the detail list. Unset, there are no visible stripes; under a background image there are none at all |
+| `pane_selected_bg` | `pane_bg`: fill of selected rows. Set it, and usually `pane_selected_fg`, for a filled selection |
+| `pane_selected_cursor_bg` | `pane_cursor_bg`: the cursor row when it is also selected, so a filled selection's text stays readable under the cursor |
 | `button_fg` | `muted_fg` |
 | `palette_mid`, `palette_dark`, `palette_shadow` | `button_bg` |
 | `pane_hidden_fg` | 60% of `pane_fg` unless set |
 | `pane_hidden_fg_dir` | 60% of `pane_fg_dir` unless set |
+| `pane_selected_cursor_bg_muted` | 60% of `pane_selected_cursor_bg` unless set (window inactive) |
 | `file_image_fg` | Monokai image color (`#e6db74`); shown only with file coloring on |
 | `file_archive_fg` | Monokai archive color (`#fd971f`); shown only with file coloring on |
 | `file_media_fg` | Monokai audio/video color (`#ae81ff`); shown only with file coloring on |
@@ -276,7 +283,8 @@ part survives the crop.
   its own `pane_bg`, so the image is visible behind the rows, not only in
   the empty space below them. The **cursor row** keeps its
   `pane_cursor_bg` fill so it stays readable over any artwork; selected
-  rows give theirs up and are told apart by `pane_selected_fg` alone.
+  rows give theirs up, including a `pane_selected_bg` fill, and are told
+  apart by `pane_selected_fg` alone. Row stripes are dropped too.
   Check the contrast — a busy image under `pane_fg` is the one way a
   theme can become genuinely hard to read.
 - **A `window` image runs behind the chrome too.** The column headers,
@@ -512,7 +520,11 @@ its own — see [ICONS.md](ICONS.md#tests).) The guards worth knowing about:
   pairs (entry title, matched characters, shortcut hint, description, file
   and directory rows, column headers) must clear a 4.5:1 WCAG contrast
   ratio, separators must be visible against the popup, and the selected row
-  must stand out from it. Monokai is exempt — it *is* the pre-themes look,
+  must stand out from it. Rows must stay readable on the `pane_alt_row_bg`
+  stripe. Selected-row text on `pane_selected_bg` and
+  `pane_selected_cursor_bg` is checked only for themes that fill selected
+  rows: several older themes miss 4.5:1 for `pane_selected_fg` on their plain
+  pane background, and that look is kept on purpose. Monokai is exempt — it *is* the pre-themes look,
   pinned by the tests above, so it cannot be recolored to satisfy a ratio.
   Matrix is exempt from the *separator* check only: it drops the dividers on
   purpose (`_NO_DIVIDERS` in `test_themes.py`). The guard that a separator

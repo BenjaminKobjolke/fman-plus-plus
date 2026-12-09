@@ -136,6 +136,12 @@ DEFAULT_COLORS = {
 	'pane_new_fg': '#a6e22e',
 	'pane_cursor_bg': '#49483e',
 	'pane_cursor_bg_muted': '#9949483e',
+	# The QSS stripe color of the detail list. Not alt_row_bg below: that is
+	# QPalette.AlternateBase, pinned by the legacy palette test.
+	'pane_alt_row_bg': '#272822',
+	'pane_selected_bg': '#272822',
+	'pane_selected_cursor_bg': '#49483e',
+	'pane_selected_cursor_bg_muted': '#9949483e',
 	'header_bg': '#363731',
 	# File coloring (Core's default file_color_rules)
 	FILE_IMAGE_FG: '#e6db74',
@@ -219,6 +225,11 @@ FALLBACKS = {
 	'base_bg': 'pane_bg',
 	'main_window_bg': 'window_bg',
 	'alt_row_bg': 'pane_cursor_bg',
+	# Stripes and a filled selection are opt-in: unset, both are pane_bg,
+	# and the cursor on a selected row looks like any other cursor.
+	'pane_alt_row_bg': 'pane_bg',
+	'pane_selected_bg': 'pane_bg',
+	'pane_selected_cursor_bg': 'pane_cursor_bg',
 	'button_bg': 'window_bg',
 	'button_fg': 'muted_fg',
 	'palette_midlight': 'header_bg',
@@ -232,7 +243,8 @@ FALLBACKS = {
 _FADED = {
 	'pane_hidden_fg': 'pane_fg',
 	'pane_hidden_fg_dir': 'pane_fg_dir',
-	'pane_cursor_bg_muted': 'pane_cursor_bg'
+	'pane_cursor_bg_muted': 'pane_cursor_bg',
+	'pane_selected_cursor_bg_muted': 'pane_selected_cursor_bg'
 }
 _FADED_OPACITY = 0.6
 
