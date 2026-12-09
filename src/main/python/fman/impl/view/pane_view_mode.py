@@ -5,6 +5,7 @@ from fman.impl.view.thumbnail_settings import ThumbnailSettings
 from fman.impl.view.thumbnail_view import ThumbnailFileView
 from fman.impl.view.miller_columns_view import MillerColumnsView
 from PyQt5.QtCore import QSize
+from PyQt5.QtWidgets import QWidget
 
 
 class PaneViewMode:
@@ -23,6 +24,7 @@ class PaneViewMode:
 		self._mode = self.DETAILS
 		self._thumbnail_settings = ThumbnailSettings()
 		self._miller_preview_settings = None
+		self._miller_tab_switches_pane = True
 		self._style_sheet = ''
 		self._on_activated = on_activated
 		self._on_doubleclicked = on_doubleclicked
@@ -50,6 +52,14 @@ class PaneViewMode:
 			return self._alt_view.child_columns()
 		return ()
 
+	def miller_columns(self):
+		"""The columns' folders and the active column's index, or None."""
+		if self.is_miller_columns() and self._alt_view is not None:
+			return (
+				self._alt_view.column_locations(), self._alt_view.active_index()
+			)
+		return None
+
 	def set_compact(self, compact):
 		if compact:
 			self.set_mode(self.COMPACT)
@@ -73,6 +83,11 @@ class PaneViewMode:
 		if self.is_thumbnails() and self._alt_view is not None:
 			self._alt_view.set_thumbnail_settings(settings)
 
+	def set_miller_tab_switches_pane(self, enabled):
+		self._miller_tab_switches_pane = enabled
+		if self.is_miller_columns() and self._alt_view is not None:
+			self._alt_view.set_tab_switches_pane(enabled)
+
 	def set_miller_preview(self, enabled, settings=None):
 		self._miller_preview_settings = settings if enabled else None
 		if self.is_miller_columns() and self._alt_view is not None:
@@ -85,19 +100,20 @@ class PaneViewMode:
 		if mode == self._mode:
 			return
 
+		had_focus = self._pane_has_focus()
 		old_view = self._alt_view
-		if mode == self.DETAILS:
-			self._mode = mode
-			self._alt_view = None
-			self._show_active_view()
-			self._dispose_view(old_view)
-			return
-
-		new_view = self._create_view(mode)
-		self._alt_view = new_view
+		self._alt_view = None if mode == self.DETAILS else self._create_view(mode)
 		self._mode = mode
 		self._show_active_view()
 		self._dispose_view(old_view)
+		# Moving the focused root view in or out of the Miller scroll area
+		# clears focus, which left the pane deaf to the keyboard.
+		if had_focus:
+			self.active_file_view().setFocus()
+
+	def _pane_has_focus(self):
+		focus = QWidget.window(self._pane_widget).focusWidget()
+		return focus is not None and self._pane_widget.isAncestorOf(focus)
 
 	def _create_view(self, mode):
 		layout = self._pane_widget.layout()
@@ -105,11 +121,15 @@ class PaneViewMode:
 		if mode == self.MILLER_COLUMNS:
 			view = MillerColumnsView(
 				self._file_view, self._pane_widget.create_miller_column,
-				self._pane_widget._model._fs.is_dir, self._pane_widget
+				self._pane_widget._model._fs.is_dir, self._pane_widget,
+				getattr(
+					self._pane_widget, 'other_pane_visible', lambda: True
+				)
 			)
 			view.active_view_changed.connect(
 				self._pane_widget._on_miller_active_view_changed
 			)
+			view.set_tab_switches_pane(self._miller_tab_switches_pane)
 			if self._miller_preview_settings is not None:
 				view.set_preview_enabled(True, self._miller_preview_settings)
 		elif mode == self.COMPACT:

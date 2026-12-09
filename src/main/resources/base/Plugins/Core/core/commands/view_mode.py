@@ -2,7 +2,8 @@ from fman import DirectoryPaneCommand
 from fman import DirectoryPaneListener
 from fman.impl.util.qt.thread import run_in_main_thread
 from core.thumbnails import get_thumbnail_settings
-from core.miller_columns import previews_enabled, set_previews_enabled
+from core.miller_columns import previews_enabled, set_previews_enabled, \
+	tab_switches_pane
 
 __all__ = [
 	'InitThumbnailView', 'ToggleCompactView', 'ToggleThumbnailView',
@@ -54,6 +55,7 @@ class InitThumbnailView(DirectoryPaneListener):
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
 		self.pane._widget.set_thumbnail_settings(get_thumbnail_settings())
+		self.pane._widget.set_miller_tab_switches_pane(tab_switches_pane())
 		if previews_enabled():
 			self.pane._widget.set_miller_preview(
 				True, get_thumbnail_settings()

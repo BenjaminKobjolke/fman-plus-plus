@@ -16,7 +16,7 @@ from fman.impl.quicksearch import Quicksearch
 from fman.impl.prompt_popup import Prompt
 from fman.impl.text_input_popup import TextInputPrompt
 from fman.impl.util.qt import disable_window_animations_mac, Key_Escape, \
-	NoFocus, Key_Backspace, DisplayRole
+	NoFocus, Key_Backspace, DisplayRole, connect_once
 from fman.impl.util.qt.wheel_zoom import CtrlWheelZoom
 from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
 from fman.impl.util.qt.thread import run_in_main_thread
@@ -179,10 +179,34 @@ class DirectoryPaneWidget(QWidget):
 		self._view_mode.set_thumbnails(on)
 	def is_miller_columns_view(self):
 		return self._view_mode.is_miller_columns()
+	@run_in_main_thread
 	def set_miller_columns_view(self, on):
+		# Session startup calls this from a worker thread.
+		# Before switching: turning off shuts down the child columns' models.
+		self._filter_bar.set_view(self._file_view)
 		self._view_mode.set_miller_columns(on)
+	@run_in_main_thread
+	def get_miller_columns(self):
+		return self._view_mode.miller_columns()
+	@run_in_main_thread
+	def restore_miller_columns(self, urls, active_index):
+		# Call before the root folder is loaded: the hook waits for that load.
+		self.set_miller_columns_view(True)
+		view = self._view_mode.visible_view()
+		connect_once(
+			self._model.location_loaded,
+			lambda _url: view.restore_columns(urls, active_index)
+		)
 	def set_miller_preview(self, enabled, settings=None):
 		self._view_mode.set_miller_preview(enabled, settings)
+	def set_miller_tab_switches_pane(self, enabled):
+		self._view_mode.set_miller_tab_switches_pane(enabled)
+	def other_pane_visible(self):
+		# isHidden, not isVisible: a minimised window hides every pane.
+		return any(
+			pane is not self and not pane.isHidden()
+			for pane in self.window.get_panes()
+		)
 	def set_thumbnail_settings(self, settings):
 		self._view_mode.set_thumbnail_settings(settings)
 	def set_file_list_style_sheet(self, css):
@@ -281,7 +305,9 @@ class DirectoryPaneWidget(QWidget):
 			self, self._model._fs, self._model._null_location
 		)
 		for filter_ in self._model._filters:
-			model.add_filter(filter_)
+			# The quick filter only applies to the column it was typed in.
+			if filter_ != self._filter_bar._accepts:
+				model.add_filter(filter_)
 		model.set_dimmer(self._model._dimmer)
 		model.set_shader(self._model._shader, self._model._shade_style)
 		model.set_colorer(self._model._colorer)
@@ -294,14 +320,29 @@ class DirectoryPaneWidget(QWidget):
 		)
 		ascending = parent_view.horizontalHeader().sortIndicatorOrder() == \
 			Qt.AscendingOrder
-		model.location_changed.connect(self._on_location_changed)
-		model.location_loaded.connect(self._on_location_loaded)
+		# Not _on_location_changed / _on_location_loaded: those drive the
+		# pane's location bar, quick filter and cursor, which belong to the
+		# root folder and the active column. Listeners still hear of the load
+		# so they can style the new column.
+		model.location_loaded.connect(
+			lambda _url: self.location_changed.emit(self)
+		)
 		model.location_unavailable.connect(self._on_location_unavailable)
 		model.set_location(url, sort_column, ascending)
 		view = FileListView(
 			self, lambda *args: self._controller.on_context_menu(self, *args)
 		)
 		view.setModel(model)
+		# set_location announced the sort order before the view was connected,
+		# so the header would keep Qt's default arrow. Signals are blocked
+		# because the header would otherwise re-sort the model.
+		header = view.horizontalHeader()
+		header.blockSignals(True)
+		header.setSortIndicator(
+			parent_view.horizontalHeader().sortIndicatorSection(),
+			parent_view.horizontalHeader().sortIndicatorOrder()
+		)
+		header.blockSignals(False)
 		view.setIconSize(self._file_view.iconSize())
 		view.setStyleSheet(
 			self._view_mode._style_sheet or self._file_view.styleSheet()
@@ -314,9 +355,9 @@ class DirectoryPaneWidget(QWidget):
 			getattr(self._file_view, '_pane_index', 0)
 		)
 		view.doubleClicked.connect(self._on_doubleclicked)
-		view.activated.connect(
-			lambda view=view: self._on_miller_active_view_changed(view)
-		)
+		# Activation reaches _on_miller_active_view_changed through
+		# MillerColumnsView.active_view_changed, so it is not connected here.
+		self._connect_miller_selection_changes(view)
 		view.setFocusPolicy(self._file_view.focusPolicy())
 		return view
 	@run_in_main_thread
@@ -380,7 +421,7 @@ class DirectoryPaneWidget(QWidget):
 	def _on_doubleclicked(self, index):
 		self._controller.on_doubleclicked(self, index.model().url(index))
 	def _on_miller_active_view_changed(self, view):
-		self._connect_miller_selection_changes(view)
+		self._filter_bar.set_view(view)
 		self.setFocusProxy(view)
 		self._location_bar.setFocusProxy(view)
 		self._location_bar.set_location(view.model().get_location())
@@ -455,6 +496,21 @@ class FilterBar(QFrame):
 		file_view.verticalScrollBar().rangeChanged.connect(
 			self._on_scroll_range_changed
 		)
+	def set_view(self, file_view):
+		"""Filter the given column instead - in Miller columns, the active one."""
+		if file_view is self._file_view:
+			return
+		self.close()
+		self._model.remove_filter(self._accepts)
+		self._file_view.verticalScrollBar().rangeChanged.disconnect(
+			self._on_scroll_range_changed
+		)
+		self._file_view = file_view
+		self._model = file_view.model()
+		self._model.add_filter(self._accepts)
+		file_view.verticalScrollBar().rangeChanged.connect(
+			self._on_scroll_range_changed
+		)
 	def handle_keypress(self, event):
 		if event.key() == Key_Escape:
 			self.close()
@@ -501,8 +557,6 @@ class FilterBar(QFrame):
 		text_re = '.*'.join(map(re.escape, text.split('*')))
 		self._filter_re = re.compile(text_re, re.I)
 		self._model.sourceModel().update()
-		for view in self.parent()._view_mode.miller_child_columns():
-			view.model().sourceModel().update()
 	def _accepts(self, url):
 		return bool(self._filter_re.search(basename(url)))
 

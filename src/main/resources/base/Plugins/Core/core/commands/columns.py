@@ -50,8 +50,14 @@ def _get_hidden_flags(columns, url):
 
 @run_in_main_thread
 def _apply_column_visibility(pane):
-	columns = pane.get_columns()
-	view = pane._widget._file_view
+	widget = pane._widget
+	# Miller columns show one file list per folder; each needs the setting.
+	for view in (widget._file_view,) + widget._view_mode.miller_child_columns():
+		_apply_to_view(view)
+
+def _apply_to_view(view):
+	model = view.model()
+	columns = [column.get_qualified_name() for column in model.get_columns()]
 	# setColumnHidden(...) resizes the section (to 0 when hiding, back to its
 	# old width when showing). Either resize fires sectionResized ->
 	# ResizeColumnsToContents._on_col_resized, which then overwrites the
@@ -64,7 +70,7 @@ def _apply_column_visibility(pane):
 	view._handle_col_resize = False
 	try:
 		for index, hidden in enumerate(
-			_get_hidden_flags(columns, pane.get_path())
+			_get_hidden_flags(columns, model.get_location())
 		):
 			view.setColumnHidden(index, hidden)
 	finally:

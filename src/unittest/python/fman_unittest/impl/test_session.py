@@ -20,7 +20,8 @@ class SessionManagerCloseTest(TestCase):
 
 		self.assertEqual(
 			[{'location': 'file://C:/after', 'col_widths': [200], 'hidden': True,
-			  'compact_view': False, 'thumbnail_view': False}],
+			  'compact_view': False, 'thumbnail_view': False,
+			  'miller_columns': None, 'miller_active_column': None}],
 			self.settings['panes'])
 		self._assert_window_settings_saved()
 	def test_saves_compact_view_for_each_pane(self):
@@ -53,9 +54,36 @@ class SessionManagerCloseTest(TestCase):
 
 		self.assertEqual(
 			[{'location': 'file://C:/snapshot', 'col_widths': [200], 'hidden': True,
-			  'compact_view': False, 'thumbnail_view': False}],
+			  'compact_view': False, 'thumbnail_view': False,
+			  'miller_columns': None, 'miller_active_column': None}],
 			self.settings['panes'])
 		self._assert_window_settings_saved()
+
+	def test_saves_miller_columns_for_each_pane(self):
+		pane = _Pane('file://C:/a/b', [200])
+		pane.miller_columns = (['file://C:/a', 'file://C:/a/b'], 1)
+		incognito.set_incognito(False)
+
+		self.manager.on_close(_MainWindow([pane]))
+
+		saved = self.settings['panes'][0]
+		self.assertEqual(['file://C:/a', 'file://C:/a/b'], saved['miller_columns'])
+		self.assertEqual(1, saved['miller_active_column'])
+
+	def test_incognito_saves_only_the_remembered_miller_folder(self):
+		self.window.get_panes()[0].miller_columns = (
+			['file://C:/private', 'file://C:/private/deeper'], 1
+		)
+		incognito.remember_pane_states([
+			incognito.PaneState('file://C:/snapshot', 'file://C:/snapshot/file.txt')
+		])
+		incognito.set_incognito(True)
+
+		self.manager.on_close(self.window)
+
+		saved = self.settings['panes'][0]
+		self.assertEqual(['file://C:/snapshot'], saved['miller_columns'])
+		self.assertEqual(0, saved['miller_active_column'])
 
 	def test_preserves_previous_panes_when_incognito_has_no_snapshot(self):
 		previous_panes = self.settings['panes']
@@ -88,6 +116,26 @@ class SessionManagerShowTest(TestCase):
 			})
 		self.assertTrue(pane._widget.thumbnail_view)
 		self.assertFalse(pane._widget.compact_view)
+	def test_restores_saved_miller_columns_from_their_root(self):
+		manager = SessionManager(_Settings({}), None, None, '1.2.3')
+		pane = _StartupPane()
+		with patch.object(manager, 'open_path_in_pane') as open_path:
+			manager._init_pane(pane, None, {
+				'location': 'C:/a/b',
+				'miller_columns': ['C:/a', 'C:/a/b'], 'miller_active_column': 1
+			})
+		self.assertEqual((['C:/a', 'C:/a/b'], 1), pane._widget.restored_miller)
+		self.assertEqual('C:/a', open_path.call_args[0][1])
+	def test_cmdline_path_keeps_miller_mode_but_not_its_columns(self):
+		manager = SessionManager(_Settings({}), None, None, '1.2.3')
+		pane = _StartupPane()
+		with patch.object(manager, 'open_path_in_pane') as open_path:
+			manager._init_pane(pane, 'C:/cmdline', {
+				'miller_columns': ['C:/a', 'C:/a/b'], 'miller_active_column': 1
+			})
+		self.assertIsNone(pane._widget.restored_miller)
+		self.assertTrue(pane._widget.miller_view)
+		self.assertTrue(open_path.call_args[0][1].endswith('cmdline'))
 	def test_old_session_without_view_mode_keeps_detail_pane(self):
 		manager = SessionManager(_Settings({}), None, None, '1.2.3')
 		pane = _StartupPane()
@@ -168,6 +216,7 @@ class _Pane:
 		self.hidden = True
 		self.compact_view = compact_view
 		self.thumbnail_view = thumbnail_view
+		self.miller_columns = None
 	def get_location(self):
 		return self._location
 	def get_column_widths(self):
@@ -178,6 +227,8 @@ class _Pane:
 		return self.compact_view
 	def is_thumbnail_view(self):
 		return self.thumbnail_view
+	def get_miller_columns(self):
+		return self.miller_columns
 
 class _StartupWindow:
 	def __init__(self):
@@ -210,6 +261,8 @@ class _VisibilityWidget:
 		self.isVisible = not hidden
 		self.compact_view = compact_view
 		self.thumbnail_view = thumbnail_view
+		self.miller_view = False
+		self.restored_miller = None
 	def isHidden(self):
 		return self.hidden
 	def is_compact_view(self):
@@ -224,6 +277,11 @@ class _VisibilityWidget:
 		self.thumbnail_view = thumbnail_view
 		if thumbnail_view:
 			self.compact_view = False
+	def set_miller_columns_view(self, on):
+		self.miller_view = on
+	def restore_miller_columns(self, urls, active_index):
+		self.miller_view = True
+		self.restored_miller = (urls, active_index)
 	def setVisible(self, visible):
 		self.hidden = not visible
 		self.isVisible = visible

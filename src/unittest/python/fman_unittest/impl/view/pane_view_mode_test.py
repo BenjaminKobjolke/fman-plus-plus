@@ -4,10 +4,13 @@ from fman.impl.view import FileListView
 from fman.impl.view.pane_view_mode import PaneViewMode
 from fman.impl.view.thumbnail_settings import ThumbnailSettings
 from fman_unittest.impl.view.compact_view_test import StubPaneModel
+from fman_unittest.impl.view.miller_columns_view_test import \
+	MillerColumnsPaneModel
 from PyQt5 import sip
 from PyQt5.QtCore import QEvent, QSize
 from unittest.mock import Mock
-from PyQt5.QtWidgets import QApplication, QLineEdit, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QApplication, QLineEdit, QSplitter, \
+	QVBoxLayout, QWidget
 from unittest import TestCase
 
 
@@ -125,3 +128,58 @@ class PaneViewModeTest(TestCase):
 
 		self.mode.set_miller_columns(False)
 		self.assertIs(self.mode.visible_view(), self.file_view)
+
+	def test_tab_setting_reaches_a_later_miller_view(self):
+		self.pane.create_miller_column = Mock()
+		self.pane._on_miller_active_view_changed = Mock()
+		self.pane._model = Mock()
+		self.pane._model._fs.is_dir = Mock(return_value=False)
+		self.mode.set_miller_tab_switches_pane(False)
+		self.mode.set_miller_columns(True)
+
+		self.assertFalse(self.mode.visible_view()._tab_switches_pane)
+
+	def test_turned_off_miller_columns_ignore_the_root_view(self):
+		# The root view outlives each Miller view, so it must not keep calling
+		# into one that was turned off.
+		self.pane.create_miller_column = Mock()
+		self.pane._on_miller_active_view_changed = Mock()
+		self.pane._model = Mock()
+		self.pane._model._fs.is_dir = Mock(return_value=False)
+		self.mode.set_miller_columns(True)
+		self.mode.set_miller_columns(False)
+		self.pane._model._fs.is_dir.reset_mock()
+
+		self.file_view.setCurrentIndex(self.model.index(1, 0))
+		self.file_view.activated.emit()
+
+		self.pane._model._fs.is_dir.assert_not_called()
+		self.pane._on_miller_active_view_changed.assert_not_called()
+
+	def test_miller_columns_toggle_keeps_keyboard_focus(self):
+		# Reparenting the focused root view into the scroll area dropped focus,
+		# so the pane ignored every key until it was clicked.
+		self.pane.create_miller_column = Mock()
+		self.pane._on_miller_active_view_changed = Mock()
+		self.pane._model = Mock()
+		self.pane._model._fs.is_dir = Mock(return_value=False)
+		# Painting needs the preload hook; without it show() aborts.
+		self.file_view.setModel(MillerColumnsPaneModel(['alpha', 'beta']))
+		# Focus is only lost with the panes in a splitter, as in fman's window.
+		window = QSplitter()
+		window.addWidget(self.pane)
+		window.addWidget(QLineEdit())
+		self.addCleanup(window.deleteLater)
+		window.show()
+		window.activateWindow()
+		self.file_view.setFocus()
+		self.app.processEvents()
+		self.assertIs(QApplication.focusWidget(), self.file_view)
+
+		self.mode.set_miller_columns(True)
+		self.app.processEvents()
+		self.assertIs(QApplication.focusWidget(), self.file_view)
+
+		self.mode.set_miller_columns(False)
+		self.app.processEvents()
+		self.assertIs(QApplication.focusWidget(), self.file_view)

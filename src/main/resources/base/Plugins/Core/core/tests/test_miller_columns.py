@@ -1,6 +1,22 @@
-from core.miller_columns import previews_enabled, set_previews_enabled
+from core.miller_columns import previews_enabled, set_previews_enabled, \
+	tab_switches_pane
 from unittest import TestCase
 from unittest.mock import Mock, patch
+
+
+class MillerColumnsTabSettingTest(TestCase):
+	def test_tab_switches_pane_by_default(self):
+		with patch('core.miller_columns.get_setting', return_value=True) as get:
+			self.assertTrue(tab_switches_pane())
+		get.assert_called_once_with(
+			'Core Settings.json', 'miller_columns_tab_switches_pane', True
+		)
+
+	def test_only_false_keeps_tab_inside_the_columns(self):
+		with patch('core.miller_columns.get_setting', return_value=False):
+			self.assertFalse(tab_switches_pane())
+		with patch('core.miller_columns.get_setting', return_value='no'):
+			self.assertTrue(tab_switches_pane())
 
 
 class MillerColumnsPreviewSettingsTest(TestCase):

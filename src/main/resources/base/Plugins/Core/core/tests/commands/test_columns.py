@@ -69,23 +69,46 @@ class SortByColumnTest(TestCase):
 			['core.Name', 'core.Modified'], [item.value for item in get_items('')]
 		)
 
+def _file_view(location, columns):
+	view = Mock()
+	view.model.return_value.get_location.return_value = location
+	view.model.return_value.get_columns.return_value = [
+		Mock(get_qualified_name=Mock(return_value=name)) for name in columns
+	]
+	return view
+
 class ApplyColumnVisibilityTest(TestCase):
-	def test_uses_current_path_for_comment_visibility(self):
+	def test_uses_each_views_folder_for_comment_visibility(self):
 		pane = Mock()
-		pane.get_columns.return_value = [
-			'core.Name', 'core.file_columns.Comment'
-		]
-		pane.get_path.return_value = 'file:///folder'
+		columns = ['core.Name', 'core.file_columns.Comment']
+		pane._widget._file_view = _file_view('file:///folder', columns)
+		pane._widget._view_mode.miller_child_columns.return_value = ()
 		with patch(
 			'core.commands.columns._get_hidden_flags', return_value=[False, True]
 		) as get_hidden_flags:
 			_apply_column_visibility.__wrapped__(pane)
-		get_hidden_flags.assert_called_once_with(
-			['core.Name', 'core.file_columns.Comment'], 'file:///folder'
-		)
+		get_hidden_flags.assert_called_once_with(columns, 'file:///folder')
 		pane._widget._file_view.setColumnHidden.assert_has_calls([
 			call(0, False), call(1, True)
 		])
+
+	def test_applies_to_miller_child_columns(self):
+		pane = Mock()
+		columns = ['core.Name', 'core.Size']
+		root = _file_view('file:///a', columns)
+		child = _file_view('file:///a/b', columns)
+		pane._widget._file_view = root
+		pane._widget._view_mode.miller_child_columns.return_value = (child,)
+		with patch(
+			'core.commands.columns._get_hidden_flags', return_value=[False, True]
+		) as get_hidden_flags:
+			_apply_column_visibility.__wrapped__(pane)
+		get_hidden_flags.assert_has_calls([
+			call(columns, 'file:///a'), call(columns, 'file:///a/b')
+		])
+		for view in (root, child):
+			view.setColumnHidden.assert_has_calls([call(0, False), call(1, True)])
+			view.resizeColumnsToContents.assert_called_once_with()
 
 class ToggleFixedColumnWidthsTest(TestCase):
 	def test_toggles_setting_and_reapplies_visibility_to_every_pane(self):

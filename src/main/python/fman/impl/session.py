@@ -104,6 +104,16 @@ class SessionManager:
 			path = pane_info.get('location')
 			if not path or path == 'null://':
 				path = expanduser('~')
+		miller_columns = pane_info.get('miller_columns')
+		if miller_columns and cmdline:
+			pane._widget.set_miller_columns_view(True)
+		elif miller_columns:
+			# 'location' is the active column's folder; the columns start at
+			# the root, so open that and let the pane reopen the rest.
+			pane._widget.restore_miller_columns(
+				miller_columns, pane_info.get('miller_active_column') or 0
+			)
+			path = miller_columns[0]
 		self.open_path_in_pane(pane, path, error_label=cmdline)
 		pane._widget.set_compact_view(pane_info.get('compact_view') is True)
 		pane._widget.set_thumbnail_view(
@@ -182,12 +192,18 @@ class SessionManager:
 		except OSError:
 			pass
 	def _read_pane_settings(self, pane, location=None):
+		miller = pane.get_miller_columns()
+		if miller and location is not None:
+			# Incognito: keep the view, not the private navigation inside it.
+			miller = [location], 0
 		return {
 			'location': location if location is not None else pane.get_location(),
 			'col_widths': pane.get_column_widths(),
 			'hidden': pane.isHidden(),
 			'compact_view': pane.is_compact_view(),
-			'thumbnail_view': pane.is_thumbnail_view()
+			'thumbnail_view': pane.is_thumbnail_view(),
+			'miller_columns': list(miller[0]) if miller else None,
+			'miller_active_column': miller[1] if miller else None
 		}
 
 def _apply_pane_visibility(panes, pane_infos, single_pane):
