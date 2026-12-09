@@ -1,8 +1,10 @@
-from os import makedirs, getpid, unlink, replace
-from os.path import dirname, splitext, join
+from os import makedirs, getpid, link, unlink, replace
+from os.path import dirname, splitext, join, basename
 from threading import RLock
 
 import json
+
+VISITED_PATHS_JSON = 'Visited Paths.json'
 
 class Config:
 	def __init__(self, platform):
@@ -95,6 +97,11 @@ def load_json(paths):
 				next_value = json.load(f)
 		except FileNotFoundError:
 			continue
+		except json.JSONDecodeError:
+			if basename(path) != VISITED_PATHS_JSON:
+				raise
+			_backup_corrupt_file(path)
+			continue
 		if result is None:
 			result = type(next_value)(next_value)
 			continue
@@ -108,6 +115,19 @@ def load_json(paths):
 		elif isinstance(next_value, list):
 			result = next_value + result
 	return result
+
+def _backup_corrupt_file(path):
+	backup_path = path + '.bak'
+	backup_number = 1
+	while True:
+		try:
+			# Hard-linking creates the backup without replacing an earlier one.
+			link(path, backup_path)
+			unlink(path)
+			return
+		except FileExistsError:
+			backup_path = path + '.bak.%d' % backup_number
+			backup_number += 1
 
 def write_differential_json(obj, paths, dest_path):
 	difference = get_differential_json(obj, paths, dest_path)

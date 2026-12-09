@@ -10,6 +10,67 @@ from unittest.mock import patch
 import json
 
 class ConfigTest(TestCase):
+	def test_malformed_visited_paths_is_backed_up_and_other_layers_load(self):
+		json_name = 'Visited Paths.json'
+		corrupt = '{ broken json'
+		self._write(json_name, corrupt, self._dir_1)
+		self._write(json_name, '{"paths": ["valid"]}', self._dir_2)
+		config = Config(PLATFORM)
+		config.add_dir(self._dir_1)
+		config.add_dir(self._dir_2)
+		self.assertEqual({'paths': ['valid']}, config.load_json(json_name))
+		with open(join(self._dir_1, json_name + '.bak')) as f:
+			self.assertEqual(corrupt, f.read())
+		self.assertFalse(exists(join(self._dir_1, json_name)))
+	def test_malformed_visited_paths_uses_and_caches_default(self):
+		json_name = 'Visited Paths.json'
+		corrupt = 'not json'
+		self._write(json_name, corrupt, self._dir_1)
+		config = Config(PLATFORM)
+		config.add_dir(self._dir_1)
+		default = []
+		self.assertIs(default, config.load_json(json_name, default))
+		self.assertIs(default, config.load_json(json_name, []))
+		with open(join(self._dir_1, json_name + '.bak')) as f:
+			self.assertEqual(corrupt, f.read())
+	def test_malformed_visited_paths_does_not_overwrite_backup(self):
+		json_name = 'Visited Paths.json'
+		corrupt = 'new corrupt data'
+		backup = join(self._dir_1, json_name + '.bak')
+		with open(backup, 'w') as f:
+			f.write('previous backup')
+		self._write(json_name, corrupt, self._dir_1)
+		config = Config(PLATFORM)
+		config.add_dir(self._dir_1)
+		self.assertEqual([], config.load_json(json_name, []))
+		with open(backup) as f:
+			self.assertEqual('previous backup', f.read())
+		with open(backup + '.1') as f:
+			self.assertEqual(corrupt, f.read())
+	def test_visited_paths_backup_failure_keeps_original_and_raises(self):
+		json_name = 'Visited Paths.json'
+		corrupt = 'unrecoverable'
+		path = self._write(json_name, corrupt, self._dir_1)
+		config = Config(PLATFORM)
+		config.add_dir(self._dir_1)
+		with patch(
+			'fman.impl.plugins.config.link',
+			side_effect=OSError('backup failed'),
+		):
+			with self.assertRaisesRegex(OSError, 'backup failed'):
+				config.load_json(json_name, [])
+		with open(path) as f:
+			self.assertEqual(corrupt, f.read())
+	def test_malformed_other_setting_still_raises(self):
+		json_name = 'Settings.json'
+		corrupt = 'not json'
+		path = self._write(json_name, corrupt, self._dir_1)
+		config = Config(PLATFORM)
+		config.add_dir(self._dir_1)
+		with self.assertRaises(json.JSONDecodeError):
+			config.load_json(json_name, {})
+		with open(path) as f:
+			self.assertEqual(corrupt, f.read())
 	def test_add_dir(self):
 		self._config.add_dir(self._dir_1)
 		self.assertEqual([1], self._config.load_json('Test.json'))
@@ -62,6 +123,11 @@ class ConfigTest(TestCase):
 		self._dir_2 = mkdtemp()
 		copy(get_resource('ConfigTest/2/Test.json'), self._dir_2)
 		self._config = Config(PLATFORM)
+	def _write(self, name, contents, directory):
+		path = join(directory, name)
+		with open(path, 'w') as f:
+			f.write(contents)
+		return path
 	def tearDown(self):
 		rmtree(self._dir_1)
 		rmtree(self._dir_2)
