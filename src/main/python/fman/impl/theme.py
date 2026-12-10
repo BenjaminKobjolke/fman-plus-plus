@@ -74,12 +74,12 @@ class Theme:
 		return None
 	def set_font_offset(self, offset_pts):
 		"""
-		Adds `offset_pts` to the command palette and window chrome (path bar,
-		column headers and status bar), so they grow by the same number of
-		points as the pane font. Zero leaves their sizes unchanged.
-		Deliberately not remembered here: the zoom that decides this offset is
-		the Core plugin's pane_font_size, which persists and is re-applied on
-		startup already.
+		Adds `offset_pts` to the command palette, the live filter box and the
+		window chrome (path bar, column headers and status bar), so they grow
+		by the same number of points as the pane font. Zero leaves their sizes
+		unchanged. Deliberately not remembered here: the zoom that decides this
+		offset is the Core plugin's pane_font_size, which persists and is
+		re-applied on startup already.
 		"""
 		self._font_offset_pts = offset_pts
 		self._quicksearch_item_css = self._get_quicksearch_item_css()
@@ -160,14 +160,15 @@ class Theme:
 		return max(1, round(pts + self._font_offset_pts))
 	def _get_font_zoom_qss(self):
 		# The palette's rows are painted by hand from
-		# get_quicksearch_item_css. These QSS rules zoom its other widgets and
-		# the window chrome, and come last so they win over theme rules.
+		# get_quicksearch_item_css. These QSS rules zoom its other widgets, the
+		# window chrome and the live filter box, and come last so they win over
+		# theme rules.
 		if self._font_offset_pts == 0 or not self._css_rules:
 			return ''
 		zoomed_selectors = (
 			(
 				'*',
-				'Quicksearch QListView',
+				'Quicksearch QListView, FilterBar QLineEdit',
 				None,
 			),
 			('th', self._CSS_TO_QSS['th'], None),

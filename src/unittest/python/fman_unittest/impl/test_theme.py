@@ -145,7 +145,7 @@ class ThemeTest(TestCase):
 		stylesheet = self._app.stylesheet
 		self.assertNotIn('Quicksearch #header', theme._get_font_zoom_qss())
 		for selector, size in (
-			('Quicksearch QListView', 12),
+			('Quicksearch QListView, FilterBar QLineEdit', 12),
 			('LocationBar:read-only', 12),
 			('QTableView QHeaderView::section', 11),
 			('QStatusBar, QStatusBar QLabel, PaneStatusLine', 11),
@@ -169,7 +169,7 @@ class ThemeTest(TestCase):
 		stylesheet = self._app.stylesheet
 		self.assertNotIn('QTableView QHeaderView::section {', stylesheet)
 		for selector, size in (
-			('Quicksearch QListView', 12),
+			('Quicksearch QListView, FilterBar QLineEdit', 12),
 			('LocationBar:read-only', 12),
 			('QStatusBar, QStatusBar QLabel, PaneStatusLine', 11),
 			('Quicksearch QLineEdit', 15),
