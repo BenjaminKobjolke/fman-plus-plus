@@ -194,6 +194,25 @@ class FmanApiClientTest(TestCase):
 
 		self.assertIsNone(caught.exception.current)
 
+	def test_get_settings_parses_favorites_layouts_object(self):
+		layouts = {'Home': {'panes': ['~', '~/Projects'], 'focus': 1}}
+		self.session.get.return_value = _response(
+			{**_settings_json(), 'kind': 'favorites_layouts', 'content': layouts}
+		)
+
+		document = self.client.get_settings('Windows', 'favorites_layouts')
+
+		self.assertEqual('favorites_layouts', document.kind)
+		self.assertEqual(layouts, document.content)
+
+	def test_get_settings_rejects_favorites_layouts_list(self):
+		self.session.get.return_value = _response(
+			{**_settings_json(), 'kind': 'favorites_layouts', 'content': []}
+		)
+
+		with self.assertRaises(FmanApiError):
+			self.client.get_settings('Windows', 'favorites_layouts')
+
 
 class FmanApiAuthTest(TestCase):
 	def test_auth_init_and_callback_are_typed(self):

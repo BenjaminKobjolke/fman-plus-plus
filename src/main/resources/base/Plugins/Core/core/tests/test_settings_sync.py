@@ -115,6 +115,20 @@ class SettingsSyncCombineTest(TestCase):
 				{'Open': 'Remote title', 'Paste': 'Paste'},
 			),
 		)
+		self.assertEqual(
+			{
+				'A': {'panes': ['~/a'], 'focus': 0},
+				'B': {'panes': ['~/b', '~/c'], 'focus': 1},
+			},
+			combine(
+				SyncedSettingsKind.FAVORITES_LAYOUTS,
+				{'A': {'panes': ['~/a'], 'focus': 0}},
+				{
+					'A': {'panes': ['~/remote'], 'focus': 0},
+					'B': {'panes': ['~/b', '~/c'], 'focus': 1},
+				},
+			),
+		)
 
 	def test_every_kind_maps_to_its_file_and_empty_content(self):
 		expected = {
@@ -122,6 +136,7 @@ class SettingsSyncCombineTest(TestCase):
 			'Viewer Key Bindings.json': (SyncedSettingsKind.VIEWER_KEY_BINDINGS, []),
 			'Command Titles.json': (SyncedSettingsKind.COMMAND_TITLES, {}),
 			'Command Keywords.json': (SyncedSettingsKind.COMMAND_KEYWORDS, {}),
+			'Favorites Layouts.json': (SyncedSettingsKind.FAVORITES_LAYOUTS, {}),
 		}
 
 		self.assertEqual(

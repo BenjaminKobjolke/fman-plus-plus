@@ -85,7 +85,7 @@ class SyncedSettingsDocument:
 		valid_os = {item.value for item in PluginOs}
 		valid_kinds = {
 			'key_bindings', 'viewer_key_bindings', 'command_titles',
-			'command_keywords'
+			'command_keywords', 'favorites_layouts'
 		}
 		if (
 			not isinstance(os_name, str) or os_name not in valid_os

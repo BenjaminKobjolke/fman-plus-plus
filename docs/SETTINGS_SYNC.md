@@ -1,17 +1,19 @@
 # Syncing settings between computers
 
 When you sign in to the same fman account, fman can keep your keyboard
-shortcuts and command palette names in sync across computers. Settings are
-stored separately for Windows, Mac and Linux.
+shortcuts, command palette names and Favorites layouts in sync across
+computers. Settings are stored separately for Windows, Mac and Linux.
 
 ## What is synced
 
-fman syncs the user copies of these four files:
+fman syncs the user copies of these files:
 
 - `Key Bindings (<OS>).json`
 - `Viewer Key Bindings (<OS>).json`
 - `Command Titles (<OS>).json`
 - `Command Keywords (<OS>).json`
+- `Favorites Layouts (<OS>).json` - saved pane layouts, written by the fman
+  Favorites plugin
 
 These files contain your own shortcuts, renamed commands and extra search
 keywords. fman does not upload the built-in defaults. An absent user file is

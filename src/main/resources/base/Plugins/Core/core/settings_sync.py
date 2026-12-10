@@ -13,6 +13,8 @@ import os
 
 
 _STATE_FILENAME = join('Local', 'Settings Sync.json')
+# Written by the fman Favorites plugin (saved pane layouts); Core only syncs it.
+FAVORITES_LAYOUTS_FILE = 'Favorites Layouts.json'
 
 
 class SyncedSettingsKind(Enum):
@@ -20,6 +22,7 @@ class SyncedSettingsKind(Enum):
 	VIEWER_KEY_BINDINGS = 'viewer_key_bindings'
 	COMMAND_TITLES = 'command_titles'
 	COMMAND_KEYWORDS = 'command_keywords'
+	FAVORITES_LAYOUTS = 'favorites_layouts'
 
 	@property
 	def file_name(self) -> str:
@@ -32,6 +35,8 @@ class SyncedSettingsKind(Enum):
 				return COMMAND_TITLES_FILE
 			case SyncedSettingsKind.COMMAND_KEYWORDS:
 				return COMMAND_KEYWORDS_FILE
+			case SyncedSettingsKind.FAVORITES_LAYOUTS:
+				return FAVORITES_LAYOUTS_FILE
 
 	@property
 	def empty_value(self) -> list | dict:
@@ -44,6 +49,7 @@ class SyncedSettingsKind(Enum):
 			case (
 				SyncedSettingsKind.COMMAND_TITLES
 				| SyncedSettingsKind.COMMAND_KEYWORDS
+				| SyncedSettingsKind.FAVORITES_LAYOUTS
 			):
 				return {}
 

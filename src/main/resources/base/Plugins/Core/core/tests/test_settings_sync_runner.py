@@ -70,6 +70,22 @@ class SettingsSyncRunnerTest(TestCase):
 		)
 		self.client.put_settings.assert_not_called()
 
+	def test_first_sync_pulls_favorites_layouts_into_missing_file(self):
+		self.kind = SyncedSettingsKind.FAVORITES_LAYOUTS
+		self.path = os.path.join(
+			self.settings_dir, 'Favorites Layouts (Windows).json'
+		)
+		remote = {'Downloads': {'panes': ['~/Downloads', '~/Projects'], 'focus': 1}}
+		self.client.get_settings.return_value = self.document(remote, 2)
+
+		settings_sync_runner.sync_settings(self.client, [self.kind])
+
+		self.assertEqual(remote, self.read_local())
+		self.assertEqual(
+			SyncedEntry(2, content_hash(remote)), self.state().entries[self.kind]
+		)
+		self.client.put_settings.assert_not_called()
+
 	def test_wrong_local_json_type_is_treated_as_empty(self):
 		self.write_local({'not': 'a binding list'})
 		self.client.get_settings.return_value = None
