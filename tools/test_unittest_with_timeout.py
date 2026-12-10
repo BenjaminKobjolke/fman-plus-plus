@@ -1,6 +1,5 @@
 """Check that the shared unittest runner propagates failures and kills hangs."""
 
-import json
 import os
 import subprocess
 import sys
@@ -8,7 +7,11 @@ import tempfile
 import time
 from pathlib import Path
 
-from unittest_with_timeout import FAILURES_FILE_ENV
+from unittest_with_timeout import (
+	FAILURES_FILE_ENV,
+	failure_summary_lines,
+	read_failure_records,
+)
 
 
 def run_runner(tools_directory, tests_directory, test_name, failures_file=None):
@@ -37,62 +40,38 @@ def run_runner(tools_directory, tests_directory, test_name, failures_file=None):
 	return result, time.monotonic() - started
 
 
-def run_print_failures(tools_directory, failures_file):
-	return subprocess.run(
-		[
-			sys.executable,
-			str(tools_directory / "unittest_with_timeout.py"),
-			"--print-failures",
-			str(failures_file),
-		],
-		stdin=subprocess.DEVNULL,
-		capture_output=True,
-		text=True,
-		timeout=60,
-	)
-
-
-def read_records(failures_file):
-	if not failures_file.exists():
-		return []
-	lines = failures_file.read_text(encoding="utf-8").splitlines()
-	return [json.loads(line) for line in lines if line.strip()]
-
-
 def check_failure_summary(tools_directory, tests_directory):
 	failures_file = tests_directory / "failures.jsonl"
 
 	run_runner(tools_directory, tests_directory, "test_passes", failures_file)
-	assert read_records(failures_file) == []
+	assert read_failure_records(failures_file) == []
 
 	result, _ = run_runner(
 		tools_directory, tests_directory, "test_fails", failures_file
 	)
 	assert result.returncode == 1, result.stdout + result.stderr
-	records = read_records(failures_file)
+	records = read_failure_records(failures_file)
 	assert len(records) == 1, records
 	assert records[0]["kind"] == "FAIL", records
 	assert records[0]["test"].endswith("SampleTest.test_fails"), records
 	assert "expected failure" in records[0]["traceback"], records
 
 	run_runner(tools_directory, tests_directory, "test_errors", failures_file)
-	records = read_records(failures_file)
+	records = read_failure_records(failures_file)
 	assert [record["kind"] for record in records] == ["FAIL", "ERROR"], records
 	assert "boom" in records[1]["traceback"], records
 
-	result = run_print_failures(tools_directory, failures_file)
-	assert result.returncode == 0, result.stdout + result.stderr
-	assert "==== 2 failing test(s) ====" in result.stdout, result.stdout
-	tail = result.stdout.strip().splitlines()[-6:]
+	summary = failure_summary_lines(read_failure_records(failures_file))
+	assert summary[0] == "==== 2 failing test(s) ====", summary
+	tail = "\n".join(summary).splitlines()[-6:]
 	assert any(
 		"First failure: FAIL: " in line and line.endswith("test_fails ----")
 		for line in tail
 	), tail
 	assert "expected failure" in "\n".join(tail), tail
 
-	result = run_print_failures(tools_directory, tests_directory / "missing.jsonl")
-	assert result.returncode == 0, result.stdout + result.stderr
-	assert result.stdout == "", result.stdout
+	missing = read_failure_records(tests_directory / "missing.jsonl")
+	assert failure_summary_lines(missing) == [], missing
 
 
 def check_unittest_with_timeout():

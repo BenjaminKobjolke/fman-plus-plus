@@ -1,36 +1,13 @@
 @echo off
-REM Run the whole fman_unittest suite in two phases. Tests named *_test.py each
-REM get their own process because their QApplication state must not leak between
-REM modules. Does not run fman_integrationtest.
-setlocal EnableDelayedExpansion
-for %%I in ("%~dp0..") do set ROOT=%%~fI
-set "TESTROOT=%ROOT%\src\unittest\python\"
-set PYTHONPATH=%ROOT%\src\main\python;%ROOT%\src\unittest\python;%ROOT%\src\main\resources\base\Plugins\Core
-REM Failures are collected here so the end of the output names them: the
-REM nightly check keeps only the output's tail. Unique because %TEMP% is shared.
-set "FMAN_TEST_FAILURES=%TEMP%\fman-test-failures-%RANDOM%%RANDOM%.jsonl"
-if exist "%FMAN_TEST_FAILURES%" del "%FMAN_TEST_FAILURES%"
-set "FAILED_RUNS="
-echo Running unit test suite: test*.py
-call "%~dp0unittest_with_timeout.bat" discover -v -s "%ROOT%\src\unittest\python" -t "%ROOT%\src\unittest\python" -p "test*.py" 2>&1
-set "TESTRESULT=%ERRORLEVEL%"
-if not "%TESTRESULT%"=="0" set "FAILED_RUNS=test*.py discovery"
-echo Running unit test suite: *_test.py (isolated QApplication per module)
-for /R "%ROOT%\src\unittest\python" %%F in (*_test.py) do (
-	set "MODULE=%%F"
-	set "MODULE=!MODULE:%TESTROOT%=!"
-	set "MODULE=!MODULE:\=.!"
-	set "MODULE=!MODULE:.py=!"
-	echo Running test module: !MODULE!
-	call "%~dp0unittest_with_timeout.bat" -v !MODULE!
-	if errorlevel 1 (
-		set "TESTRESULT=1"
-		set "FAILED_RUNS=!FAILED_RUNS! !MODULE!"
-	)
-)
-if not "%TESTRESULT%"=="0" (
-	echo Failed test runs: !FAILED_RUNS!
-	call "%~dp0unittest_with_timeout.bat" --print-failures "%FMAN_TEST_FAILURES%"
-)
-if exist "%FMAN_TEST_FAILURES%" del "%FMAN_TEST_FAILURES%"
-exit /b %TESTRESULT%
+REM Run the whole fman_unittest suite. The phases live in run_tests.py, which
+REM streams the output, saves all of it to tmp\run_tests.log and ends with a
+REM summary of what failed. Does not run fman_integrationtest.
+setlocal
+REM Tickets Watcher starts this with its own venv first on PATH. Drop it so it
+REM does not leak into child processes; fman's tests run on the project .venv.
+if defined VIRTUAL_ENV call set "PATH=%%PATH:%VIRTUAL_ENV%\Scripts;=%%"
+set "VIRTUAL_ENV="
+call "%~dp0find_build_python.bat"
+if errorlevel 1 exit /b 1
+"%FMAN_PYTHON%" "%~dp0run_tests.py"
+exit /b %ERRORLEVEL%

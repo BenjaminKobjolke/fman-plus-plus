@@ -18,9 +18,8 @@ import unittest
 TEST_TIMEOUT_SECONDS = 120
 PROGRESS_INTERVAL_SECONDS = 30
 # When set, every failure is appended to this file as one JSON line, so
-# run_tests.bat can end its output with a summary the nightly tail keeps.
+# run_tests.py can end its output with a summary the nightly tail keeps.
 FAILURES_FILE_ENV = "FMAN_TEST_FAILURES"
-PRINT_FAILURES_ARG = "--print-failures"
 
 
 class TimeoutTestResult(unittest.TextTestResult):
@@ -91,33 +90,30 @@ class TimeoutTestRunner(unittest.TextTestRunner):
 	resultclass = TimeoutTestResult
 
 
-def print_failure_summary(path):
-	"""Print the recorded failures, ending with the first one's traceback."""
+def read_failure_records(path):
+	"""Return the failures recorded in path; a missing file has none."""
 	try:
 		with open(path, encoding="utf-8") as failures_file:
-			records = [json.loads(line) for line in failures_file if line.strip()]
+			return [json.loads(line) for line in failures_file if line.strip()]
 	except FileNotFoundError:
-		return 0
+		return []
+
+
+def failure_summary_lines(records):
+	"""List the failing tests, ending with the first one's traceback."""
 	if not records:
-		return 0
-	# A piped stdout on Windows is cp1252 with errors="strict"; a non-Latin
-	# traceback would otherwise abort the summary of the run it is meant for.
-	sys.stdout.reconfigure(errors="backslashreplace")
-	print("==== {} failing test(s) ====".format(len(records)))
-	for record in records:
-		print("{}: {}".format(record["kind"], record["test"]))
+		return []
+	lines = ["==== {} failing test(s) ====".format(len(records))]
+	lines.extend("{}: {}".format(record["kind"], record["test"]) for record in records)
 	first = records[0]
-	print("---- First failure: {}: {} ----".format(first["kind"], first["test"]))
-	print(first["traceback"].rstrip())
-	return 0
+	lines.append("---- First failure: {}: {} ----".format(first["kind"], first["test"]))
+	lines.append(first["traceback"].rstrip())
+	return lines
 
 
 def main(argv=None):
 	if argv is None:
 		argv = sys.argv
-	# Checked before the exit handler is registered: it would exit with 1.
-	if len(argv) == 3 and argv[1] == PRINT_FAILURES_ARG:
-		return print_failure_summary(argv[2])
 	faulthandler.enable()
 	# Registered first so this runs after every other exit handler.
 	atexit.register(_skip_interpreter_teardown)
