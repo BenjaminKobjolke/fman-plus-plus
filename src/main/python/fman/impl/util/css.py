@@ -59,6 +59,8 @@ class CSSEngine:
 			return int(value[:-2])
 		except ValueError:
 			raise ValueError(error_message) from None
+	def get(self, selector, declaration, default):
+		return self._get_declarations(selector).get(declaration, default)
 	def _query(self, selector, declaration):
 		declarations = self._get_declarations(selector)
 		try:

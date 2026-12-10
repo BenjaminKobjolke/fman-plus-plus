@@ -520,6 +520,10 @@ fixed set of selectors, mapped to real Qt ones (`_CSS_TO_QSS`):
 (`.quicksearch-item-title`, `-highlight`, `-hint` and `-description` are
 parsed separately by a small CSS engine and read back by the popup's own
 paint code via `Theme.get_quicksearch_item_css()`, rather than becoming QSS.)
+`.quicksearch-item-title-highlight` takes `color` and an optional
+`font-weight: bold|normal`; the Core `Theme.css` sets `bold`, so the matched
+letters stand out even in themes whose `bright_fg` equals `popup_item_fg`.
+Override it with `font-weight: normal` in `Plugins/User/Settings/Theme.css`.
 
 Every font size in that group — the four above plus `.quicksearch-query` —
 gets the same point offset from the [pane font zoom](functions/pane-font-size.md),

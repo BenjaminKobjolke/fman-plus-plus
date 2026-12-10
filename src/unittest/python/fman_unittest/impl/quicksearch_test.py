@@ -1,19 +1,23 @@
 from unittest import TestCase
+from os.path import join
 import threading
 
 from PyQt5.QtCore import QEvent, QPoint, QPointF, QRect, Qt
-from PyQt5.QtGui import QColor, QFont, QMouseEvent
+from PyQt5.QtGui import (
+	QColor, QFont, QFontDatabase, QImage, QMouseEvent, QPainter
+)
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication, QStyleOptionViewItem, QWidget
 
 from fman import QuicksearchItem, QuicksearchExit
 from fman.impl.quicksearch import Quicksearch, QuicksearchItemRenderer
 from fman.impl.quicksearch_elide import (
-	elide_title, elide_title_left, shift_highlight,
+	bold_highlight_extra_width, elide_title, elide_title_left, shift_highlight,
 )
 from fman.impl.quicksearch_more_actions import (
 	footer_text, is_more_click, more_button_rect,
 )
+from fman_unittest.impl.test_fonts import FONTS_DIR
 
 
 _CSS = {
@@ -25,11 +29,27 @@ _CSS = {
 	'title': {
 		'font-size_pts': 11,
 		'color': QColor('#fff'),
-		'highlight': {'color': QColor('#f00')},
+		'highlight': {'color': QColor('#f00'), 'bold': True},
 	},
 	'hint': {'font-size_pts': 9, 'color': QColor('#aaa')},
 	'description': {'font-size_pts': 9, 'color': QColor('#aaa')},
 }
+
+def _css_with_bold(bold):
+	return {
+		**_CSS,
+		'title': {
+			**_CSS['title'],
+			'highlight': {'color': QColor('#f00'), 'bold': bold},
+		},
+	}
+
+def _bundled_font():
+	# The offscreen platform has no system fonts, so its bold looks like regular.
+	family = 'Atkinson Hyperlegible'
+	for face in ('Regular.ttf', 'Bold.ttf'):
+		QFontDatabase.addApplicationFont(join(FONTS_DIR, family, face))
+	return QFont(family, 10)
 
 
 class QuicksearchTest(TestCase):
@@ -432,6 +452,52 @@ class QuicksearchTest(TestCase):
 			dialog._items.visualRect(dialog._items.model().index(0, 0)).width(),
 			dialog._items.viewport().width(),
 		)
+
+	def test_bold_highlight_formats_are_bold_and_colored(self):
+		fmt = self._highlight_formats(_CSS)[0].format
+		self.assertEqual(QFont.Bold, fmt.fontWeight())
+		self.assertEqual(QColor('#f00'), fmt.foreground().color())
+
+	def test_highlight_formats_stay_normal_weight_when_not_bold(self):
+		fmt = self._highlight_formats(_css_with_bold(False))[0].format
+		self.assertEqual(QFont.Normal, fmt.fontWeight())
+
+	def _highlight_formats(self, css):
+		option = QStyleOptionViewItem()
+		option.rect = QRect(0, 0, 300, 40)
+		option.font = QFont()
+		renderer = QuicksearchItemRenderer(QuicksearchItem('abcdef'), option, css)
+		formats = renderer._get_highlight_formats([2, 3])
+		self.assertEqual(1, len(formats))
+		return formats
+
+	def test_bold_highlight_draws_the_matched_letters_bold(self):
+		# Qt ignores the weight of QTextLayout.draw() selections, which hid the bold.
+		self.assertGreater(self._title_ink(True), self._title_ink(False))
+
+	def _title_ink(self, bold):
+		option = QStyleOptionViewItem()
+		option.rect = QRect(0, 0, 400, 40)
+		option.font = _bundled_font()
+		item = QuicksearchItem('alpha marker', highlight=[0, 1, 2, 3, 4])
+		image = QImage(400, 40, QImage.Format_ARGB32)
+		image.fill(Qt.black)
+		painter = QPainter(image)
+		QuicksearchItemRenderer(item, option, _css_with_bold(bold))._draw_title(painter)
+		painter.end()
+		return sum(
+			QColor(image.pixel(x, y)).red() > 128
+			for x in range(400) for y in range(40)
+		)
+
+	def test_bold_highlight_extra_width_is_zero_without_highlight(self):
+		self.assertEqual(0, bold_highlight_extra_width('alpha', [], QFont()))
+
+	def test_bold_highlight_extra_width_is_positive_for_a_highlighted_word(self):
+		width = bold_highlight_extra_width(
+			'alpha marker', [0, 1, 2, 3, 4], _bundled_font()
+		)
+		self.assertGreater(width, 0)
 
 	def test_shift_highlight_drops_hidden_chars_and_moves_visible_chars(self):
 		self.assertEqual([2, 3], shift_highlight([0, 1, 10, 11], 9))

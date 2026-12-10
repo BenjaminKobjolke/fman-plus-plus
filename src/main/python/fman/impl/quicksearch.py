@@ -2,7 +2,7 @@ from fbs_runtime.platform import is_mac
 from fman import translate
 from fman.localization_keys import QUICKSEARCH_TITLE
 from fman.impl.edge_grip import EdgeGrip, place_grips
-from fman.impl.quicksearch_elide import elide_title
+from fman.impl.quicksearch_elide import bold_highlight_extra_width, elide_title
 from fman.impl.quicksearch_height import fit_list_min_height
 from fman.impl.quicksearch_exit_keys import QuicksearchExit, find_exit_key
 from fman.impl.quicksearch_more_actions import (
@@ -420,15 +420,20 @@ class QuicksearchItemRenderer:
 			available_width -= QFontMetrics(hint_font).horizontalAdvance(
 				self._hint
 			) + self._padding_right
+		if self._css['title']['highlight']['bold']:
+			available_width -= \
+				bold_highlight_extra_width(self._title, self._highlight, font)
 		shown_title, highlight = elide_title(
 			self._title, self._highlight, font, available_width
 		)
-		layout = self._layout_text(shown_title, font)[0]
-		highlight_formats = self._get_highlight_formats(highlight)
+		# Formats, not draw() selections: Qt ignores a selection's font weight.
+		layout = self._layout_text(
+			shown_title, font, self._get_highlight_formats(highlight)
+		)[0]
 		painter.setPen(self._css['title']['color'])
 		pos = self._option.rect.topLeft() \
 			  + QPoint(int(self._padding_left), int(self._padding_top))
-		layout.draw(painter, pos, highlight_formats)
+		layout.draw(painter, pos)
 	def _draw_hint(self, painter):
 		if not self._hint:
 			return
@@ -480,8 +485,9 @@ class QuicksearchItemRenderer:
 		return more_button_rect(
 			self._option.rect, self._padding_right, font
 		)
-	def _layout_text(self, text, font):
+	def _layout_text(self, text, font, formats=()):
 		layout = QTextLayout(text, font)
+		layout.setFormats(formats)
 		height = 0
 		layout.beginLayout()
 		while True:
@@ -504,6 +510,8 @@ class QuicksearchItemRenderer:
 			fmt.setFont(self._option.font)
 			fmt.setFontPointSize(self._css['title']['font-size_pts'])
 			fmt.setForeground(QBrush(self._css['title']['highlight']['color']))
+			if self._css['title']['highlight']['bold']:
+				fmt.setFontWeight(QFont.Bold)
 			rng.format = fmt
 			result.append(rng)
 		return result

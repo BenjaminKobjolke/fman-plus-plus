@@ -22,6 +22,21 @@ def shift_highlight(highlight: Sequence[int], removed_chars: int) -> List[int]:
 	return [index - removed_chars + 1 for index in highlight if index >= removed_chars]
 
 
+def bold_highlight_extra_width(
+	title: str, highlight: Sequence[int], font: QFont
+) -> int:
+	"""Bold letters are wider, so a row elided for the normal font would clip."""
+	if not highlight:
+		return 0
+	bold_font = QFont(font)
+	bold_font.setBold(True)
+	chars = ''.join(title[index] for index in highlight if index < len(title))
+	return (
+		QFontMetrics(bold_font).horizontalAdvance(chars)
+		- QFontMetrics(font).horizontalAdvance(chars)
+	)
+
+
 def elide_title(
 	title: str, highlight: List[int], font: QFont, available_width: float
 ) -> Tuple[str, List[int]]:

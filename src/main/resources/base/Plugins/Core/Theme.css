@@ -34,6 +34,7 @@ th {
 
 .quicksearch-item-title-highlight {
 	color: $bright_fg;
+	font-weight: bold;
 }
 
 .quicksearch-item-hint {

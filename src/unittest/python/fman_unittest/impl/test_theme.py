@@ -195,6 +195,22 @@ class ThemeTest(TestCase):
 		css = theme.get_quicksearch_item_css()
 		self.assertEqual(1, css['title']['font-size_pts'])
 		self.assertEqual(1, css['hint']['font-size_pts'])
+	def test_highlight_is_bold_when_its_rule_says_so(self):
+		theme = self._make_theme()
+		theme.load(self._write('Theme.css', _QUICKSEARCH_CSS.replace(
+			'.quicksearch-item-title-highlight { color: $bright_fg; }',
+			'.quicksearch-item-title-highlight '
+			'{ color: $bright_fg; font-weight: bold; }'
+		)))
+		theme.enable_updates()
+		css = theme.get_quicksearch_item_css()
+		self.assertIs(True, css['title']['highlight']['bold'])
+	def test_highlight_without_font_weight_is_not_bold(self):
+		theme = self._make_theme()
+		theme.load(self._write('Theme.css', _QUICKSEARCH_CSS))
+		theme.enable_updates()
+		css = theme.get_quicksearch_item_css()
+		self.assertIs(False, css['title']['highlight']['bold'])
 	def setUp(self):
 		super().setUp()
 		self._app = StubApp()

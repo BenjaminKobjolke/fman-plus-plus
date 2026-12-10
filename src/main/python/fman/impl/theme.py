@@ -141,7 +141,11 @@ class Theme:
 				'highlight': {
 					'color': engine.parse_color(
 						'.quicksearch-item-title-highlight', 'color'
-					)
+					),
+					'bold': engine.get(
+						'.quicksearch-item-title-highlight', 'font-weight',
+						'normal'
+					) == 'bold'
 				}
 			},
 			'hint': {

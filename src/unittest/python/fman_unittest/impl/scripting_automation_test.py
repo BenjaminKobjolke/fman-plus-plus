@@ -744,7 +744,7 @@ def _make_prompt(parent, message, default='', password=False):
 		'border-top-width_px': 0, 'border-bottom-width_px': 1,
 		'padding-top_px': 5, 'padding-left_px': 7, 'padding-right_px': 7,
 		'title': {'font-size_pts': 11, 'color': QColor('#fff'),
-			'highlight': {'color': QColor('#f00')}},
+			'highlight': {'color': QColor('#f00'), 'bold': False}},
 		'hint': {'font-size_pts': 9, 'color': QColor('#aaa')},
 		'description': {'font-size_pts': 9, 'color': QColor('#aaa')},
 	}
