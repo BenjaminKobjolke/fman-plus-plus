@@ -8,7 +8,10 @@ ON_MESSAGE = 'Incognito on.'
 OFF_MESSAGE = 'Incognito off.'
 
 _enabled = False
-PaneState = namedtuple('PaneState', ('location', 'file_under_cursor'))
+# tabs: the pane's tab settings (pane_tabs.tab_settings) when incognito began.
+PaneState = namedtuple(
+	'PaneState', ('location', 'file_under_cursor', 'tabs'), defaults=(None,)
+)
 _pane_states = ()
 
 def is_incognito():

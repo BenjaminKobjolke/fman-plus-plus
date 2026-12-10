@@ -9,6 +9,7 @@ from fman.impl.incognito import MARKER_TEXT
 from fman.impl.in_window_dialog import Scrim, exec_in_window
 from fman.impl.model import SortedFileSystemModel
 from fman.impl.overwrite_dialog import OverwriteDialog
+from fman.impl.pane_tabs import PaneTabs, TabState
 from fman.impl.pane_status import PaneStatusLine, PaneStatusMode
 from fman.impl.progress_dialog import ProgressDialog
 from fman.impl.tool_windows import ToolWindows
@@ -24,6 +25,7 @@ from fman.impl.view.backgrounds import PAINTER, set_transparent
 from fman.impl.view.location_bar import LocationBar
 from fman.impl.view import FileListView, Layout
 from fman.impl.view.pane_view_mode import PaneViewMode
+from fman.impl.view.pane_tab_bar import install_tab_bar
 from fman.url import as_human_readable, basename, splitscheme
 from PyQt5.QtCore import pyqtSignal, QTimer, Qt, QEvent, QSize, QPoint, \
 	QRect
@@ -111,6 +113,8 @@ class DirectoryPaneWidget(QWidget):
 		self._status_line = PaneStatusLine(self)
 		self.setLayout(Layout(
 			self._location_bar, self._file_view, self._status_line))
+		self._tabs = PaneTabs(TabState(null_location))
+		self._tab_bar = install_tab_bar(self, controller)
 		self._view_mode = PaneViewMode(
 			self, self._file_view, lambda: controller.on_activated(self),
 			self._on_doubleclicked
@@ -161,6 +165,15 @@ class DirectoryPaneWidget(QWidget):
 		self._file_view.set_right_button_selection(enabled)
 	def set_drag_selection(self, enabled):
 		self._file_view.set_drag_selection(enabled)
+	def get_tabs(self) -> PaneTabs:
+		return self._tabs
+	@run_in_main_thread
+	def set_tabs(self, tabs: PaneTabs) -> None:
+		self._tabs = tabs
+		self._tab_bar.sync(tabs)
+	@run_in_main_thread
+	def sync_tab_bar(self) -> None:
+		self._tab_bar.sync(self._tabs)
 	def set_clickable_path(self, enabled: bool) -> None:
 		self._location_bar.set_clickable(enabled)
 	def set_location_bar_visible(self, visible):
@@ -445,6 +458,8 @@ class DirectoryPaneWidget(QWidget):
 	def _on_location_changed(self, url):
 		self._filter_bar.close()
 		self._location_bar.set_location(url)
+		self._tabs.set_active_location(url)
+		self.sync_tab_bar()
 		if splitscheme(url)[0] == NETWORK_SCHEME:
 			self._loading_message = LOADING_MESSAGE_NETWORK
 		else:

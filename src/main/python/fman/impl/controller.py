@@ -49,6 +49,14 @@ class Controller:
 			command = 'decrease_pane_font_size'
 		if command in pane.get_commands():
 			pane.run_command(command)
+	def on_tab_clicked(self, pane_widget, index):
+		self._run_tab_command(pane_widget, 'activate_tab', index)
+	def on_tab_close_requested(self, pane_widget, index):
+		self._run_tab_command(pane_widget, 'close_tab', index)
+	def _run_tab_command(self, pane_widget, command, index):
+		pane = self._panes.get(pane_widget)
+		if pane is not None and command in pane.get_commands():
+			pane.run_command(command, {'index': index})
 	def on_activated(self, pane_widget):
 		self._panes[pane_widget]._broadcast('on_activated')
 	def on_location_bar_clicked(self, pane_widget):

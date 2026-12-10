@@ -2,6 +2,8 @@ from base64 import b64encode, b64decode
 from concurrent.futures import ThreadPoolExecutor
 from fman import links
 from fman.impl import incognito
+from fman.impl.pane_tabs import ACTIVE_TAB_KEY, PaneTabs, TABS_KEY, \
+	TabState, tab_settings
 from fman.impl.util.path import make_absolute
 from fman.impl.util.url import get_existing_pardir
 from fman.url import as_url, dirname, as_human_readable
@@ -104,6 +106,11 @@ class SessionManager:
 			path = pane_info.get('location')
 			if not path or path == 'null://':
 				path = expanduser('~')
+		# Set before loading, so the location change lands on the restored tabs.
+		pane._widget.set_tabs(PaneTabs.from_settings(
+			pane_info.get(TABS_KEY), pane_info.get(ACTIVE_TAB_KEY),
+			path if '://' in path else as_url(path)
+		))
 		miller_columns = pane_info.get('miller_columns')
 		if miller_columns and cmdline:
 			pane._widget.set_miller_columns_view(True)
@@ -179,7 +186,7 @@ class SessionManager:
 		pane_states = incognito.get_pane_states()
 		if incognito.is_incognito() and pane_states:
 			self._settings['panes'] = [
-				self._read_pane_settings(pane, state.location)
+				self._read_pane_settings(pane, state.location, state.tabs)
 				for pane, state in zip(main_window.get_panes(), pane_states)
 			]
 		elif not incognito.is_incognito():
@@ -191,13 +198,20 @@ class SessionManager:
 			self._settings.flush()
 		except OSError:
 			pass
-	def _read_pane_settings(self, pane, location=None):
+	def _read_pane_settings(self, pane, location=None, tabs=None):
 		miller = pane.get_miller_columns()
 		if miller and location is not None:
 			# Incognito: keep the view, not the private navigation inside it.
 			miller = [location], 0
+		if location is None:
+			location = pane.get_location()
+			tabs = tab_settings(pane.get_tabs(), location)
+		elif tabs is None:
+			# An incognito snapshot without tabs keeps one tab at its folder.
+			tabs = tab_settings(PaneTabs(TabState(location)), location)
 		return {
-			'location': location if location is not None else pane.get_location(),
+			**tabs,
+			'location': location,
 			'col_widths': pane.get_column_widths(),
 			'hidden': pane.isHidden(),
 			'compact_view': pane.is_compact_view(),

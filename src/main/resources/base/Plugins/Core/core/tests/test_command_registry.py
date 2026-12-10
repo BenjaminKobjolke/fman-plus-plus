@@ -66,6 +66,8 @@ EXPECTED = frozenset({
 	'ShowFmanAccount', 'SyncPlugins',
 	'SyncSettings',
 	'SetPaneSizes', 'NarrowActivePane', 'WidenActivePane',
+	'NewTab', 'CloseTab', 'NextTab', 'PreviousTab', 'ActivateTab',
+	'ReopenClosedTab', 'OpenInNewTab',
 	'Rename', 'RenameListener', 'ResetCoreSettings',
 	'ResetFont', 'ResetPaneFontSize', 'SelectAll', 'SelectFont', 'SelectGroup',
 	'TaskbarJumpListListener', 'UnpinFolderFromTaskbar',

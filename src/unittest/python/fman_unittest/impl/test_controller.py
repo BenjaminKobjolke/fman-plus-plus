@@ -145,6 +145,36 @@ class ControllerZoomTest(TestCase):
 
 		self.pane.run_command.assert_not_called()
 
+class ControllerTabTest(TestCase):
+
+	def setUp(self):
+		self.controller = Controller(
+			MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock()
+		)
+		self.pane_widget = MagicMock()
+		self.pane = MagicMock(spec=DirectoryPane)
+		self.pane.get_commands.return_value = {'activate_tab', 'close_tab'}
+		self.controller._panes[self.pane_widget] = self.pane
+
+	def test_tab_click_activates_that_tab(self):
+		self.controller.on_tab_clicked(self.pane_widget, 2)
+
+		self.pane.run_command.assert_called_once_with(
+			'activate_tab', {'index': 2}
+		)
+
+	def test_middle_click_closes_that_tab(self):
+		self.controller.on_tab_close_requested(self.pane_widget, 1)
+
+		self.pane.run_command.assert_called_once_with(
+			'close_tab', {'index': 1}
+		)
+
+	def test_click_on_an_unregistered_pane_is_ignored(self):
+		self.controller.on_tab_clicked(MagicMock(), 0)
+
+		self.pane.run_command.assert_not_called()
+
 
 class _RecordingListener:
 	def __init__(self):

@@ -342,6 +342,30 @@ PaneStatusLine {
 	padding-left: .1ex;
 }
 
+/* The tab row above a pane (impl/view/pane_tab_bar.py): thin and frameless. */
+QTabBar#paneTabBar {
+	background-color: $header_bg;
+	border: none;
+}
+
+QTabBar#paneTabBar::tab {
+	color: $muted_fg;
+	background-color: $header_bg;
+	border: none;
+	border-right: 1px solid $pane_bg;
+	padding: .3ex 1.5ex;
+	max-width: 20em;
+}
+
+QTabBar#paneTabBar::tab:selected {
+	color: $bright_fg;
+	background-color: $pane_bg;
+}
+
+QTabBar#paneTabBar::tab:hover:!selected {
+	color: $pane_fg;
+}
+
 SplashScreen QPushButton {
 	max-width: 4em;
 }

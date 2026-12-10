@@ -1,4 +1,6 @@
 from fman.impl import incognito
+from fman.impl.pane_tabs import ACTIVE_TAB_KEY, PaneTabs, TABS_KEY, \
+	TabState
 from fman.impl.session import SessionManager
 from unittest.mock import patch
 from unittest import TestCase
@@ -21,7 +23,8 @@ class SessionManagerCloseTest(TestCase):
 		self.assertEqual(
 			[{'location': 'file://C:/after', 'col_widths': [200], 'hidden': True,
 			  'compact_view': False, 'thumbnail_view': False,
-			  'miller_columns': None, 'miller_active_column': None}],
+			  'miller_columns': None, 'miller_active_column': None,
+			  TABS_KEY: ['file://C:/after'], ACTIVE_TAB_KEY: 0}],
 			self.settings['panes'])
 		self._assert_window_settings_saved()
 	def test_saves_compact_view_for_each_pane(self):
@@ -55,7 +58,8 @@ class SessionManagerCloseTest(TestCase):
 		self.assertEqual(
 			[{'location': 'file://C:/snapshot', 'col_widths': [200], 'hidden': True,
 			  'compact_view': False, 'thumbnail_view': False,
-			  'miller_columns': None, 'miller_active_column': None}],
+			  'miller_columns': None, 'miller_active_column': None,
+			  TABS_KEY: ['file://C:/snapshot'], ACTIVE_TAB_KEY: 0}],
 			self.settings['panes'])
 		self._assert_window_settings_saved()
 
@@ -84,6 +88,35 @@ class SessionManagerCloseTest(TestCase):
 		saved = self.settings['panes'][0]
 		self.assertEqual(['file://C:/snapshot'], saved['miller_columns'])
 		self.assertEqual(0, saved['miller_active_column'])
+
+	def test_saves_tabs_and_active_tab_for_each_pane(self):
+		pane = self.window.get_panes()[0]
+		pane.tabs.open_after_active(TabState('file://C:/second'))
+		pane.tabs.activate(0)
+		incognito.set_incognito(False)
+
+		self.manager.on_close(self.window)
+
+		saved = self.settings['panes'][0]
+		self.assertEqual(['file://C:/after', 'file://C:/second'], saved[TABS_KEY])
+		self.assertEqual(0, saved[ACTIVE_TAB_KEY])
+
+	def test_incognito_saves_the_snapshot_tabs_not_the_live_ones(self):
+		self.window.get_panes()[0].tabs.open_after_active(
+			TabState('file://C:/private')
+		)
+		incognito.remember_pane_states([incognito.PaneState(
+			'file://C:/snapshot', None,
+			{TABS_KEY: ['file://C:/one', 'file://C:/snapshot'], ACTIVE_TAB_KEY: 1}
+		)])
+		incognito.set_incognito(True)
+
+		self.manager.on_close(self.window)
+
+		saved = self.settings['panes'][0]
+		self.assertEqual(
+			['file://C:/one', 'file://C:/snapshot'], saved[TABS_KEY])
+		self.assertEqual(1, saved[ACTIVE_TAB_KEY])
 
 	def test_preserves_previous_panes_when_incognito_has_no_snapshot(self):
 		previous_panes = self.settings['panes']
@@ -143,6 +176,36 @@ class SessionManagerShowTest(TestCase):
 		with patch.object(manager, 'open_path_in_pane'):
 			manager._init_pane(pane, None, {})
 		self.assertFalse(pane._widget.compact_view)
+	def test_restores_saved_tabs_with_the_active_one(self):
+		manager = SessionManager(_Settings({}), None, None, '1.2.3')
+		pane = _StartupPane()
+		with patch.object(manager, 'open_path_in_pane'):
+			manager._init_pane(pane, None, {
+				'location': 'file://C:/b',
+				TABS_KEY: ['file://C:/a', 'file://C:/b', 'file://C:/c'],
+				ACTIVE_TAB_KEY: 1
+			})
+		tabs = pane._widget.tabs
+		self.assertEqual(
+			['file://C:/a', 'file://C:/b', 'file://C:/c'], tabs.to_settings())
+		self.assertEqual(1, tabs.active_index)
+	def test_old_session_without_tabs_gives_one_tab(self):
+		manager = SessionManager(_Settings({}), None, None, '1.2.3')
+		pane = _StartupPane()
+		with patch.object(manager, 'open_path_in_pane'):
+			manager._init_pane(pane, None, {'location': 'file://C:/b'})
+		self.assertEqual(['file://C:/b'], pane._widget.tabs.to_settings())
+	def test_cmdline_path_replaces_only_the_active_tab(self):
+		manager = SessionManager(_Settings({}), None, None, '1.2.3')
+		pane = _StartupPane()
+		with patch.object(manager, 'open_path_in_pane'):
+			manager._init_pane(pane, 'C:/cmdline', {
+				'location': 'file://C:/b',
+				TABS_KEY: ['file://C:/a', 'file://C:/b'], ACTIVE_TAB_KEY: 1
+			})
+		locations = pane._widget.tabs.to_settings()
+		self.assertEqual('file://C:/a', locations[0])
+		self.assertTrue(locations[1].endswith('cmdline'))
 	def test_hidden_startup_initializes_panes_without_showing_window(self):
 		settings = _Settings({'window_geometry': 'Z2VvbWV0cnk='})
 		manager = SessionManager(settings, None, None, '1.2.3')
@@ -217,6 +280,9 @@ class _Pane:
 		self.compact_view = compact_view
 		self.thumbnail_view = thumbnail_view
 		self.miller_columns = None
+		self.tabs = PaneTabs(TabState(location))
+	def get_tabs(self):
+		return self.tabs
 	def get_location(self):
 		return self._location
 	def get_column_widths(self):
@@ -263,6 +329,9 @@ class _VisibilityWidget:
 		self.thumbnail_view = thumbnail_view
 		self.miller_view = False
 		self.restored_miller = None
+		self.tabs = None
+	def set_tabs(self, tabs):
+		self.tabs = tabs
 	def isHidden(self):
 		return self.hidden
 	def is_compact_view(self):

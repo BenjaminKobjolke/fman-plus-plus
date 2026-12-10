@@ -43,7 +43,7 @@ _COMMAND_MODULES = (
 	'pane_view', 'pane_size', 'swap_panes',
 	'places', 'plugins', 'release_notes', 'rename', 'run_as_admin', 'selection',
 	'selection_summary',
-	'symlink', 'taskbar', 'theme', 'theme_edit', 'transfer', 'force_transfer',
+	'symlink', 'tabs', 'taskbar', 'theme', 'theme_edit', 'transfer', 'force_transfer',
 	'transfer_queue', 'view_mode',
 	'undo', 'updates', 'window'
 )

@@ -1,7 +1,8 @@
 from fbs_runtime.platform import is_mac, is_windows
 from fman.impl.util.qt import KeypadModifier, Key_Down, Key_Up, Key_Left, \
 	Key_Right, Key_Return, Key_Enter, Key_Shift, Key_Control, Key_Meta, \
-	Key_Alt, Key_AltGr, Key_CapsLock, Key_NumLock, Key_ScrollLock
+	Key_Alt, Key_AltGr, Key_CapsLock, Key_NumLock, Key_ScrollLock, Key_Tab, \
+	Key_Backtab
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
 
@@ -76,6 +77,10 @@ class QtKeyEvent:
 		if self.key == Key_Enter:
 			key = Key_Return
 			modifiers &= ~KeypadModifier
+		elif self.key == Key_Backtab:
+			# Qt reports Shift+Tab as Key_Backtab; Shift stays in the modifiers,
+			# so a binding such as "Ctrl+Shift+Tab" matches.
+			key = Key_Tab
 		else:
 			key = self.key
 		return key, modifiers, self._replace(keys, {'Enter': 'Return'})

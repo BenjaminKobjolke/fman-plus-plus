@@ -23,6 +23,7 @@ default key binding.
 ## Notes
 
 - There is always at least one pane. Add pane appends at the right end.
+- Each pane has its own tabs; see [Tabs](tabs.md).
 - The pane count persists across restarts.
 - While a pane is hidden with **Show only active pane**, both commands are
   hidden until **Show all panes** restores the layout.

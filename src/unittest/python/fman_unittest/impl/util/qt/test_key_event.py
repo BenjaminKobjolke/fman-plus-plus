@@ -7,6 +7,15 @@ from unittest.mock import patch
 class QtKeyEventTest(TestCase):
 	def test_tab(self):
 		self.assertTrue(QtKeyEvent(Qt.Key_Tab, 0).matches('Tab'))
+	def test_ctrl_shift_backtab_matches_ctrl_shift_tab(self):
+		modifier = Qt.MetaModifier if is_mac() else Qt.ControlModifier
+		event = QtKeyEvent(Qt.Key_Backtab, modifier | Qt.ShiftModifier)
+		self.assertTrue(event.matches('Ctrl+Shift+Tab'))
+		self.assertFalse(event.matches('Ctrl+Tab'))
+	def test_shift_backtab_matches_shift_tab_not_tab(self):
+		event = QtKeyEvent(Qt.Key_Backtab, Qt.ShiftModifier)
+		self.assertTrue(event.matches('Shift+Tab'))
+		self.assertFalse(event.matches('Tab'))
 	def test_ctrl_a(self):
 		modifier = Qt.MetaModifier if is_mac() else Qt.ControlModifier
 		self.assertTrue(QtKeyEvent(Qt.Key_A, modifier).matches('Ctrl+A'))

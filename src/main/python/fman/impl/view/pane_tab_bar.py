@@ -1,0 +1,67 @@
+"""
+The thin row of tabs above a pane. It only shows the pane's PaneTabs and
+reports clicks: switching and closing tabs is the tab commands' job, so the
+bar never changes its current tab on its own. Hidden while there is one tab.
+"""
+from fman.impl.pane_tabs import PaneTabs
+from fman.url import as_human_readable, basename
+from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtWidgets import QTabBar, QWidget
+
+OBJECT_NAME = 'paneTabBar'
+
+class PaneTabBar(QTabBar):
+
+	tab_clicked = pyqtSignal(int)
+	tab_close_requested = pyqtSignal(int)
+
+	def __init__(self, parent: QWidget = None):
+		super().__init__(parent)
+		self.setObjectName(OBJECT_NAME)
+		self.setDocumentMode(True)
+		self.setExpanding(False)
+		# Keys stay with the file list.
+		self.setFocusPolicy(Qt.NoFocus)
+		self.hide()
+	def sync(self, tabs: PaneTabs) -> None:
+		while self.count() > tabs.count:
+			self.removeTab(self.count() - 1)
+		for index, tab in enumerate(tabs.tabs):
+			if index == self.count():
+				self.addTab('')
+			self.setTabText(index, _label(tab.location))
+			self.setTabToolTip(index, as_human_readable(tab.location))
+		self.setCurrentIndex(tabs.active_index)
+		self.setVisible(tabs.count > 1)
+	def mousePressEvent(self, event) -> None:
+		if event.button() != Qt.LeftButton:
+			super().mousePressEvent(event)
+			return
+		index = self.tabAt(event.pos())
+		if index >= 0:
+			self.tab_clicked.emit(index)
+	def mouseReleaseEvent(self, event) -> None:
+		index = self.tabAt(event.pos())
+		if event.button() == Qt.MiddleButton and index >= 0:
+			self.tab_close_requested.emit(index)
+			return
+		super().mouseReleaseEvent(event)
+
+def install_tab_bar(pane: QWidget, controller) -> PaneTabBar:
+	"""
+	Creates the bar, puts it above everything else in the pane and forwards
+	its clicks to the controller, which runs the matching tab command.
+	"""
+	result = PaneTabBar(pane)
+	pane.layout().insertWidget(0, result)
+	result.tab_clicked.connect(
+		lambda index: controller.on_tab_clicked(pane, index)
+	)
+	result.tab_close_requested.connect(
+		lambda index: controller.on_tab_close_requested(pane, index)
+	)
+	return result
+
+def _label(location: str) -> str:
+	# Roots like drives:// have no folder name.
+	return basename(location) or as_human_readable(location)

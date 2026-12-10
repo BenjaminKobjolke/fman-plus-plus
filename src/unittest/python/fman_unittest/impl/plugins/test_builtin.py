@@ -2,6 +2,7 @@ from fman import DirectoryPane
 from fman.impl import incognito
 from fman.impl.application_context import DevelopmentApplicationContext
 from fman.impl.incognito import OFF_MESSAGE, ON_INCOGNITO_CHANGED, ON_MESSAGE
+from fman.impl.pane_tabs import ACTIVE_TAB_KEY, PaneTabs, TABS_KEY, TabState
 from fman.impl.plugins.builtin import BuiltinPlugin
 from fman.impl.startup_status import StartupStatus
 from fman.impl.theme_controller import ThemeController
@@ -53,10 +54,21 @@ class ToggleIncognitoTest(TestCase):
 		left.get_file_under_cursor.return_value = 'file://C:/a/x.txt'
 		right.get_path.return_value = 'file://C:/b'
 		right.get_file_under_cursor.return_value = None
+		left_tabs = PaneTabs(TabState('file://C:/a'))
+		left_tabs.open_after_active(TabState('file://C:/a2'))
+		left_tabs.activate(0)
+		left._widget = MagicMock(**{'get_tabs.return_value': left_tabs})
+		right._widget = MagicMock(**{
+			'get_tabs.return_value': PaneTabs(TabState('file://C:/b'))
+		})
 		window.get_panes.return_value = [left, right]
 		command = by_name['ToggleIncognito'](window)
 
 		command()
+		self.assertEqual(
+			[{TABS_KEY: ['file://C:/a', 'file://C:/a2'], ACTIVE_TAB_KEY: 0},
+			 {TABS_KEY: ['file://C:/b'], ACTIVE_TAB_KEY: 0}],
+			[state.tabs for state in incognito.get_pane_states()])
 		left.set_path.assert_not_called()
 		right.set_path.assert_not_called()
 		left.get_path.return_value = 'file://C:/elsewhere-a'

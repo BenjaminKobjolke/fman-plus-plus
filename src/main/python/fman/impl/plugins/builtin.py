@@ -4,6 +4,7 @@ from fman.fs import FileSystem, Column
 from fman.impl import incognito
 from fman.impl.app_error_report import ERROR_REPORTS_SETTING
 from fman.impl.incognito import OFF_MESSAGE, ON_INCOGNITO_CHANGED, ON_MESSAGE
+from fman.impl.pane_tabs import tab_settings
 from fman.impl.plugins.plugin import Plugin
 from fman.impl.util import filenotfounderror
 from fman.impl.util.qt.thread import run_in_main_thread
@@ -148,7 +149,8 @@ class BuiltinPlugin(Plugin):
 				if enabled:
 					incognito.remember_pane_states([
 						incognito.PaneState(
-							pane.get_path(), pane.get_file_under_cursor())
+							pane.get_path(), pane.get_file_under_cursor(),
+							tab_settings(pane._widget.get_tabs(), pane.get_path()))
 						for pane in panes
 					])
 				else:

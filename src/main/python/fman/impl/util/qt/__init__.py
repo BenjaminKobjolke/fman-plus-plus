@@ -131,6 +131,7 @@ Key_F10 = Qt.Key_F10
 Key_F11 = Qt.Key_F11
 Key_Delete = Qt.Key_Delete
 Key_Tab = Qt.Key_Tab
+Key_Backtab = Qt.Key_Backtab
 Key_Shift = Qt.Key_Shift
 Key_Control = Qt.Key_Control
 Key_Meta = Qt.Key_Meta
