@@ -344,6 +344,10 @@ composing stale inputs.
   after typing `>`. Use it for screenshot checks of quicksearch handoffs; the
   captures show whether the popup and dimmed background stay in place as the
   palette changes.
+- **52 `visual-shell-folders`** — focused stills of the command palette for
+  `autostart` (Go to Startup folder next to the start-with-Windows toggle), the
+  pane after Go To `shell:startup`, and the alert for `shell:RecycleBinFolder`.
+  Use it for screenshot checks of shell-folder destinations and `shell:` names.
 - **15 `listing`** — stills of both panes without and with file age shading on
   backdated scratch files. It also takes `listing-file-colors` and
   `listing-file-colors-with-age` with **Toggle file coloring** on, then turns
@@ -532,7 +536,8 @@ sorting: 30; for the progress dialog during a copy: 33; for column widths in
 narrow panes: 34; for Windows batch deletion: 36 and 37; for multiword Go To
 matching: 38; for ZIP extraction progress: 39; for a settings save after a
 shipped default gains a key: 40; for an unsupported plugin command: 42; for
-mapped-drive **Open with...** behavior: 43).
+mapped-drive **Open with...** behavior: 43; for shell folders and `shell:`
+names in Go To: 52).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |
@@ -891,6 +896,10 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    Demo 51, `visual-quicksearch-handoff`, captures the Go To, File Mention and
    Command Palette states around `@`, `>`, and Backspace switches. Use it for
    screenshot checks that need to judge quicksearch handoffs.
+   Demo 52, `visual-shell-folders`, captures the palette for `autostart` (Go to
+   Startup folder next to the start-with-Windows toggle), the pane after Go To
+   `shell:startup`, and the alert for `shell:RecycleBinFolder`. Use it for checks
+   of shell-folder destinations and `shell:` names.
    Demo 48, `visual-plugin-info-dialog`, uses nonblocking Core dialogs and
    `ScreenStill` captures for a short README description and a long one. The
    short still checks content fit and pane font sizing; the long still checks

@@ -127,6 +127,8 @@
     {"id": 50, "name": "visual-cursor-focus", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 51, "name": "visual-quicksearch-handoff", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 52, "name": "visual-shell-folders", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

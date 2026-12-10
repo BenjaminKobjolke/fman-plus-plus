@@ -1,5 +1,5 @@
-"""Focused stills for Set text editor, plugin info, navigation, archive,
-and settings checks."""
+"""Focused stills for shell folders, Set text editor, plugin info,
+navigation, archive, and settings checks."""
 
 import os
 
@@ -36,6 +36,28 @@ def cursor_focus_steps(theme):
 	return tuple(steps)
 
 VISUAL_VALIDATION_CLIPS = {
+	52: DemoScript(
+		id=52,
+		name='visual-shell-folders',
+		steps=(
+			Pause(2.0),
+			PressKey('Ctrl+Shift+P'), Pause(0.7),
+			TypeText('autostart'), Pause(1.0),
+			Screenshot('shell-folders-palette-autostart'), Pause(0.5),
+			PressKey('Escape'), Pause(0.5),
+			PressKey('Ctrl+P'), Pause(1.6),
+			PressKey('Ctrl+A'),
+			TypeText('shell:startup'), Pause(1.0),
+			PressKey('Return'), Pause(2.0),
+			Screenshot('shell-folders-goto-startup'), Pause(0.5),
+			PressKey('Ctrl+P'), Pause(1.6),
+			PressKey('Ctrl+A'),
+			TypeText('shell:RecycleBinFolder'), Pause(1.0),
+			PressKey('Return'), Pause(1.2),
+			Screenshot('shell-folders-recycle-bin-alert'), Pause(0.5),
+			PressKey('Return'), Pause(1.0),
+		),
+	),
 	51: DemoScript(
 		id=51,
 		name='visual-quicksearch-handoff',

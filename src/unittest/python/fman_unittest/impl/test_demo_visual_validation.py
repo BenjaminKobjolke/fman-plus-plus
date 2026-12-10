@@ -17,18 +17,53 @@ class DemoVisualValidationTest(unittest.TestCase):
 	def setUp(self):
 		self.project_root = Path(__file__).resolve().parents[5]
 
-	def test_quicksearch_handoff_demo_captures_each_palette_transition(self):
-		from fman.impl.demo_scripts import DEMOS
-
-		demo = DEMOS[51]
-		self.assertEqual(demo.name, 'visual-quicksearch-handoff')
-		sequence = [
+	def _input_sequence(self, demo):
+		return [
 			(step.__class__.__name__, getattr(step, 'chord', None),
 			 getattr(step, 'text', None), getattr(step, 'name', None))
 			for step in demo.steps
 			if step.__class__.__name__ in ('PressKey', 'TypeText', 'Screenshot')
 		]
-		self.assertEqual(sequence, [
+
+	def _registered_demo(self, demo_id):
+		config = json.loads(
+			(self.project_root / 'tools' / 'create_media' / 'fman.json')
+			.read_text()
+		)
+		return next(item for item in config['demos'] if item['id'] == demo_id)
+
+	def test_shell_folders_demo_captures_palette_goto_and_alert(self):
+		from fman.impl.demo_scripts import DEMOS
+
+		demo = DEMOS[52]
+		self.assertEqual(demo.name, 'visual-shell-folders')
+		self.assertEqual(self._input_sequence(demo), [
+			('PressKey', 'Ctrl+Shift+P', None, None),
+			('TypeText', None, 'autostart', None),
+			('Screenshot', None, None, 'shell-folders-palette-autostart'),
+			('PressKey', 'Escape', None, None),
+			('PressKey', 'Ctrl+P', None, None),
+			('PressKey', 'Ctrl+A', None, None),
+			('TypeText', None, 'shell:startup', None),
+			('PressKey', 'Return', None, None),
+			('Screenshot', None, None, 'shell-folders-goto-startup'),
+			('PressKey', 'Ctrl+P', None, None),
+			('PressKey', 'Ctrl+A', None, None),
+			('TypeText', None, 'shell:RecycleBinFolder', None),
+			('PressKey', 'Return', None, None),
+			('Screenshot', None, None, 'shell-folders-recycle-bin-alert'),
+			('PressKey', 'Return', None, None),
+		])
+		registered_demo = self._registered_demo(52)
+		self.assertEqual(registered_demo['name'], demo.name)
+		self.assertEqual(registered_demo['formats'], [])
+
+	def test_quicksearch_handoff_demo_captures_each_palette_transition(self):
+		from fman.impl.demo_scripts import DEMOS
+
+		demo = DEMOS[51]
+		self.assertEqual(demo.name, 'visual-quicksearch-handoff')
+		self.assertEqual(self._input_sequence(demo), [
 			('PressKey', 'Ctrl+P', None, None),
 			('Screenshot', None, None, 'quicksearch-goto-before-file-mention'),
 			('TypeText', None, '@', None),
@@ -39,13 +74,7 @@ class DemoVisualValidationTest(unittest.TestCase):
 			('Screenshot', None, None, 'quicksearch-command-palette'),
 		])
 
-		config = json.loads(
-			(self.project_root / 'tools' / 'create_media' / 'fman.json')
-			.read_text()
-		)
-		registered_demo = next(
-			item for item in config['demos'] if item['id'] == 51
-		)
+		registered_demo = self._registered_demo(51)
 		self.assertEqual(registered_demo['name'], demo.name)
 		self.assertEqual(registered_demo['formats'], [])
 
