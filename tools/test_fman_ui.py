@@ -156,6 +156,8 @@ def load_tests(loader, tests, pattern):
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_network_share.NetworkShareTest))
 	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_shortcuts.ShortcutFixturesTest))
+	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_launch.FmanUiLaunchTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_startup_prompts.StartupPromptsTest))
