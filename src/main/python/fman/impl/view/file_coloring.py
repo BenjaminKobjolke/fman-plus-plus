@@ -19,14 +19,18 @@ def paint_colored(
 	index: QModelIndex,
 ) -> None:
 	color = index.data(ColorRole)
-	if color is None or option.state & (
-		QStyle.State_Selected | QStyle.State_HasFocus | QStyle.State_On
-	):
+	if color is None:
 		paint(painter, option, index)
 		return
 
 	opt = QStyleOptionViewItem(option)
 	delegate.initStyleOption(opt, index)
+	# SingleRowModeDelegate adds the cursor state to non-Name cells only here.
+	if opt.state & (
+		QStyle.State_Selected | QStyle.State_HasFocus | QStyle.State_On
+	):
+		paint(painter, option, index)
+		return
 	text = opt.text
 	opt.text = ''
 	style = opt.widget.style() if opt.widget else QApplication.style()

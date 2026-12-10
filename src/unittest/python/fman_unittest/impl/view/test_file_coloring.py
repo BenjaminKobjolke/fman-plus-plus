@@ -2,7 +2,9 @@ from fman.impl.model.coloring import ColorRole
 from fman.impl.view.file_coloring import paint_colored
 from PyQt5.QtCore import QRect
 from PyQt5.QtGui import QColor
-from PyQt5.QtWidgets import QApplication, QStyle, QStyleOptionViewItem
+from PyQt5.QtWidgets import (
+	QApplication, QStyle, QStyleOptionViewItem, QStyledItemDelegate
+)
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -40,6 +42,22 @@ class FileColoringTest(TestCase):
 			plain = Mock()
 			paint_colored(Mock(), plain, _Painter(), option, _Index(color))
 			plain.assert_called_once()
+
+	def test_state_added_by_init_style_option_uses_plain_paint(self):
+		# SingleRowModeDelegate marks the non-Name cells of the cursor row
+		# as focused only inside initStyleOption.
+		delegate = Mock(spec=QStyledItemDelegate)
+		def add_focus(option, index):
+			option.state |= QStyle.State_HasFocus
+		delegate.initStyleOption.side_effect = add_focus
+		option = QStyleOptionViewItem()
+		plain = Mock()
+		painter = _Painter()
+
+		paint_colored(delegate, plain, painter, option, _Index(QColor('red')))
+
+		plain.assert_called_once()
+		self.assertEqual([], [c for c in painter.calls if c[0] == 'pen'])
 
 	def test_colored_row_draws_empty_standard_item_then_colored_text(self):
 		delegate = Mock()
