@@ -18,6 +18,7 @@ from build_info import describe_build
 from parser import parser as _parser
 from process_launch import detached_popen, describe_refused, log_tail
 from restart import restart_session
+from test_editor import with_test_editor
 from fixtures import (
 	copy_video_fixture, make_archive_fixture, make_deep_folder, make_fixture,
 	make_large_folder,
@@ -300,6 +301,9 @@ def _launch(args):
 	session_id = uuid.uuid4().hex
 	session_root = root / session_id
 	profile = session_root / 'profile'
+	test_editor = getattr(args, 'test_editor', False)
+	if test_editor:
+		core_settings = with_test_editor(core_settings, session_root)
 	(left, right, mapped_fixture, virtual_phone_storage, deep,
 		archive) = _make_launch_fixtures(
 			args, session_root, now, mapped_drive, virtual_phone,
@@ -321,6 +325,8 @@ def _launch(args):
 	_add_optional_session_data(
 		session, virtual_phone_storage, session_id, deep, archive, demo,
 		plugin_info_fixtures)
+	if test_editor:
+		session['test_editor'] = True
 	try:
 		if virtual_phone_storage is not None:
 			(session_root / SESSION_FILE).write_text(

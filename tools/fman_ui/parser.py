@@ -48,6 +48,9 @@ def parser():
 		help="install a test command restricted to Linux")
 	launch.add_argument('--plugin-info-fixtures', action='store_true',
 		help="show local plugin description fixtures in Install plugin")
+	launch.add_argument('--test-editor', action='store_true',
+		help=("configure a stand-in text editor that records the file "
+			"fman opens (for Edit theme); edit it with editor-file"))
 	commands.add_parser('restart').add_argument(
 		'--restore-panes', action='store_true',
 		help=("start fman without the launch folders so the saved panes "
@@ -58,6 +61,14 @@ def parser():
 	commands.add_parser('read-check',
 		help=("open the mapped fixture with the controlled test app "
 			"and verify its receipt"))
+	editor_file = commands.add_parser('editor-file',
+		help=("read or edit the JSON file fman last opened with the "
+			"--test-editor stand-in"))
+	editor_file.add_argument('--set', action='append', metavar='KEY=VALUE',
+		help="dotted key path and JSON-or-string value; may be repeated")
+	editor_file.add_argument('--remove', action='append', metavar='KEY',
+		help="dotted key path to delete; may be repeated")
+	editor_file.add_argument('--settle', type=int, default=800)
 	viewer = commands.add_parser('viewer')
 	viewer.add_argument('--pane', type=int, default=0)
 	command = commands.add_parser('command')

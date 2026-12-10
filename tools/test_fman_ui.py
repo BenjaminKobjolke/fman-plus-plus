@@ -25,6 +25,7 @@ import test_fman_ui_recycle_cleanup
 import test_fman_ui_driver
 import test_fman_ui_driver_actions
 import test_fman_ui_session_select
+import test_fman_ui_test_editor
 from parser import parser
 import fman_ui
 
@@ -179,6 +180,12 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_window_size.WindowSizeTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_session_select.SessionSelectTest))
+	for case in (
+			test_fman_ui_test_editor.TestEditorSettingTest,
+			test_fman_ui_test_editor.TestEditorRecordTest,
+			test_fman_ui_test_editor.EditorFileTest,
+			test_fman_ui_test_editor.TestEditorParserTest):
+		tests.addTests(loader.loadTestsFromTestCase(case))
 	return tests
 
 

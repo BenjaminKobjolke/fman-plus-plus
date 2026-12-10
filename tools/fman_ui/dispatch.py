@@ -8,6 +8,7 @@ import time
 from urllib.error import URLError
 from urllib.parse import urlsplit
 
+from editor_file import run_editor_file
 from guards import fence_roots, guard_drop_sources, guard_input, is_inside
 from fixtures import (
 	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_CONTENT, MAPPED_DRIVE_FILE,
@@ -30,6 +31,8 @@ def dispatch(args, session, api, settle):
 	state = None if unfenced else guard_input(session, args, api)
 	if args.action == 'read-check':
 		return _read_check(session, state, api)
+	if args.action == 'editor-file':
+		return run_editor_file(args, session, settle)
 	if args.action in ('state', 'commands'):
 		return api(session, 'GET', '/v1/' + args.action)
 	if args.action == 'files':
