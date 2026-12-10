@@ -5,9 +5,12 @@ from ctypes import wintypes
 from threading import Lock, local
 from uuid import UUID
 
-_SHGFI_SYSICONINDEX = 0x000004000
-_SHGFI_OVERLAYINDEX = 0x000000040
-_SHGFI_SMALLICON = 0x000000001
+SHGFI_ICON = 0x000000100
+SHGFI_SYSICONINDEX = 0x000004000
+SHGFI_ADDOVERLAYS = 0x000000020
+SHGFI_OVERLAYINDEX = 0x000000040
+SHGFI_LARGEICON = 0x000000000
+SHGFI_SMALLICON = 0x000000001
 _ILD_TRANSPARENT = 0x000000001
 _IID_IIMAGE_LIST = UUID('46eb5926-582e-4017-9fdf-e8998daa0950')
 _IIMAGE_LIST_GET_OVERLAY_IMAGE = 31
@@ -32,7 +35,7 @@ class _GUID(ctypes.Structure):
 		)
 
 
-class _SHFILEINFO(ctypes.Structure):
+class SHFILEINFO(ctypes.Structure):
 	_fields_ = [
 		('hIcon', wintypes.HICON),
 		('iIcon', ctypes.c_int),
@@ -56,7 +59,7 @@ class ShellOverlays:
 
 		self._shell32.SHGetFileInfoW.restype = ctypes.c_void_p
 		self._shell32.SHGetFileInfoW.argtypes = (
-			wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(_SHFILEINFO),
+			wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(SHFILEINFO),
 			wintypes.UINT, wintypes.UINT
 		)
 		self._comctl32.HIMAGELIST_QueryInterface.restype = ctypes.c_long
@@ -74,8 +77,8 @@ class ShellOverlays:
 	def overlay_index(self, path):
 		"""Return the shell's one-based overlay slot for `path`, if any."""
 		self._initialize_com_for_thread()
-		info = _SHFILEINFO()
-		flags = _SHGFI_SYSICONINDEX | _SHGFI_OVERLAYINDEX | _SHGFI_SMALLICON
+		info = SHFILEINFO()
+		flags = SHGFI_SYSICONINDEX | SHGFI_OVERLAYINDEX | SHGFI_SMALLICON
 		image_list = self._shell32.SHGetFileInfoW(
 			path, 0, ctypes.byref(info), ctypes.sizeof(info), flags
 		)

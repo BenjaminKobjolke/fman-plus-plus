@@ -3,12 +3,12 @@
 Qt's Windows icons are lazy and call the shell on the GUI thread at paint time.
 """
 
-from PyQt5.QtCore import QFileInfo, QSize
+from PyQt5.QtCore import QDir, QFileInfo, QSize
 from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QFileIconProvider
 from threading import Lock
 
-_SPECIAL_SUFFIXES = {'EXE', 'LNK', 'ICO'}
+_SPECIAL_SUFFIXES = {'EXE', 'ICO'}
 
 
 class ShellIconProvider:
@@ -27,6 +27,12 @@ class ShellIconProvider:
 			self._overlay_icons_enabled = enabled
 
 	def icon(self, file_info: QFileInfo) -> QIcon:
+		if file_info.suffix().upper() == 'LNK':
+			# Imported here: this module also loads where there is no shell.
+			from fman.impl.model.shortcut_icons import shortcut_icon
+			return shortcut_icon(
+				QDir.toNativeSeparators(file_info.absoluteFilePath())
+			)
 		key = None if self._overlay_icons_enabled else self._cache_key(file_info)
 		with self._lock:
 			if key is not None and key in self._cache:

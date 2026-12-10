@@ -89,3 +89,62 @@ class ShellIconProviderTest(TestCase):
 		self.assertEqual(1, len(result))
 		self.assertFalse(result[0].isNull())
 
+	def test_shortcut_icon_does_not_query_the_shortcut_target(self):
+		with TemporaryDirectory() as directory:
+			shortcut = Path(directory, 'remote.lnk')
+			shortcut.write_bytes(b'')
+			provider = ShellIconProvider()
+			with patch.object(provider, '_provider') as qt_provider:
+				icon = provider.icon(_TargetFollowingFileInfo(str(shortcut)))
+
+		qt_provider.icon.assert_not_called()
+		self.assertFalse(icon.isNull())
+
+	def test_local_shortcut_keeps_the_shell_icon(self):
+		with TemporaryDirectory() as directory:
+			shortcut = str(Path(directory, 'local.lnk'))
+			_create_shortcut(shortcut, directory)
+			icon = ShellIconProvider().icon(QFileInfo(shortcut))
+
+			# The shell's small icon is DPI-dependent: 16 px at 100 %.
+			small = min(icon.availableSizes(), key=QSize.width)
+			self.assertEqual(
+				_shell_small_icon(shortcut), icon.pixmap(small).toImage()
+			)
+		largest = max(icon.availableSizes(), key=QSize.width)
+		self.assertGreaterEqual(largest.width(), 48)
+
+class _TargetFollowingFileInfo(QFileInfo):
+	"""
+	Qt resolves a .lnk to its target for these calls - about 21 s per shortcut
+	to an unreachable network share (upstream #729).
+	"""
+	def isDir(self):
+		raise AssertionError('followed the shortcut to its target')
+	isFile = isSymLink = exists = isDir
+
+def _shell_small_icon(path):
+	"""
+	The reference is the shell, not QFileIconProvider: on the offscreen
+	platform the test runners use, Qt falls back to its style's link icon.
+	"""
+	from fman.impl.model.shell_overlays import SHGFI_ADDOVERLAYS, \
+		SHGFI_ICON, SHGFI_OVERLAYINDEX, SHGFI_SMALLICON, SHGFI_SYSICONINDEX
+	from PyQt5.QtWinExtras import QtWin
+	from win32com.shell import shell
+	import win32gui
+	_, (h_icon, *_) = shell.SHGetFileInfo(
+		path, 0, SHGFI_ICON | SHGFI_SMALLICON | SHGFI_SYSICONINDEX |
+		SHGFI_ADDOVERLAYS | SHGFI_OVERLAYINDEX
+	)
+	try:
+		return QtWin.fromHICON(h_icon).toImage()
+	finally:
+		win32gui.DestroyIcon(h_icon)
+
+def _create_shortcut(path, target):
+	from win32com.client import Dispatch
+	shortcut = Dispatch('WScript.Shell').CreateShortcut(path)
+	shortcut.TargetPath = target
+	shortcut.Save()
+
