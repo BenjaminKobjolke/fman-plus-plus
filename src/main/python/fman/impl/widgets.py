@@ -1162,7 +1162,13 @@ class MainWindow(QMainWindow):
 		# singleShot after 50 ms (not 0) ensures that the window is already
 		# fully visible. Any alerts we show in response to .shown are then
 		# placed correctly over the center of the window.
-		QTimer(self).singleShot(50, self.shown.emit)
+		# A child timer dies with the window; the static singleShot would still
+		# emit on a deleted window and abort the process.
+		timer = QTimer(self)
+		timer.setSingleShot(True)
+		timer.timeout.connect(self.shown)
+		timer.timeout.connect(timer.deleteLater)
+		timer.start(50)
 	def closeEvent(self, _):
 		if self._dialog is not None and not self._dialog.isWindow():
 			self._dialog.reject()
