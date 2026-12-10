@@ -1,13 +1,17 @@
 """Check that the shared unittest runner propagates failures and kills hangs."""
 
+import json
+import os
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
+from unittest_with_timeout import FAILURES_FILE_ENV
 
-def run_runner(tools_directory, tests_directory, test_name):
+
+def run_runner(tools_directory, tests_directory, test_name, failures_file=None):
 	code = (
 		"import sys; "
 		f"sys.path.insert(0, {str(tools_directory)!r}); "
@@ -18,6 +22,9 @@ def run_runner(tools_directory, tests_directory, test_name):
 		f"'-s', {str(tests_directory)!r}, "
 		f"'-k', {test_name!r}])"
 	)
+	env = None
+	if failures_file is not None:
+		env = dict(os.environ, **{FAILURES_FILE_ENV: str(failures_file)})
 	started = time.monotonic()
 	result = subprocess.run(
 		[sys.executable, "-c", code],
@@ -25,8 +32,67 @@ def run_runner(tools_directory, tests_directory, test_name):
 		capture_output=True,
 		text=True,
 		timeout=60,
+		env=env,
 	)
 	return result, time.monotonic() - started
+
+
+def run_print_failures(tools_directory, failures_file):
+	return subprocess.run(
+		[
+			sys.executable,
+			str(tools_directory / "unittest_with_timeout.py"),
+			"--print-failures",
+			str(failures_file),
+		],
+		stdin=subprocess.DEVNULL,
+		capture_output=True,
+		text=True,
+		timeout=60,
+	)
+
+
+def read_records(failures_file):
+	if not failures_file.exists():
+		return []
+	lines = failures_file.read_text(encoding="utf-8").splitlines()
+	return [json.loads(line) for line in lines if line.strip()]
+
+
+def check_failure_summary(tools_directory, tests_directory):
+	failures_file = tests_directory / "failures.jsonl"
+
+	run_runner(tools_directory, tests_directory, "test_passes", failures_file)
+	assert read_records(failures_file) == []
+
+	result, _ = run_runner(
+		tools_directory, tests_directory, "test_fails", failures_file
+	)
+	assert result.returncode == 1, result.stdout + result.stderr
+	records = read_records(failures_file)
+	assert len(records) == 1, records
+	assert records[0]["kind"] == "FAIL", records
+	assert records[0]["test"].endswith("SampleTest.test_fails"), records
+	assert "expected failure" in records[0]["traceback"], records
+
+	run_runner(tools_directory, tests_directory, "test_errors", failures_file)
+	records = read_records(failures_file)
+	assert [record["kind"] for record in records] == ["FAIL", "ERROR"], records
+	assert "boom" in records[1]["traceback"], records
+
+	result = run_print_failures(tools_directory, failures_file)
+	assert result.returncode == 0, result.stdout + result.stderr
+	assert "==== 2 failing test(s) ====" in result.stdout, result.stdout
+	tail = result.stdout.strip().splitlines()[-6:]
+	assert any(
+		"First failure: FAIL: " in line and line.endswith("test_fails ----")
+		for line in tail
+	), tail
+	assert "expected failure" in "\n".join(tail), tail
+
+	result = run_print_failures(tools_directory, tests_directory / "missing.jsonl")
+	assert result.returncode == 0, result.stdout + result.stderr
+	assert result.stdout == "", result.stdout
 
 
 def check_unittest_with_timeout():
@@ -40,7 +106,9 @@ def check_unittest_with_timeout():
 			"    def test_passes(self):\n"
 			"        self.assertTrue(True)\n\n"
 			"    def test_fails(self):\n"
-			"        self.fail('expected failure')\n\n"
+			"        self.fail('expected failure ☃')\n\n"
+			"    def test_errors(self):\n"
+			"        raise RuntimeError('boom')\n\n"
 			"    def test_sleeps(self):\n"
 			"        time.sleep(30)\n",
 			encoding="utf-8",
@@ -63,6 +131,8 @@ def check_unittest_with_timeout():
 			result.stdout + result.stderr
 		)
 		assert elapsed < 30, f"The sleeping test ran for {elapsed:.1f} seconds"
+
+		check_failure_summary(tools_directory, tests_directory)
 
 	with tempfile.TemporaryDirectory(prefix="unittest-teardown-") as temporary:
 		tests_directory = Path(temporary)
