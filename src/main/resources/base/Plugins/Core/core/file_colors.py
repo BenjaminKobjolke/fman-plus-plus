@@ -1,8 +1,12 @@
-"""Extension-based file coloring and its Core Settings.json options."""
+"""Extension-based file coloring and its Core Settings.json options.
+
+The disguised-program warning is composed in here too, so it shows even with
+file coloring off.
+"""
 import fnmatch
 from collections import namedtuple
 
-from core import folder_colors
+from core import disguised_programs, folder_colors
 from core.settings import get_setting, SETTINGS_FILE
 from fman.impl.themes import (
 	FILE_ARCHIVE_FG, FILE_IMAGE_FG, FILE_MEDIA_FG, FILE_PROGRAM_FG
@@ -93,8 +97,15 @@ def apply(pane):
 	options = load_options()
 	ext = make_colorer(options.rules) if options.enabled else None
 	folder = folder_colors.make_colorer(folder_colors.load_colors())
-	if folder and ext:
-		# A folder the user marked by hand wins over an extension rule.
-		pane.set_file_coloring(lambda url: folder(url) or ext(url))
+	# The security warning wins, then a folder the user marked by hand, then an
+	# extension rule.
+	colorers = [
+		colorer for colorer in (disguised_programs.make_colorer(), folder, ext)
+		if colorer
+	]
+	if len(colorers) > 1:
+		pane.set_file_coloring(
+			lambda url: next(filter(None, (c(url) for c in colorers)), None)
+		)
 	else:
-		pane.set_file_coloring(folder or ext)
+		pane.set_file_coloring(colorers[0] if colorers else None)

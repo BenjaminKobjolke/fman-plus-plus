@@ -7,6 +7,7 @@
 		"file_image_fg": "#b58900",
 		"file_media_fg": "#6c71c4",
 		"file_program_fg": "#859900",
+		"file_disguised_fg": "#dc322f",
 		"folder_red_fg": "#dc322f",
 		"folder_orange_fg": "#cb4b16",
 		"folder_yellow_fg": "#b58900",

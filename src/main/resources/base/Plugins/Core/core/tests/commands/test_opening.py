@@ -3,7 +3,7 @@ from core.commands.opening import (
 	_open_local_files_win,
 )
 from core.tests.commands import FakePane, FakeWindow
-from fman import PLATFORM
+from fman import NO, PLATFORM, YES
 from fman.url import as_url
 from tempfile import NamedTemporaryFile
 from unittest import TestCase, skipUnless
@@ -144,6 +144,33 @@ class OpenFileTypeActionsTest(TestCase):
 			_open_files(['file:///a.md'], MagicMock(), use_file_type_actions=False)
 		runner.assert_not_called()
 		opener.assert_called_once_with(['file.md'], opener.call_args.args[1])
+
+class OpenDisguisedProgramTest(TestCase):
+	def _open(self, answer):
+		with patch('core.commands.opening.is_file_url', return_value=True), \
+				patch('core.commands.opening.require_file_url', return_value=True), \
+				patch(
+					'core.commands.opening.as_human_readable',
+					side_effect=lambda url: url
+				), \
+				patch(
+					'core.commands.opening.run_file_type_actions',
+					side_effect=lambda paths, pane: paths
+				), \
+				patch('core.disguised_programs.get_setting', return_value=True), \
+				patch('core.disguised_programs.show_alert', return_value=answer), \
+				patch('core.commands.opening._open_local_files') as opener:
+			_open_files(['file:///C:/x/invoice.pdf.exe'], MagicMock())
+		return opener
+
+	def test_no_keeps_the_disguised_program_closed(self):
+		self._open(NO).assert_not_called()
+
+	def test_yes_opens_the_disguised_program(self):
+		opener = self._open(YES)
+		self.assertEqual(
+			['file:///C:/x/invoice.pdf.exe'], opener.call_args.args[0]
+		)
 
 @skipUnless(PLATFORM == 'Windows', '.lnk shortcuts are a Windows concept')
 class OpenShortcutTest(TestCase):

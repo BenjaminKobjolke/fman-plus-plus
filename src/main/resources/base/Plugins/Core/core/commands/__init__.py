@@ -28,7 +28,7 @@ _COMMAND_MODULES = (
 	'app', 'archives', 'auto_update', 'background_image', 'clipboard', 'columns',
 	'confirmations', 'content_search',
 	'deletion',
-	'deselect_after_transfer', 'drag_to_app', 'duplicate',
+	'deselect_after_transfer', 'disguised_programs', 'drag_to_app', 'duplicate',
 	'file_age_shading', 'file_coloring', 'file_comment', 'file_mention',
 	'file_mention_exclusions',
 	'folder_colors', 'folder_tree',

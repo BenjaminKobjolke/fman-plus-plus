@@ -80,6 +80,7 @@ EXPECTED = frozenset({
 	'ToggleOverlayIcons',
 	'ToggleRememberLastVisited', 'LastVisitedListener',
 	'ToggleFileAgeShading', 'ToggleFileColoring', 'ToggleLockedFileCheck',
+	'ToggleDisguisedProgramColor', 'ToggleDisguisedProgramWarning',
 	'ToggleReadOnlyReplaceQuestion', 'ToggleTransferQueue',
 	'ToggleLocalFolderRefresh', 'ToggleNetworkFolderRefresh',
 	'ToggleFtpFolderRefresh', 'ToggleOverwriteDetails', 'DeselectGroup',

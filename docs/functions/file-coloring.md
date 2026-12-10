@@ -10,6 +10,8 @@ These options live in `Core Settings.json`:
 |---------|---------|--------|
 | `file_coloring` | `false` | Enables the built-in file color rules. Use **Toggle file coloring** to change it while fman is running. |
 | `file_color_rules` | See below | Ordered list of filename patterns and colors. The first matching rule wins. |
+| `flag_disguised_programs` | `true` | Shows programs named like documents in the warning color, also with file coloring off. See [Disguised programs](#disguised-programs). |
+| `confirm_disguised_programs` | `true` | Asks before opening a program named like a document. See [Disguised programs](#disguised-programs). |
 
 Example:
 
@@ -29,3 +31,14 @@ Patterns use case-insensitive filename matching and support shell-style wildcard
 The file color replaces the ordinary text color. Hidden files remain faded, and file-age shading remains layered over the color. Selected files and the row under the cursor keep their usual colors. See [File coloring in the plugin API](../PLUGINS_API.md#file-coloring) to color files from a plugin.
 
 To color a single folder by hand instead of by extension, see [Folder colors](folder-colors.md).
+
+## Disguised programs
+
+A program whose name pretends to be a document, such as `invoice.pdf.exe` or `photo.jpg.scr`, is a common malware trick. fman flags a name when its last extension is a program extension and the one before it is a document or media extension:
+
+- Program extensions: `exe`, `scr`, `bat`, `cmd`, `com`, `pif`, `ps1`, `msi`, `vbs`, `js`, `jar`, `hta`, `lnk`.
+- Document and media extensions: `pdf`, `doc`, `docx`, `xls`, `xlsx`, `ppt`, `pptx`, `odt`, `rtf`, `txt`, `csv`, `jpg`, `jpeg`, `png`, `gif`, `bmp`, `mp3`, `mp4`, `wav`, `avi`, `mov`, `zip`, `rar`, `7z`.
+
+Such a name shows in the `file_disguised_fg` theme color. This warning comes before folder colors and the file color rules, and it shows even with file coloring off. Run **Toggle disguised program color** in the command palette to turn it on or off (`flag_disguised_programs`).
+
+Opening one with Enter, a double-click or **Open selected files** first asks whether to run it, with **No** preselected. Answering No leaves that file unopened; other files open as usual. Run **Toggle disguised program warning** to turn the question on or off (`confirm_disguised_programs`).

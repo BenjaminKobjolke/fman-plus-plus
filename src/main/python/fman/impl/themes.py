@@ -104,6 +104,8 @@ FILE_PROGRAM_FG = 'file_program_fg'
 FILE_COLOR_TOKENS = (
 	FILE_IMAGE_FG, FILE_ARCHIVE_FG, FILE_MEDIA_FG, FILE_PROGRAM_FG
 )
+# Core's warning for programs named like documents (core/disguised_programs.py).
+FILE_DISGUISED_FG = 'file_disguised_fg'
 # Core's per-folder colors (core/folder_colors.py), in picker order.
 FOLDER_RED_FG = 'folder_red_fg'
 FOLDER_ORANGE_FG = 'folder_orange_fg'
@@ -134,7 +136,7 @@ _BACKGROUNDS_KEY = 'backgrounds'
 # Every color fman draws, with the values it used before themes existed.
 # A token appears here iff it is referenced from styles.qss, Theme.css, one
 # of the build_*palette functions below, Core's default file color rules or
-# Core's folder colors -
+# Core's folder colors or Core's disguised-program warning -
 # test_themes.py enforces both directions, so a hex literal cannot creep
 # back into the stylesheets.
 DEFAULT_COLORS = {
@@ -165,6 +167,7 @@ DEFAULT_COLORS = {
 	FILE_ARCHIVE_FG: '#fd971f',
 	FILE_MEDIA_FG: '#ae81ff',
 	FILE_PROGRAM_FG: '#a6e22e',
+	FILE_DISGUISED_FG: '#ff5555',
 	# Folder colors (Core's "Set folder colour")
 	FOLDER_RED_FG: '#ff5555',
 	FOLDER_ORANGE_FG: '#fd971f',

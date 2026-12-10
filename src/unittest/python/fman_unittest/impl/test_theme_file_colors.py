@@ -1,5 +1,6 @@
 from fman.impl.themes import (
-	DEFAULT_COLORS, DEFAULT_THEME, FILE_COLOR_TOKENS, FOLDER_COLOR_TOKENS,
+	DEFAULT_COLORS, DEFAULT_THEME, FILE_COLOR_TOKENS, FILE_DISGUISED_FG,
+	FOLDER_COLOR_TOKENS,
 	list_themes, load_theme
 )
 from os.path import dirname, join
@@ -9,7 +10,7 @@ import json
 
 _PROJECT_DIR = dirname(dirname(dirname(dirname(dirname(dirname(__file__))))))
 _THEMES_DIR = join(_PROJECT_DIR, 'src', 'main', 'resources', 'base', 'Themes')
-_TOKENS = FILE_COLOR_TOKENS + FOLDER_COLOR_TOKENS
+_TOKENS = FILE_COLOR_TOKENS + FOLDER_COLOR_TOKENS + (FILE_DISGUISED_FG,)
 
 
 class ThemeFileColorsTest(TestCase):

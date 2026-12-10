@@ -9,6 +9,7 @@ from core.commands.util import CANNOT_READ, get_opposite_pane, is_dir_checked, \
 from core.commands.open_files_unix import (
 	_open_local_files_linux, _open_local_files_mac,
 )
+from core.disguised_programs import confirm_open
 from core.file_type_actions import run_file_type_actions
 from core.viewers import viewer_for
 from fman import APP_NAME, DirectoryPaneCommand, DirectoryPaneListener, \
@@ -149,6 +150,7 @@ def _open_files(urls, pane, use_file_type_actions=True):
 		# Use as_human_readable(...) instead of the result from splitscheme(...)
 		# above to get backslashes on Windows:
 		local_file_paths.append(as_human_readable(url))
+	local_file_paths = confirm_open(local_file_paths)
 	if use_file_type_actions:
 		local_file_paths = run_file_type_actions(local_file_paths, pane)
 	if local_file_paths:
