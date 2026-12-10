@@ -309,6 +309,13 @@ part survives the crop.
   that, see [opacity](#opacity) above.
 - Bundled example: `Matrix.json`, whose artwork lives in `Themes/Matrix/`.
 
+**Without a theme file.** The palette command **Set background image** saves
+one entry of this shape as `background_image` in
+`%APPDATA%/fman/Local/Settings.json`. It replaces the theme's `backgrounds`
+under every theme until **Clear background image** hands control back, the
+same way your own opacity beats the theme's. See
+[background-image.md](functions/background-image.md).
+
 ### Icons
 
 A theme may also name an **icon set** for the file list, how big to draw it,

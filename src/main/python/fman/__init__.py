@@ -1,6 +1,8 @@
 from . import clipboard
 from .url import dirname
 from .impl.task import StubProgressDialog, ChildProgressDialog
+from .impl.background import DEFAULT_FIT, DEFAULT_IMAGE_OPACITY, \
+	DEFAULT_TARGET
 from .impl.console_log import format_log_args, get_console_log
 from .impl.incognito import is_incognito
 from .localization import translate
@@ -34,7 +36,7 @@ __all__ = [
 	'get_themes', 'get_theme', 'set_theme',
 	'get_language', 'get_languages', 'set_language',
 	'translate',
-	'get_window_opacity', 'set_window_opacity',
+	'get_window_opacity', 'set_window_opacity', 'set_background_image',
 	'clipboard',
 	'submit_task', 'Task',
 	'run_in_transfer_queue',
@@ -601,6 +603,22 @@ def set_window_opacity(value):
 	Raises ValueError for a number outside the supported range.
 	"""
 	return _get_app_ctxt().theme_controller.set_opacity(value)
+
+def set_background_image(
+	path, target=DEFAULT_TARGET, fit=DEFAULT_FIT, opacity=DEFAULT_IMAGE_OPACITY
+):
+	"""
+	Draws the image at absolute `path` behind fman immediately and remembers
+	it across restarts and theme switches. It replaces the active theme's
+	own background images. `target` and `fit` take the values docs/THEMES.md
+	lists for a theme's "backgrounds" ("window", "pane", "pane.active",
+	"pane.0", ... and "cover", "contain", "tile", ...); `opacity` is 0.0 -
+	1.0. Pass path=None to forget the image and follow the theme again.
+	Raises ValueError for a missing file or a value fman cannot use.
+	"""
+	return _get_app_ctxt().theme_controller.set_background_image(
+		path, target, fit, opacity
+	)
 
 def get_icon_sets():
 	"""

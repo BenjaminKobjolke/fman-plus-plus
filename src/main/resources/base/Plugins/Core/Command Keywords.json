@@ -12,6 +12,7 @@
 	"clear_hidden_attribute": ["unhide file", "show file", "unmark hidden", "attrib -h", "attribute"],
 	"set_folder_color": ["folder color", "folder colour", "colour", "color", "mark folder", "tag", "highlight"],
 	"clear_folder_color": ["folder color", "folder colour", "remove colour", "remove color", "uncolor"],
+	"clear_background_image": ["wallpaper", "remove background", "theme default"],
 	"create_and_edit_file": ["create file", "create and edit file", "new"],
 	"new_empty_file": ["new empty file", "create empty file", "touch"],
 	"create_directory": [
@@ -119,6 +120,7 @@
 		"global hotkey", "system-wide shortcut", "bring fman to front",
 		"hotkey from anywhere", "summon"
 	],
+	"set_background_image": ["wallpaper", "background", "picture", "image"],
 	"set_hidden_attribute": ["hide file", "mark hidden", "attrib +h", "attribute"],
 	"set_icon_size": [
 		"bigger icons", "smaller icons", "icon scale", "large icons",

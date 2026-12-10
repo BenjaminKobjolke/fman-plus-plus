@@ -81,6 +81,10 @@ palette is the only way to reach them:
 - **Set window opacity** — make the window see-through, or hand the choice
   back to the theme. See
   [`docs/functions/window-opacity.md`](functions/window-opacity.md).
+- **Set background image** — put the picture under the cursor (or a file you
+  pick) behind the window or a pane, with **Clear background image** to hand
+  the choice back to the theme (also found by *wallpaper*). See
+  [`docs/functions/background-image.md`](functions/background-image.md).
 - **Toggle title bar** — hide the OS window frame, remembered across
   restarts. A frameless window cannot be dragged or closed with the mouse, so
   read the caveats first. Its sibling **Toggle menu bar** hides fman's *Help*

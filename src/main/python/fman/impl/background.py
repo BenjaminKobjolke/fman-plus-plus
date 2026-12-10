@@ -48,6 +48,10 @@ DEFAULT_FIT = COVER
 DEFAULT_ANCHOR = 'center'
 DEFAULT_IMAGE_OPACITY = 1.0
 
+# The user's own image in %APPDATA%/fman/Local/Settings.json: one entry in
+# the shape of a theme's "backgrounds" list, which replaces that list.
+BACKGROUND_IMAGE_SETTING = 'background_image'
+
 class Background(
 	namedtuple('Background', ('path', 'target', 'fit', 'anchor', 'opacity'))
 ):
@@ -76,6 +80,21 @@ def normalize_backgrounds(value, theme_dir):
 	return tuple(filter(None, (
 		_normalize_background(entry, theme_dir) for entry in value
 	)))
+
+def normalize_saved_background(value):
+	"""
+	The user's saved BACKGROUND_IMAGE_SETTING entry as a one-element tuple
+	of Backgrounds, or None when nothing usable is saved. None rather than
+	an empty tuple: ThemeController._get reads only None as "no user
+	choice", so an image that was moved or deleted since must hand control
+	back to the theme instead of hiding the theme's images. Its image path
+	must be absolute - there is no theme directory to resolve it against.
+	"""
+	if value is None:
+		# The normal "nothing saved" case - not worth the warning
+		# _normalize_background would log for it.
+		return None
+	return normalize_backgrounds([value], None) or None
 
 def for_window(backgrounds):
 	"""

@@ -10,7 +10,7 @@ split as impl/model/icon_tint (pure) against impl/model/icon_provider
 from fman.impl.background import ANCHORS, DEFAULT_ANCHOR, DEFAULT_FIT, \
 	DEFAULT_TARGET, FIT_MODES, Background, chrome_is_transparent, \
 	focus_changes_pane, for_pane, for_window, normalize_backgrounds, \
-	pane_is_transparent, place
+	normalize_saved_background, pane_is_transparent, place
 from fman.impl.themes import load_backgrounds
 from os.path import join
 from tempfile import TemporaryDirectory
@@ -130,6 +130,39 @@ class NormalizeBackgroundsTest(TestCase):
 					self.assertEqual(1, len(normalize_backgrounds(
 						[{'image': 'a.png', 'fit': fit, 'anchor': anchor}], tmp
 					)), '%s/%s' % (fit, anchor))
+
+class NormalizeSavedBackgroundTest(TestCase):
+
+	"""
+	The user's own image from Settings.json. None - never an empty tuple -
+	for anything unusable, because ThemeController._get reads only None as
+	"no user choice" and must then fall through to the theme's images.
+	"""
+
+	def test_nothing_saved(self):
+		self.assertIsNone(normalize_saved_background(None))
+	def test_missing_file(self):
+		with TemporaryDirectory() as tmp:
+			with self.assertLogs('fman.impl.background', 'WARNING'):
+				self.assertIsNone(
+					normalize_saved_background({'image': join(tmp, 'gone.png')})
+				)
+	def test_bad_fit(self):
+		with TemporaryDirectory() as tmp:
+			path = _touch(tmp, 'a.png')
+			with self.assertLogs('fman.impl.background', 'WARNING'):
+				self.assertIsNone(
+					normalize_saved_background({'image': path, 'fit': 'fill'})
+				)
+	def test_valid_entry(self):
+		with TemporaryDirectory() as tmp:
+			path = _touch(tmp, 'a.png')
+			result = normalize_saved_background(
+				{'image': path, 'target': 'pane.0', 'fit': 'tile', 'opacity': 0.5}
+			)
+		self.assertEqual(
+			(Background(path, 'pane.0', 'tile', DEFAULT_ANCHOR, 0.5),), result
+		)
 
 def _background(target):
 	return Background('a.png', target, DEFAULT_FIT, DEFAULT_ANCHOR, 1.0)

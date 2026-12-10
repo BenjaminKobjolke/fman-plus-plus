@@ -9,6 +9,8 @@ and the Theme stylesheet engine. Split from themes.py so neither file has to
 be read to understand the other. See docs/THEMES.md.
 """
 from collections import namedtuple
+from fman.impl.background import BACKGROUND_IMAGE_SETTING, DEFAULT_FIT, \
+	DEFAULT_IMAGE_OPACITY, DEFAULT_TARGET, normalize_saved_background
 from fman.impl.model.icon_set import DEFAULT_ICON_SET, ICON_SET_SETTING, \
 	list_icon_sets, load_icon_set
 from fman.impl.themes import DEFAULT_FONT, DEFAULT_ICON_COLOR, \
@@ -27,12 +29,12 @@ class _ThemeProperty(
 	namedtuple('_ThemeProperty', 'setting normalize load default')
 ):
 	"""
-	One of the five things a theme carries that is not a color: its key in
-	%APPDATA%/fman/Local/Settings.json, the validator that both the theme
-	file and the user's own setting answer to, the reader for the theme
-	file, and what applies when neither asks for anything. Bundled so
-	ThemeController resolves all five through one chain instead of five
-	copies of it - adding a sixth is a tuple, not another method.
+	One of the six things a theme carries that is not a color: its key in
+	%APPDATA%/fman/Local/Settings.json, the validator for the user's own
+	setting, the reader for the theme file, and what applies when neither
+	asks for anything. Bundled so ThemeController resolves all six through
+	one chain instead of six copies of it - adding a seventh is a tuple,
+	not another method.
 	"""
 
 _OPACITY = _ThemeProperty(
@@ -52,16 +54,15 @@ _ICON_COLOR = _ThemeProperty(
 _FONT = _ThemeProperty(
 	FONT_SETTING, _normalize_font, load_font, DEFAULT_FONT
 )
+# The user's one saved image *replaces* the theme's list rather than adding
+# to it - the same "user beats theme" rule as the other five.
+_BACKGROUNDS = _ThemeProperty(
+	BACKGROUND_IMAGE_SETTING, normalize_saved_background, load_backgrounds, ()
+)
 
 # Everything a theme switch has to hand to the UI at once. set_theme
 # resolves all of it for the *incoming* theme, because that theme's name is
 # not saved yet when _apply runs.
-#
-# `backgrounds` is here but is deliberately *not* a sixth _ThemeProperty:
-# that tuple exists to let a saved setting beat the theme's value, and
-# the background images have no such setting - a theme file is the only
-# place they can be written. A `setting` key nothing ever writes would be
-# dead config.
 _Appearance = namedtuple(
 	'_Appearance',
 	'colors opacity icon_set icon_size icon_color font backgrounds'
@@ -100,12 +101,34 @@ class ThemeController:
 
 	def get_backgrounds(self):
 		"""
-		The images the active theme places behind fman's UI, or an empty
-		tuple if it places none. What ApplicationContext hands the window
-		at startup, so there is no second place that knows how a theme's
-		backgrounds are resolved.
+		The images placed behind fman's UI: the user's own saved image if
+		there is a usable one, else the active theme's, else an empty tuple.
+		What ApplicationContext hands the window at startup, so there is no
+		second place that knows how backgrounds are resolved.
 		"""
-		return self._load_backgrounds(self.get_theme())
+		return self._get(_BACKGROUNDS, self.get_theme())
+
+	def set_background_image(
+		self, path, target=DEFAULT_TARGET, fit=DEFAULT_FIT,
+		opacity=DEFAULT_IMAGE_OPACITY
+	):
+		"""
+		Draws the image at absolute `path` behind `target` and remembers it
+		across restarts, replacing the theme's own images. path=None drops
+		it so the active theme decides again. Raises ValueError for a file
+		that does not exist or a target, fit or opacity fman cannot use.
+		"""
+		entry = None
+		if path is not None:
+			entry = {
+				'image': path, 'target': target, 'fit': fit, 'opacity': opacity
+			}
+			if normalize_saved_background(entry) is None:
+				raise ValueError('Not a usable background image: %r' % (entry,))
+		self._save(_BACKGROUNDS, entry)
+		# Painted by the window, which the whole appearance reaches anyway -
+		# the same route set_font takes.
+		self._apply(self._get_appearance(self.get_theme()))
 
 	def get_icon_sets(self):
 		return list_icon_sets(self._ctxt.icon_dirs)
@@ -235,7 +258,7 @@ class ThemeController:
 		return self._get(_OPACITY, theme_name)
 
 	def _get(self, prop, theme_name):
-		# One precedence chain for all four non-color properties,
+		# One precedence chain for all six non-color properties,
 		# parameterized by theme name so set_theme can ask it about a theme
 		# that is not the saved one yet: the user's own setting wins, then
 		# what the theme asks for, then fman's default.
@@ -266,7 +289,7 @@ class ThemeController:
 			self._get(_ICON_SIZE, theme_name),
 			self._get(_ICON_COLOR, theme_name),
 			self._get(_FONT, theme_name),
-			self._load_backgrounds(theme_name)
+			self._get(_BACKGROUNDS, theme_name)
 		)
 
 	@run_in_main_thread
@@ -277,9 +300,6 @@ class ThemeController:
 
 	def _load_icon_set(self, name):
 		return load_icon_set(name, self._ctxt.icon_dirs)
-
-	def _load_backgrounds(self, theme_name):
-		return load_backgrounds(theme_name, self._ctxt.theme_dirs)
 
 	@run_in_main_thread
 	def _apply_opacity(self, opacity):
