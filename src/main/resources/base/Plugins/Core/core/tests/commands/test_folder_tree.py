@@ -1,4 +1,6 @@
-from core.commands.folder_tree import ToggleFolderTree, ToggleTreeFollowsCursor
+from core.commands.folder_tree import (
+	ToggleFolderTree, ToggleFolderTreeLines, ToggleTreeFollowsCursor,
+)
 from fman import DirectoryPane, Window
 from fman.impl.controller import Controller
 from PyQt5.QtWidgets import QApplication
@@ -144,6 +146,24 @@ class ToggleFolderTreeTest(TestCase):
 		pane.mount_widget.assert_not_called()
 
 
+class ToggleFolderTreeGuideLinesTest(TestCase):
+	def test_opened_tree_gets_the_saved_guide_lines_setting(self):
+		pane = MagicMock()
+		view = MagicMock()
+		with patch('core.commands.folder_tree.begin_new_view'), \
+			patch('core.commands.folder_tree.FolderTreeView', return_value=view), \
+			patch(
+				'core.commands.folder_tree._is_showing_hidden_files', return_value=False
+			), \
+			patch(
+				'core.commands.folder_tree.get_setting',
+				side_effect=lambda f, key, default: key == 'folder_tree_lines'
+			), \
+			patch('core.commands.folder_tree.tree_ancestors', return_value=['file:///']):
+			ToggleFolderTree(pane)()
+		view.set_guide_lines.assert_called_once_with(True)
+
+
 class ToggleTreeFollowsCursorTest(TestCase):
 	def test_toggles_saved_setting_and_reports_state(self):
 		class FakeTree:
@@ -167,3 +187,31 @@ class ToggleTreeFollowsCursorTest(TestCase):
 		])
 		self.assertEqual(2, show_status.call_count)
 		view.set_follow_cursor.assert_has_calls([call(True), call(False)])
+
+
+class ToggleFolderTreeLinesTest(TestCase):
+	def test_toggles_saved_setting_and_reports_state(self):
+		class FakeTree:
+			def __init__(self):
+				self.set_guide_lines = Mock()
+		window = MagicMock()
+		pane = MagicMock()
+		view = FakeTree()
+		pane.get_mounted_widget.return_value = view
+		window.get_panes.return_value = [pane]
+		with patch('core.commands.folder_tree._FolderTreeView', FakeTree), \
+			patch('core.commands.folder_tree.get_setting', side_effect=(True, False)), \
+			patch('core.commands.folder_tree.save_setting') as save_setting, \
+			patch('core.commands.folder_tree.show_status_message') as show_status:
+			command = ToggleFolderTreeLines(window)
+			command()
+			command()
+		save_setting.assert_has_calls([
+			(('Core Settings.json', 'folder_tree_lines', False),),
+			(('Core Settings.json', 'folder_tree_lines', True),),
+		])
+		show_status.assert_has_calls([
+			call('Folder tree lines: off', timeout_secs=3),
+			call('Folder tree lines: on', timeout_secs=3),
+		])
+		view.set_guide_lines.assert_has_calls([call(False), call(True)])

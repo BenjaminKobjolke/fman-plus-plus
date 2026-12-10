@@ -1,5 +1,5 @@
 """Pane view for browsing folders as a tree."""
-from core.folder_tree import FOLLOW_CURSOR_DELAY_MS
+from core.folder_tree import FOLLOW_CURSOR_DELAY_MS, guide_line_segments
 from core.folder_tree_keys import is_tree_key, tree_move_key
 from core.key_bindings import command_for_key_event, KEY_BINDINGS_FILE
 from fman import load_json
@@ -7,8 +7,8 @@ from fman.url import dirname
 from fman.impl.util.qt.key_event import QtKeyEvent
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.view.drag_and_drop import DragAndDrop
-from PyQt5.QtCore import QEvent, Qt, QTimer, pyqtSignal
-from PyQt5.QtGui import QKeyEvent
+from PyQt5.QtCore import QEvent, Qt, QTimer, pyqtProperty, pyqtSignal
+from PyQt5.QtGui import QColor, QKeyEvent, QPen
 from PyQt5.QtWidgets import (
 	QAbstractItemView, QLineEdit, QStyledItemDelegate, QTreeView,
 )
@@ -68,6 +68,8 @@ class FolderTreeView(DragAndDrop, QTreeView):
 		self._follow_cursor = follow_cursor
 		self._reveal_url = None
 		self._reveal_pending = set()
+		self._guide_lines = True
+		self._guide_line_color = QColor()
 		self._model = FolderTreeModel(
 			show_hidden, actions.drop, icon_provider, self
 		)
@@ -218,6 +220,38 @@ class FolderTreeView(DragAndDrop, QTreeView):
 		self._follow_cursor = enabled
 		if not enabled:
 			self._follow_timer.stop()
+	def _get_guide_line_color(self):
+		return self._guide_line_color
+	def _set_guide_line_color(self, color):
+		self._guide_line_color = QColor(color)
+		self.viewport().update()
+	# Set by the theme's `qproperty-guideLineColor` in styles.qss.
+	guideLineColor = pyqtProperty(
+		QColor, _get_guide_line_color, _set_guide_line_color
+	)
+	def set_guide_lines(self, enabled):
+		self._guide_lines = enabled
+		self.viewport().update()
+	def drawBranches(self, painter, rect, index):
+		super().drawBranches(painter, rect, index)
+		if not self._guide_lines or not self._guide_line_color.isValid():
+			return
+		model = self.model()
+		continues = []
+		level = index
+		while level.isValid():
+			continues.append(level.row() < model.rowCount(level.parent()) - 1)
+			level = level.parent()
+		continues.reverse()
+		segments = guide_line_segments(
+			rect.right(), rect.top(), rect.bottom(), self.indentation(),
+			continues, model.hasChildren(index)
+		)
+		painter.save()
+		painter.setPen(QPen(self._guide_line_color, 0))
+		for x1, y1, x2, y2 in segments:
+			painter.drawLine(x1, y1, x2, y2)
+		painter.restore()
 	def _navigate_current(self):
 		index = self.currentIndex()
 		url = self._model.data(index, URL_ROLE) if index.isValid() else None

@@ -19,5 +19,6 @@
 		".rar": "rar://"
 	},
 	"tree_follow_cursor": false,
+	"folder_tree_lines": true,
 	"file_mention_excluded": [".obsidian", ".git", ".trash", ".stfolder", ".stversions", "node_modules"]
 }

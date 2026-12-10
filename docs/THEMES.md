@@ -162,6 +162,7 @@ them; they only appear when Core's file coloring is enabled:
 | `pane_selected_cursor_bg` | `pane_cursor_bg`: the cursor row when it is also selected, so a filled selection's text stays readable under the cursor |
 | `button_fg` | `muted_fg` |
 | `palette_mid`, `palette_dark`, `palette_shadow` | `button_bg` |
+| `pane_tree_line` | `pane_fg`: connector lines of the folder tree |
 | `pane_hidden_fg` | 60% of `pane_fg` unless set |
 | `pane_hidden_fg_dir` | 60% of `pane_fg_dir` unless set |
 | `pane_selected_cursor_bg_muted` | 60% of `pane_selected_cursor_bg` unless set (window inactive) |

@@ -1,4 +1,6 @@
-from core.folder_tree import can_drop, list_subfolders, tree_ancestors
+from core.folder_tree import (
+	can_drop, guide_line_segments, list_subfolders, tree_ancestors,
+)
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -97,3 +99,26 @@ class CanDropTest(TestCase):
 	def test_accepts_other_drops(self):
 		self.assertTrue(can_drop(['file:///source/item.txt'], 'file:///dest'))
 		self.assertTrue(can_drop(['zip:///archive/item.txt'], 'file:///dest'))
+
+
+class GuideLineSegmentsTest(TestCase):
+	def test_leaf_with_following_sibling_gets_full_line_and_stub(self):
+		self.assertEqual(
+			[(30, 0, 30, 19), (30, 9, 38, 9)],
+			guide_line_segments(39, 0, 19, 20, [True], False),
+		)
+	def test_last_child_line_stops_at_the_middle(self):
+		self.assertEqual(
+			[(30, 0, 30, 9), (30, 9, 38, 9)],
+			guide_line_segments(39, 0, 19, 20, [False], False),
+		)
+	def test_only_continuing_ancestor_levels_get_a_line(self):
+		self.assertEqual(
+			[(10, 0, 10, 19), (50, 0, 50, 19), (50, 9, 58, 9)],
+			guide_line_segments(59, 0, 19, 20, [True, False, True], False),
+		)
+	def test_row_with_children_leaves_a_gap_for_the_arrow(self):
+		self.assertEqual(
+			[(30, 0, 30, 4), (30, 14, 30, 19)],
+			guide_line_segments(39, 0, 19, 20, [True], True),
+		)

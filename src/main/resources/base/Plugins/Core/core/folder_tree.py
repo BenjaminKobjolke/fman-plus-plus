@@ -7,6 +7,7 @@ from fman.url import basename, dirname, join, splitscheme
 
 FOLLOW_CURSOR_KEY = 'tree_follow_cursor'
 FOLLOW_CURSOR_DELAY_MS = 300
+TREE_LINES_KEY = 'folder_tree_lines'
 
 
 def tree_ancestors(url):
@@ -61,3 +62,34 @@ def can_drop(file_urls, dest_dir):
 		return False
 	ancestors = set(tree_ancestors(dest_dir))
 	return not any(url in ancestors for url in file_urls)
+
+
+def guide_line_segments(
+	cell_right: int, top: int, bottom: int, indent: int,
+	continues: list[bool], has_children: bool
+) -> list[tuple[int, int, int, int]]:
+	"""Return the connector lines (x1, y1, x2, y2) of one row's branch area.
+
+	Fusion, the app's style, draws only the expand arrows, so the tree paints
+	its own lines. `continues` says per level, outermost first and the row's
+	own level last, whether a later sibling follows at that level.
+	"""
+	levels = len(continues)
+	middle = (top + bottom) // 2
+	segments = []
+	for level, continued in enumerate(continues):
+		left = cell_right + 1 - (levels - level) * indent
+		x = left + indent // 2
+		if level < levels - 1:
+			if continued:
+				segments.append((x, top, x, bottom))
+		elif has_children:
+			# Leave the expand arrow clear.
+			gap = indent // 4
+			segments.append((x, top, x, middle - gap))
+			if continued:
+				segments.append((x, middle + gap, x, bottom))
+		else:
+			segments.append((x, top, x, bottom if continued else middle))
+			segments.append((x, middle, left + indent - 2, middle))
+	return segments

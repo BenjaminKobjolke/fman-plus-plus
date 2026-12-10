@@ -424,7 +424,7 @@ composing stale inputs.
   gitignored (`media/demos/dialogs-after-video/`).
 - **22 `folder-tree`** — opens Toggle folder tree on a scratch folder with seeded
   subfolders and takes one still with the current folder expanded (rows, icons,
-  arrows and indentation). It exists so the screenshot check can judge folder
+  arrows, guide lines and indentation). It exists so the screenshot check can judge folder
   tree changes. The tree starts at the drive root, so the still also shows the
   scratch drive's top-level folders. Once the parents load, the tree centers the
   current folder so the still shows `22-left` with its siblings and its

@@ -72,6 +72,14 @@ class ResolveColorsTest(TestCase):
 		result = resolve_colors({'colors': {'pane_fg_dir': '#123456'}})
 		self.assertEqual('#99123456', result['pane_hidden_fg_dir'])
 		self.assertEqual('#99ffffff', resolve_colors({})['pane_hidden_fg_dir'])
+	def test_tree_line_color_follows_pane_foreground(self):
+		result = resolve_colors({'colors': {'pane_fg': '#abcdef'}})
+		self.assertEqual('#abcdef', result['pane_tree_line'])
+	def test_explicit_tree_line_color_wins(self):
+		result = resolve_colors({'colors': {
+			'pane_fg': '#abcdef', 'pane_tree_line': '#123456'
+		}})
+		self.assertEqual('#123456', result['pane_tree_line'])
 	def test_empty_theme_is_the_default(self):
 		self.assertEqual(DEFAULT_COLORS, resolve_colors({}))
 	def test_overrides_only_what_it_names(self):

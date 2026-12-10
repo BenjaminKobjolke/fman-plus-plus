@@ -11,6 +11,7 @@ QTableView {
 FolderTreeView {
 	background-color: $pane_bg;
 	border: none;
+	qproperty-guideLineColor: $pane_tree_line;
 }
 
 FolderTreeView::item {

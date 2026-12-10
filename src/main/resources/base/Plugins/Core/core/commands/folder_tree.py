@@ -4,7 +4,7 @@ from core.commands.pane_view import PANE_FONT_SIZE_KEY
 from core.commands.transfer import drop_command
 from core.commands.util import get_opposite_pane
 from core.font_size import get_saved_font_size
-from core.folder_tree import FOLLOW_CURSOR_KEY, tree_ancestors
+from core.folder_tree import FOLLOW_CURSOR_KEY, TREE_LINES_KEY, tree_ancestors
 from core.folder_tree_view import FolderTreeActions, FolderTreeView
 from core.settings import get_setting, save_setting, SETTINGS_FILE
 from core.textviewer_pane import begin_new_view
@@ -12,7 +12,7 @@ from fman import ApplicationCommand, DirectoryPaneCommand, show_status_message
 from fman.impl.view.backgrounds import TRANSPARENT_PROPERTY, set_transparent
 from fman.impl.util.qt.thread import run_in_main_thread
 
-__all__ = ['ToggleFolderTree', 'ToggleTreeFollowsCursor']
+__all__ = ['ToggleFolderTree', 'ToggleFolderTreeLines', 'ToggleTreeFollowsCursor']
 _FolderTreeView = FolderTreeView
 _COMMAND_PALETTE = 'command_palette'
 
@@ -55,6 +55,7 @@ class ToggleFolderTree(DirectoryPaneCommand):
 		)
 		file_view = self.pane._widget._view_mode.visible_view()
 		view.set_font_size(get_saved_font_size(PANE_FONT_SIZE_KEY))
+		view.set_guide_lines(get_setting(SETTINGS_FILE, TREE_LINES_KEY, True))
 		view.viewport().setAutoFillBackground(False)
 		set_transparent(
 			view, file_view.property(TRANSPARENT_PROPERTY)
@@ -68,11 +69,29 @@ class ToggleTreeFollowsCursor(ApplicationCommand):
 	aliases = ('Toggle tree follows cursor',)
 	@run_in_main_thread
 	def __call__(self):
-		enabled = not get_setting(SETTINGS_FILE, FOLLOW_CURSOR_KEY, False)
-		save_setting(SETTINGS_FILE, FOLLOW_CURSOR_KEY, enabled)
-		for pane in self.window.get_panes():
-			view = pane.get_mounted_widget()
-			if isinstance(view, _FolderTreeView):
-				view.set_follow_cursor(enabled)
-		state = 'on' if enabled else 'off'
-		show_status_message('Tree follows cursor: ' + state, timeout_secs=3)
+		_toggle_tree_setting(
+			self.window, FOLLOW_CURSOR_KEY, False, 'Tree follows cursor',
+			lambda view, enabled: view.set_follow_cursor(enabled)
+		)
+
+
+class ToggleFolderTreeLines(ApplicationCommand):
+	aliases = ('Toggle folder tree lines',)
+	@run_in_main_thread
+	def __call__(self):
+		_toggle_tree_setting(
+			self.window, TREE_LINES_KEY, True, 'Folder tree lines',
+			lambda view, enabled: view.set_guide_lines(enabled)
+		)
+
+
+def _toggle_tree_setting(window, key, default, label, apply):
+	"""Flip a saved tree setting and apply it to every open folder tree."""
+	enabled = not get_setting(SETTINGS_FILE, key, default)
+	save_setting(SETTINGS_FILE, key, enabled)
+	for pane in window.get_panes():
+		view = pane.get_mounted_widget()
+		if isinstance(view, _FolderTreeView):
+			apply(view, enabled)
+	state = 'on' if enabled else 'off'
+	show_status_message(label + ': ' + state, timeout_secs=3)

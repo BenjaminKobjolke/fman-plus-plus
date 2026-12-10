@@ -180,7 +180,10 @@ onto a tree folder follows the same [drag-and-drop behavior](#drag-and-drop).
 **Toggle tree follows
 cursor** makes the other pane follow the selection after a short pause. It is
 off by default; `tree_follow_cursor` in `Core Settings.json` controls the
-default.
+default. Connector lines between each folder and its subfolders show the
+nesting. They are on by default; **Toggle folder tree lines** switches them,
+`folder_tree_lines` in `Core Settings.json` keeps the choice, and the theme
+token `pane_tree_line` sets their color.
 
 On Windows, after you choose to overwrite an existing read-only file, Core asks
 whether to replace it anyway. Choose **Yes**, **Yes to all**, **No**, or

@@ -3,7 +3,7 @@ from core.folder_tree_view import (
 )
 from fman.impl.util.qt import CopyAction, MoveAction, get_urls, set_urls
 from PyQt5.QtCore import QEvent, QMimeData, QPersistentModelIndex, Qt
-from PyQt5.QtGui import QIcon, QKeyEvent, QPixmap
+from PyQt5.QtGui import QColor, QIcon, QKeyEvent, QPixmap
 from PyQt5.QtWidgets import QApplication
 from unittest import TestCase
 from unittest.mock import Mock, call, patch
@@ -824,3 +824,40 @@ class FolderTreeViewTest(TestCase):
 			))
 
 		open_palette.assert_called_once_with()
+
+
+class FolderTreeGuideLinesTest(TestCase):
+	def _shown_tree(self):
+		view = FolderTreeView(
+			True, FolderTreeActions(Mock(), Mock(), Mock(), Mock(), Mock()),
+			False, _icon_provider()
+		)
+		root = view._model.invisibleRootItem()
+		first = view._model.add_folder(root, 'file:///a')
+		view._model.add_folder(root, 'file:///b')
+		view.guideLineColor = QColor('#ff0000')
+		view.resize(200, 100)
+		view.show()
+		QApplication.processEvents()
+		return view, first
+	def test_lines_off_draws_no_segments(self):
+		view, _ = self._shown_tree()
+		with patch(
+			'core.folder_tree_view.guide_line_segments', return_value=[]
+		) as segments:
+			view.viewport().grab()
+			self.assertTrue(segments.called)
+			segments.reset_mock()
+			view.set_guide_lines(False)
+			view.viewport().grab()
+		segments.assert_not_called()
+		view.close()
+	def test_sibling_line_has_the_theme_color(self):
+		view, first = self._shown_tree()
+		row = view.visualRect(first.index())
+		image = view.viewport().grab().toImage()
+		self.assertEqual(
+			QColor('#ff0000'),
+			image.pixelColor(view.indentation() // 2, row.bottom())
+		)
+		view.close()

@@ -37,7 +37,7 @@ EXPECTED = frozenset({
 	'EditComment', 'EditLinkTarget', 'FileMention', 'SearchFileContents',
 	'ExcludeFolderFromFileMention', 'IncludeFolderInFileMention',
 	'FollowShortcut', 'GoBack', 'GoForward', 'GoHome', 'GoTo', 'GoToAppData',
-	'ToggleFolderTree', 'ToggleTreeFollowsCursor',
+	'ToggleFolderTree', 'ToggleFolderTreeLines', 'ToggleTreeFollowsCursor',
 	'GoToDesktop',
 	'FindLockingProcesses', 'GoToDocuments', 'GoToDownloads', 'GoToListener',
 	'GoToLocalAppData',

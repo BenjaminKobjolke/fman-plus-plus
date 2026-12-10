@@ -145,6 +145,8 @@ DEFAULT_COLORS = {
 	'pane_inactive_bg': '#272822',
 	'pane_fg': '#75715e',
 	'pane_fg_dir': 'white',
+	# Folder tree connector lines.
+	'pane_tree_line': '#75715e',
 	'pane_hidden_fg': '#9975715e',
 	'pane_hidden_fg_dir': '#99ffffff',
 	'pane_selected_fg': '#f92672',
@@ -249,6 +251,7 @@ FALLBACKS = {
 	'alt_row_bg': 'pane_cursor_bg',
 	'pane_active_bg': 'pane_bg',
 	'pane_inactive_bg': 'pane_bg',
+	'pane_tree_line': 'pane_fg',
 	# Stripes and a filled selection are opt-in. Unset stripes are clear (see
 	# _CLEAR), so they show the pane's focus colour; an unset selection is
 	# pane_bg, and the cursor on a selected row looks like any other cursor.
