@@ -126,6 +126,7 @@ class DirectoryPaneWidget(QWidget):
 		self._mounted_widget = None
 		self._controller = controller
 		self._home_cursor = None
+		self._callback_placed_cursor = False
 		self._model.location_changed.connect(self._on_location_changed)
 		self._model.location_loaded.connect(self._on_location_loaded)
 		self._model.location_unavailable.connect(self._on_location_unavailable)
@@ -296,7 +297,18 @@ class DirectoryPaneWidget(QWidget):
 	):
 		if self._view_mode.is_miller_columns():
 			self._view_mode.visible_view().reset()
+		self._callback_placed_cursor = False
+		if callback is not None:
+			callback = self._noting_cursor_placement(callback)
 		self._model.set_location(url, sort_column, ascending, callback, onerror)
+	def _noting_cursor_placement(self, callback):
+		# The file view puts the cursor on the first row as soon as the rows are
+		# in, before location_loaded. So only now can we tell who placed it.
+		def result():
+			before = self.get_file_under_cursor()
+			callback()
+			self._callback_placed_cursor = self.get_file_under_cursor() != before
+		return result
 	def reload(self):
 		self._model.reload()
 		for view in self._view_mode.miller_child_columns():
@@ -475,9 +487,9 @@ class DirectoryPaneWidget(QWidget):
 		self._view_mode.set_loading('')
 		if not self.get_file_under_cursor():
 			self.move_cursor_home()
-			self._home_cursor = self.get_file_under_cursor()
-		else:
-			self._home_cursor = None
+		self._home_cursor = None if self._callback_placed_cursor \
+			else self.get_file_under_cursor()
+		self._callback_placed_cursor = False
 		self._file_view.resizeColumnsToContents()
 		self.location_changed.emit(self)
 	def _on_location_unavailable(self, url, reason):
