@@ -155,12 +155,14 @@ class BuiltinPaneStatusCommandsTest(TestCase):
 		self.assertNotIn('MinimizeToTray', without_tray)
 		self.assertNotIn('ToggleMinimizeToTray', without_tray)
 		self.assertNotIn('ToggleStartWithWindows', without_tray)
+		self.assertNotIn('SetGlobalHotkey', without_tray)
 
 		tray = MagicMock()
 		with_tray = self._application_commands(tray)
 		self.assertIn('MinimizeToTray', with_tray)
 		self.assertIn('ToggleMinimizeToTray', with_tray)
 		self.assertIn('ToggleStartWithWindows', with_tray)
+		self.assertIn('SetGlobalHotkey', with_tray)
 
 		window = SimpleNamespace(_widget=MagicMock())
 		with_tray['MinimizeToTray'](window)()
@@ -184,6 +186,18 @@ class BuiltinPaneStatusCommandsTest(TestCase):
 		window._widget.show_status_message.assert_called_once_with(
 			'fman will start with Windows')
 
+	@patch('fman.impl.plugins.builtin.set_global_hotkey')
+	def test_set_global_hotkey_command_uses_hotkey_and_tray_settings(self, set_):
+		tray = MagicMock()
+		hotkey = MagicMock()
+		commands = self._application_commands(
+			tray, get_global_hotkey=lambda: hotkey)
+		window = SimpleNamespace(_widget=MagicMock())
+
+		commands['SetGlobalHotkey'](window)()
+
+		set_.assert_called_once_with(hotkey, tray.settings, window._widget)
+
 	def test_minimize_command_minimizes_the_latest_visible_dialog(self):
 		commands = self._application_commands()
 		dialog = _FakeMinimizableDialog()
@@ -193,7 +207,9 @@ class BuiltinPaneStatusCommandsTest(TestCase):
 		)()
 		self.assertEqual(1, dialog.minimize_count)
 
-	def _application_commands(self, tray=None, window_chrome=None):
+	def _application_commands(
+		self, tray=None, window_chrome=None, get_global_hotkey=None
+	):
 		registered = []
 		args = [MagicMock() for _ in range(7)]
 		with patch.object(
@@ -205,7 +221,7 @@ class BuiltinPaneStatusCommandsTest(TestCase):
 			patch('fman.impl.plugins.builtin.is_mac', return_value=False):
 			BuiltinPlugin(
 				None, None, None, window_chrome or MagicMock(), MagicMock(),
-				tray, *args)
+				tray, *args, get_global_hotkey=get_global_hotkey)
 		return {command.__name__: command for command in registered}
 
 

@@ -113,6 +113,10 @@
 		"icon tint", "recolor icons", "colorize icons", "icon theme color",
 		"colour icons"
 	],
+	"set_global_hotkey": [
+		"global hotkey", "system-wide shortcut", "bring fman to front",
+		"hotkey from anywhere", "summon"
+	],
 	"set_hidden_attribute": ["hide file", "mark hidden", "attrib +h", "attribute"],
 	"set_icon_size": [
 		"bigger icons", "smaller icons", "icon scale", "large icons",

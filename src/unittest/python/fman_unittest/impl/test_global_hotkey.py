@@ -6,13 +6,15 @@ if sys.platform != 'win32':
 
 from ctypes import addressof
 from ctypes.wintypes import MSG
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from PyQt5.QtCore import Qt
 
 from fman.impl.global_hotkey import (
-	GlobalHotkey, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, parse_hotkey,
+	GlobalHotkey, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, SETTING,
+	parse_hotkey, set_global_hotkey,
 )
+from fman.impl.util.settings import Settings
 
 
 class ParseHotkeyTest(unittest.TestCase):
@@ -75,6 +77,49 @@ class GlobalHotkeyTest(unittest.TestCase):
 			self.hotkey.unregister()
 			unregister.assert_not_called()
 
+	def _register_f(self):
+		with patch(
+			'fman.impl.global_hotkey.windll.user32.RegisterHotKey', return_value=1
+		):
+			self.assertTrue(self.hotkey.register('Ctrl+Alt+F'))
+
+	def test_change_to_taken_chord_re_registers_previous_one(self):
+		self._register_f()
+		taken = MOD_CONTROL | MOD_ALT, ord('G')
+		with patch(
+			'fman.impl.global_hotkey.windll.user32.RegisterHotKey',
+			side_effect=lambda hwnd, id_, mods, vk: int((mods & 0xFF, vk) != taken),
+		) as register, patch('fman.impl.global_hotkey.windll.user32.UnregisterHotKey'):
+			self.assertIs(False, self.hotkey.change('Ctrl+Alt+G'))
+		self.assertEqual(ord('F'), register.call_args[0][3])
+
+	def test_change_to_invalid_chord_re_registers_previous_one(self):
+		self._register_f()
+		with patch(
+			'fman.impl.global_hotkey.windll.user32.RegisterHotKey', return_value=1
+		) as register, patch('fman.impl.global_hotkey.windll.user32.UnregisterHotKey'):
+			self.assertIs(False, self.hotkey.change('Ctrl+Alt+§'))
+		register.assert_called_once()
+		self.assertEqual(ord('F'), register.call_args[0][3])
+
+	def test_change_to_empty_unregisters_without_re_registering(self):
+		self._register_f()
+		with patch(
+			'fman.impl.global_hotkey.windll.user32.RegisterHotKey'
+		) as register, patch(
+			'fman.impl.global_hotkey.windll.user32.UnregisterHotKey'
+		) as unregister:
+			self.assertIsNone(self.hotkey.change(''))
+		unregister.assert_called_once()
+		register.assert_not_called()
+
+	def test_change_without_previous_chord_tries_once(self):
+		with patch(
+			'fman.impl.global_hotkey.windll.user32.RegisterHotKey', return_value=0
+		) as register:
+			self.assertIs(False, self.hotkey.change('Ctrl+Alt+G'))
+		register.assert_called_once()
+
 	def test_native_event_dispatch_accepts_both_qt_message_types(self):
 		msg = MSG()
 		msg.message = 0x0312  # WM_HOTKEY
@@ -99,6 +144,65 @@ class GlobalHotkeyTest(unittest.TestCase):
 			(False, 0),
 			self.hotkey.nativeEventFilter(b'windows_other_MSG', addressof(msg)),
 		)
+
+
+class SetGlobalHotkeyTest(unittest.TestCase):
+	def setUp(self):
+		self.hotkey = Mock(spec=GlobalHotkey)
+		self.settings = MagicMock(spec=Settings)
+		self.settings.get.return_value = 'Ctrl+Alt+X'
+		self.window = MagicMock()
+		patcher = patch('fman.impl.global_hotkey.run_in_main_thread', lambda f: f)
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def _run(self, text, accepted=True):
+		with patch(
+			'fman.impl.global_hotkey.show_prompt', return_value=(text, accepted)
+		) as prompt:
+			set_global_hotkey(self.hotkey, self.settings, self.window)
+		return prompt
+
+	def test_prompt_prefills_current_chord(self):
+		self.hotkey.change.return_value = True
+		prompt = self._run('Ctrl+Alt+F')
+		self.assertEqual(('Ctrl+Alt+X', 0, 10), prompt.call_args[0][1:])
+
+	def test_accepted_chord_is_saved_and_confirmed(self):
+		self.hotkey.change.return_value = True
+		self._run('Ctrl+Alt+F')
+		self.hotkey.change.assert_called_once_with('Ctrl+Alt+F')
+		self.settings.__setitem__.assert_called_once_with(SETTING, 'Ctrl+Alt+F')
+		self.settings.flush.assert_called_once_with()
+		self.window.show_status_message.assert_called_once_with(
+			'Global hotkey set to Ctrl+Alt+F.')
+
+	def test_empty_input_removes_the_setting(self):
+		self.hotkey.change.return_value = None
+		self._run('')
+		self.hotkey.change.assert_called_once_with('')
+		self.settings.pop.assert_called_once_with(SETTING)
+		self.settings.flush.assert_called_once_with()
+		self.window.show_status_message.assert_called_once_with(
+			'Global hotkey removed.')
+
+	def test_failed_change_leaves_settings_untouched(self):
+		self.hotkey.change.return_value = False
+		self._run('Ctrl+Alt+G')
+		self.settings.__setitem__.assert_not_called()
+		self.settings.pop.assert_not_called()
+		self.settings.flush.assert_not_called()
+		self.window.show_status_message.assert_not_called()
+
+	def test_cancel_changes_nothing(self):
+		self._run('', accepted=False)
+		self.hotkey.change.assert_not_called()
+		self.settings.flush.assert_not_called()
+
+	def test_input_is_stripped(self):
+		self.hotkey.change.return_value = True
+		self._run(' Ctrl+Alt+F ')
+		self.hotkey.change.assert_called_once_with('Ctrl+Alt+F')
 
 
 if __name__ == '__main__':

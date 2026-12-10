@@ -21,6 +21,11 @@ def toggle_start_with_windows(settings):
 	from fman.impl.autostart import toggle
 	return toggle(settings)
 
+def set_global_hotkey(hotkey, settings, window):
+	# Keep windll out of imports on platforms where tray commands are absent.
+	from fman.impl.global_hotkey import set_global_hotkey
+	set_global_hotkey(hotkey, settings, window)
+
 def toggle_fman_in_path():
 	# Keep winreg out of imports on platforms where tray commands are absent.
 	from fman.impl.command_path import toggle
@@ -35,7 +40,7 @@ class BuiltinPlugin(Plugin):
 	def __init__(
 		self, tour_controller, tutorial_factory, cleanupguide_factory,
 		window_chrome, scripting_control, tray, *super_args,
-		local_settings=None, metrics=None
+		local_settings=None, metrics=None, get_global_hotkey=None
 	):
 		super().__init__(*super_args)
 
@@ -225,6 +230,12 @@ class BuiltinPlugin(Plugin):
 					self.window._widget.show_status_message(
 						toggle_start_with_windows(tray.settings))
 
+			class SetGlobalHotkey(ApplicationCommand):
+				aliases = ('Set global hotkey',)
+				def __call__(self):
+					set_global_hotkey(
+						get_global_hotkey(), tray.settings, self.window._widget)
+
 		class ToggleExplorerReplacement(ApplicationCommand):
 			aliases = ('Toggle Explorer replacement',)
 			def __call__(self):
@@ -259,6 +270,7 @@ class BuiltinPlugin(Plugin):
 			self._register_application_command(MinimizeToTray)
 			self._register_application_command(ToggleMinimizeToTray)
 			self._register_application_command(ToggleStartWithWindows)
+			self._register_application_command(SetGlobalHotkey)
 			self._register_application_command(ToggleExplorerReplacement)
 		# Only Mac has a menu bar to toggle: MainWindow._init_help_menu builds
 		# the Help menu from ApplicationContext.help_menu_actions, which is

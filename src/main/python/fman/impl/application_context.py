@@ -458,7 +458,9 @@ class DevelopmentApplicationContext(ApplicationContext):
 			self.application_command_registry, self.pane_command_registry,
 			self.key_bindings, self.mother_fs, self.viewer_registry,
 			self.window, local_settings=self.local_settings,
-			metrics=self.metrics
+			metrics=self.metrics,
+			# A getter: the hotkey must be created after the main window.
+			get_global_hotkey=lambda: self.global_hotkey
 		)
 	@cached_property
 	def tray(self):

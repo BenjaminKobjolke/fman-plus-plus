@@ -4,9 +4,14 @@ from ctypes import windll
 from ctypes.wintypes import MSG
 from PyQt5.QtCore import QAbstractNativeEventFilter, Qt, QTimer
 
+from fman import show_prompt
 from fman.impl.util.qt.key_events import parse_chord
+from fman.impl.util.qt.thread import run_in_main_thread
 
 SETTING = 'global_hotkey'
+PROMPT = 'Global hotkey (for example Ctrl+Alt+F; empty removes it)'
+SET_MESSAGE = 'Global hotkey set to %s.'
+REMOVED_MESSAGE = 'Global hotkey removed.'
 HOTKEY_ID = 1
 WM_HOTKEY = 0x0312
 
@@ -79,7 +84,7 @@ class GlobalHotkey(QAbstractNativeEventFilter):
 		super().__init__()
 		self._callback = callback
 		self._show_status = show_status
-		self._registered = False
+		self._chord = None
 	def register(self, chord):
 		self.unregister()
 		if not chord:
@@ -96,12 +101,19 @@ class GlobalHotkey(QAbstractNativeEventFilter):
 		):
 			self._show_status('Global hotkey is already in use: %s' % chord)
 			return False
-		self._registered = True
+		self._chord = chord
 		return True
+	def change(self, chord):
+		"""Register chord; when it fails, re-register the previous one."""
+		previous = self._chord
+		result = self.register(chord)
+		if result is False and previous:
+			self.register(previous)
+		return result
 	def unregister(self):
-		if self._registered:
+		if self._chord is not None:
 			windll.user32.UnregisterHotKey(None, HOTKEY_ID)
-			self._registered = False
+			self._chord = None
 	def nativeEventFilter(self, event_type, message):
 		if bytes(event_type) not in (
 			b'windows_generic_MSG', b'windows_dispatcher_MSG'
@@ -112,3 +124,23 @@ class GlobalHotkey(QAbstractNativeEventFilter):
 			return False, 0
 		QTimer.singleShot(0, self._callback)
 		return True, 0
+
+
+def set_global_hotkey(hotkey, settings, window):
+	"""Ask for a chord, apply it at once and save it only when it works."""
+	current = settings.get(SETTING, '')
+	text, accepted = show_prompt(PROMPT, current, 0, len(current))
+	if not accepted:
+		return
+	chord = text.strip()
+	# RegisterHotKey binds to the calling thread; commands run on a worker.
+	if run_in_main_thread(hotkey.change)(chord) is False:
+		return
+	if chord:
+		settings[SETTING] = chord
+		message = SET_MESSAGE % chord
+	else:
+		settings.pop(SETTING)
+		message = REMOVED_MESSAGE
+	settings.flush()
+	window.show_status_message(message)

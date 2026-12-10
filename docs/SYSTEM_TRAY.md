@@ -13,6 +13,7 @@ separate actions.
 | **Toggle minimize to tray** | Makes the window's minimize button hide fman to the tray. The tray icon stays visible while this is on. |
 | **Minimize to taskbar** | Minimizes the window as usual, leaving it on the taskbar. |
 | **Toggle start with Windows** | In an installed build, starts fman hidden in the tray when you sign in. |
+| **Set global hotkey** | Asks for a key combination such as `Ctrl+Alt+F`, applies it at once and saves it as `global_hotkey`. An empty entry removes the hotkey. If the combination is invalid or another program already uses it, fman says so and keeps the old hotkey. |
 | **Toggle Explorer replacement** | In an installed build, opens folders, drives, Win+E and This PC in fman. See [Explorer replacement](EXPLORER_REPLACEMENT.md). |
 
 The tray icon menu has **Show** and **Quit**. Quit uses fman's normal exit path,
@@ -31,8 +32,9 @@ optional and default off:
 | `global_hotkey` | unset | A Windows-wide key combination that toggles fman between hidden and shown. |
 | `start_with_windows` | `false` | Starts fman hidden in the tray at Windows sign-in. |
 
-For example, add `"global_hotkey": "Ctrl+Alt+F"` to set the hotkey. Restart
-fman after changing it. The key is not reserved until you set one. If another
+For example, add `"global_hotkey": "Ctrl+Alt+F"` to set the hotkey. The
+**Set global hotkey** command applies a new hotkey at once; after editing the
+file by hand, restart fman. The key is not reserved until you set one. If another
 program already uses it, fman reports that and continues without the hotkey.
 
 Hotkeys use `+` between modifiers and the key. Supported modifiers are
