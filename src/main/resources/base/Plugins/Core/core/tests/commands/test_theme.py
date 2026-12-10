@@ -1,9 +1,11 @@
-from core.commands.theme import CURRENT_HINT, ICON_COLOR_NAMES, \
-	ICON_COLOR_PRESETS, ICON_SIZE_PRESETS, OPACITY_PRESETS, \
-	THEME_DEFAULT_LABEL, ResetFont, SelectFont, SelectIconSet, \
-	SelectTheme, SetIconColor, SetIconSize, SetWindowOpacity, \
-	get_font_items, get_icon_color_items, get_icon_set_items, \
-	get_icon_size_items, get_opacity_items, get_theme_items
+from core.commands.theme import CURRENT_HINT, GLASS_PRESETS, \
+	ICON_COLOR_NAMES, ICON_COLOR_PRESETS, ICON_SIZE_PRESETS, \
+	OPACITY_PRESETS, THEME_DEFAULT_LABEL, ResetFont, SelectFont, \
+	SelectIconSet, SelectTheme, SetIconColor, SetIconSize, SetWindowGlass, \
+	SetWindowOpacity, get_font_items, get_glass_items, \
+	get_icon_color_items, get_icon_set_items, get_icon_size_items, \
+	get_opacity_items, get_theme_items
+from fman.impl.glass import LIGHT, MEDIUM, OFF, STRONG
 from unittest import TestCase
 
 _NAMES = ['Dracula', 'Monokai', 'Nord']
@@ -210,3 +212,34 @@ class SetIconColorTest(TestCase):
 class SetIconSizeTest(TestCase):
 	def test_has_expected_aliases(self):
 		self.assertIn('Set icon size', SetIconSize.aliases)
+
+class GetGlassItemsTest(TestCase):
+	def test_empty_query_keeps_given_order(self):
+		# SetWindowGlass preselects by index into the unfiltered list.
+		items = get_glass_items(OFF, '')
+		self.assertEqual(
+			[None] + list(GLASS_PRESETS), [item.value for item in items]
+		)
+	def test_presets_are_the_levels_weakest_first(self):
+		self.assertEqual((OFF, LIGHT, MEDIUM, STRONG), GLASS_PRESETS)
+	def test_theme_default_comes_first(self):
+		items = get_glass_items(OFF, '')
+		self.assertEqual(THEME_DEFAULT_LABEL, items[0].title)
+		self.assertIsNone(items[0].value)
+	def test_labels_are_capitalized_levels(self):
+		titles = {item.value: item.title for item in get_glass_items(OFF, '')}
+		self.assertEqual('Off', titles[OFF])
+		self.assertEqual('Strong', titles[STRONG])
+	def test_marks_the_current_value(self):
+		hints = {item.value: item.hint for item in get_glass_items(MEDIUM, '')}
+		self.assertEqual(CURRENT_HINT, hints[MEDIUM])
+		self.assertEqual('', hints[OFF])
+	def test_filters_by_query(self):
+		items = get_glass_items(OFF, 'strong')
+		self.assertEqual([STRONG], [item.value for item in items])
+	def test_no_match(self):
+		self.assertEqual([], get_glass_items(OFF, 'zzz'))
+
+class SetWindowGlassTest(TestCase):
+	def test_has_expected_aliases(self):
+		self.assertIn('Set window glass', SetWindowGlass.aliases)

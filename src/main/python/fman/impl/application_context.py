@@ -186,7 +186,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 		# whatever a previous take left in the demo profile: every chapter
 		# starts at the same known value, and the overview's opacity chapter
 		# is written against it.
-		self.main_window.setWindowOpacity(DEMO_OPACITY)
+		self.main_window.set_opacity(DEMO_OPACITY)
 		if options.demo_width is not None and options.demo_height is not None:
 			# show_main_window may maximize (settings-less run) or restore old
 			# geometry; the recording needs the size the tool asked for.
@@ -369,13 +369,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 			self._main_window.set_controller(self.controller)
 			self._main_window.setWindowTitle(self._get_main_window_title())
 			self._main_window.setPalette(self.main_window_palette)
-			# Before show(): Qt keeps the value until the native window is
-			# created and applies it there, so the window never flashes
-			# opaque the way a post-show hook would make it.
-			self._main_window.setWindowOpacity(
-				self.theme_controller.get_opacity()
-			)
-			# Likewise the saved icon size: MainWindow starts at None (Qt's
+			# The saved icon size: MainWindow starts at None (Qt's
 			# own 16px) and is only told otherwise by set_icon_size(...) and
 			# set_theme(...), neither of which runs at startup. Without this
 			# the size would last the session but not survive a restart.
@@ -394,10 +388,19 @@ class DevelopmentApplicationContext(ApplicationContext):
 			self._main_window.set_scroll_margin(
 				load_scroll_margin(self.local_settings)
 			)
-			# Before show() for the same reason as the opacity above, and a
+			# Before show() for the same reason as the opacity below, and a
 			# stronger one: setWindowFlags on a visible window recreates the
 			# native one - see fman.impl.window_chrome.
 			self.window_chrome.apply(self._main_window)
+			# After the title bar above, which decides whether glass applies,
+			# and before show(): Qt reads the translucency and keeps the
+			# opacity until the native window is created, so the window never
+			# flashes opaque the way a post-show hook would make it. Glass
+			# first, because the window shows the opacity as 1.0 under it.
+			self._main_window.set_glass(self.theme_controller.get_glass())
+			self._main_window.set_opacity(
+				self.theme_controller.get_opacity()
+			)
 			connect_once(self._main_window.shown, self.on_main_window_shown)
 			connect_once(
 				self._main_window.shown,

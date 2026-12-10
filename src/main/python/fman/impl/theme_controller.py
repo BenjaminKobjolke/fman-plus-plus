@@ -1,8 +1,9 @@
 """
 Applying a theme while fman is running.
 
-fman.impl.themes owns the *data*: the color tokens, the six non-color keys
-a theme file may carry, and the validators each of them answers to. This
+fman.impl.themes owns the *data*: the color tokens, the non-color keys
+a theme file may carry (glass's lives in fman.impl.glass), and the
+validators each of them answers to. This
 module owns the *push* - resolving the user's choice against the theme's and
 handing the result to the QApplication, the main window, the icon provider
 and the Theme stylesheet engine. Split from themes.py so neither file has to
@@ -11,6 +12,8 @@ be read to understand the other. See docs/THEMES.md.
 from collections import namedtuple
 from fman.impl.background import BACKGROUND_IMAGE_SETTING, DEFAULT_FIT, \
 	DEFAULT_IMAGE_OPACITY, DEFAULT_TARGET, normalize_saved_background
+from fman.impl.glass import DEFAULT_GLASS, GLASS_SETTING, LEVELS, \
+	load_glass, normalize_glass
 from fman.impl.model.icon_set import DEFAULT_ICON_SET, ICON_SET_SETTING, \
 	list_icon_sets, load_icon_set
 from fman.impl.themes import DEFAULT_FONT, DEFAULT_ICON_COLOR, \
@@ -24,18 +27,20 @@ from fman.impl.themes import DEFAULT_FONT, DEFAULT_ICON_COLOR, \
 	load_opacity, load_theme, scale_icon_size
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.window_class_brush import set_window_class_background
+from fman.impl.window_glass import REASON_TITLE_BAR_HIDDEN, \
+	unsupported_reason
 from PyQt5.QtGui import QColor, QFontDatabase
 
 class _ThemeProperty(
 	namedtuple('_ThemeProperty', 'setting normalize load default')
 ):
 	"""
-	One of the six things a theme carries that is not a color: its key in
+	One of the seven things a theme carries that is not a color: its key in
 	%APPDATA%/fman/Local/Settings.json, the validator for the user's own
 	setting, the reader for the theme file, and what applies when neither
-	asks for anything. Bundled so ThemeController resolves all six through
-	one chain instead of six copies of it - adding a seventh is a tuple,
-	not another method.
+	asks for anything. Bundled so ThemeController resolves all seven
+	through one chain instead of seven copies of it - adding an eighth is a
+	tuple, not another method.
 	"""
 
 _OPACITY = _ThemeProperty(
@@ -56,17 +61,18 @@ _FONT = _ThemeProperty(
 	FONT_SETTING, _normalize_font, load_font, DEFAULT_FONT
 )
 # The user's one saved image *replaces* the theme's list rather than adding
-# to it - the same "user beats theme" rule as the other five.
+# to it - the same "user beats theme" rule as the other six.
 _BACKGROUNDS = _ThemeProperty(
 	BACKGROUND_IMAGE_SETTING, normalize_saved_background, load_backgrounds, ()
 )
+_GLASS = _ThemeProperty(GLASS_SETTING, normalize_glass, load_glass, DEFAULT_GLASS)
 
 # Everything a theme switch has to hand to the UI at once. set_theme
 # resolves all of it for the *incoming* theme, because that theme's name is
 # not saved yet when _apply runs.
 _Appearance = namedtuple(
 	'_Appearance',
-	'colors opacity icon_set icon_size icon_color font backgrounds'
+	'colors opacity icon_set icon_size icon_color font backgrounds glass'
 )
 
 class ThemeController:
@@ -100,12 +106,13 @@ class ThemeController:
 
 	def has_overrides(self):
 		"""
-		Whether the user's own opacity, icons, font or background image hide
-		what the active theme's file asks for.
+		Whether the user's own opacity, icons, font, background image or
+		glass hide what the active theme's file asks for.
 		"""
 		return any(
 			self._saved(prop) is not None for prop in (
-				_OPACITY, _ICON_SET, _ICON_SIZE, _ICON_COLOR, _FONT, _BACKGROUNDS
+				_OPACITY, _ICON_SET, _ICON_SIZE, _ICON_COLOR, _FONT, _BACKGROUNDS,
+				_GLASS
 			)
 		)
 
@@ -267,11 +274,39 @@ class ThemeController:
 		self._save(_OPACITY, None if value is None else float(value))
 		self._apply_opacity(self.get_opacity())
 
+	def get_glass(self):
+		return self._get(_GLASS, self.get_theme())
+
+	def set_glass(self, value):
+		"""
+		Applies glass level `value` (see fman.impl.glass.LEVELS) and
+		remembers it across restarts. value=None drops the override so the
+		active theme decides again. Raises ValueError for a level fman does
+		not know. Whether it shows is the window's to decide - see
+		get_glass_unsupported_reason.
+		"""
+		if value is not None and normalize_glass(value) is None:
+			raise ValueError(
+				'Glass must be one of %s, not %r' % (', '.join(LEVELS), value)
+			)
+		self._save(_GLASS, value)
+		self._ctxt.main_window.set_glass(self.get_glass())
+
+	def get_glass_unsupported_reason(self):
+		"""
+		Why glass cannot show right now, as a message for the user, or None
+		if it can: this machine's reason first, then a hidden title bar.
+		"""
+		reason = unsupported_reason()
+		if reason is None and not self._ctxt.main_window.is_title_bar_visible():
+			return REASON_TITLE_BAR_HIDDEN
+		return reason
+
 	def _get_opacity(self, theme_name):
 		return self._get(_OPACITY, theme_name)
 
 	def _get(self, prop, theme_name):
-		# One precedence chain for all six non-color properties,
+		# One precedence chain for all seven non-color properties,
 		# parameterized by theme name so set_theme can ask it about a theme
 		# that is not the saved one yet: the user's own setting wins, then
 		# what the theme asks for, then fman's default.
@@ -303,7 +338,8 @@ class ThemeController:
 			self._get(_ICON_SIZE, theme_name),
 			self._get(_ICON_COLOR, theme_name),
 			self._get(_FONT, theme_name),
-			self._get(_BACKGROUNDS, theme_name)
+			self._get(_BACKGROUNDS, theme_name),
+			self._get(_GLASS, theme_name)
 		)
 
 	@run_in_main_thread
@@ -317,7 +353,7 @@ class ThemeController:
 
 	@run_in_main_thread
 	def _apply_opacity(self, opacity):
-		self._ctxt.main_window.setWindowOpacity(opacity)
+		self._ctxt.main_window.set_opacity(opacity)
 
 	@run_in_main_thread
 	def _apply_icon_size(self, icon_size):
@@ -348,10 +384,13 @@ class ThemeController:
 			build_progress_bar_palette(colors)
 		)
 		# A theme may ask for an opacity, an icon set, an icon size, an icon
-		# color, a font and background images too, so switching theme has to
-		# move all six - back to fman's defaults included, when the new theme
-		# asks for nothing.
-		main_window.setWindowOpacity(appearance.opacity)
+		# color, a font, background images and glass too, so switching theme
+		# has to move all seven - back to fman's defaults included, when the
+		# new theme asks for nothing.
+		# Glass after setPalette, which holds the window color it tints, and
+		# before the opacity, which the window shows as 1.0 while glass applies.
+		main_window.set_glass(appearance.glass)
+		main_window.set_opacity(appearance.opacity)
 		# Before the stylesheet below: set_backgrounds flips the property
 		# the new QSS rules are keyed on, and setStyleSheet re-polishes
 		# every widget, so this order restyles them once instead of twice.

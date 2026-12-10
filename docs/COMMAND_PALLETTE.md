@@ -86,6 +86,10 @@ palette is the only way to reach them:
 - **Set window opacity** — make the window see-through, or hand the choice
   back to the theme. See
   [`docs/functions/window-opacity.md`](functions/window-opacity.md).
+- **Set window glass** — blur the desktop behind the window while text stays
+  opaque (Windows 11; also found by *glass*, *blur*, *acrylic*, *frosted*,
+  *transparent background*). See
+  [`docs/functions/window-glass.md`](functions/window-glass.md).
 - **Set background image** — put the picture under the cursor (or a file you
   pick) behind the window or a pane, with **Clear background image** to hand
   the choice back to the theme (also found by *wallpaper*). See

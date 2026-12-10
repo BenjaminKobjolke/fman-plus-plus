@@ -19,11 +19,12 @@ falls back to DEFAULT_COLORS, which holds exactly the values fman shipped
 before themes existed. That is what makes the default theme provably
 identical to the old look: its file is empty.
 
-Beside its colors a theme may carry six things that are not colors:
-opacity, icon set, icon size, icon color, font family and background
-images. The first five share one read-and-validate path
-(_load_theme_value) and one precedence chain (ThemeController._get), so a
-seventh of that shape is a key and a validator. The images are the
+Beside its colors a theme may carry seven things that are not colors:
+opacity, icon set, icon size, icon color, font family, glass (see
+impl/glass.py) and background images. All but the images share one
+read-and-validate path (_load_theme_value) and one precedence chain
+(ThemeController._get), so an eighth of that shape is a key and a
+validator. The images are the
 exception on both counts - see load_backgrounds and impl/background.py.
 
 See docs/THEMES.md for the token reference and how to add a theme.
@@ -402,7 +403,7 @@ def _load_theme_value(name, dirs, key, normalize):
 	"""
 	Theme `name`'s value for the non-color `key`, or None if it asks for
 	none or asks for something unusable. One read-and-validate path for the
-	five scalar ones, so a new non-color key of that shape is a key and a
+	six scalar ones, so a new non-color key of that shape is a key and a
 	validator. `backgrounds` is not of that shape - see load_backgrounds.
 	"""
 	return normalize(_read_theme_json(name, dirs).get(key))

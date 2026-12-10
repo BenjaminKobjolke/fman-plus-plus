@@ -10,7 +10,7 @@ IconProvider caches. See docs/THEMES.md.
 """
 from fman.impl.background import TILE, place
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QPixmap
+from PyQt5.QtGui import QColor, QPixmap
 
 # The dynamic property that switches a widget's opaque background off in
 # styles.qss. A Qt property selector rather than a local stylesheet:
@@ -32,6 +32,16 @@ def set_transparent(widget, transparent):
 	widget.setProperty(TRANSPARENT_PROPERTY, bool(transparent))
 	widget.style().unpolish(widget)
 	widget.style().polish(widget)
+
+def tinted(color, alpha):
+	"""
+	A copy of QColor `color` with its alpha scaled by `alpha` (0-1): how
+	window glass lets the blurred desktop through a theme color. See
+	fman.impl.glass.
+	"""
+	result = QColor(color)
+	result.setAlphaF(color.alphaF() * alpha)
+	return result
 
 class BackgroundPainter:
 

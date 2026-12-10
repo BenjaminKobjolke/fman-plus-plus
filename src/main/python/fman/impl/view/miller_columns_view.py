@@ -109,9 +109,9 @@ class MillerColumnsView(QScrollArea):
 		for view in self._columns:
 			view.setStyleSheet(css)
 
-	def set_backgrounds(self, backgrounds, pane_index):
+	def set_backgrounds(self, backgrounds, pane_index, glass_alpha=None):
 		for view in self._columns:
-			view.set_backgrounds(backgrounds, pane_index)
+			view.set_backgrounds(backgrounds, pane_index, glass_alpha)
 
 	def set_loading(self, text):
 		for view in self._columns:

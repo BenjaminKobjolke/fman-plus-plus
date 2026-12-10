@@ -3,6 +3,7 @@ from fman import OK
 from fman import translate
 from fman.localization_keys import COULD_NOT_READ, READY
 from fman.impl.background import chrome_is_transparent, for_window
+from fman.impl.glass import OFF, tint_alpha
 from fman.impl.frameless_dialog import _MAX_SCREEN_SHARE, _MIN_TEXT_CHARS, \
 	make_frameless, text_width_floor
 from fman.impl.incognito import MARKER_TEXT
@@ -21,16 +22,18 @@ from fman.impl.util.qt import disable_window_animations_mac, Key_Escape, \
 from fman.impl.util.qt.wheel_zoom import CtrlWheelZoom
 from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
 from fman.impl.util.qt.thread import run_in_main_thread
-from fman.impl.view.backgrounds import PAINTER, set_transparent
+from fman.impl.view.backgrounds import PAINTER, set_transparent, tinted
 from fman.impl.view.location_bar import LocationBar
 from fman.impl.view import FileListView, Layout
 from fman.impl.view.pane_view_mode import PaneViewMode
 from fman.impl.view.pane_tab_bar import install_tab_bar
+from fman.impl.window_glass import apply_backdrop, effective_opacity, \
+	glass_applies
 from fman.url import as_human_readable, basename, splitscheme
 from PyQt5.QtCore import pyqtSignal, QTimer, Qt, QEvent, QSize, QPoint, \
 	QRect
 from PyQt5 import sip
-from PyQt5.QtGui import QKeySequence, QPainter
+from PyQt5.QtGui import QKeySequence, QPainter, QPalette
 from PyQt5.QtWidgets import QWidget, QMainWindow, QSplitter, QStatusBar, \
 	QMessageBox, QLineEdit, QFileDialog, QLabel, QDialog, \
 	QVBoxLayout, QSplitterHandle, QApplication, QFrame, QAction, QSizePolicy, \
@@ -225,13 +228,14 @@ class DirectoryPaneWidget(QWidget):
 		self._view_mode.set_thumbnail_settings(settings)
 	def set_file_list_style_sheet(self, css):
 		self._view_mode.set_style_sheet(css)
-	def set_backgrounds(self, backgrounds, pane_index):
+	def set_backgrounds(self, backgrounds, pane_index, glass_alpha=None):
 		# The seam the window talks to: nothing outside this class
 		# reaches into _file_view. The location bar is chrome like the
 		# column header and the status bar, so it clears the same way.
-		self._view_mode.set_backgrounds(backgrounds, pane_index)
-		set_transparent(self._location_bar, chrome_is_transparent(backgrounds))
-		set_transparent(self._status_line, chrome_is_transparent(backgrounds))
+		self._view_mode.set_backgrounds(backgrounds, pane_index, glass_alpha)
+		chrome = chrome_is_transparent(backgrounds, glass_alpha)
+		set_transparent(self._location_bar, chrome)
+		set_transparent(self._status_line, chrome)
 	def set_status_message(self, text, timeout_secs=None):
 		self._status_line.set_status_message(text, timeout_secs)
 	def set_idle_status_message(self, text):
@@ -377,7 +381,8 @@ class DirectoryPaneWidget(QWidget):
 		view.wheel_event_filter = self._file_view.wheel_event_filter
 		view.set_backgrounds(
 			getattr(self._file_view, '_backgrounds', ()),
-			getattr(self._file_view, '_pane_index', 0)
+			getattr(self._file_view, '_pane_index', 0),
+			getattr(self._file_view, '_glass_alpha', None)
 		)
 		view.doubleClicked.connect(self._on_doubleclicked)
 		# Activation reaches _on_miller_active_view_changed through
@@ -645,6 +650,12 @@ class MainWindow(QMainWindow):
 		self._clickable_path = True
 		self._pane_location_bars_visible = True
 		self._backgrounds = ()
+		# Window glass: the level asked for, the opacity asked for (shown
+		# as 1.0 while glass applies - see window_glass.effective_opacity)
+		# and the tint alpha while glass applies, else None.
+		self._glass = OFF
+		self._opacity = 1.0
+		self._glass_alpha = None
 		self._pane_status_mode = PaneStatusMode(True, True)
 		self._pane_status_bar_owner = None
 		self._pane_idle_status = {}
@@ -725,19 +736,85 @@ class MainWindow(QMainWindow):
 		# size above - and for one more: at startup this runs before the
 		# session has opened a single pane.
 		self._backgrounds = backgrounds
-		set_transparent(self._status_bar, chrome_is_transparent(backgrounds))
+		self._apply_backgrounds()
+	def _apply_backgrounds(self):
+		set_transparent(
+			self._status_bar,
+			chrome_is_transparent(self._backgrounds, self._glass_alpha)
+		)
 		for index, pane in enumerate(self._panes):
-			pane.set_backgrounds(backgrounds, index)
+			pane.set_backgrounds(self._backgrounds, index, self._glass_alpha)
 		self.update()
+	@run_in_main_thread
+	def set_opacity(self, opacity):
+		# Remembered as asked: glass shows the window at 1.0, and switching
+		# glass off or hiding the title bar brings this value back.
+		self._opacity = opacity
+		self.setWindowOpacity(self._effective_opacity())
+	def _effective_opacity(self):
+		return effective_opacity(
+			self._glass, self._opacity, self.is_title_bar_visible()
+		)
+	@run_in_main_thread
+	def set_glass(self, level):
+		self._glass = level
+		if self._set_translucent(self.is_title_bar_visible()) and \
+				self.testAttribute(Qt.WA_WState_Created):
+			# Qt reads WA_TranslucentBackground only when it creates the
+			# native window, so switching it needs a new one.
+			was_visible = self.isVisible()
+			geometry = self.geometry()
+			self.hide()
+			self.destroy()
+			if was_visible:
+				self._show_restored(geometry)
+		self._apply_glass()
+	def _set_translucent(self, title_bar_visible):
+		# Returns whether it changed: the native window must then be recreated.
+		translucent = glass_applies(self._glass, title_bar_visible)
+		if translucent == self.testAttribute(Qt.WA_TranslucentBackground):
+			return False
+		self.setAttribute(Qt.WA_TranslucentBackground, translucent)
+		# Setting the attribute on also sets this one; clearing it does not.
+		self.setAttribute(Qt.WA_NoSystemBackground, translucent)
+		return True
+	def _apply_glass(self):
+		translucent = self.testAttribute(Qt.WA_TranslucentBackground)
+		self._glass_alpha = tint_alpha(self._glass) if translucent else None
+		self._apply_backgrounds()
+		self.setWindowOpacity(self._effective_opacity())
+		if self.isVisible():
+			self._apply_backdrop()
+	def _apply_backdrop(self):
+		# Needs the native window to exist, so it runs after show() too
+		# (see showEvent). A new native window starts without a backdrop,
+		# which is how glass is switched off.
+		if self.testAttribute(Qt.WA_TranslucentBackground):
+			dark = self.palette().color(QPalette.Window).lightness() < 128
+			apply_backdrop(self, True, dark)
+	def _show_restored(self, geometry):
+		# After the native window was recreated, which forgets the frame
+		# position and - on Windows - the layered bit behind
+		# setWindowOpacity.
+		self.setGeometry(geometry)
+		self.setWindowOpacity(self._effective_opacity())
+		self.show()
+		self.activateWindow()
 	def paintEvent(self, event):
 		super().paintEvent(event)
 		backgrounds = for_window(self._backgrounds)
-		if backgrounds:
-			# Over QMainWindow's own fill but under its children, which
-			# is where a background belongs. The panes, the header and
-			# the status bar only let it through once set_transparent
-			# has switched their opaque backgrounds off.
-			PAINTER.paint(QPainter(self), self.rect(), backgrounds)
+		if not backgrounds and self._glass_alpha is None:
+			return
+		# Over QMainWindow's own fill but under its children, which
+		# is where a background belongs. The panes, the header and
+		# the status bar only let it through once set_transparent
+		# has switched their opaque backgrounds off.
+		painter = QPainter(self)
+		if self._glass_alpha is not None:
+			painter.fillRect(self.rect(), tinted(
+				self.palette().color(QPalette.Window), self._glass_alpha
+			))
+		PAINTER.paint(painter, self.rect(), backgrounds)
 	def _init_help_menu(self, help_menu_actions):
 		if not help_menu_actions:
 			return
@@ -994,7 +1071,9 @@ class MainWindow(QMainWindow):
 		self._panes.append(result)
 		# After the append, because the pane's own index is what decides
 		# which of the theme's images belong to it.
-		result.set_backgrounds(self._backgrounds, len(self._panes) - 1)
+		result.set_backgrounds(
+			self._backgrounds, len(self._panes) - 1, self._glass_alpha
+		)
 		self._splitter.addWidget(result)
 		return result
 	def get_panes(self):
@@ -1012,7 +1091,7 @@ class MainWindow(QMainWindow):
 		pane_widget.setParent(None)
 		pane_widget.deleteLater()
 		for index, pane in enumerate(self._panes):
-			pane.set_backgrounds(self._backgrounds, index)
+			pane.set_backgrounds(self._backgrounds, index, self._glass_alpha)
 		self.update()
 	@run_in_main_thread
 	def minimize(self):
@@ -1039,7 +1118,8 @@ class MainWindow(QMainWindow):
 		# forgets both the frame position and - on Windows - the layered bit
 		# behind setWindowOpacity. Restore all three. None of it applies
 		# before show(), which is how startup gets here without a flash.
-		# See fman.impl.window_chrome.
+		# See fman.impl.window_chrome. Glass is decided again: a frameless
+		# window is layered and gets no backdrop.
 		was_visible = self.isVisible()
 		# Keep the space on screen, not the client area: dropping the title bar
 		# lets the client area grow over the frame it loses (geometry ->
@@ -1052,13 +1132,12 @@ class MainWindow(QMainWindow):
 			else:
 				self._framed_geometry = geometry
 				geometry = self.frameGeometry()
-		opacity = self.windowOpacity()
+		# Before the flag: its recreate is what applies the translucency.
+		self._set_translucent(visible)
 		self.setWindowFlag(Qt.FramelessWindowHint, not visible)
+		self._apply_glass()
 		if was_visible:
-			self.setGeometry(geometry)
-			self.setWindowOpacity(opacity)
-			self.show()
-			self.activateWindow()
+			self._show_restored(geometry)
 	@run_in_main_thread
 	def set_status_bar_visible(self, visible):
 		# An ordinary child widget, unlike the other two bars: no window flags,
@@ -1079,6 +1158,7 @@ class MainWindow(QMainWindow):
 		self._help_menu.menuAction().setVisible(visible)
 	def showEvent(self, *args):
 		super().showEvent(*args)
+		self._apply_backdrop()
 		# singleShot after 50 ms (not 0) ensures that the window is already
 		# fully visible. Any alerts we show in response to .shown are then
 		# placed correctly over the center of the window.

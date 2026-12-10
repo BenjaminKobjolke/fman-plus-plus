@@ -1,5 +1,6 @@
 from fman.impl.widgets import LOADING_MESSAGE, LOADING_MESSAGE_NETWORK, \
 	format_loading_message, _overlay_pos
+from fman.impl.glass import MEDIUM, OFF
 from fman.impl.prompt_popup import Prompt
 from fman.impl.widgets import MainWindow
 from PyQt5 import sip
@@ -116,17 +117,56 @@ class ShowPromptCompatTest(TestCase):
 
 
 class TitleBarWindowActivationTest(TestCase):
-	def test_reactivates_the_window_after_changing_title_bar(self):
+	def _window(self, opacity=1.0):
 		window = MagicMock()
+		window._glass = OFF
+		window._opacity = opacity
 		window.is_title_bar_visible.return_value = True
 		window.isVisible.return_value = True
 		window.geometry.return_value = QRect(0, 0, 640, 480)
 		window.frameGeometry.return_value = QRect(0, 0, 640, 480)
-		window.windowOpacity.return_value = 1.0
+		for name in ('_show_restored', '_effective_opacity'):
+			method = getattr(MainWindow, name)
+			getattr(window, name).side_effect = \
+				lambda *args, method=method: method(window, *args)
+		return window
+	def test_reactivates_the_window_after_changing_title_bar(self):
+		window = self._window()
 
 		MainWindow.set_title_bar_visible.__wrapped__(window, False)
 
 		window.activateWindow.assert_called_once_with()
+	def test_restores_the_opacity_asked_for(self):
+		# Not windowOpacity() read back: glass may have shown it at 1.0.
+		window = self._window(opacity=0.8)
+		window.windowOpacity.return_value = 1.0
+
+		MainWindow.set_title_bar_visible.__wrapped__(window, False)
+
+		window.setWindowOpacity.assert_called_with(0.8)
+
+class GlassOpacityTest(TestCase):
+	def test_glass_off_applies_the_opacity_asked_for(self):
+		window = MagicMock()
+		window._glass = OFF
+		window._effective_opacity.side_effect = \
+			lambda: MainWindow._effective_opacity(window)
+
+		MainWindow.set_opacity.__wrapped__(window, 0.6)
+
+		self.assertEqual(0.6, window._opacity)
+		window.setWindowOpacity.assert_called_once_with(0.6)
+	def test_glass_shows_the_window_opaque_but_keeps_the_opacity(self):
+		window = MagicMock()
+		window._glass = MEDIUM
+		window._effective_opacity.side_effect = \
+			lambda: MainWindow._effective_opacity(window)
+
+		with patch('fman.impl.window_glass.unsupported_reason', return_value=None):
+			MainWindow.set_opacity.__wrapped__(window, 0.6)
+
+		self.assertEqual(0.6, window._opacity)
+		window.setWindowOpacity.assert_called_once_with(1.0)
 
 
 class ExecDialogTest(TestCase):

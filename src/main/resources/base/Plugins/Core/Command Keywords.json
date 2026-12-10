@@ -130,6 +130,9 @@
 		"bigger icons", "smaller icons", "icon scale", "large icons",
 		"row height"
 	],
+	"set_window_glass": [
+		"glass", "blur", "acrylic", "frosted", "transparent background"
+	],
 	"set_window_opacity": [
 		"transparency", "window transparency", "opacity", "alpha",
 		"translucent", "see-through", "fade"

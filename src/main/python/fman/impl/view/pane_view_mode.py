@@ -152,7 +152,8 @@ class PaneViewMode:
 			view.setStyleSheet(self._style_sheet or self._file_view.styleSheet())
 		view.set_backgrounds(
 			getattr(self._file_view, '_backgrounds', ()),
-			getattr(self._file_view, '_pane_index', 0)
+			getattr(self._file_view, '_pane_index', 0),
+			getattr(self._file_view, '_glass_alpha', None)
 		)
 		view.set_loading(getattr(self._file_view, '_loading_text', ''))
 		layout.insertWidget(insert_at, view)
@@ -215,10 +216,10 @@ class PaneViewMode:
 			else:
 				self._alt_view.setStyleSheet(css)
 
-	def set_backgrounds(self, backgrounds, pane_index):
-		self._file_view.set_backgrounds(backgrounds, pane_index)
+	def set_backgrounds(self, backgrounds, pane_index, glass_alpha=None):
+		self._file_view.set_backgrounds(backgrounds, pane_index, glass_alpha)
 		if self._alt_view is not None:
-			self._alt_view.set_backgrounds(backgrounds, pane_index)
+			self._alt_view.set_backgrounds(backgrounds, pane_index, glass_alpha)
 
 	def set_loading(self, text):
 		self._file_view.set_loading(text)

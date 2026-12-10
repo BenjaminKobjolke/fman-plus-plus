@@ -113,11 +113,12 @@ def for_pane(backgrounds, index, is_active):
 		b for b in backgrounds if _is_pane_target(b.target, index, is_active)
 	)
 
-def pane_is_transparent(backgrounds, index):
+def pane_is_transparent(backgrounds, index, glass_alpha=None):
 	"""
 	Whether the pane at `index` must stop painting its own opaque
-	background - either something of its own is drawn behind it, or the
-	window image is and would otherwise be hidden.
+	background - either something of its own is drawn behind it, the
+	window image is and would otherwise be hidden, or window glass is on
+	(`glass_alpha` not None) and the blurred desktop must show through.
 
 	Deliberately not a function of focus, unlike for_pane: a flag that
 	flipped as the user switched panes would re-polish the widget every
@@ -125,6 +126,7 @@ def pane_is_transparent(backgrounds, index):
 	not would flash its theme color on every move.
 	"""
 	return bool(
+		glass_alpha is not None or
 		for_pane(backgrounds, index, True) or
 		for_pane(backgrounds, index, False) or
 		for_window(backgrounds)
@@ -142,14 +144,15 @@ def focus_changes_pane(backgrounds, index):
 	return for_pane(backgrounds, index, True) != \
 		for_pane(backgrounds, index, False)
 
-def chrome_is_transparent(backgrounds):
+def chrome_is_transparent(backgrounds, glass_alpha=None):
 	"""
 	Whether the column headers, the location bars and the status bar
-	must stop painting their own backgrounds. Only a window image runs
-	behind them - a pane image stays inside its pane, so the strips keep
-	their theme colors and the file names above them stay readable.
+	must stop painting their own backgrounds. Only a window image or
+	window glass (`glass_alpha` not None) runs behind them - a pane image
+	stays inside its pane, so the strips keep their theme colors and the
+	file names above them stay readable.
 	"""
-	return bool(for_window(backgrounds))
+	return glass_alpha is not None or bool(for_window(backgrounds))
 
 def place(image_w, image_h, rect_w, rect_h, fit, anchor):
 	"""

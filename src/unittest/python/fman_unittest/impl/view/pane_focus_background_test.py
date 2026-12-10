@@ -3,12 +3,13 @@
 from fman.impl.themes import DEFAULT_FONT, build_tokens, resolve_colors, \
 	substitute
 from fman.impl.view import FileListView
+from fman.impl.view.backgrounds import TRANSPARENT_PROPERTY
 from fman.impl.view.compact_view import CompactFileView
 from fman_unittest.impl.test_themes import _RESOURCES
 from fman_unittest.impl.view.compact_view_test import StubPaneModel
 from os.path import join
-from PyQt5.QtCore import QPoint
-from PyQt5.QtGui import QColor
+from PyQt5.QtCore import QPoint, Qt
+from PyQt5.QtGui import QColor, QImage
 from PyQt5.QtWidgets import QApplication, QHBoxLayout, QWidget
 from unittest import TestCase
 
@@ -56,6 +57,19 @@ class PaneFocusBackgroundTest(TestCase):
 			CompactFileView(file_view), CompactFileView(file_view)
 		)
 		self._assert_swaps(left, right)
+
+	def test_glass_paints_the_pane_see_through(self):
+		view = FileListView(None, lambda *_: [])
+		self.addCleanup(view.deleteLater)
+		self._add(view)
+		view.set_backgrounds((), 0, 0.5)
+		self.assertTrue(view.property(TRANSPARENT_PROPERTY))
+		viewport = view.viewport()
+		image = QImage(viewport.size(), QImage.Format_ARGB32)
+		image.fill(Qt.transparent)
+		viewport.render(image)
+		corner = image.pixelColor(viewport.width() - 2, viewport.height() - 2)
+		self.assertAlmostEqual(0.5, corner.alphaF(), delta=0.01)
 
 	def _add(self, *views):
 		for view in views:

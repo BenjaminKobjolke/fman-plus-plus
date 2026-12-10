@@ -56,7 +56,8 @@ has to exist when the `QApplication` is created.
 ## Writing a theme
 
 A theme is **one JSON file** listing only the colors it changes (plus,
-optionally, an [opacity](#opacity), [background images](#background-images),
+optionally, an [opacity](#opacity), [glass](#glass),
+[background images](#background-images),
 an [icon set, an icon size and an icon color](#icons), and a
 [font](#fonts)):
 
@@ -79,7 +80,8 @@ every save of the active theme's file recolors the window at once - no
 look and the status bar says why. See
 [Edit theme](functions/edit-theme.md).
 
-Your own choices from **Set window opacity**, **Select icon set**, **Set
+Your own choices from **Set window opacity**, **Set window glass**,
+**Select icon set**, **Set
 icon size**, **Set icon color**, **Select font** and **Set background
 image** beat the theme file's values, so a change to those keys in the file
 shows only once you hand the choice back to the theme.
@@ -232,7 +234,7 @@ byte carrying the strength:
 
 ### Opacity
 
-A theme may also make fman's window see-through. This is one of six things
+A theme may also make fman's window see-through. This is one of seven things
 in a theme file that are *not* colors, so it sits beside `colors`, not in it:
 
 ```json
@@ -245,9 +247,9 @@ in a theme file that are *not* colors, so it sits beside `colors`, not in it:
 - `1.0` is fully opaque, `0.3` the most transparent fman allows. A value
   outside that range, or one that is not a number, is ignored like any other
   typo — the theme just doesn't change the opacity.
-- The whole window fades, text included. fman does not do background-only
-  translucency. Embedded palettes and prompts follow that opacity; separate
-  alerts and progress dialogs stay opaque.
+- The whole window fades, text included; for a blurred background behind
+  opaque text, see [glass](#glass) below. Embedded palettes and prompts
+  follow that opacity; separate alerts and progress dialogs stay opaque.
 - Leaving the key out means "don't touch it", which resolves to fully
   opaque — not "inherit from the previous theme". Switching themes therefore
   always sets the opacity, back to 1.0 included.
@@ -255,6 +257,32 @@ in a theme file that are *not* colors, so it sits beside `colors`, not in it:
   [Set window opacity](functions/window-opacity.md). Their choice survives a
   theme switch until they pick **Theme default** again.
 - Bundled example: `Matrix.json`.
+
+### Glass
+
+A theme may ship as glass: the desktop behind fman's window shows through
+blurred (Windows 11 acrylic), while text, icons and the cursor row stay
+opaque. Like `opacity`, the key sits beside `colors`:
+
+```json
+{
+	"colors": { "pane_bg": "#1e1e2e" },
+	"glass": "medium"
+}
+```
+
+- `"off"`, `"light"`, `"medium"` or `"strong"`: how much of the theme's own
+  background colors (`main_window_bg`, `pane_bg`) stays over the blur — 85 %,
+  70 % or 50 %. Any other value is ignored like a typo.
+- Leaving the key out means off. No bundled theme turns glass on.
+- Pick background colors whose text colors stay legible at the strength you
+  ship: at `"strong"` half of what shows behind the text is the desktop.
+- While glass shows, the theme's `opacity` is not applied (Windows gives a
+  faded window no blur); it applies again whenever glass cannot show.
+- Glass shows only on Windows 11 22H2 or later, with Windows "Transparency
+  effects" on and fman's title bar shown; elsewhere the window stays opaque.
+- The user's own setting wins: see
+  [Set window glass](functions/window-glass.md).
 
 ### Background images
 

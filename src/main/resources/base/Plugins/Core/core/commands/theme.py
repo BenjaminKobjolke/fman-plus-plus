@@ -3,10 +3,11 @@ The appearance commands: "Select theme" picks one of fman's color themes
 from the command palette's quicksearch UI, "Select icon set" picks which
 icons the file list draws, "Set icon size" how big, "Set icon color" what
 color, "Select font" which font family the UI is drawn in, "Reset font"
-hands that choice back to the theme, and "Set window opacity" makes the
-window see-through. All apply immediately, no restart. The themes
-themselves - and everything about how colors, opacity, icons, their size
-and color, and the font are resolved - live in the engine
+hands that choice back to the theme, "Set window opacity" makes the
+window see-through, and "Set window glass" blurs the desktop behind it
+while text stays opaque. All apply immediately, no restart. The themes
+themselves - and everything about how colors, opacity, glass, icons, their
+size and color, and the font are resolved - live in the engine
 (fman.impl.themes); this module is the thin fman-facing glue.
 See docs/THEMES.md.
 """
@@ -15,13 +16,15 @@ from core.quicksearch_matchers import contains_chars, \
 	contains_chars_after_separator, matched_in_order
 from fman import ApplicationCommand, QuicksearchItem, get_font, \
 	get_fonts, get_icon_color, get_icon_set, get_icon_sets, \
-	get_icon_size, get_theme, get_themes, get_window_opacity, set_font, \
+	get_icon_size, get_theme, get_themes, get_window_glass, \
+	get_window_glass_unsupported_reason, get_window_opacity, set_font, \
 	set_icon_color, set_icon_set, set_icon_size, set_theme, \
-	set_window_opacity, show_quicksearch
+	set_window_glass, set_window_opacity, show_alert, show_quicksearch
+from fman.impl.glass import LIGHT, MEDIUM, OFF, STRONG
 
 __all__ = [
 	'ResetFont', 'SelectFont', 'SelectIconSet', 'SelectTheme',
-	'SetIconColor', 'SetIconSize', 'SetWindowOpacity'
+	'SetIconColor', 'SetIconSize', 'SetWindowGlass', 'SetWindowOpacity'
 ]
 
 _MATCHERS = (contains_chars_after_separator(' '), contains_chars)
@@ -35,6 +38,14 @@ CURRENT_HINT = 'current'
 OPACITY_PRESETS = (1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7)
 # Likewise for icon size, in pixels. 16 is what Qt draws without being asked.
 ICON_SIZE_PRESETS = (16, 20, 24, 32, 48)
+# The glass strengths, weakest first; each level is also its own label.
+GLASS_PRESETS = (OFF, LIGHT, MEDIUM, STRONG)
+# Glass beats opacity (a faded window gets no blur), so a picked opacity
+# would otherwise seem to do nothing.
+OPACITY_UNDER_GLASS_MESSAGE = (
+	'Window glass is on, so the window stays fully opaque. The opacity '
+	'you picked applies once "Set window glass" is off.'
+)
 # And for the icon color. Any color Qt understands works through the
 # set_icon_color API; these are the ones worth clicking, named because a hex
 # code is not something to pick from a list. Order is the list's order.
@@ -106,6 +117,9 @@ def _icon_color_entries():
 	names = dict(ICON_COLOR_NAMES)
 	return _preset_entries(ICON_COLOR_PRESETS, lambda v: names[v])
 
+def _glass_entries():
+	return _preset_entries(GLASS_PRESETS, str.capitalize)
+
 def get_opacity_items(current, query):
 	return _matched_items(_opacity_entries(), current, query)
 
@@ -115,11 +129,15 @@ def get_icon_size_items(current, query):
 def get_icon_color_items(current, query):
 	return _matched_items(_icon_color_entries(), current, query)
 
+def get_glass_items(current, query):
+	return _matched_items(_glass_entries(), current, query)
+
 def _pick(entries, current, get_items, apply_value):
 	"""
 	The shape every command in this module has: show the quicksearch with
 	the active value preselected, and apply whatever comes back. Factored
-	out because the four of them differ only in those three arguments.
+	out because the commands in this module differ only in those three
+	arguments. Returns whether a value was picked.
 	"""
 	values = [value for value, _ in entries]
 	item = values.index(current) if current in values else 0
@@ -128,6 +146,7 @@ def _pick(entries, current, get_items, apply_value):
 	)
 	if result:
 		apply_value(result[1])
+	return bool(result)
 
 class SelectTheme(ApplicationCommand):
 
@@ -222,7 +241,26 @@ class SetWindowOpacity(ApplicationCommand):
 	aliases = ('Set window opacity',)
 
 	def __call__(self):
-		_pick(
+		picked = _pick(
 			_opacity_entries(), get_window_opacity(), get_opacity_items,
 			set_window_opacity
+		)
+		if picked and get_window_glass() != OFF and \
+				get_window_glass_unsupported_reason() is None:
+			show_alert(OPACITY_UNDER_GLASS_MESSAGE)
+
+class SetWindowGlass(ApplicationCommand):
+
+	aliases = ('Set window glass',)
+
+	def __call__(self):
+		# Checked up front, so an unsupported machine (or a hidden title bar)
+		# hears why instead of picking a level that silently does nothing.
+		reason = get_window_glass_unsupported_reason()
+		if reason is not None:
+			show_alert(reason)
+			return
+		_pick(
+			_glass_entries(), get_window_glass(), get_glass_items,
+			set_window_glass
 		)

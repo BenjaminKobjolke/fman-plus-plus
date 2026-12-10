@@ -35,9 +35,13 @@ Bind it to a key in `Key Bindings.json` like any other command
 
 ## Notes
 
-- **The whole window fades, text included.** fman does not do
-  background-only translucency — that would need a translucent widget
-  background plus per-platform blur, and it breaks the file list's painting.
+- **The whole window fades, text included.** For a blurred, see-through
+  background behind opaque text, use [Set window glass](window-glass.md)
+  instead (Windows 11).
+- **Glass beats opacity.** While window glass shows, the window is drawn at
+  full opacity, because Windows gives a faded window no blur. Your opacity is
+  kept and applies again once glass is off; picking one while glass is on
+  shows a message saying so.
 - **Only the main window fades.** Dialogs (command palette, prompts, alerts,
   progress) are separate top-level windows and stay fully opaque, so the
   thing you are reading or typing into never gets harder to read than the

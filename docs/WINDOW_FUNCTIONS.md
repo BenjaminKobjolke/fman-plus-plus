@@ -18,6 +18,7 @@ except *Center window* are remembered across restarts.
 | `toggle_pane_location_bars` | Shows or hides the full folder path above each pane | [window-bars.md](functions/window-bars.md) |
 | `toggle_pane_messages_in_status_bar` | Copies pane messages to the window status bar | [STATUSBAR.md](STATUSBAR.md#pane-status-lines) |
 | `set_window_opacity` | Makes the whole window see-through | [window-opacity.md](functions/window-opacity.md) |
+| `set_window_glass` | Blurs the desktop behind the window; text stays opaque (Windows 11) | [window-glass.md](functions/window-glass.md) |
 | `set_background_image` | Puts a picture behind the window or a pane; `clear_background_image` removes it | [background-image.md](functions/background-image.md) |
 | `center_window` | Puts the window back in the middle of its screen | [below](#center-window) |
 | `minimize` | Minimizes the window to the taskbar | [System tray](SYSTEM_TRAY.md) |
@@ -53,8 +54,9 @@ is hidden — is [WINDOW_TITLE_AND_BARS.md](WINDOW_TITLE_AND_BARS.md).
 ## Opacity: how solid the window is
 
 `set_window_opacity` offers **Theme default**, then `100%` down to `70%`. The
-whole window fades, text included; fman does not do background-only
-translucency. The command palette, pick lists and text prompts are drawn
+whole window fades, text included; for a blurred background behind opaque
+text, use `set_window_glass` ([window-glass.md](functions/window-glass.md)),
+which takes precedence over the opacity while it shows. The command palette, pick lists and text prompts are drawn
 inside the window and follow its opacity; alerts and progress dialogs remain
 separate windows and stay opaque.
 

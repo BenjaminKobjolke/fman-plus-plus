@@ -39,6 +39,8 @@ __all__ = [
 	'get_language', 'get_languages', 'set_language',
 	'translate',
 	'get_window_opacity', 'set_window_opacity', 'set_background_image',
+	'get_window_glass', 'set_window_glass',
+	'get_window_glass_unsupported_reason',
 	'clipboard',
 	'submit_task', 'Task',
 	'run_in_transfer_queue',
@@ -603,8 +605,8 @@ def get_editable_theme_file():
 
 def has_theme_overrides():
 	"""
-	Whether the user's own opacity, icons, font or background image hide
-	what the active theme's file asks for.
+	Whether the user's own opacity, icons, font, background image or glass
+	hide what the active theme's file asks for.
 	"""
 	return _get_app_ctxt().theme_controller.has_overrides()
 
@@ -635,6 +637,30 @@ def set_window_opacity(value):
 	Raises ValueError for a number outside the supported range.
 	"""
 	return _get_app_ctxt().theme_controller.set_opacity(value)
+
+def get_window_glass():
+	"""
+	The window glass level: "off", "light", "medium" or "strong". This is
+	the user's own setting if they have one, else what the active theme asks
+	for, else "off". Whether it shows right now: see
+	get_window_glass_unsupported_reason().
+	"""
+	return _get_app_ctxt().theme_controller.get_glass()
+
+def set_window_glass(value):
+	"""
+	Applies glass level `value` ("off", "light", "medium" or "strong")
+	immediately and remembers it across restarts. Pass None to forget it and
+	follow the active theme again. Raises ValueError for any other value.
+	"""
+	return _get_app_ctxt().theme_controller.set_glass(value)
+
+def get_window_glass_unsupported_reason():
+	"""
+	Why window glass cannot show right now, as a message for the user, or
+	None if it can.
+	"""
+	return _get_app_ctxt().theme_controller.get_glass_unsupported_reason()
 
 def set_background_image(
 	path, target=DEFAULT_TARGET, fit=DEFAULT_FIT, opacity=DEFAULT_IMAGE_OPACITY
