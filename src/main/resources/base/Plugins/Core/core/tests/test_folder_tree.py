@@ -1,5 +1,6 @@
 from core.folder_tree import (
-	can_drop, guide_line_segments, list_subfolders, tree_ancestors,
+	can_drop, guide_line_segments, list_subfolders, rooted_ancestors,
+	tree_ancestors,
 )
 from unittest import TestCase
 from unittest.mock import patch
@@ -19,6 +20,36 @@ class TreeAncestorsTest(TestCase):
 		)
 	def test_root_url_has_no_repeated_ancestor(self):
 		self.assertEqual(['file:///'], tree_ancestors('file:///'))
+
+
+class RootedAncestorsTest(TestCase):
+	def test_without_root_returns_every_ancestor(self):
+		for root in (None, '', False):
+			with self.subTest(root=root):
+				self.assertEqual(
+					tree_ancestors('file:///C:/a/b'),
+					rooted_ancestors('file:///C:/a/b', root),
+				)
+	def test_url_below_root_starts_at_root(self):
+		self.assertEqual(
+			['file:///C:/a', 'file:///C:/a/b', 'file:///C:/a/b/c'],
+			rooted_ancestors('file:///C:/a/b/c', 'file:///C:/a'),
+		)
+	def test_url_equal_to_root_is_the_only_row(self):
+		self.assertEqual(
+			['file:///C:/a'], rooted_ancestors('file:///C:/a', 'file:///C:/a')
+		)
+	def test_url_outside_root_returns_every_ancestor(self):
+		for url in ('file:///C:/x', 'file:///C:/ab'):
+			with self.subTest(url=url):
+				self.assertEqual(
+					tree_ancestors(url), rooted_ancestors(url, 'file:///C:/a')
+				)
+	def test_root_matches_without_case_sensitivity(self):
+		self.assertEqual(
+			['file:///C:/a', 'file:///C:/a/b'],
+			rooted_ancestors('file:///C:/a/b', 'file:///c:/A'),
+		)
 
 
 class ListSubfoldersTest(TestCase):

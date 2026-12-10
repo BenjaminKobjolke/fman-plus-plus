@@ -4,15 +4,21 @@ from core.commands.pane_view import PANE_FONT_SIZE_KEY
 from core.commands.transfer import drop_command
 from core.commands.util import get_opposite_pane
 from core.font_size import get_saved_font_size
-from core.folder_tree import FOLLOW_CURSOR_KEY, TREE_LINES_KEY, tree_ancestors
+from core.folder_tree import (
+	FOLLOW_CURSOR_KEY, TREE_LINES_KEY, TREE_ROOT_KEY, rooted_ancestors,
+)
 from core.folder_tree_view import FolderTreeActions, FolderTreeView
 from core.settings import get_setting, save_setting, SETTINGS_FILE
 from core.textviewer_pane import begin_new_view
 from fman import ApplicationCommand, DirectoryPaneCommand, show_status_message
 from fman.impl.view.backgrounds import TRANSPARENT_PROPERTY, set_transparent
 from fman.impl.util.qt.thread import run_in_main_thread
+from fman.url import as_human_readable
 
-__all__ = ['ToggleFolderTree', 'ToggleFolderTreeLines', 'ToggleTreeFollowsCursor']
+__all__ = [
+	'ToggleFolderTree', 'ToggleFolderTreeLines', 'ToggleTreeFollowsCursor',
+	'SetFolderTreeRoot', 'ResetFolderTreeRoot',
+]
 _FolderTreeView = FolderTreeView
 _COMMAND_PALETTE = 'command_palette'
 
@@ -20,7 +26,7 @@ _COMMAND_PALETTE = 'command_palette'
 class ToggleFolderTree(DirectoryPaneCommand):
 	aliases = ('Toggle folder tree',)
 	@run_in_main_thread
-	def __call__(self):
+	def __call__(self, url=None):
 		if isinstance(self.pane.get_mounted_widget(), _FolderTreeView):
 			self.pane.unmount_widget()
 			return
@@ -60,9 +66,11 @@ class ToggleFolderTree(DirectoryPaneCommand):
 		set_transparent(
 			view, file_view.property(TRANSPARENT_PROPERTY)
 		)
-		path = self.pane.get_path()
+		path = url or self.pane.get_path()
 		self.pane.mount_widget(view)
-		view.open_to(tree_ancestors(path))
+		view.open_to(
+			rooted_ancestors(path, get_setting(SETTINGS_FILE, TREE_ROOT_KEY))
+		)
 
 
 class ToggleTreeFollowsCursor(ApplicationCommand):
@@ -85,6 +93,23 @@ class ToggleFolderTreeLines(ApplicationCommand):
 		)
 
 
+class SetFolderTreeRoot(DirectoryPaneCommand):
+	aliases = ('Set folder tree root here',)
+	@run_in_main_thread
+	def __call__(self):
+		url = self.pane.get_path()
+		_save_tree_root(
+			self.pane, url, 'Folder tree root: ' + as_human_readable(url)
+		)
+
+
+class ResetFolderTreeRoot(DirectoryPaneCommand):
+	aliases = ('Reset folder tree root',)
+	@run_in_main_thread
+	def __call__(self):
+		_save_tree_root(self.pane, None, 'Folder tree shows the whole drive')
+
+
 def _toggle_tree_setting(window, key, default, label, apply):
 	"""Flip a saved tree setting and apply it to every open folder tree."""
 	enabled = not get_setting(SETTINGS_FILE, key, default)
@@ -95,3 +120,13 @@ def _toggle_tree_setting(window, key, default, label, apply):
 			apply(view, enabled)
 	state = 'on' if enabled else 'off'
 	show_status_message(label + ': ' + state, timeout_secs=3)
+
+
+def _save_tree_root(pane, root, message):
+	"""Save or clear the tree root and re-open this pane's tree with it."""
+	save_setting(SETTINGS_FILE, TREE_ROOT_KEY, root)
+	show_status_message(message, timeout_secs=3)
+	if isinstance(pane.get_mounted_widget(), _FolderTreeView):
+		url = pane.get_path()
+		pane.unmount_widget()
+		pane.run_command('toggle_folder_tree', {'url': url})

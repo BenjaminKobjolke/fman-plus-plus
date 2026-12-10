@@ -64,7 +64,10 @@ class CloseMountedViewOnLeaveTest(TestCase):
 		self.pane.unmount_widget.assert_called_once_with()
 
 	def test_supported_tree_commands_leave_tree_mounted(self):
-		for command_name in ('copy', 'toggle_folder_tree', 'command_palette'):
+		for command_name in (
+			'copy', 'toggle_folder_tree', 'command_palette',
+			'set_folder_tree_root', 'reset_folder_tree_root',
+		):
 			with self.subTest(command_name=command_name):
 				self.pane.reset_mock()
 				self.pane.get_mounted_widget.return_value = MagicMock(

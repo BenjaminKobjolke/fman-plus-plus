@@ -25,6 +25,8 @@ class FolderTreeDemoTest(unittest.TestCase):
 			],
 			[
 				'folder-tree-expanded',
+				'folder-tree-rooted',
+				'folder-tree-root-reset',
 				'folder-tree-cursor-on-projects',
 				'folder-tree-delete-confirm',
 				'folder-tree-copy-prompt',
@@ -40,7 +42,8 @@ class FolderTreeDemoTest(unittest.TestCase):
 		self.assertEqual(
 			[step.line for step in demo.steps if step.__class__.__name__ == 'Command'],
 			[
-				'toggle folder tree', 'delete', 'copy', 'move', 'go up',
+				'toggle folder tree', 'set folder tree root here',
+				'reset folder tree root', 'delete', 'copy', 'move', 'go up',
 				'toggle folder tree', 'select all', 'toggle folder tree',
 				'show volumes',
 			],

@@ -1,8 +1,10 @@
 from core.commands.folder_tree import (
-	ToggleFolderTree, ToggleFolderTreeLines, ToggleTreeFollowsCursor,
+	ResetFolderTreeRoot, SetFolderTreeRoot, ToggleFolderTree,
+	ToggleFolderTreeLines, ToggleTreeFollowsCursor,
 )
 from fman import DirectoryPane, Window
 from fman.impl.controller import Controller
+from fman.url import as_human_readable
 from PyQt5.QtWidgets import QApplication
 from unittest import TestCase
 from unittest.mock import MagicMock, Mock, call, patch
@@ -28,7 +30,7 @@ class ToggleFolderTreeTest(TestCase):
 				return_value=False
 			), \
 			patch('core.commands.folder_tree.get_setting', return_value=False), \
-			patch('core.commands.folder_tree.tree_ancestors', return_value=[]):
+			patch('core.commands.folder_tree.rooted_ancestors', return_value=[]):
 			ToggleFolderTree(pane)()
 
 		event = object()
@@ -61,7 +63,7 @@ class ToggleFolderTreeTest(TestCase):
 						return_value=size
 					), \
 					patch(
-						'core.commands.folder_tree.tree_ancestors',
+						'core.commands.folder_tree.rooted_ancestors',
 						return_value=['file:///']
 					):
 					ToggleFolderTree(pane)()
@@ -82,7 +84,7 @@ class ToggleFolderTreeTest(TestCase):
 			), \
 			patch('core.commands.folder_tree.get_setting', return_value=False), \
 			patch(
-				'core.commands.folder_tree.tree_ancestors',
+				'core.commands.folder_tree.rooted_ancestors',
 				return_value=['file:///', 'file:///current'],
 			):
 			ToggleFolderTree(pane)()
@@ -116,7 +118,7 @@ class ToggleFolderTreeTest(TestCase):
 			), \
 			patch('core.commands.folder_tree.get_setting', return_value=False), \
 			patch(
-				'core.commands.folder_tree.tree_ancestors',
+				'core.commands.folder_tree.rooted_ancestors',
 				return_value=['file:///', 'file:///current'],
 			):
 			ToggleFolderTree(pane)()
@@ -134,7 +136,7 @@ class ToggleFolderTreeTest(TestCase):
 				'core.commands.folder_tree._is_showing_hidden_files', return_value=False
 			), \
 			patch('core.commands.folder_tree.get_setting', return_value=False), \
-			patch('core.commands.folder_tree.tree_ancestors', return_value=['file:///']):
+			patch('core.commands.folder_tree.rooted_ancestors', return_value=['file:///']):
 			ToggleFolderTree(pane)()
 		factory.call_args.args[1].navigate('file:///chosen')
 		pane.unmount_widget.assert_called_once_with()
@@ -144,6 +146,85 @@ class ToggleFolderTreeTest(TestCase):
 		with patch('core.commands.folder_tree.begin_new_view', return_value=None):
 			ToggleFolderTree(pane)()
 		pane.mount_widget.assert_not_called()
+
+
+def _settings_with_root(root):
+	return lambda f, key, default=None: root if key == 'tree_root' else False
+
+
+class ToggleFolderTreeRootTest(TestCase):
+	def _open(self, pane, **kwargs):
+		view = MagicMock()
+		with patch('core.commands.folder_tree.begin_new_view'), \
+			patch('core.commands.folder_tree.FolderTreeView', return_value=view), \
+			patch(
+				'core.commands.folder_tree._is_showing_hidden_files', return_value=False
+			), \
+			patch(
+				'core.commands.folder_tree.get_setting',
+				side_effect=_settings_with_root('file:///C:/a')
+			):
+			ToggleFolderTree(pane)(**kwargs)
+		return view
+	def test_given_url_opens_tree_from_saved_root_without_reading_pane(self):
+		pane = MagicMock()
+		view = self._open(pane, url='file:///C:/a/b')
+		view.open_to.assert_called_once_with(['file:///C:/a', 'file:///C:/a/b'])
+		pane.get_path.assert_not_called()
+	def test_without_url_opens_tree_at_pane_path_from_saved_root(self):
+		pane = MagicMock()
+		pane.get_path.return_value = 'file:///C:/a/b/c'
+		view = self._open(pane)
+		view.open_to.assert_called_once_with(
+			['file:///C:/a', 'file:///C:/a/b', 'file:///C:/a/b/c']
+		)
+
+
+class FolderTreeRootCommandsTest(TestCase):
+	class FakeTree:
+		pass
+	def _run(self, command_class, mounted):
+		pane = MagicMock()
+		pane.get_path.return_value = 'file:///C:/a/b'
+		pane.get_mounted_widget.return_value = self.FakeTree() if mounted else None
+		with patch('core.commands.folder_tree._FolderTreeView', self.FakeTree), \
+			patch('core.commands.folder_tree.save_setting') as save_setting, \
+			patch('core.commands.folder_tree.show_status_message') as show_status:
+			command_class(pane)()
+		return pane, save_setting, show_status
+	def test_set_root_saves_pane_folder_without_tree(self):
+		pane, save_setting, show_status = self._run(SetFolderTreeRoot, False)
+		save_setting.assert_called_once_with(
+			'Core Settings.json', 'tree_root', 'file:///C:/a/b'
+		)
+		show_status.assert_called_once_with(
+			'Folder tree root: ' + as_human_readable('file:///C:/a/b'),
+			timeout_secs=3
+		)
+		pane.run_command.assert_not_called()
+		pane.unmount_widget.assert_not_called()
+	def test_set_root_reopens_mounted_tree_at_its_folder(self):
+		pane, save_setting, _ = self._run(SetFolderTreeRoot, True)
+		save_setting.assert_called_once_with(
+			'Core Settings.json', 'tree_root', 'file:///C:/a/b'
+		)
+		self.assertEqual([
+			call.unmount_widget(),
+			call.run_command('toggle_folder_tree', {'url': 'file:///C:/a/b'}),
+		], [c for c in pane.mock_calls if c[0] in ('unmount_widget', 'run_command')])
+	def test_reset_root_removes_saved_root(self):
+		pane, save_setting, show_status = self._run(ResetFolderTreeRoot, False)
+		save_setting.assert_called_once_with('Core Settings.json', 'tree_root', None)
+		show_status.assert_called_once_with(
+			'Folder tree shows the whole drive', timeout_secs=3
+		)
+		pane.run_command.assert_not_called()
+	def test_reset_root_reopens_mounted_tree_at_its_folder(self):
+		pane, _, _ = self._run(ResetFolderTreeRoot, True)
+		pane.unmount_widget.assert_called_once_with()
+		pane.run_command.assert_called_once_with(
+			'toggle_folder_tree', {'url': 'file:///C:/a/b'}
+		)
 
 
 class ToggleFolderTreeGuideLinesTest(TestCase):
@@ -157,9 +238,9 @@ class ToggleFolderTreeGuideLinesTest(TestCase):
 			), \
 			patch(
 				'core.commands.folder_tree.get_setting',
-				side_effect=lambda f, key, default: key == 'folder_tree_lines'
+				side_effect=lambda f, key, default=None: key == 'folder_tree_lines'
 			), \
-			patch('core.commands.folder_tree.tree_ancestors', return_value=['file:///']):
+			patch('core.commands.folder_tree.rooted_ancestors', return_value=['file:///']):
 			ToggleFolderTree(pane)()
 		view.set_guide_lines.assert_called_once_with(True)
 

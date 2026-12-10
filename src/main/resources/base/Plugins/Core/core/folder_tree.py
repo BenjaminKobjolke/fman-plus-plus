@@ -8,6 +8,7 @@ from fman.url import basename, dirname, join, splitscheme
 FOLLOW_CURSOR_KEY = 'tree_follow_cursor'
 FOLLOW_CURSOR_DELAY_MS = 300
 TREE_LINES_KEY = 'folder_tree_lines'
+TREE_ROOT_KEY = 'tree_root'
 
 
 def tree_ancestors(url):
@@ -19,6 +20,17 @@ def tree_ancestors(url):
 			break
 		ancestors.append(parent)
 	ancestors.reverse()
+	return ancestors
+
+
+def rooted_ancestors(url, root):
+	"""Return tree_ancestors(url) starting at root when url is root or below it."""
+	ancestors = tree_ancestors(url)
+	if root:
+		# Whole-URL matching keeps C:/ab from counting as inside C:/a.
+		folded = [ancestor.casefold() for ancestor in ancestors]
+		if root.casefold() in folded:
+			return ancestors[folded.index(root.casefold()):]
 	return ancestors
 
 

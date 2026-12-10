@@ -27,7 +27,7 @@ TREE_COMMANDS = frozenset({
 	'open_in_left_pane', 'add_pane', 'remove_pane', 'widen_active_pane',
 	'narrow_active_pane', 'show_only_active_pane', 'show_all_panes',
 	'set_pane_sizes', 'increase_pane_font_size', 'decrease_pane_font_size',
-	'reset_pane_font_size'
+	'reset_pane_font_size', 'set_folder_tree_root', 'reset_folder_tree_root'
 })
 
 _CLOSES_ON_FOLDER_CHANGE = (

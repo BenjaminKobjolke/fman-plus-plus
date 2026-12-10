@@ -429,8 +429,11 @@ composing stale inputs.
   scratch drive's top-level folders. Once the parents load, the tree centers the
   current folder so the still shows `22-left` with its siblings and its
   `archive`, `projects` and `reports` children; stills are gitignored
-  (`media/demos/folder-tree/`). After the expanded still, the demo moves the
-  tree cursor to `projects` while the file list cursor stays on `archive`, then
+  (`media/demos/folder-tree/`). After the expanded still, `folder-tree-rooted`
+  shows only `22-left` and its subfolders after Set folder tree root here, and
+  `folder-tree-root-reset` shows the drive tree again after Reset folder tree
+  root, so the demo leaves no root saved. The demo then moves the tree cursor
+  to `projects` while the file list cursor stays on `archive`, then
   takes stills of the Delete confirmation and the Copy and Move prompts run
   from the palette, cancelling each. They let the screenshot check judge that
   pane commands act on the tree's folder. After the Move prompt the demo presses

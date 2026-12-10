@@ -38,6 +38,7 @@ EXPECTED = frozenset({
 	'ExcludeFolderFromFileMention', 'IncludeFolderInFileMention',
 	'FollowShortcut', 'GoBack', 'GoForward', 'GoHome', 'GoTo', 'GoToAppData',
 	'ToggleFolderTree', 'ToggleFolderTreeLines', 'ToggleTreeFollowsCursor',
+	'SetFolderTreeRoot', 'ResetFolderTreeRoot',
 	'GoToDesktop',
 	'FindLockingProcesses', 'GoToDocuments', 'GoToDownloads', 'GoToListener',
 	'GoToLocalAppData',

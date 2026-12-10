@@ -183,7 +183,12 @@ off by default; `tree_follow_cursor` in `Core Settings.json` controls the
 default. Connector lines between each folder and its subfolders show the
 nesting. They are on by default; **Toggle folder tree lines** switches them,
 `folder_tree_lines` in `Core Settings.json` keeps the choice, and the theme
-token `pane_tree_line` sets their color.
+token `pane_tree_line` sets their color. **Set folder tree root here** saves
+the current folder, or the tree's highlighted folder while the tree is open,
+as `tree_root` in `Core Settings.json`. The tree then starts at that folder
+whenever the pane is inside it, and shows the whole drive as before when the
+pane is elsewhere. **Reset folder tree root** removes the key and brings back
+the whole drive tree.
 
 On Windows, after you choose to overwrite an existing read-only file, Core asks
 whether to replace it anyway. Choose **Yes**, **Yes to all**, **No**, or
