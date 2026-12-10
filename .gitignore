@@ -109,6 +109,8 @@ media/demos/visual-plugin-info-dialog/
 media/demos/visual-set-text-editor/
 # Cursor-focus stills - recorded on demand for the screenshot check
 media/demos/visual-cursor-focus/
+# Shell-folder stills - recorded on demand; the Startup still shows this machine's entries
+media/demos/visual-shell-folders/
 # Initial combined-capture output from the demo timing check
 media/demos/delete-progress/
 tmp
