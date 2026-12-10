@@ -129,6 +129,8 @@
     {"id": 51, "name": "visual-quicksearch-handoff", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 52, "name": "visual-shell-folders", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 53, "name": "visual-folder-colors", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

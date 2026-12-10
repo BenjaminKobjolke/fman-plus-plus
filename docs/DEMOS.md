@@ -348,6 +348,10 @@ composing stale inputs.
   `autostart` (Go to Startup folder next to the start-with-Windows toggle), the
   pane after Go To `shell:startup`, and the alert for `shell:RecycleBinFolder`.
   Use it for screenshot checks of shell-folder destinations and `shell:` names.
+- **53 `visual-folder-colors`** — focused stills of the command palette filtered
+  to `folder colour` (Set and Clear folder colour), the colour picker, three
+  seeded folders coloured red, blue and purple with the cursor on a file, and the
+  same listing in Windows 11 Light. Use it for screenshot checks of folder colours.
 - **15 `listing`** — stills of both panes without and with file age shading on
   backdated scratch files. It also takes `listing-file-colors` and
   `listing-file-colors-with-age` with **Toggle file coloring** on, then turns
@@ -540,7 +544,7 @@ narrow panes: 34; for Windows batch deletion: 36 and 37; for multiword Go To
 matching: 38; for ZIP extraction progress: 39; for a settings save after a
 shipped default gains a key: 40; for an unsupported plugin command: 42; for
 mapped-drive **Open with...** behavior: 43; for shell folders and `shell:`
-names in Go To: 52).
+names in Go To: 52; for folder colours: 53).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |
@@ -903,6 +907,10 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    Startup folder next to the start-with-Windows toggle), the pane after Go To
    `shell:startup`, and the alert for `shell:RecycleBinFolder`. Use it for checks
    of shell-folder destinations and `shell:` names.
+   Demo 53, `visual-folder-colors`, runs Set folder colour on three folders that
+   `run_fman_demo.bat` seeds and captures the palette, the colour picker, the
+   coloured listing and the same listing in Windows 11 Light. Use it for checks
+   of folder colours.
    Demo 48, `visual-plugin-info-dialog`, uses nonblocking Core dialogs and
    `ScreenStill` captures for a short README description and a long one. The
    short still checks content fit and pane font sizing; the long still checks

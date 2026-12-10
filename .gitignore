@@ -111,6 +111,8 @@ media/demos/visual-set-text-editor/
 media/demos/visual-cursor-focus/
 # Shell-folder stills - recorded on demand; the Startup still shows this machine's entries
 media/demos/visual-shell-folders/
+# Folder-colour stills - recorded on demand for the screenshot check
+media/demos/visual-folder-colors/
 # Initial combined-capture output from the demo timing check
 media/demos/delete-progress/
 tmp

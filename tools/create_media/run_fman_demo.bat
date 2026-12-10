@@ -222,6 +222,10 @@ if "%1"=="22" mkdir "%LEFT%\projects\alpha" 2>nul
 if "%1"=="22" mkdir "%LEFT%\projects\beta" 2>nul
 if "%1"=="22" mkdir "%LEFT%\reports" 2>nul
 if "%1"=="22" mkdir "%LEFT%\archive" 2>nul
+REM Demo 53 colours three folders; the example files have none.
+if "%1"=="53" mkdir "%LEFT%\archive" 2>nul
+if "%1"=="53" mkdir "%LEFT%\projects" 2>nul
+if "%1"=="53" mkdir "%LEFT%\reports" 2>nul
 REM Demo 26 needs enough files for End to put the selected row at the bottom,
 REM so the Properties window must be clamped up into the visible area.
 if "%1"=="26" powershell -NoProfile -Command "1..40 | ForEach-Object { Set-Content -LiteralPath (Join-Path $env:LEFT ('note-{0:D2}.txt' -f $_)) -Value 'Properties demo' }"
