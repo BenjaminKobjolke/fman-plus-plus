@@ -1,5 +1,6 @@
 from core.commands.util import get_user, get_well_known_dirs, is_hidden
 from core.debounced_folder_search import DebouncedFolderSearch
+from core.settings import get_setting, save_setting, SETTINGS_FILE
 from core.suggest_locations import SuggestLocations
 from core.palette_switch import COMMAND_PALETTE, GO_TO, palette_exit_keys, \
 	run_palette_switch, strip_command_prefix, goto_query_exit
@@ -20,6 +21,8 @@ import re
 import sys
 
 __all__ = ['GoTo', 'GoToListener', 'ClearGoToHistory']
+
+SEED_DEFAULT_PATHS_KEY = 'goto_seed_default_paths'
 
 class GoTo(DirectoryPaneCommand):
 	def __call__(self, query='', continue_typing=False):
@@ -107,7 +110,8 @@ class GoTo(DirectoryPaneCommand):
 		result = load_json('Visited Paths.json', default={})
 		# Check for length 2 because the directories in which fman opens are
 		# already in Visited Paths:
-		if len(result) <= 2:
+		if len(result) <= 2 and \
+			get_setting(SETTINGS_FILE, SEED_DEFAULT_PATHS_KEY, True):
 			result.update({
 				path: 0 for path in self._get_default_paths()
 			})
@@ -217,6 +221,8 @@ class ClearGoToHistory(ApplicationCommand):
 	def __call__(self):
 		load_json('Visited Paths.json', default={}, save_on_quit=True).clear()
 		save_json('Visited Paths.json')
+		# Otherwise GoTo refills the emptied history with its first-run folders:
+		save_setting(SETTINGS_FILE, SEED_DEFAULT_PATHS_KEY, False)
 		show_status_message('Go To history cleared', timeout_secs=3)
 
 def _with_well_known_dirs(visited_paths):

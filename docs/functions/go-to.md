@@ -37,6 +37,10 @@ If the directory you pick has since been deleted, fman drops it from
 **Clear Go To history** empties `Visited Paths.json`, so the prompt falls back
 to the home, Desktop, Documents and Downloads suggestions. It is a command
 palette entry: type `>` in Go To to switch to the palette and search for it.
+It also sets `goto_seed_default_paths` to `false` in `Core Settings.json`, so
+the cleared history is not refilled with the folders a first run starts with
+(subfolders of your home folder and of fman's drive). Set it back to `true` to
+get those again while the history is empty.
 
 ## Incognito mode
 
@@ -68,6 +72,7 @@ The GoTo prompt itself:
 | Command name | Palette label | Default key binding |
 |--------------|---------------|---------------------|
 | `go_to`      | Go to         | `Ctrl+P` (`Cmd+P` on macOS) |
+| `clear_go_to_history` | Clear Go To history | none (palette only) |
 
 One command per well-known destination, all reachable from the
 [command palette](../COMMAND_PALLETTE.md) and none bound to a key:
@@ -131,6 +136,18 @@ Bind any of them to a key in `Key Bindings.json` like any other command
 - **They are not written to your visit history.** The four are merged into a
   copy of `Visited Paths.json`, so they never gain counts, never get pruned by
   the 500-entry shrink, and never appear in the file itself.
+- **Clearing only empties your own history file.** fman merges
+  `Visited Paths.json` from every plugin folder and writes changes to
+  `Plugins/User/Settings` only. If another plugin folder holds a
+  `Visited Paths.json` or `Visited Paths (Windows|Mac|Linux).json`, its
+  entries come back right after *Clear Go To history*, because a save cannot
+  delete keys that a lower file defines. Delete that file and restart fman.
+- **A cleared history stays empty.** With two or fewer entries GoTo normally
+  seeds the history with the non-hidden subfolders of your home directory and
+  the top-level folders of the drive fman runs from, and those are saved on
+  quit. *Clear Go To history* switches that off by setting
+  `goto_seed_default_paths` to `false` in `Core Settings.json`; the default is
+  `true`, so a fresh install still gets the seed.
 - **The destination commands exist because GoTo cannot suggest these.**
   GoTo seeds its suggestions with the *non-hidden* subdirectories of your home
   directory, so `AppData` and `ProgramData` — both hidden — never appear, and
@@ -171,5 +188,7 @@ Bind any of them to a key in `Key Bindings.json` like any other command
   `Key Bindings (Windows|Mac|Linux).json`
 - Visit counts: `Visited Paths.json` in fman's data directory, capped at 500
   paths and shrunk to 250 when it grows past that
+- First-run seed switch: `goto_seed_default_paths` in `Core Settings.json`,
+  read in `GoTo._get_visited_paths`, written by `ClearGoToHistory`
 - Tests: `Plugins/Core/core/tests/commands/test_places.py` and
   `test_goto.py`

@@ -462,13 +462,29 @@ class GoToCommandsTest(TestCase):
 			patch('core.commands.goto.load_json', return_value=visited_paths),
 			patch('core.commands.goto.save_json') as save_json,
 			patch('core.commands.goto.show_status_message') as show_status,
+			patch('core.commands.goto.save_setting') as save_setting,
 		):
 			ClearCommand(None)()
 		self.assertEqual({}, visited_paths)
 		save_json.assert_called_once_with('Visited Paths.json')
+		save_setting.assert_called_once_with(
+			'Core Settings.json', 'goto_seed_default_paths', False
+		)
 		show_status.assert_called_once_with(
 			'Go To history cleared', timeout_secs=3
 		)
+
+	def test_default_paths_seed_only_until_history_was_cleared(self):
+		command = GoTo(Mock())
+		for seed, expected in ((True, {'C:\\seed': 0}), (False, {})):
+			with (
+				patch('core.commands.goto.load_json', return_value={}),
+				patch('core.commands.goto.get_setting', return_value=seed),
+				patch.object(
+					command, '_get_default_paths', return_value=['C:\\seed']
+				),
+			):
+				self.assertEqual(expected, command._get_visited_paths())
 
 	def test_registered_with_alias(self):
 		self.assertIs(ClearGoToHistory, ClearCommand)
