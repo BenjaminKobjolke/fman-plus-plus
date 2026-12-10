@@ -30,7 +30,7 @@ _COMMAND_MODULES = (
 	'deselect_after_transfer', 'drag_to_app', 'duplicate',
 	'file_age_shading', 'file_coloring', 'file_comment', 'file_mention',
 	'file_mention_exclusions',
-	'folder_tree',
+	'folder_colors', 'folder_tree',
 	'mounted_view_close', 'fman_account',
 	'console', 'drive_space', 'folder_refresh',
 	'new_file', 'editor', 'external', 'file_properties', 'file_types', 'goto',

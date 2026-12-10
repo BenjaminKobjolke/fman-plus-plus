@@ -10,6 +10,8 @@
 	"toggle_compact_view": ["compact view", "brief view", "detail view", "list view", "multi column", "view mode"],
 	"set_automatic_update_interval": ["update interval", "update frequency", "check frequency"],
 	"clear_hidden_attribute": ["unhide file", "show file", "unmark hidden", "attrib -h", "attribute"],
+	"set_folder_color": ["folder color", "folder colour", "colour", "color", "mark folder", "tag", "highlight"],
+	"clear_folder_color": ["folder color", "folder colour", "remove colour", "remove color", "uncolor"],
 	"create_and_edit_file": ["create file", "create and edit file", "new"],
 	"new_empty_file": ["new empty file", "create empty file", "touch"],
 	"create_directory": [

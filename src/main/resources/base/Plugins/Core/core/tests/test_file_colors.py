@@ -4,7 +4,9 @@ from unittest.mock import patch
 from core.file_colors import (
 	DEFAULT_FILE_COLOR_RULES, apply, load_options, make_colorer
 )
-from fman.impl.themes import FILE_COLOR_TOKENS
+from fman.impl.themes import FILE_COLOR_TOKENS, FOLDER_RED_FG
+
+_FOLDER = 'file:///C:/projects/photos.png'
 
 
 class FileColorsTest(TestCase):
@@ -55,18 +57,38 @@ class FileColorsTest(TestCase):
 	def test_no_match_returns_none(self):
 		self.assertIsNone(make_colorer([])('file:///readme.txt'))
 
+	@patch('core.folder_colors.load_colors', return_value={})
 	@patch('core.file_colors.get_setting', side_effect=[False, []])
-	def test_apply_clears_colorer_when_disabled(self, get_setting):
+	def test_apply_clears_colorer_when_disabled(self, get_setting, load_colors):
 		pane = _Pane()
 		apply(pane)
 		self.assertIsNone(pane.colorer)
 
+	@patch('core.folder_colors.load_colors', return_value={})
 	@patch('core.file_colors.get_setting', side_effect=[True, []])
-	def test_apply_sets_colorer_when_enabled(self, get_setting):
+	def test_apply_sets_colorer_when_enabled(self, get_setting, load_colors):
 		pane = _Pane()
 		apply(pane)
 		self.assertTrue(callable(pane.colorer))
 		self.assertIsNone(pane.colorer('file:///readme.txt'))
+
+	@patch('core.folder_colors.load_colors', return_value={_FOLDER: 'red'})
+	@patch('core.file_colors.get_setting', side_effect=[False, []])
+	def test_apply_colors_folders_when_disabled(self, get_setting, load_colors):
+		pane = _Pane()
+		apply(pane)
+		self.assertEqual(FOLDER_RED_FG, pane.colorer(_FOLDER))
+		self.assertIsNone(pane.colorer('file:///readme.txt'))
+
+	@patch('core.folder_colors.load_colors', return_value={_FOLDER: 'red'})
+	@patch('core.file_colors.get_setting', side_effect=[True, [
+		{'patterns': ['*.png'], 'color': '#fff'},
+	]])
+	def test_folder_color_wins_over_extension_rule(self, get_setting, load_colors):
+		pane = _Pane()
+		apply(pane)
+		self.assertEqual(FOLDER_RED_FG, pane.colorer(_FOLDER))
+		self.assertEqual('#fff', pane.colorer('file:///other.png'))
 
 
 class _Pane:

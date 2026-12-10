@@ -47,6 +47,7 @@ EXPECTED = frozenset({
 	'IncreasePaneFontSize', 'InitColumnVisibility', 'InitHiddenFilesFilter',
 	'InitThumbnailView',
 	'InitFileAgeShading', 'InitFileColoring', 'InitMixedSorting',
+	'SetFolderColor', 'ClearFolderColor',
 	'InitPaneFontSize', 'InstallPlugin', 'InvertSelection', 'ListPlugins',
 	'LocationBarListener', 'Minimize', 'Move', 'MoveCursorDown',
 	'MoveCursorEnd', 'MoveCursorHome', 'MoveCursorPageDown',

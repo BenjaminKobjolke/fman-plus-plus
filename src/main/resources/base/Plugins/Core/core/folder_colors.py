@@ -1,0 +1,55 @@
+"""Per-folder name colors, kept as folder URL -> color name in Core Settings.json.
+
+The commands that set them live in core/commands/folder_colors.py; file_colors.apply
+combines them with the extension rules. See docs/functions/folder-colors.md.
+"""
+from typing import Callable, Optional, Sequence
+
+from core.settings import SETTINGS_FILE, get_setting, save_setting
+from fman.impl.themes import (
+	FOLDER_BLUE_FG, FOLDER_GREEN_FG, FOLDER_ORANGE_FG, FOLDER_PURPLE_FG,
+	FOLDER_RED_FG, FOLDER_YELLOW_FG
+)
+
+
+FOLDER_COLORS_SETTING = 'folder_colors'
+# Insertion order is the order the picker lists them in.
+COLOR_TOKENS = {
+	'red': FOLDER_RED_FG,
+	'orange': FOLDER_ORANGE_FG,
+	'yellow': FOLDER_YELLOW_FG,
+	'green': FOLDER_GREEN_FG,
+	'blue': FOLDER_BLUE_FG,
+	'purple': FOLDER_PURPLE_FG,
+}
+NO_COLOR = 'none'
+
+
+def load_colors() -> dict[str, str]:
+	"""The stored map, without entries a hand edit made unusable."""
+	value = get_setting(SETTINGS_FILE, FOLDER_COLORS_SETTING, {})
+	if not isinstance(value, dict):
+		return {}
+	return {
+		url: name for url, name in value.items()
+		if isinstance(url, str) and name in COLOR_TOKENS
+	}
+
+
+def make_colorer(
+	colors: dict[str, str]
+) -> Optional[Callable[[str], Optional[str]]]:
+	if not colors:
+		return None
+	return lambda url: COLOR_TOKENS.get(colors.get(url))
+
+
+def set_colors(urls: Sequence[str], name: Optional[str]) -> None:
+	"""Give `urls` the color `name`; None removes their color."""
+	colors = load_colors()
+	for url in urls:
+		if name is None:
+			colors.pop(url, None)
+		else:
+			colors[url] = name
+	save_setting(SETTINGS_FILE, FOLDER_COLORS_SETTING, colors or None)

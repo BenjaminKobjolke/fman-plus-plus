@@ -154,6 +154,7 @@ them; they only appear when Core's file coloring is enabled:
 | `file_archive_fg` | Monokai archive color (`#fd971f`); shown only with file coloring on |
 | `file_media_fg` | Monokai audio/video color (`#ae81ff`); shown only with file coloring on |
 | `file_program_fg` | Monokai program color (`#a6e22e`); shown only with file coloring on |
+| `folder_red_fg`, `folder_orange_fg`, `folder_yellow_fg`, `folder_green_fg`, `folder_blue_fg`, `folder_purple_fg` | Monokai-like folder colors (`#ff5555`, `#fd971f`, `#e6db74`, `#a6e22e`, `#66d9ef`, `#ae81ff`) for **Set folder colour**; see [Folder colors](functions/folder-colors.md) |
 
 Hidden file text uses `pane_hidden_fg`; hidden directory text uses
 `pane_hidden_fg_dir`. For example, set either token under `colors` to choose

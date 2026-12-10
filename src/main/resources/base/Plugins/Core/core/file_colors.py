@@ -2,6 +2,7 @@
 import fnmatch
 from collections import namedtuple
 
+from core import folder_colors
 from core.settings import get_setting, SETTINGS_FILE
 from fman.impl.themes import (
 	FILE_ARCHIVE_FG, FILE_IMAGE_FG, FILE_MEDIA_FG, FILE_PROGRAM_FG
@@ -90,6 +91,10 @@ def is_enabled():
 
 def apply(pane):
 	options = load_options()
-	pane.set_file_coloring(
-		make_colorer(options.rules) if options.enabled else None
-	)
+	ext = make_colorer(options.rules) if options.enabled else None
+	folder = folder_colors.make_colorer(folder_colors.load_colors())
+	if folder and ext:
+		# A folder the user marked by hand wins over an extension rule.
+		pane.set_file_coloring(lambda url: folder(url) or ext(url))
+	else:
+		pane.set_file_coloring(folder or ext)

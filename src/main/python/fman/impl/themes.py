@@ -104,6 +104,17 @@ FILE_PROGRAM_FG = 'file_program_fg'
 FILE_COLOR_TOKENS = (
 	FILE_IMAGE_FG, FILE_ARCHIVE_FG, FILE_MEDIA_FG, FILE_PROGRAM_FG
 )
+# Core's per-folder colors (core/folder_colors.py), in picker order.
+FOLDER_RED_FG = 'folder_red_fg'
+FOLDER_ORANGE_FG = 'folder_orange_fg'
+FOLDER_YELLOW_FG = 'folder_yellow_fg'
+FOLDER_GREEN_FG = 'folder_green_fg'
+FOLDER_BLUE_FG = 'folder_blue_fg'
+FOLDER_PURPLE_FG = 'folder_purple_fg'
+FOLDER_COLOR_TOKENS = (
+	FOLDER_RED_FG, FOLDER_ORANGE_FG, FOLDER_YELLOW_FG, FOLDER_GREEN_FG,
+	FOLDER_BLUE_FG, FOLDER_PURPLE_FG
+)
 
 # The keys a theme file uses for the six things in it that are not colors.
 # They sit beside "colors" rather than in it because resolve_colors drops
@@ -122,7 +133,8 @@ _BACKGROUNDS_KEY = 'backgrounds'
 
 # Every color fman draws, with the values it used before themes existed.
 # A token appears here iff it is referenced from styles.qss, Theme.css, one
-# of the build_*palette functions below, or Core's default file color rules -
+# of the build_*palette functions below, Core's default file color rules or
+# Core's folder colors -
 # test_themes.py enforces both directions, so a hex literal cannot creep
 # back into the stylesheets.
 DEFAULT_COLORS = {
@@ -148,6 +160,13 @@ DEFAULT_COLORS = {
 	FILE_ARCHIVE_FG: '#fd971f',
 	FILE_MEDIA_FG: '#ae81ff',
 	FILE_PROGRAM_FG: '#a6e22e',
+	# Folder colors (Core's "Set folder colour")
+	FOLDER_RED_FG: '#ff5555',
+	FOLDER_ORANGE_FG: '#fd971f',
+	FOLDER_YELLOW_FG: '#e6db74',
+	FOLDER_GREEN_FG: '#a6e22e',
+	FOLDER_BLUE_FG: '#66d9ef',
+	FOLDER_PURPLE_FG: '#ae81ff',
 	# Text
 	'muted_fg': '#8f908a',
 	'bright_fg': 'white',
