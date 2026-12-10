@@ -94,7 +94,7 @@ class SuggestLocations:
 
 	def __init__(
 		self, visited_paths, file_system=None, labels=None, network=None,
-		folder_search=None
+		folder_search=None, env_vars=None
 	):
 		if file_system is None:
 			# Encapsulating filesystem-related functionality in a separate field
@@ -104,6 +104,7 @@ class SuggestLocations:
 		self.fs = file_system
 		self.network = network
 		self.folder_search = folder_search
+		self.env_vars = env_vars
 		# A longer name-prefix query cannot match after a prefix found no folders.
 		self._prefixes_without_folders = []
 		# {path: name} for directories that have a name of their own, such as
@@ -111,6 +112,10 @@ class SuggestLocations:
 		# _filter_matching.
 		self.labels = labels or {}
 	def __call__(self, query):
+		if self.env_vars is not None:
+			items = self.env_vars(query)
+			if items is not None:
+				return items
 		if self.network is not None:
 			result = self.network(query)
 			if result is not None:

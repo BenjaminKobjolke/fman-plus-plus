@@ -40,15 +40,17 @@ class GoTo(DirectoryPaneCommand):
 				file_system.find_folders_starting_with(text), 100
 			))
 		)
-		network = None
+		network = env_vars = None
 		if PLATFORM == 'Windows':
 			from core.network_suggestions import NetworkSuggestions
+			from core.env_var_suggestions import EnvVarSuggestions
 			network = NetworkSuggestions(visited_paths)
+			env_vars = EnvVarSuggestions()
 
 		get_items = SuggestLocations(
 			_with_well_known_dirs(visited_paths), file_system,
 			labels=get_well_known_dirs(), network=network,
-			folder_search=folder_search
+			folder_search=folder_search, env_vars=env_vars
 		)
 
 		def set_refresh(fn):
@@ -109,7 +111,8 @@ class GoTo(DirectoryPaneCommand):
 		return url
 	def _get_tab_completion(self, query, curr_item):
 		if curr_item and curr_item.value is not None:
-			result = curr_item.title
+			# %VAR% rows show the name; Tab must insert the folder it stands for.
+			result = curr_item.value if curr_item.title[:1] == '%' else curr_item.title
 			if not result.endswith(os.sep):
 				result += os.sep
 			return result

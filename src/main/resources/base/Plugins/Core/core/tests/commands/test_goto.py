@@ -65,6 +65,16 @@ class GoToTabCompletionTest(TestCase):
 	def test_status_item_does_not_complete(self):
 		item = QuicksearchItem(None, r'\\server', hint='Searching network…')
 		self.assertIsNone(GoTo(Mock())._get_tab_completion('', item))
+	def test_environment_variable_completes_to_its_folder(self):
+		item = QuicksearchItem(r'C:\Temp', '%TEMP%', hint=r'C:\Temp')
+		self.assertEqual(
+			'C:\\Temp' + os.sep, GoTo(Mock())._get_tab_completion('%te', item)
+		)
+	def test_path_row_completes_to_its_title(self):
+		item = QuicksearchItem(r'C:\Users\michael\Downloads', '~\\Downloads')
+		self.assertEqual(
+			'~\\Downloads' + os.sep, GoTo(Mock())._get_tab_completion('~', item)
+		)
 
 
 class GoToUrlTest(TestCase):
@@ -402,6 +412,17 @@ class SuggestLocationsTest(TestCase):
 		hints = {item.title: item.hint for item in self.instance('')}
 		self.assertEqual('Home', hints['~'])
 		self.assertEqual('', hints[self._replace_pathsep('~/Downloads')])
+	def test_environment_variable_rows_take_over_a_percent_query(self):
+		rows = [QuicksearchItem(r'C:\Temp', '%TEMP%', hint=r'C:\Temp')]
+		instance = SuggestLocations(
+			self.instance.visited_paths, self.fs,
+			env_vars=lambda query: rows if query.startswith('%') else None
+		)
+		self.assertEqual(rows, instance('%te'))
+		self.assertEqual(
+			[item.title for item in self.instance('dow')],
+			[item.title for item in instance('dow')]
+		)
 	def setUp(self):
 		root = 'C:' if PLATFORM == 'Windows' else ''
 		files = {

@@ -31,6 +31,19 @@ already typing an absolute path inside your home directory. On Windows, a
 path starting with a single backslash (`\Users`) is resolved against the
 current drive, and a bare drive letter (`E:`) gets its backslash added.
 
+### Environment variables (Windows)
+
+Type **`%`** to list the environment variables that point to a folder —
+`%APPDATA%`, `%TEMP%`, `%LOCALAPPDATA%`, `%USERPROFILE%`, … — each with the
+folder it resolves to on the right. Keep typing to filter (`%te` →
+`%TEMP%`): names that start with what you typed come first, then names that
+contain it. **`Enter`** opens the folder; **`Tab`** puts the folder's path in
+the box so you can keep typing below it. Names show in upper case, as Windows
+stores them, and only variables whose value is an absolute, existing folder
+are listed (`%SYSTEMDRIVE%` is just `C:` and `%PATH%` is a list, so neither
+shows). Typing a path with a variable in it, such as `%TEMP%\logs`, and
+pressing Enter expands it as before.
+
 If the directory you pick has since been deleted, fman drops it from
 `Visited Paths.json` instead of showing an error, so it stops being suggested.
 
@@ -190,6 +203,8 @@ Bind any of them to a key in `Key Bindings.json` like any other command
   `Plugins/Core/core/known_folders.py`
 - Suggestion engine: `Plugins/Core/core/suggest_locations.py`
   (`SuggestLocations`, `unexpand_user`)
+- `%` environment-variable rows: `Plugins/Core/core/env_var_suggestions.py`
+  (`EnvVarSuggestions`), built once per Go To prompt
 - Where the everyday four actually live, and their names (registry-backed):
   `Plugins/Core/core/commands/util.py` (`get_well_known_dirs`,
   `shell_folder`) — shared by GoTo and the palette commands
@@ -203,4 +218,5 @@ Bind any of them to a key in `Key Bindings.json` like any other command
 - First-run seed switch: `goto_seed_default_paths` in `Core Settings.json`,
   read in `GoTo._get_visited_paths`, written by `ClearGoToHistory`
 - Tests: `Plugins/Core/core/tests/commands/test_places.py`,
-  `test_goto.py` and `Plugins/Core/core/tests/test_known_folders.py`
+  `test_goto.py`, `Plugins/Core/core/tests/test_known_folders.py` and
+  `test_env_var_suggestions.py`
