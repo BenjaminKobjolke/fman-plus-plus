@@ -251,6 +251,11 @@ TextInputPrompt #footer {
 	padding: 2px 7px 5px 7px;
 }
 
+/* The text viewer's line-number gutter (core/textviewer_lines.py) paints with this colour. */
+LineNumberGutter {
+	color: $muted_fg;
+}
+
 Quicksearch #query-container {
 	/*
 	 * The sole purpose of this Div is to draw an extra border at the bottom.

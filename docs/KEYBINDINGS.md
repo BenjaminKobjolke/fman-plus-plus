@@ -278,6 +278,12 @@ themselves — bind your own if you want search while editing):
 | `Home` / `End` | Jump to the top / bottom of the file (`Shift+Home` etc. still select, as in Qt) |
 | `PgUp` / `PgDown` | Page up / down |
 
+**Text viewer, both modes:**
+
+| Keys | Effect |
+|------|--------|
+| `Ctrl+G` | Go to line — asks for a line number and jumps there (`text_go_to_line`) |
+
 **Video-only defaults** (no equivalent in the other two viewers):
 
 | Keys | Effect |

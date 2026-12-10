@@ -16,7 +16,8 @@ moving the cursor itself: QTextCursor has no page-move operation, so Qt's own
 paging is only reachable through that method.
 
 go_to_line places the cursor for show_text_viewer(..., line=N), which the #
-content search (core/commands/content_search.py) uses to open a hit.
+content search (core/commands/content_search.py) uses to open a hit, and for
+the viewer's Go to line… command (core/textviewer_lines.py).
 """
 from core.key_bindings import VIEWER_KEY_BINDINGS_FILE, key_hint
 from core.textviewer_reload import scroll_to_end
@@ -25,13 +26,17 @@ from PyQt5.QtCore import QEvent, Qt, QTimer
 from PyQt5.QtGui import QKeyEvent, QTextCursor
 from PyQt5.QtWidgets import QPlainTextEdit
 
-def go_to_line(view, line):
-	"""Select 1-based `line` (or the last one) and scroll it to the middle."""
+def go_to_line(view, line, select=True):
+	"""
+	Put the cursor on 1-based `line` (clamped to the document), selecting it
+	unless `select` is False, and scroll it to the middle.
+	"""
 	document = view.document()
 	number = max(1, min(line, document.blockCount())) - 1
 	block = document.findBlockByNumber(number)
 	cursor = QTextCursor(block)
-	cursor.movePosition(QTextCursor.EndOfBlock, QTextCursor.KeepAnchor)
+	if select:
+		cursor.movePosition(QTextCursor.EndOfBlock, QTextCursor.KeepAnchor)
 	view.setTextCursor(cursor)
 	# The view is not laid out yet right after mounting, so centering now
 	# would measure an empty viewport.

@@ -51,13 +51,13 @@ searches the file-list widget and that's hidden while viewing).
 *Enable/Disable auto-reload*, *Enable/Disable tail mode (follow end)*,
 *Increase font size*, *Decrease font size*, *Reset font size*, *Find…*,
 *Find next*, *Find previous* (plus *Exit search mode* while searching — see
-[Search](#search)).
+[Search](#search)), *Hide/Show line numbers*, *Go to line…*.
 
 **Edit-mode entries:** *Save file*, *Save file as…*,
 *Revert / reload from disk*, *Enable/Disable auto-reload*,
 *Enable/Disable tail mode (follow end)*, *Increase font size*,
 *Decrease font size*, *Reset font size*, *Exit viewer*, *Find…*, *Find next*,
-*Find previous*.
+*Find previous*, *Hide/Show line numbers*, *Go to line…*.
 
 For files with a supported JSON or XML-based extension, the viewer pretty-prints
 valid content automatically. In view mode, *Show original* and *Pretty print*
@@ -164,6 +164,28 @@ Notes:
   shows a status message (`File changed on disk (not reloaded)`) instead of
   discarding your edits.
 
+## Line numbers
+
+A gutter on the left numbers every line, in view and edit mode:
+
+- Drawn in the theme's muted text colour (`muted_fg`, the `LineNumberGutter`
+  rule in `styles.qss`), and it follows the viewer's [zoom](#zoom).
+- A long line that wraps onto several rows shows its number on the first row
+  only.
+- Tail mode and auto-reload keep the numbers right as the file grows; the
+  gutter widens when the line count gains a digit.
+- *Hide line numbers* / *Show line numbers* in the viewer palette switches it.
+  The choice is remembered in `Core Settings.json` as
+  `text_viewer_line_numbers` (default `true`) and applies to the next viewer
+  that opens; a viewer already open in the other pane keeps its own state
+  until then.
+- *Go to line…* (**Ctrl+G**, view and edit mode) asks for a line number and
+  puts the cursor at the start of that line, scrolled to the middle. Out of
+  range numbers go to the first or last line; text that isn't a number shows
+  `Not a line number: <text>` in the status bar. Unlike
+  [Opening at a line](#opening-at-a-line) it selects nothing, so the next
+  keystroke while editing does not replace the line.
+
 ## Zoom
 
 The viewer has its own font-size zoom, independent of the file-list panes'
@@ -229,6 +251,8 @@ mode (see [Editing](#editing)).
 | `text_page_up`                | `PgUp` (view mode)       | both | Page up                 |
 | `text_page_down`              | `PgDown` (view mode)     | both | Page down               |
 | `text_reset_font_size`        | *(none — palette only)*  | both | Reset the viewer's own zoom (leaves the pane's alone) |
+| `text_toggle_line_numbers`    | *(none — palette only)*  | both | Show/hide the line-number gutter (remembered) |
+| `text_go_to_line`             | Ctrl+G                   | both | Ask for a line number and jump to it |
 | `text_search_exit`            | Escape (view mode, while searching) | both | Leave search mode |
 | `viewer_close`                | Escape/Enter/Backspace   | both | Close viewer (edit mode: with unsaved-changes prompt) |
 | `viewer_switch_panes`         | Tab                      | view only | Switch panes — deliberately not bindable in edit mode, where Tab always types |
@@ -496,6 +520,24 @@ genuinely separate concerns (reading a file vs. the Qt widget vs. zoom):
   - `core/tests/test_textviewer_cursor.py` covers all of it against a fake
     view (no `QApplication`), including the modified-key fallthrough and the
     rebound hint.
+- `src/main/resources/base/Plugins/Core/core/textviewer_lines.py` — the
+  line-number gutter and *Go to line…*, injected as a `ViewerLineNumbers`
+  collaborator with the same `actions`/`commands` shape as `ViewerCursor`:
+  - `LineNumberGutter` is a child widget of the view built on Qt's "Code
+    Editor" example: the view's left viewport margin makes room for it,
+    `updateRequest` repaints it and `blockCountChanged` resizes it, so the
+    reload code needed no change. It paints only the visible blocks, each at
+    the top of its block (the first visual row of a wrapped line), with the
+    view's font.
+  - An event filter on the view keeps the gutter's geometry on `Resize` and
+    its width on `FontChange` (zoom), so `PaneTextView` has no new overrides.
+  - The colour is a `styles.qss` rule, not `Theme.css`: `fman/impl/theme.py`
+    converts only a fixed list of `Theme.css` selectors.
+  - *Go to line…* reuses `go_to_line(view, n, select=False)` from
+    `core/textviewer_cursor.py`, which also clamps the number.
+  - `core/tests/test_textviewer_lines.py` mounts a real viewer offscreen and
+    covers the setting, the toggle, the width on growth and zoom, Go to line
+    and the palette/bindable entries in both modes.
 - `src/main/resources/base/Plugins/Core/core/textviewer_watch.py` — auto-reload
   and tail mode, also split out to stay under the 300-line cap:
   - `start_watch(path, on_changed, parent)` — wraps `QFileSystemWatcher`,

@@ -15,6 +15,7 @@ from core.key_bindings import (
 from core.textviewer_cursor import ViewerCursor, go_to_line
 from core.textviewer_format import ViewerFormat
 from core.textviewer_highlight import ViewerSyntax
+from core.textviewer_lines import ViewerLineNumbers
 from core.textviewer_io import MAX_VIEW_BYTES as _MAX_VIEW_BYTES, load_for_view
 from core.textviewer_pane import (
 	caret_fix_css, confirm_close, begin_new_view, mount_view,
@@ -47,6 +48,7 @@ class PaneTextView(QPlainTextEdit):
 		self._nav = ViewerNavigator(pane, 'text', on_close, self._on_renamed)
 		self._search = ViewerSearch(self)
 		self._cursor_keys = ViewerCursor(self)
+		self._lines = ViewerLineNumbers(self)
 		self._bg = bg
 		self._fg = fg
 		self._path = path
@@ -155,13 +157,11 @@ class PaneTextView(QPlainTextEdit):
 				commands['text_toggle_tail'] = lambda: toggle_tail(self)
 			if self._url is not None:
 				commands.update(self._nav.commands())
-		# Both modes: a bound key is dispatched before the edit-mode
-		# passthrough, so e.g. Ctrl+F keeps searching while typing, and a
-		# Ctrl+Home of your own still jumps to the top. Zoom in/out need no
-		# entry here - they follow the pane font-size shortcut, matched
-		# earlier by zoom_delta_for; only Reset ships no key at all.
+		# Both modes (bound keys run before the edit-mode passthrough). Zoom
+		# in/out follow the pane font-size shortcut (zoom_delta_for) instead.
 		commands.update(self._search.commands())
 		commands.update(self._cursor_keys.commands())
+		commands.update(self._lines.commands())
 		commands[RESET_COMMAND] = \
 			lambda: reset_view_font_size(self, self._apply_font_size)
 		return commands
@@ -217,9 +217,9 @@ class PaneTextView(QPlainTextEdit):
 				('Reload from disk', self._revert, '', 'text_reload'),
 			] + watch_actions + self._format.actions() \
 				+ self._syntax.actions() + zoom + nav_actions
-		# Listed in both modes (core/textviewer_cursor.py, _search.py).
+		# Listed in both modes (core/textviewer_cursor.py, _search.py, _lines.py).
 		return mode_actions + self._cursor_keys.actions() \
-			+ self._search.actions()
+			+ self._search.actions() + self._lines.actions()
 
 	def _enter_edit_mode(self):
 		if not self._editable:

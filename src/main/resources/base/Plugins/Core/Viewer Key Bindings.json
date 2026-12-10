@@ -1,4 +1,5 @@
 [
 	{ "keys": ["Ctrl+J"], "command": "viewer_next_file" },
-	{ "keys": ["Ctrl+K"], "command": "viewer_previous_file" }
+	{ "keys": ["Ctrl+K"], "command": "viewer_previous_file" },
+	{ "keys": ["Ctrl+G"], "command": "text_go_to_line" }
 ]
