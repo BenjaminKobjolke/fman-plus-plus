@@ -1,5 +1,6 @@
 """Dispatch commands that operate on an active UI automation session."""
 
+from dataclasses import dataclass
 import json
 import ntpath
 import os
@@ -19,6 +20,24 @@ from session_select import CURRENT_FILE, refresh_current
 from window_size import capture_screenshot, png_size
 
 
+@dataclass(frozen=True)
+class _Call:
+	"""One driver command and the session it runs against."""
+	args: object
+	session: dict
+	api: object
+	settle: object
+	state: dict | None
+
+	def get(self, path):
+		return self.api(self.session, 'GET', path)
+
+	def post_and_settle(self, path, payload):
+		result = self.api(self.session, 'POST', path, payload)
+		self.settle(self.args.settle)
+		return result
+
+
 def dispatch(args, session, api, settle):
 	profile = session.get('profile')
 	if profile is not None:
@@ -29,158 +48,170 @@ def dispatch(args, session, api, settle):
 		'window', 'native-windows', 'close-native-windows',
 	)
 	state = None if unfenced else guard_input(session, args, api)
-	if args.action == 'read-check':
-		return _read_check(session, state, api)
-	if args.action == 'editor-file':
-		return run_editor_file(args, session, settle)
-	if args.action in ('state', 'commands'):
-		return api(session, 'GET', '/v1/' + args.action)
-	if args.action == 'files':
-		return api(session, 'GET', '/v1/files?pane=%d' % args.pane)
-	if args.action == 'dialog':
-		return api(session, 'GET', '/v1/dialog')
-	if args.action == 'links':
-		return api(session, 'GET', '/v1/links')
-	if args.action == 'native-windows':
-		return api(session, 'GET', '/v1/native-windows')
-	if args.action == 'close-native-windows':
-		return api(session, 'POST', '/v1/native-windows/close', {})
-	if args.action == 'viewer':
-		return api(session, 'GET', '/v1/viewer?pane=%d' % args.pane)
-	if args.action == 'command':
-		payload = {
-			'name': args.name, 'args': json.loads(args.args_json),
-			'pane': args.pane,
-		}
-		try:
-			result = api(session, 'POST', '/v1/command', payload)
-		except (TimeoutError, URLError) as error:
-			if isinstance(error, URLError) and not isinstance(
-					error.reason, TimeoutError):
-				raise
-			try:
-				dialog = api(session, 'GET', '/v1/dialog').get('dialog')
-			except (OSError, RuntimeError, URLError):
-				raise error
-			if dialog is None:
-				raise error
-			return {'running': True, 'dialog': dialog}
-		settle(args.settle)
-		return result
-	if args.action == 'keys':
-		result = api(session, 'POST', '/v1/keys', {'keys': args.chords})
-		settle(args.settle)
-		return result
-	if args.action in ('key-down', 'key-up'):
-		operation = 'key_down' if args.action == 'key-down' else 'key_up'
-		result = api(session, 'POST', '/v1/keys', {operation: args.modifier})
-		settle(args.settle)
-		return result
-	if args.action == 'type':
-		result = api(session, 'POST', '/v1/keys', {'text': args.text})
-		settle(args.settle)
-		return result
-	if args.action == 'click':
-		if args.file is not None:
-			pane_index, file_url = _resolve_file_url(
-				state, args.pane, args.file)
-			payload = {'pane': pane_index, 'file': file_url}
-		else:
-			if args.y is None:
-				raise RuntimeError('Both --x and --y are required.')
-			payload = {'x': args.x, 'y': args.y}
-		payload.update({
-			'button': 'right' if args.right
-				else 'middle' if getattr(args, 'middle', False) else 'left',
-			'double': args.double,
-		})
-		result = api(session, 'POST', '/v1/click', payload)
-		settle(args.settle)
-		return result
-	if args.action == 'drag':
-		payload = {
-			'x': args.x, 'y': args.y, 'to_x': args.to_x, 'to_y': args.to_y,
-		}
-		result = api(session, 'POST', '/v1/drag', payload)
-		settle(args.settle)
-		return result
-	if args.action == 'drop':
-		action = 'default'
-		if args.copy:
-			action = 'copy'
-		elif args.move:
-			action = 'move'
-		payload = {
-			'pane': args.pane,
-			'files': guard_drop_sources(session, args.file),
-			'onto': args.onto,
-			'action': action,
-		}
-		result = api(session, 'POST', '/v1/drop', payload)
-		settle(args.settle)
-		return result
-	if args.action == 'drag-file':
-		source_pane = args.pane
-		_pane_path(state, args.to_pane)
-		files = [
-			_resolve_file_url(state, source_pane, file_name)[1]
-			for file_name in args.file
-		]
-		onto = None
-		if args.onto is not None:
-			onto = _resolve_file_url(state, args.to_pane, args.onto)[1]
-		action = 'default'
-		if args.copy:
-			action = 'copy'
-		elif args.move:
-			action = 'move'
-		result = api(session, 'POST', '/v1/drag-files', {
-			'source_pane': source_pane,
-			'files': files,
-			'pane': args.to_pane,
-			'onto': onto,
-			'action': action,
-		})
-		settle(args.settle)
-		return result
-	if args.action == 'hover':
-		result = api(session, 'POST', '/v1/hover', {
-			'x': args.x, 'y': args.y,
-		})
-		settle(args.settle)
-		return result
-	if args.action == 'window':
-		screen = getattr(args, 'screen', None)
-		x = getattr(args, 'x', None)
-		y = getattr(args, 'y', None)
-		if screen is not None and (x is not None or y is not None):
-			raise RuntimeError('--screen cannot be combined with --x or --y.')
-		payload = {'width': args.width, 'height': args.height}
-		payload.update({key: value for key, value in (
-			('x', x), ('y', y), ('screen', screen),
-		) if value is not None})
-		result = api(session, 'POST', '/v1/window', payload)
-		session['requested_window'] = {
-			'width': args.width, 'height': args.height,
-		}
-		session['window'] = result
-		session_file = Path(session['profile']).parent / SESSION_FILE
-		session_data = json.dumps(session, indent=2)
-		session_file.write_text(session_data, encoding='utf-8')
-		current_file = session_file.parent.parent / CURRENT_FILE
-		refresh_current(current_file, session)
-		return result
-	if args.action == 'screenshot':
-		data = capture_screenshot(
-			session, api, screen=getattr(args, 'screen', None))
-		Path(args.png_path).parent.mkdir(parents=True, exist_ok=True)
-		Path(args.png_path).write_bytes(data)
-		width, height = png_size(data)
-		return {
-			'path': str(Path(args.png_path).resolve()),
-			'width': width, 'height': height,
-		}
-	raise RuntimeError('Unknown command.')
+	handler = _HANDLERS.get(args.action)
+	if handler is None:
+		raise RuntimeError('Unknown command.')
+	return handler(_Call(args, session, api, settle, state))
+
+
+def _command(call):
+	args = call.args
+	payload = {
+		'name': args.name, 'args': json.loads(args.args_json),
+		'pane': args.pane,
+	}
+	try:
+		result = call.api(call.session, 'POST', '/v1/command', payload)
+	except (TimeoutError, URLError) as error:
+		return _running_command(call, error)
+	call.settle(args.settle)
+	return result
+
+
+def _running_command(call, error):
+	if isinstance(error, URLError) and not isinstance(
+			error.reason, TimeoutError):
+		raise error
+	try:
+		dialog = call.get('/v1/dialog').get('dialog')
+	except (OSError, RuntimeError, URLError):
+		raise error
+	if dialog is None:
+		raise error
+	return {'running': True, 'dialog': dialog}
+
+
+def _click(call):
+	args = call.args
+	if args.file is not None:
+		pane_index, file_url = _resolve_file_url(
+			call.state, args.pane, args.file)
+		payload = {'pane': pane_index, 'file': file_url}
+	elif args.y is None:
+		raise RuntimeError('Both --x and --y are required.')
+	else:
+		payload = {'x': args.x, 'y': args.y}
+	payload.update({
+		'button': 'right' if args.right
+			else 'middle' if getattr(args, 'middle', False) else 'left',
+		'double': args.double,
+	})
+	return call.post_and_settle('/v1/click', payload)
+
+
+def _drag(call):
+	args = call.args
+	return call.post_and_settle('/v1/drag', {
+		'x': args.x, 'y': args.y, 'to_x': args.to_x, 'to_y': args.to_y,
+	})
+
+
+def _drop_action(args):
+	if args.copy:
+		return 'copy'
+	if args.move:
+		return 'move'
+	return 'default'
+
+
+def _drop(call):
+	args = call.args
+	return call.post_and_settle('/v1/drop', {
+		'pane': args.pane,
+		'files': guard_drop_sources(call.session, args.file),
+		'onto': args.onto,
+		'action': _drop_action(args),
+	})
+
+
+def _drag_file(call):
+	args, state = call.args, call.state
+	source_pane = args.pane
+	_pane_path(state, args.to_pane)
+	files = [
+		_resolve_file_url(state, source_pane, file_name)[1]
+		for file_name in args.file
+	]
+	onto = None
+	if args.onto is not None:
+		onto = _resolve_file_url(state, args.to_pane, args.onto)[1]
+	return call.post_and_settle('/v1/drag-files', {
+		'source_pane': source_pane,
+		'files': files,
+		'pane': args.to_pane,
+		'onto': onto,
+		'action': _drop_action(args),
+	})
+
+
+def _window(call):
+	args, session = call.args, call.session
+	screen = getattr(args, 'screen', None)
+	x = getattr(args, 'x', None)
+	y = getattr(args, 'y', None)
+	if screen is not None and (x is not None or y is not None):
+		raise RuntimeError('--screen cannot be combined with --x or --y.')
+	payload = {'width': args.width, 'height': args.height}
+	payload.update({key: value for key, value in (
+		('x', x), ('y', y), ('screen', screen),
+	) if value is not None})
+	result = call.api(session, 'POST', '/v1/window', payload)
+	session['requested_window'] = {
+		'width': args.width, 'height': args.height,
+	}
+	session['window'] = result
+	session_file = Path(session['profile']).parent / SESSION_FILE
+	session_data = json.dumps(session, indent=2)
+	session_file.write_text(session_data, encoding='utf-8')
+	current_file = session_file.parent.parent / CURRENT_FILE
+	refresh_current(current_file, session)
+	return result
+
+
+def _screenshot(call):
+	args = call.args
+	data = capture_screenshot(
+		call.session, call.api, screen=getattr(args, 'screen', None))
+	Path(args.png_path).parent.mkdir(parents=True, exist_ok=True)
+	Path(args.png_path).write_bytes(data)
+	width, height = png_size(data)
+	return {
+		'path': str(Path(args.png_path).resolve()),
+		'width': width, 'height': height,
+	}
+
+
+_HANDLERS = {
+	'read-check': lambda call: _read_check(call.session, call.state, call.api),
+	'editor-file': lambda call: run_editor_file(
+		call.args, call.session, call.api),
+	'state': lambda call: call.get('/v1/state'),
+	'commands': lambda call: call.get('/v1/commands'),
+	'files': lambda call: call.get('/v1/files?pane=%d' % call.args.pane),
+	'dialog': lambda call: call.get('/v1/dialog'),
+	'links': lambda call: call.get('/v1/links'),
+	'native-windows': lambda call: call.get('/v1/native-windows'),
+	'close-native-windows': lambda call: call.api(
+		call.session, 'POST', '/v1/native-windows/close', {}),
+	'viewer': lambda call: call.get('/v1/viewer?pane=%d' % call.args.pane),
+	'command': _command,
+	'keys': lambda call: call.post_and_settle(
+		'/v1/keys', {'keys': call.args.chords}),
+	'key-down': lambda call: call.post_and_settle(
+		'/v1/keys', {'key_down': call.args.modifier}),
+	'key-up': lambda call: call.post_and_settle(
+		'/v1/keys', {'key_up': call.args.modifier}),
+	'type': lambda call: call.post_and_settle(
+		'/v1/keys', {'text': call.args.text}),
+	'click': _click,
+	'drag': _drag,
+	'drop': _drop,
+	'drag-file': _drag_file,
+	'hover': lambda call: call.post_and_settle(
+		'/v1/hover', {'x': call.args.x, 'y': call.args.y}),
+	'window': _window,
+	'screenshot': _screenshot,
+}
 
 
 def _read_check(session, state, api):
