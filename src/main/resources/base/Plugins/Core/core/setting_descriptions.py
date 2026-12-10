@@ -1,0 +1,93 @@
+"""One plain sentence per key of Core Settings.json, shown by Reset Core settings.
+
+Keys whose owner names them `*_SETTING` use that constant, which
+core/tests/test_setting_descriptions.py also scans for: a new one without a
+description fails that test. The rest are written out, because their owners
+use generic names (`SETTING_KEY`), keep them private, or build them at run
+time (folder refresh, viewer navigation).
+"""
+from core.auto_update import AUTO_UPDATE_INTERVAL_SETTING, AUTO_UPDATE_SETTING
+from core.disguised_programs import CONFIRM_SETTING, FLAG_SETTING
+from core.file_age import FILE_AGE_FULL_DAYS_SETTING, FILE_AGE_SCALE_SETTING, \
+	FILE_AGE_SHADING_SETTING, FILE_AGE_STYLE_SETTING
+from core.file_colors import FILE_COLOR_RULES_SETTING, FILE_COLORING_SETTING
+from core.folder_colors import FOLDER_COLORS_SETTING
+from core.plugin_hosts import PLUGIN_HOSTS_SETTING
+
+UNKNOWN_SETTING_DESCRIPTION = 'Not a known Core setting (hand edit or plugin).'
+
+SETTING_DESCRIPTIONS: dict[str, str] = {
+	'archive_handlers': 'Which file endings open as archives, and how.',
+	'ask_before_replacing_read_only':
+		'Ask before overwriting a read-only file.',
+	AUTO_UPDATE_SETTING: 'Install new fman versions automatically.',
+	AUTO_UPDATE_INTERVAL_SETTING: 'Hours between automatic update checks.',
+	'check_locked_files': 'Check for files locked by other programs first.',
+	CONFIRM_SETTING: 'Ask before opening a program named like a document.',
+	'confirm_copy': 'Ask before copying.',
+	'confirm_delete_permanently': 'Ask before deleting permanently.',
+	'confirm_move': 'Ask before moving.',
+	'confirm_move_to_trash': 'Ask before moving to the trash.',
+	'copy_paths_with_forward_slashes': 'Copy paths with / instead of \\.',
+	'deselect_after_transfer': 'Clear the selection after a copy or move.',
+	'dim_hidden_files': 'Draw hidden files faded while they are shown.',
+	'drive_space_refresh_seconds': 'Seconds between free-space updates.',
+	'editor': 'The external text editor fman opens files in.',
+	FILE_AGE_FULL_DAYS_SETTING: 'Days until a file counts as fully old.',
+	FILE_AGE_SCALE_SETTING: 'How file age maps to shading.',
+	FILE_AGE_SHADING_SETTING: 'Shade files by how old they are.',
+	FILE_AGE_STYLE_SETTING: 'What file-age shading changes.',
+	FILE_COLOR_RULES_SETTING: 'Your own rules for coloring files by name.',
+	FILE_COLORING_SETTING: 'Color files by their type.',
+	'file_mention_excluded': 'Files and folders the @ mention skips.',
+	'fit_name_column': 'Widen the name column to fit the pane.',
+	FLAG_SETTING: 'Mark programs named like documents.',
+	FOLDER_COLORS_SETTING: 'Name colors you gave to folders.',
+	'folder_tree_lines': 'Draw guide lines in the folder tree.',
+	'ftp_folder_refresh_seconds': 'Seconds between FTP folder refreshes.',
+	'goto_seed_default_paths': 'Offer common folders in Go to.',
+	'hidden_columns': 'Columns you hid in the panes.',
+	'image_viewer_advance_same_type':
+		'Image viewer: next and previous skip other file types.',
+	'image_viewer_zoom': 'Zoom of the image viewer.',
+	'local_folder_refresh_seconds': 'Seconds between local folder refreshes.',
+	'miller_columns_previews': 'Show previews in the column view.',
+	'miller_columns_tab_switches_pane':
+		'Tab switches panes in the column view.',
+	'modified_date_use_locale_format': 'Show dates in your system format.',
+	'name_without_extension': 'Show names without the file extension.',
+	'native_file_manager': 'The system file manager fman opens folders in.',
+	'network_file_icons': 'Show real file icons on network drives.',
+	'network_folder_refresh_seconds':
+		'Seconds between network folder refreshes.',
+	'os_icons_for_executables': 'Show the real icons of programs.',
+	'pane_font_size': 'Font size of the file panes.',
+	PLUGIN_HOSTS_SETTING: 'Extra sites to search for plugins.',
+	'queue_transfers': 'Run copies and moves one after the other.',
+	'refresh_ftp_folders': 'Refresh FTP folders on a timer.',
+	'refresh_local_folders': 'Refresh local folders on a timer.',
+	'refresh_network_folders': 'Refresh network folders on a timer.',
+	'remember_last_visited': 'Reopen the last folders at start.',
+	'selection_mask_history': 'Recent patterns you selected files by.',
+	'selection_summary_folder_sizes': 'Count folder sizes in the selection.',
+	'selection_summary_location': 'Where the selection summary shows.',
+	'shell_overlay_icons': 'Show overlay icons such as sync status.',
+	'show_overwrite_details': 'Show size and date when asking to overwrite.',
+	'taskbar_pinned_folders': 'Folders pinned to the taskbar jump list.',
+	'terminal': 'The program that opens a terminal here.',
+	'text_viewer_advance_same_type':
+		'Text viewer: next and previous skip other file types.',
+	'text_viewer_font_size': 'Font size of the text viewer.',
+	'text_viewer_line_numbers': 'Show line numbers in the text viewer.',
+	'thumbnail_locations': 'Folders that show thumbnails.',
+	'thumbnail_previews': 'Show thumbnail previews.',
+	'thumbnail_size': 'Size of thumbnails.',
+	'tree_follow_cursor': 'The folder tree follows the pane.',
+	'tree_root': 'The folder the folder tree starts at.',
+	'video_viewer_advance_same_type':
+		'Video viewer: next and previous skip other file types.',
+	'video_viewer_muted': 'Video viewer sound is muted.',
+	'video_viewer_volume': 'Volume of the video viewer.',
+	'viewer_close_after_delete': 'Close the viewer after deleting its file.',
+	'windrop_path': 'Where the WinDrop helper for drag and drop is.',
+}

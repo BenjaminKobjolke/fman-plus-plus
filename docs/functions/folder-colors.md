@@ -31,7 +31,8 @@ URL to color name, and survive restarts:
 
 Entries with an unknown color name are ignored. When the last color is
 removed, the key disappears. The color belongs to the path: a renamed or moved
-folder loses it.
+folder loses it. To clear every folder color at once, reset `folder_colors`
+with [Reset Core settings](reset-core-settings.md).
 
 ## Display
 

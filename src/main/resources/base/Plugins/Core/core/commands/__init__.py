@@ -38,7 +38,7 @@ _COMMAND_MODULES = (
 	'hidden_files', 'language',
 	'last_visited', 'link_target', 'locked_files', 'locking_processes', 'mixed_sorting',
 	'overwrite_details',
-	'read_only_overwrite',
+	'read_only_overwrite', 'reset_settings',
 	'navigation', 'network_shares', 'open_with', 'opening', 'pack', 'palette',
 	'pane_view', 'pane_size', 'swap_panes',
 	'places', 'plugins', 'release_notes', 'rename', 'run_as_admin', 'selection',

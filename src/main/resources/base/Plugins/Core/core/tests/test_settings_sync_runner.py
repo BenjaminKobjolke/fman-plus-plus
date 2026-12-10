@@ -23,7 +23,7 @@ class SettingsSyncRunnerTest(TestCase):
 			patch('core.settings_sync_runner.PLATFORM', 'Windows'),
 			patch('core.settings_sync.DATA_DIRECTORY', self.data_dir),
 			patch('core.user_bindings._SETTINGS_PLUGIN', self.settings_dir),
-			patch('core.user_bindings.PLATFORM', 'Windows'),
+			patch('core.settings.PLATFORM', 'Windows'),
 			patch('core.user_bindings._reload_settings_plugin'),
 			patch('core.settings_sync_runner.ask_conflict'),
 			patch('core.settings_sync_runner.show_status_message'),

@@ -193,5 +193,6 @@
 	"view_file": ["view", "internal viewer", "preview"],
 	"view_file_in_other_pane": ["view in other pane"],
 	"viewer_next_file": ["forward", "advance", "following file"],
-	"viewer_previous_file": ["back", "prior file", "preceding file"]
+	"viewer_previous_file": ["back", "prior file", "preceding file"],
+	"reset_core_settings": ["delete settings", "clear settings", "reset settings", "default settings", "folder color", "folder colour"]
 }

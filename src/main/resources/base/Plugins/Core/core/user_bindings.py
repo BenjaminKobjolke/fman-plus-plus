@@ -15,37 +15,28 @@ effective view (shipped + platform + user) fman itself dispatches from.
 """
 import json
 import os
-from os.path import dirname, join, splitext
+from os.path import dirname
 
 from core.key_bindings import builtin_key_active, get_shortcuts_for_command
-from fman import DATA_DIRECTORY, PLATFORM, load_json, load_plugin, unload_plugin
+from core.settings import USER_SETTINGS_DIR, load_user_json, user_settings_path
+from fman import load_json, load_plugin, unload_plugin
 
-_SETTINGS_PLUGIN = join(DATA_DIRECTORY, 'Plugins', 'User', 'Settings')
+# Read at call time, so tests can point it at a throwaway folder.
+_SETTINGS_PLUGIN = USER_SETTINGS_DIR
 
 def user_bindings_path(bindings_file):
 	"""
 	Where the user's own copy of `bindings_file` lives, e.g.
 	.../Plugins/User/Settings/Key Bindings (Windows).json.
 	"""
-	# Mirrors Config.locate's platform-specific name (see that module): its
-	# last candidate is what save_json writes to. Duplicated rather than
-	# reached for, since Config is reachable only through the running plugin
-	# support's private state.
-	base, ext = splitext(bindings_file)
-	return join(_SETTINGS_PLUGIN, '%s (%s)%s' % (base, PLATFORM, ext))
+	return user_settings_path(bindings_file, _SETTINGS_PLUGIN)
 
 def load_user_bindings(bindings_file):
 	"""
 	The user's own bindings as a list. Empty if the file is absent or the user
 	hand-edited it into something that isn't a JSON list.
 	"""
-	path = user_bindings_path(bindings_file)
-	try:
-		with open(path, encoding='utf-8') as f:
-			bindings = json.load(f)
-	except (OSError, ValueError):
-		return []
-	return bindings if isinstance(bindings, list) else []
+	return load_user_json(bindings_file, list, _SETTINGS_PLUGIN)
 
 def save_user_bindings(bindings_file, bindings):
 	"""
