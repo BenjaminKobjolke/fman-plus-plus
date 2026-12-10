@@ -188,6 +188,14 @@ session to try a different style or scale. The theme changes live with the
 `Select theme` palette command; compact view, hidden files, and shading can be
 changed with their palette commands.
 
+`--test-editor` sets a stand-in text editor as the isolated profile's `editor`
+in `Core Settings.json`, so Edit theme (and other Edit commands) open their file
+without the "Editor is currently not configured. Please pick one." prompt. The
+stand-in only records which file fman handed it; change that file with
+`editor-file` (see [Test editor and `editor-file`](#test-editor-and-editor-file)).
+It is opt-in, so an ordinary session still shows the prompt and the prompt stays
+checkable. Combining it with an `editor` key in `--core-settings` is refused.
+
 `--deep N` creates a six-level `deep/level_1/.../level_6` folder tree in the
 left fixture, with `N` empty `sibling_0000`-style folders at each level above
 `level_6`. The maximum is 5000 siblings per level. It is opt-in; `launch` adds
@@ -368,6 +376,58 @@ still running and cannot be updated, with `topmost: true`. After Retry, poll
 `sentinel_present: true`, the same installed version, and a process with
 `started_after_update: true`.
 
+## Test editor and `editor-file`
+
+`launch --test-editor` writes `tools/fman_ui/test_editor.py` as the profile's
+text editor. When fman opens a file with it, the stand-in writes
+`editor_receipt.json` with that file's path into the session folder and exits;
+it never changes the file. On Windows it runs with `pythonw.exe` next to the
+driver's Python when that exists, so no console window takes focus from fman.
+
+`editor-file` reads the file named in that receipt. Without options it returns
+the file's path and JSON contents, so an agent can read a generated theme
+first. `--set KEY=VALUE` and `--remove KEY` change it; both may be repeated.
+`KEY` is a dotted path into the JSON object (`colors.pane_active_bg`); `--set`
+creates missing parent objects. `VALUE` is parsed as JSON when it parses
+(`0.9`, `true`, `"text"`), otherwise kept as a string (`#112233`). Sets apply
+before removes. The result is `{"path", "changed", "removed", "contents"}`;
+`removed` maps each `--remove` key to `true`, or `false` when it was not there,
+which is not an error. A change is saved as UTF-8 JSON (indent 2, trailing
+newline) by atomic replace, which the theme watcher follows, then the command
+waits `--settle` milliseconds (default 800; a theme reload takes about a third
+of a second).
+
+Both the stand-in and `editor-file` accept only regular files inside the
+session's `profile` folder and refuse symbolic links and other reparse points,
+so nothing outside the temporary session is read or written. `editor-file`
+fails with a clear error when nothing was opened with the test editor yet.
+
+## Example: change theme colors (validation task #2935)
+
+Edit theme writes a copy of the current theme to the profile's `Themes` folder
+and opens it with the editor. Give the stand-in a moment to start, read the
+file, then set the active and inactive pane backgrounds (token names from
+`docs/THEMES.md`, "Active and inactive pane"):
+
+```bat
+tools\fman_ui.bat launch --test-editor
+tools\fman_ui.bat command edit_theme --settle 2000
+tools\fman_ui.bat editor-file
+tools\fman_ui.bat editor-file --set colors.pane_active_bg=#203040 --set colors.pane_inactive_bg=#402020
+tools\fman_ui.bat screenshot %TEMP%\fman-pane-colors-left.png
+tools\fman_ui.bat keys Tab
+tools\fman_ui.bat screenshot %TEMP%\fman-pane-colors-right.png
+tools\fman_ui.bat editor-file --remove colors.pane_active_bg --remove colors.pane_inactive_bg
+tools\fman_ui.bat screenshot %TEMP%\fman-pane-colors-restored.png
+tools\fman_ui.bat close
+```
+
+`type Edit theme` in the command palette (`keys Ctrl+Shift+P`, then
+`keys Return`) reaches the same command. If the first `editor-file` reports
+that nothing was opened yet, run it once more. The first two screenshots show
+the focused pane in `#203040` and the other in `#402020`, swapping after Tab;
+the last shows the theme's own pane background again.
+
 ## Use by the tickets watcher
 
 The tickets watcher's validation agent finds this driver through the
@@ -376,7 +436,7 @@ The tickets watcher's validation agent finds this driver through the
 paths must stay real files inside
 the checkout or the watcher ignores the key. Agents may use `--large`, `--deep`,
 `--archive`, `--network-share`, `--mapped-drive`, `read-check`,
-`--core-settings`, `--drop-plugin`, `drop`,
+`--core-settings`, `--test-editor`, `editor-file`, `--drop-plugin`, `drop`,
 `drag-file` and `restart` to
 check settings across a restart; these options stay inside the temporary fixture
 and profile. Agents may use the `installer` actions for the Windows installer
