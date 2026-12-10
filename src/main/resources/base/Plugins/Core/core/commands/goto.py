@@ -4,7 +4,8 @@ from core.suggest_locations import SuggestLocations
 from core.palette_switch import COMMAND_PALETTE, GO_TO, palette_exit_keys, \
 	run_palette_switch, strip_command_prefix, goto_query_exit
 from fman import DirectoryPaneCommand, show_quicksearch, PLATFORM, load_json, \
-	DirectoryPaneListener, is_incognito, translate, QuicksearchExit
+	DirectoryPaneListener, is_incognito, translate, QuicksearchExit, \
+	ApplicationCommand, save_json, show_status_message
 from fman.localization_keys import GOTO_TITLE
 from fman.fs import exists, resolve
 from fman.url import as_url, splitscheme, as_human_readable
@@ -18,7 +19,7 @@ import os
 import re
 import sys
 
-__all__ = ['GoTo', 'GoToListener']
+__all__ = ['GoTo', 'GoToListener', 'ClearGoToHistory']
 
 class GoTo(DirectoryPaneCommand):
 	def __call__(self, query='', continue_typing=False):
@@ -209,6 +210,14 @@ class GoToListener(DirectoryPaneListener):
 			# Spend a little time cleaning up outdated paths. This method is
 			# called asynchronously, so no problem performing some work here.
 			_remove_nonexistent(visited_paths, timeout_secs=0.01)
+
+class ClearGoToHistory(ApplicationCommand):
+	aliases = ('Clear Go To history',)
+
+	def __call__(self):
+		load_json('Visited Paths.json', default={}, save_on_quit=True).clear()
+		save_json('Visited Paths.json')
+		show_status_message('Go To history cleared', timeout_secs=3)
 
 def _with_well_known_dirs(visited_paths):
 	# Home, Desktop, Documents and Downloads stay suggestable forever, not just

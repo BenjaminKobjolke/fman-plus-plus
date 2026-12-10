@@ -1,5 +1,6 @@
+from core.commands import ClearGoToHistory
 from core.commands.goto import _shrink_visited_paths, _with_well_known_dirs, \
-	GoTo, GoToListener
+	GoTo, GoToListener, ClearGoToHistory as ClearCommand
 from core.palette_switch import goto_query_exit
 from core.suggest_locations import SuggestLocations
 from core.util import filenotfounderror
@@ -452,3 +453,23 @@ class SuggestLocationsTest(TestCase):
 		return path.replace('/', os.sep)
 	def _full_range(self, string):
 		return list(range(len(string)))
+
+
+class GoToCommandsTest(TestCase):
+	def test_clear_empties_visited_paths_and_saves(self):
+		visited_paths = {'C:\\a': 3, 'C:\\b': 1}
+		with (
+			patch('core.commands.goto.load_json', return_value=visited_paths),
+			patch('core.commands.goto.save_json') as save_json,
+			patch('core.commands.goto.show_status_message') as show_status,
+		):
+			ClearCommand(None)()
+		self.assertEqual({}, visited_paths)
+		save_json.assert_called_once_with('Visited Paths.json')
+		show_status.assert_called_once_with(
+			'Go To history cleared', timeout_secs=3
+		)
+
+	def test_registered_with_alias(self):
+		self.assertIs(ClearGoToHistory, ClearCommand)
+		self.assertEqual(('Clear Go To history',), ClearCommand.aliases)

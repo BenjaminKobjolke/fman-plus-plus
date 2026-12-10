@@ -26,7 +26,7 @@ EXPECTED = frozenset({
 	'CheckForUpdates', 'SetAutomaticUpdateInterval', 'PluginSyncOnStartup',
 	'CloseMountedViewOnLeave',
 	'ClearHiddenAttribute',
-	'ClearLastVisitedHistory',
+	'ClearGoToHistory', 'ClearLastVisitedHistory',
 	'CommandPalette', 'CompareDirectories', 'Copy', 'CopyFileName', 'CopyFilePath',
 	'CopyPathsToClipboard', 'ConnectNetworkShare', 'ForceCopy', 'ForceMove',
 	'CopyToClipboard', 'DuplicateFile',

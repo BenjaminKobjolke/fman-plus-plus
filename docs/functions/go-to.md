@@ -34,6 +34,10 @@ current drive, and a bare drive letter (`E:`) gets its backslash added.
 If the directory you pick has since been deleted, fman drops it from
 `Visited Paths.json` instead of showing an error, so it stops being suggested.
 
+**Clear Go To history** empties `Visited Paths.json`, so the prompt falls back
+to the home, Desktop, Documents and Downloads suggestions. It is a command
+palette entry: type `>` in Go To to switch to the palette and search for it.
+
 ## Incognito mode
 
 Run **Toggle incognito mode** from the command palette to temporarily stop
@@ -154,7 +158,7 @@ Bind any of them to a key in `Key Bindings.json` like any other command
 - Destination commands: `Plugins/Core/core/commands/places.py`
   (`_GoToDirectory` and its subclasses)
 - GoTo prompt and listener: `Plugins/Core/core/commands/goto.py`
-  (`GoTo`, `GoToListener`, `_with_well_known_dirs`)
+  (`GoTo`, `GoToListener`, `ClearGoToHistory`, `_with_well_known_dirs`)
 - Suggestion engine: `Plugins/Core/core/suggest_locations.py`
   (`SuggestLocations`, `unexpand_user`)
 - Where the everyday four actually live, and their names (registry-backed):
