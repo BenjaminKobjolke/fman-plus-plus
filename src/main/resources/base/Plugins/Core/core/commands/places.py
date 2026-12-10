@@ -5,11 +5,13 @@ It suggests the non-hidden subdirs of your home directory
 (`GoTo._get_default_paths`), which leaves out exactly the interesting ones:
 AppData, ProgramData and %TEMP% are hidden, and Desktop / Documents /
 Downloads move out from under `~` as soon as OneDrive takes them over. Each
-command here gives one such place a name you can find by typing it.
+command here gives one such place a name you can find by typing it. The Run
+dialog's `shell:` folders (Startup, SendTo, Recent) are named here too.
 """
 
 from core.commands.util import get_desktop, get_documents, get_downloads, \
 	get_home, get_program_files, get_program_files_x86
+from core.known_folders import known_folder_path
 from fman import DATA_DIRECTORY, DirectoryPaneCommand, PLATFORM
 from fman.url import as_url
 from os.path import expanduser
@@ -105,8 +107,30 @@ if PLATFORM == 'Windows':
 
 	__all__ += [
 		'GoToLocalAppData', 'GoToProgramData', 'GoToProgramFiles',
-		'GoToProgramFilesX86', 'GoToNetwork'
+		'GoToProgramFilesX86', 'GoToNetwork', 'GoToStartup', 'GoToSendTo',
+		'GoToRecent'
 	]
+
+	class GoToStartup(_GoToDirectory):
+
+		aliases = ('Go to Startup folder',)
+
+		def get_directory(self):
+			return known_folder_path('Startup')
+
+	class GoToSendTo(_GoToDirectory):
+
+		aliases = ('Go to SendTo folder',)
+
+		def get_directory(self):
+			return known_folder_path('SendTo')
+
+	class GoToRecent(_GoToDirectory):
+
+		aliases = ('Go to Recent folder',)
+
+		def get_directory(self):
+			return known_folder_path('Recent')
 
 	class GoToNetwork(DirectoryPaneCommand):
 

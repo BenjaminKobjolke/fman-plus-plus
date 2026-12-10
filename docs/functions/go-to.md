@@ -91,6 +91,9 @@ One command per well-known destination, all reachable from the
 | `go_to_program_data` | Go to ProgramData | `%PROGRAMDATA%` | Windows |
 | `go_to_program_files` | Go to Program Files | `%ProgramW6432%` | Windows |
 | `go_to_program_files_x86` | Go to Program Files (x86) | `%ProgramFiles%` | Windows |
+| `go_to_startup` | Go to Startup folder | your Startup folder (`shell:startup`) | Windows |
+| `go_to_send_to` | Go to SendTo folder | your SendTo folder (`shell:sendto`) | Windows |
+| `go_to_recent` | Go to Recent folder | your Recent items folder (`shell:recent`) | Windows |
 
 And the rest of the navigation family, for orientation:
 
@@ -101,7 +104,8 @@ And the rest of the navigation family, for orientation:
 | `go_forward` | Go forward | `Alt+Right` (`Cmd+Right` on macOS) |
 | `go_to_root_of_current_drive` | Go to root of current drive | `Ctrl+\` (Windows only) |
 
-*Home*, *user profile*, *appdata*, *roaming*, *plugins folder*, *%temp%*, *installed programs*
+*Home*, *user profile*, *appdata*, *roaming*, *plugins folder*, *%temp%*, *installed programs*,
+*shell:startup*, *autostart*, *sendto*, *recent*
 and friends find these rows too — they are hidden keywords, so the row still
 reads "Go home". See
 [the command palette](../COMMAND_PALLETTE.md#hidden-search-keywords).
@@ -166,6 +170,12 @@ Bind any of them to a key in `Key Bindings.json` like any other command
 - **They open in the active pane**, through the same `open_directory` command
   GoTo uses, which reports an unreadable directory gracefully instead of
   raising.
+- **Go To understands `shell:` names** (Windows). Any name the Run dialog
+  accepts — `shell:startup`, `shell:appdata`, `shell:sendto`,
+  `shell:common startup`, … — optionally followed by `\subfolder`, opens the
+  folder Windows' Known Folder Manager names for it, so a moved or redirected
+  folder still opens where it really is. A virtual location without a folder
+  on disk (`shell:RecycleBinFolder`) or an unknown name shows a short alert.
 - **The onboarding tutorial still teaches `~`.** Typing it into GoTo remains
   the fastest route home once your hands are already on `Ctrl+P`; *Go home*
   is the discoverable one.
@@ -176,6 +186,8 @@ Bind any of them to a key in `Key Bindings.json` like any other command
   (`_GoToDirectory` and its subclasses)
 - GoTo prompt and listener: `Plugins/Core/core/commands/goto.py`
   (`GoTo`, `GoToListener`, `ClearGoToHistory`, `_with_well_known_dirs`)
+- `shell:` names, for GoTo and the Startup/SendTo/Recent commands:
+  `Plugins/Core/core/known_folders.py`
 - Suggestion engine: `Plugins/Core/core/suggest_locations.py`
   (`SuggestLocations`, `unexpand_user`)
 - Where the everyday four actually live, and their names (registry-backed):
@@ -190,5 +202,5 @@ Bind any of them to a key in `Key Bindings.json` like any other command
   paths and shrunk to 250 when it grows past that
 - First-run seed switch: `goto_seed_default_paths` in `Core Settings.json`,
   read in `GoTo._get_visited_paths`, written by `ClearGoToHistory`
-- Tests: `Plugins/Core/core/tests/commands/test_places.py` and
-  `test_goto.py`
+- Tests: `Plugins/Core/core/tests/commands/test_places.py`,
+  `test_goto.py` and `Plugins/Core/core/tests/test_known_folders.py`

@@ -88,3 +88,21 @@ class ShellFolderTest(TestCase):
 		self.assertEqual(
 			expanduser('~/Desktop'), shell_folder('Desktop', '~/Desktop')
 		)
+
+@skipUnless(PLATFORM == 'Windows', 'Shell folders only exist on Windows.')
+class ShellFolderCommandsTest(TestCase):
+	def test_aliases(self):
+		from core.commands.places import GoToRecent, GoToSendTo, GoToStartup
+
+		self.assertEqual(('Go to Startup folder',), GoToStartup.aliases)
+		self.assertEqual(('Go to SendTo folder',), GoToSendTo.aliases)
+		self.assertEqual(('Go to Recent folder',), GoToRecent.aliases)
+
+	def test_startup_asks_windows_for_the_folder(self):
+		from core.commands.places import GoToStartup
+
+		with patch(
+			'core.commands.places.known_folder_path', return_value=r'C:\S'
+		) as lookup:
+			self.assertEqual(r'C:\S', GoToStartup(None).get_directory())
+		lookup.assert_called_once_with('Startup')

@@ -6,7 +6,7 @@ from core.palette_switch import COMMAND_PALETTE, GO_TO, palette_exit_keys, \
 	run_palette_switch, strip_command_prefix, goto_query_exit
 from fman import DirectoryPaneCommand, show_quicksearch, PLATFORM, load_json, \
 	DirectoryPaneListener, is_incognito, translate, QuicksearchExit, \
-	ApplicationCommand, save_json, show_status_message
+	ApplicationCommand, save_json, show_status_message, show_alert
 from fman.localization_keys import GOTO_TITLE
 from fman.fs import exists, resolve
 from fman.url import as_url, splitscheme, as_human_readable
@@ -23,6 +23,7 @@ import sys
 __all__ = ['GoTo', 'GoToListener', 'ClearGoToHistory']
 
 SEED_DEFAULT_PATHS_KEY = 'goto_seed_default_paths'
+UNKNOWN_SHELL_FOLDER = '%s is not a folder fman++ can open.'
 
 class GoTo(DirectoryPaneCommand):
 	def __call__(self, query='', continue_typing=False):
@@ -65,6 +66,9 @@ class GoTo(DirectoryPaneCommand):
 				run_palette_switch(self.pane, result)
 				return
 			url = self._get_target_location(*result)
+			if url is None:
+				show_alert(UNKNOWN_SHELL_FOLDER % result[0].strip())
+				return
 			if exists(url):
 				# Use OpenDirectory because it handles errors gracefully:
 				self.pane.run_command('open_directory', {'url': url})
@@ -86,6 +90,10 @@ class GoTo(DirectoryPaneCommand):
 			return as_url(suggested_dir)
 		if PLATFORM == 'Windows':
 			from core.fs.local.windows.shares import parse_share_address
+			from core.known_folders import is_shell_name, resolve_shell_name
+			if is_shell_name(query):
+				path = resolve_shell_name(query.rstrip())
+				return as_url(path) if path else None
 			address = parse_share_address(query)
 			if address is not None:
 				return address.as_fman_url()

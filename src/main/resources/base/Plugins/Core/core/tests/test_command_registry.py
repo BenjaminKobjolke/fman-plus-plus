@@ -42,7 +42,7 @@ EXPECTED = frozenset({
 	'FindLockingProcesses', 'GoToDocuments', 'GoToDownloads', 'GoToListener',
 	'GoToLocalAppData',
 	'GoToNetwork', 'GoToPluginsDirectory', 'GoToProgramData', 'GoToProgramFiles',
-	'GoToProgramFilesX86',
+	'GoToProgramFilesX86', 'GoToRecent', 'GoToSendTo', 'GoToStartup',
 	'GoToRootOfCurrentDrive', 'GoToTemp', 'GoUp', 'Help', 'HistoryListener',
 	'IncreasePaneFontSize', 'InitColumnVisibility', 'InitHiddenFilesFilter',
 	'InitThumbnailView',

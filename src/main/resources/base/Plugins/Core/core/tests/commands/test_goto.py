@@ -489,3 +489,40 @@ class GoToCommandsTest(TestCase):
 	def test_registered_with_alias(self):
 		self.assertIs(ClearGoToHistory, ClearCommand)
 		self.assertEqual(('Clear Go To history',), ClearCommand.aliases)
+
+
+@skipIf(PLATFORM != 'Windows', 'shell: names only exist on Windows')
+class GoToShellNameTest(TestCase):
+	def test_shell_name_opens_resolved_folder(self):
+		with patch(
+			'core.known_folders.resolve_shell_name', return_value=r'C:\Startup'
+		):
+			result = GoTo(Mock())._get_target_location('shell:startup', None)
+		self.assertEqual(as_url(r'C:\Startup'), result)
+
+	def test_unknown_shell_name_is_none(self):
+		with patch('core.known_folders.resolve_shell_name', return_value=None):
+			self.assertIsNone(
+				GoTo(Mock())._get_target_location('shell:nope', None)
+			)
+
+	def test_suggested_dir_wins_over_shell_name(self):
+		with patch('core.known_folders.resolve_shell_name') as resolve:
+			result = GoTo(Mock())._get_target_location('shell:startup', r'C:\A')
+		resolve.assert_not_called()
+		self.assertEqual(as_url(r'C:\A'), result)
+
+	def test_unknown_shell_name_shows_alert(self):
+		pane = Mock()
+		command = GoTo(pane)
+		with patch.object(command, '_get_visited_paths', return_value={}), \
+				patch('core.commands.goto.SuggestLocations'), \
+				patch(
+					'core.commands.goto.show_quicksearch',
+					return_value=('shell:nope ', None)
+				), \
+				patch('core.known_folders.resolve_shell_name', return_value=None), \
+				patch('core.commands.goto.show_alert') as alert:
+			command()
+		alert.assert_called_once_with('shell:nope is not a folder fman++ can open.')
+		pane.run_command.assert_not_called()
