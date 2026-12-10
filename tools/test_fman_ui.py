@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import test_fman_ui_session_reaper
 import test_fman_ui_fixtures
 import test_fman_ui_network_share
+import test_fman_ui_shortcuts
 import test_fman_ui_launch
 import test_fman_ui_startup_prompts
 import test_fman_ui_restart
@@ -72,6 +73,11 @@ class FmanUiParserTest(TestCase):
 		self.assertTrue(parser().parse_args(
 			['launch', '--network-share']).network_share)
 		self.assertFalse(parser().parse_args(['launch']).network_share)
+
+	def test_accepts_shortcuts(self):
+		self.assertTrue(parser().parse_args(
+			['launch', '--shortcuts']).shortcuts)
+		self.assertFalse(parser().parse_args(['launch']).shortcuts)
 
 	def test_accepts_previous_version(self):
 		args = parser().parse_args([

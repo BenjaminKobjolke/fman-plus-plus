@@ -32,6 +32,7 @@ from fixtures import (
 from plugin_info_catalog import plugin_info_catalog
 from mapped_drive import map_drive, unmap_session_drive
 from network_share import make_network_share
+from shortcut_fixtures import make_shortcut_fixtures
 from dispatch import dispatch
 from session_reaper import (
 	SESSION_FILE, close_session, fman_process_identity, kill_process,
@@ -185,6 +186,11 @@ def _validate_launch_args(args):
 		raise ValueError('--mapped-drive is supported on Windows only.')
 	if mapped_drive and (args.left or args.right):
 		raise ValueError('--mapped-drive cannot be combined with --left or --right.')
+	shortcuts = getattr(args, 'shortcuts', False)
+	if shortcuts and os.name != 'nt':
+		raise ValueError('--shortcuts is supported on Windows only.')
+	if shortcuts and (args.left or mapped_drive):
+		raise ValueError('--shortcuts cannot be combined with --left or --mapped-drive.')
 	if first_start and previous_version is not None:
 		raise ValueError('--first-start cannot be used with --previous-version.')
 	if previous_version is not None and not previous_version.strip():
@@ -359,6 +365,8 @@ def _launch(args):
 			fixture = make_network_share(session_root, now)
 			session['network_share'] = fixture.url
 			session['network_share_unc'] = fixture.unc
+		if getattr(args, 'shortcuts', False):
+			session['shortcuts'] = make_shortcut_fixtures(left).to_dict()
 		_write_session(session, session_root)
 		_start_fman(session, session_root)
 		_write_session(session, session_root)

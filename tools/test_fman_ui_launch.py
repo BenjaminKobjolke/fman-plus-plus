@@ -77,7 +77,7 @@ class FmanUiLaunchTest(TestCase):
 			archive_large_file=False,
 			core_settings=None, left=None,
 			previous_version=None, first_start=False, demo=None,
-		network_share=False, platform_test_plugin=False):
+		network_share=False, platform_test_plugin=False, shortcuts=False):
 		patches = (
 			patch.dict(os.environ, {'TEMP': temp}),
 			patch.object(fman_ui, '_reserve_port', return_value=45678),
@@ -108,7 +108,7 @@ class FmanUiLaunchTest(TestCase):
 				core_settings=core_settings,
 				previous_version=previous_version, first_start=first_start,
 				demo=demo, network_share=network_share,
-				platform_test_plugin=platform_test_plugin))
+				platform_test_plugin=platform_test_plugin, shortcuts=shortcuts))
 			self.popen_calls = popen.call_args_list
 			self.api_calls = api.call_args_list
 			return session
@@ -239,6 +239,33 @@ class FmanUiLaunchTest(TestCase):
 			self.assertTrue((Path(session['profile']).parent / 'share' /
 				'visible.txt').is_file())
 
+	def test_launch_creates_shortcut_fixtures_before_fman_starts(self):
+		order = []
+		fixtures = SimpleNamespace(to_dict=lambda: {
+			'local': 'l.lnk', 'offline': 'o.lnk', 'offline_target': r'\\x\y',
+		})
+		def make(left):
+			order.append(('shortcuts', left))
+			return fixtures
+		with TemporaryDirectory() as temp, \
+			patch.object(fman_ui.os, 'name', 'nt'), \
+			patch.object(fman_ui, 'make_shortcut_fixtures', side_effect=make), \
+			patch.object(fman_ui, '_start_fman',
+				side_effect=lambda *_args: order.append(('start', None))):
+			session = self._launch(temp, shortcuts=True)
+		self.assertEqual(
+			[('shortcuts', Path(session['left'])), ('start', None)], order)
+		self.assertEqual(fixtures.to_dict(), session['shortcuts'])
+
+	def test_launch_rejects_shortcuts_outside_windows(self):
+		with TemporaryDirectory() as temp, patch.dict(os.environ, {'TEMP': temp}):
+			# Restore os.name before Path() runs again: it picks the class from it.
+			with patch.object(fman_ui.os, 'name', 'posix'), \
+				self.assertRaisesRegex(ValueError, 'Windows only'):
+				fman_ui._launch(SimpleNamespace(left=None, right=None, large=0,
+					deep=0, archive=0, core_settings=None, shortcuts=True))
+			self.assertFalse((Path(temp) / 'fman-ui').exists())
+
 	def test_launch_with_caller_left_does_not_create_deep_fixture(self):
 		with TemporaryDirectory() as temp:
 			left = Path(temp) / 'provided-left'
@@ -367,6 +394,10 @@ class FmanUiLaunchTest(TestCase):
 				SimpleNamespace(left=None, right=None, large=0, deep=0, archive=0,
 					core_settings=None, previous_version='1.0.0',
 					first_start=True),
+				SimpleNamespace(left=temp, right=None, large=0, deep=0, archive=0,
+					core_settings=None, shortcuts=True),
+				SimpleNamespace(left=None, right=None, large=0, deep=0, archive=0,
+					core_settings=None, shortcuts=True, mapped_drive=True),
 			):
 				with self.subTest(args=args), self.assertRaises(ValueError):
 					fman_ui._launch(args)

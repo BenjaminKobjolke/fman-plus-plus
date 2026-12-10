@@ -24,6 +24,9 @@ def parser():
 	launch.add_argument('--network-share', action='store_true',
 		help=("create a share folder reachable as "
 			"\\\\localhost\\<drive>$ for network checks"))
+	launch.add_argument('--shortcuts', action='store_true',
+		help=("add a normal and an unreachable-network folder shortcut "
+			"to the left fixture (Windows only)"))
 	launch.add_argument('--mapped-drive', action='store_true',
 		help="create an isolated Windows drive-letter fixture for Open with")
 	launch.add_argument('--virtual-phone', action='store_true',
