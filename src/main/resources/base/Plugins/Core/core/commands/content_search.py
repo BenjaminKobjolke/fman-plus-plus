@@ -27,7 +27,7 @@ import os
 __all__ = ['SearchFileContents']
 
 class SearchFileContents(DirectoryPaneCommand):
-	aliases = ('Search file contents', 'Find in files')
+	aliases = ('Search file contents',)
 	def __call__(self, query='', continue_typing=False):
 		url = self.pane.get_path()
 		if not is_file_url(url):

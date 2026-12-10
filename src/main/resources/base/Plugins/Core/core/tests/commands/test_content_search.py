@@ -1,11 +1,16 @@
+from core.command_keywords import COMMAND_KEYWORDS_FILE
 from core.commands.content_search import SearchFileContents, suggest_contents
+from core.commands.palette import CommandPalette
 from core.content_search import ContentHit
+from core.quicksearch_matchers import match_titles_or_keywords
 from core.tests.commands import FakePane
 from fman import QuicksearchExit
 from fman.url import as_url
-from os.path import abspath, join
+from os.path import abspath, dirname, join
 from unittest import TestCase
 from unittest.mock import patch
+
+import json
 
 _ROOT = abspath('proj')
 _MODULE = 'core.commands.content_search.'
@@ -15,6 +20,26 @@ def _hit(rel_path='src/app.py', line_number=12, text='def foo():'):
 	return ContentHit(
 		join(_ROOT, native), native, line_number, text, [4, 5, 6]
 	)
+
+class PaletteNameTest(TestCase):
+	def test_palette_shows_one_name(self):
+		self.assertEqual(('Search file contents',), SearchFileContents.aliases)
+	def test_find_in_files_is_a_keyword(self):
+		self.assertIn('find in files', self._keywords())
+	def test_find_in_files_rows_keep_the_palette_name(self):
+		match = match_titles_or_keywords(
+			CommandPalette._MATCHERS, ['search file contents'],
+			tuple(self._keywords()), 'find in files'
+		)
+		self.assertEqual(0, match[1])
+	def _keywords(self):
+		# core/tests/commands/ -> Plugins/Core/, where the JSON ships.
+		path = join(
+			dirname(dirname(dirname(dirname(__file__)))),
+			COMMAND_KEYWORDS_FILE
+		)
+		with open(path, 'r', encoding='utf-8') as f:
+			return json.load(f)['search_file_contents']
 
 class SuggestContentsTest(TestCase):
 	def test_titles_show_path_line_and_text(self):

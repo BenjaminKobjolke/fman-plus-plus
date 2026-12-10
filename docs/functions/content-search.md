@@ -13,15 +13,17 @@ Nothing has to be installed: the search is built in.
 
 ## Usage
 
-1. Press **`#`** in a pane, or run **Search file contents** (also found as
-   **Find in files**) from the command palette. Typing `#` at the start of
+1. Press **`#`** in a pane, or run **Search file contents** from the
+   command palette (typing *find in files* or *grep* finds it too). Typing `#` at the start of
    Go To or of the `@` popup switches here too.
 2. Type a word or a few words. A line is listed when it holds every word, in
    any order and without regard to case: `load settings` finds
    `def load_settings():`. An empty query lists nothing and reads no files.
 3. Press **`Enter`**. A text file opens in the internal
    [text viewer](../views/TEXT_VIEWER.md#opening-at-a-line) with that line
-   selected and in the middle of the pane. A file that is no longer text (or
+   selected and in the middle of the pane. A line within the first (or last)
+   half screen of the file stays where it is, because the viewer cannot
+   scroll past the file's start or end. A file that is no longer text (or
    is gone) is not opened; the pane goes to its folder with the cursor on it.
 
 Delete the `#` to switch to Go To with the remaining text; type `@` at the
@@ -35,7 +37,8 @@ well.
 - Leading spaces and tabs are left out, and a row shows at most 160
   characters. When the first hit lies far to the right in a long line, the
   row starts a little before it with `…`.
-- The typed words are highlighted.
+- The typed words are highlighted: drawn bold and in the theme's bright
+  text colour.
 
 ## Background search and limits
 
@@ -66,7 +69,7 @@ filter (see [KEYBINDINGS.md](../KEYBINDINGS.md)). Rebind
 
 | Command name | Palette label | Default key binding |
 |--------------|---------------|---------------------|
-| `search_file_contents` | Search file contents / Find in files | `#` |
+| `search_file_contents` | Search file contents (keywords: find in files, search in files, grep, content search) | `#` |
 
 - `core/commands/content_search.py`: the command and the rows
   (`suggest_contents`).
