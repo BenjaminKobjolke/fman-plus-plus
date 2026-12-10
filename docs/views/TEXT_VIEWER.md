@@ -30,6 +30,16 @@ There's no default key binding for opening the viewer — see
 [`docs/functions/view-file.md`](../functions/view-file.md) for the command
 itself.
 
+### Opening at a line
+
+The [content search](../functions/content-search.md) (`#`) opens the viewer
+with `show_text_viewer(pane, url, line=N)`: line `N` is selected and scrolled
+to the middle of the pane (a line past the end goes to the last line). JSON
+and XML files then start in their original formatting rather than pretty
+printed, because pretty printing would move the line; *Pretty print* in the
+viewer palette still switches. The cursor placement is `go_to_line` in
+`core/textviewer_cursor.py`.
+
 ## Editing
 
 The viewer opens read-only. Press **Ctrl+Shift+P** to open its own command

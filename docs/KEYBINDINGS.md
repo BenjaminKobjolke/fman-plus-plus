@@ -112,6 +112,8 @@ command palette — see
 | `Alt+F2` | `show_volumes` (right pane) |
 | `Num+Insert` | `move_cursor_down` (extends selection) |
 | `Alt+Up` | `increase_pane_font_size` |
+| `@` | `file_mention` |
+| `#` | `search_file_contents` |
 | `Alt+Down` | `decrease_pane_font_size` |
 
 Keypad `+` and `-` accept `;`-separated wildcard masks; text after `|` excludes matches.
@@ -139,10 +141,12 @@ bare letter you bind is a letter you can no longer type into the filter — bind
 `j` and no filename containing a `j` is reachable by typing. Put a modifier on
 it and both keep working.
 
-The one bare key Core binds on purpose is `@`, to `file_mention`
-([file mention popup](functions/file-mention.md)): it is rare in file names,
-and it is the key coding agents use for the same job. The cost is the same:
-`@` cannot be typed into the filter while it is bound. On layouts where `@`
+The two bare keys Core binds on purpose are `@`, to `file_mention`
+([file mention popup](functions/file-mention.md)), and `#`, to
+`search_file_contents` ([content search](functions/content-search.md)): both
+are rare in file names, and `@` is the key coding agents use for the same job.
+The cost is the same: neither can be typed into the filter while it is bound
+(`#` is Shift+3 on a US keyboard and a plain key on German and UK ones). On layouts where `@`
 needs AltGr (German: AltGr+Q), Windows reports it as `Ctrl+Alt+@`, so
 `Key Bindings (Windows).json` binds that as well.
 

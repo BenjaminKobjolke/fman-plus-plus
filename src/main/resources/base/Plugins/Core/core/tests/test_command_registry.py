@@ -34,7 +34,7 @@ EXPECTED = frozenset({
 	'DecreasePaneFontSize',
 	'DragToLastUsedApp',
 	'DeletePermanently', 'Deselect', 'DoNothing', 'DragAndDropListener',
-	'EditComment', 'EditLinkTarget', 'FileMention',
+	'EditComment', 'EditLinkTarget', 'FileMention', 'SearchFileContents',
 	'ExcludeFolderFromFileMention', 'IncludeFolderInFileMention',
 	'FollowShortcut', 'GoBack', 'GoForward', 'GoHome', 'GoTo', 'GoToAppData',
 	'ToggleFolderTree', 'ToggleTreeFollowsCursor',

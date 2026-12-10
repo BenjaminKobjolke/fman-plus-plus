@@ -26,7 +26,7 @@ def show_file_comment_error(error):
 
 _COMMAND_MODULES = (
 	'app', 'archives', 'auto_update', 'background_image', 'clipboard', 'columns',
-	'confirmations',
+	'confirmations', 'content_search',
 	'deletion',
 	'deselect_after_transfer', 'drag_to_app', 'duplicate',
 	'file_age_shading', 'file_coloring', 'file_comment', 'file_mention',

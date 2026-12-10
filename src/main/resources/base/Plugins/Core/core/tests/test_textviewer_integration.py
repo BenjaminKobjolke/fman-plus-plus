@@ -62,6 +62,40 @@ class TextViewerIntegrationTest(TestCase):
 				path.read_text(encoding='utf-8'),
 			)
 
+	def test_line_selects_and_shows_that_line(self):
+		with TemporaryDirectory() as folder:
+			path = Path(folder) / 'lines.txt'
+			path.write_text(
+				''.join('line %d\n' % n for n in range(1, 51)), encoding='utf-8'
+			)
+			pane = _Pane()
+			show_text_viewer(pane, as_url(str(path)), line=30)
+			cursor = pane._mounted.textCursor()
+
+			self.assertEqual(29, cursor.blockNumber())
+			self.assertEqual('line 30', cursor.selectedText())
+
+	def test_line_past_the_end_goes_to_the_last_line(self):
+		with TemporaryDirectory() as folder:
+			path = Path(folder) / 'short.txt'
+			path.write_text('a\nb', encoding='utf-8')
+			pane = _Pane()
+			show_text_viewer(pane, as_url(str(path)), line=9)
+
+			self.assertEqual(1, pane._mounted.textCursor().blockNumber())
+
+	def test_line_shows_json_in_its_original_formatting(self):
+		with TemporaryDirectory() as folder:
+			path = Path(folder) / 'sample.json'
+			raw = '{"name":"Ada",\n"count":2}'
+			path.write_text(raw, encoding='utf-8')
+			pane = _Pane()
+			show_text_viewer(pane, as_url(str(path)), line=2)
+			view = pane._mounted
+
+			self.assertEqual(raw, view.toPlainText())
+			self.assertEqual('"count":2}', view.textCursor().selectedText())
+
 	def test_rename_updates_syntax_lexer_for_new_extension(self):
 		with TemporaryDirectory() as folder:
 			path = Path(folder) / 'sample.json'

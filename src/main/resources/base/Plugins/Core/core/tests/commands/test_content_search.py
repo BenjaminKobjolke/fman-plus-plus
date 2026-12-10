@@ -1,0 +1,106 @@
+from core.commands.content_search import SearchFileContents, suggest_contents
+from core.content_search import ContentHit
+from core.tests.commands import FakePane
+from fman import QuicksearchExit
+from fman.url import as_url
+from os.path import abspath, join
+from unittest import TestCase
+from unittest.mock import patch
+
+_ROOT = abspath('proj')
+_MODULE = 'core.commands.content_search.'
+
+def _hit(rel_path='src/app.py', line_number=12, text='def foo():'):
+	native = join(*rel_path.split('/'))
+	return ContentHit(
+		join(_ROOT, native), native, line_number, text, [4, 5, 6]
+	)
+
+class SuggestContentsTest(TestCase):
+	def test_titles_show_path_line_and_text(self):
+		item, = suggest_contents([_hit()])
+		self.assertEqual('src/app.py:12  def foo():', item.title)
+	def test_highlight_is_shifted_past_the_location(self):
+		item, = suggest_contents([_hit()])
+		self.assertEqual('foo', ''.join(item.title[i] for i in item.highlight))
+	def test_rows_hold_the_hit(self):
+		hit = _hit()
+		item, = suggest_contents([hit])
+		self.assertIs(hit, item.value)
+
+class _Pane(FakePane):
+	def __init__(self, url):
+		super().__init__(url=url)
+		self.set_path_calls = []
+		self.cursor = None
+	def get_path(self):
+		return self._url
+	def set_path(self, url, callback=None):
+		self.set_path_calls.append(url)
+		if callback:
+			callback()
+	def place_cursor_at(self, url):
+		self.cursor = url
+
+class _Stub:
+	def __init__(self, *args):
+		self.stopped = False
+	def start(self):
+		pass
+	def stop(self):
+		self.stopped = True
+	def set_refresh(self, fn):
+		pass
+	def search(self, query):
+		pass
+	def snapshot(self):
+		return []
+
+class SearchFileContentsTest(TestCase):
+	def test_enter_on_a_text_file_opens_the_viewer_at_the_line(self):
+		hit = _hit()
+		with patch(_MODULE + 'is_text_file', return_value=True), \
+				patch(_MODULE + 'show_text_viewer') as viewer:
+			pane, stubs = self._run(('#foo', hit))
+		viewer.assert_called_once_with(pane, as_url(hit.path), line=12)
+		self.assertTrue(all(stub.stopped for stub in stubs))
+	def test_enter_on_a_file_that_is_no_longer_text_selects_it(self):
+		hit = _hit()
+		with patch(_MODULE + 'is_text_file', return_value=False), \
+				patch(_MODULE + 'show_text_viewer') as viewer:
+			pane, _ = self._run(('#foo', hit))
+		viewer.assert_not_called()
+		self.assertEqual([as_url(join(_ROOT, 'src'))], pane.set_path_calls)
+		self.assertEqual(as_url(hit.path), pane.cursor)
+	def test_switch_runs_the_other_popup(self):
+		result = QuicksearchExit('@md', 'file_mention', from_text=True)
+		pane, stubs = self._run(result)
+		self.assertEqual(['file_mention'], pane.commands_run)
+		self.assertTrue(all(stub.stopped for stub in stubs))
+	def test_switch_query_does_not_double_the_prefix(self):
+		with patch(_MODULE + 'show_quicksearch', return_value=None) as show, \
+				patch(_MODULE + 'FileMentionIndex', _Stub), \
+				patch(_MODULE + 'ContentSearch', _Stub):
+			SearchFileContents(_Pane(as_url(_ROOT)))(
+				query='#todo', continue_typing=True
+			)
+		self.assertEqual('#todo', show.call_args.kwargs['query'])
+		self.assertEqual(5, show.call_args.kwargs['select_from'])
+	def test_non_local_folder_shows_a_message(self):
+		pane = _Pane('zip://C:/a.zip')
+		with patch(_MODULE + 'show_quicksearch') as show, \
+				patch(_MODULE + 'show_status_message') as msg:
+			SearchFileContents(pane)()
+		show.assert_not_called()
+		msg.assert_called_once()
+	def _run(self, result):
+		pane = _Pane(as_url(_ROOT))
+		stubs = []
+		def make(*args):
+			stubs.append(_Stub(*args))
+			return stubs[-1]
+		with patch(_MODULE + 'FileMentionIndex', make), \
+				patch(_MODULE + 'ContentSearch', make), \
+				patch(_MODULE + 'show_quicksearch', return_value=result):
+			SearchFileContents(pane)()
+		return pane, stubs

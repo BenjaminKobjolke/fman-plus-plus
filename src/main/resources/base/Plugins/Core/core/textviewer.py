@@ -12,7 +12,7 @@ core/commands/release_notes.py and docs/views/RELEASE_NOTES.md.
 from core.key_bindings import (
 	dispatch_bindable_command, KEY_BINDINGS_FILE, VIEWER_KEY_BINDINGS_FILE,
 )
-from core.textviewer_cursor import ViewerCursor
+from core.textviewer_cursor import ViewerCursor, go_to_line
 from core.textviewer_format import ViewerFormat
 from core.textviewer_highlight import ViewerSyntax
 from core.textviewer_io import MAX_VIEW_BYTES as _MAX_VIEW_BYTES, load_for_view
@@ -74,9 +74,7 @@ class PaneTextView(QPlainTextEdit):
 			# list viewer-only actions anyway.
 			self._open_palette()
 			return
-		key_event = QtKeyEvent(
-			event.key(), event.modifiers(), event.nativeScanCode()
-		)
+		key_event = QtKeyEvent(event.key(), event.modifiers(), event.nativeScanCode())
 		key_bindings = load_json(KEY_BINDINGS_FILE, default=[])
 		zoom_delta = zoom_delta_for(key_event, key_bindings)
 		if zoom_delta is not None:
@@ -268,9 +266,8 @@ class PaneTextView(QPlainTextEdit):
 			Qt.TextSelectableByKeyboard | Qt.TextSelectableByMouse
 		)
 
-def _mount_new_view(pane, text, path, url, editable, focus_view=True):
-	# Shared by show_text_viewer/show_text_in_viewer below - both build a
-	# PaneTextView the same way and only differ in what they pass in.
+def _mount_new_view(pane, text, path, url, editable, focus_view=True, line=None):
+	# Shared by show_text_viewer and show_text_in_viewer below.
 	prepared = begin_new_view(pane)
 	if prepared is None:
 		return
@@ -280,22 +277,23 @@ def _mount_new_view(pane, text, path, url, editable, focus_view=True):
 		lambda: pane.run_command('switch_panes'),
 		pane, bg, fg, path, url, editable,
 	)
+	if line is not None:
+		view._format.show_original()  # pretty printing would move the line
 	view.setPlainText(view._format.display(text))
 	mount_view(pane, widget, view, focus_view=focus_view)
+	if line is not None:
+		go_to_line(view, line)
 
 @run_in_main_thread
-def show_text_viewer(pane, url, focus_view=True):
+def show_text_viewer(pane, url, focus_view=True, line=None):
 	path = as_human_readable(url)
 	text, editable = load_for_view(path)
-	_mount_new_view(pane, text, path, url, editable, focus_view=focus_view)
+	_mount_new_view(pane, text, path, url, editable, focus_view, line)
 
 @run_in_main_thread
 def show_text_in_viewer(pane, text):
-	"""
-	Shows arbitrary read-only text in the pane's viewer widget, with no
-	backing file — used by the "Release Notes" command (core/commands/
-	release_notes.py) to render a release's notes without writing a temp
-	file. Always read-only (there's nothing to save back to), unlike
-	show_text_viewer where editability depends on the source file.
+	"""Shows read-only text with no backing file in the pane's viewer - used
+	by the "Release Notes" command (core/commands/release_notes.py) to show a
+	release's notes without a temp file. Always read-only: nothing to save to.
 	"""
 	_mount_new_view(pane, text, None, None, False)

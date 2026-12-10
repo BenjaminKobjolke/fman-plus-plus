@@ -54,5 +54,6 @@
 	{ "keys": ["Alt+up"], "command": "increase_pane_font_size" },
 	{ "keys": ["Alt+down"], "command": "decrease_pane_font_size" },
 	{ "keys": ["Alt+F10"], "command": "toggle_folder_tree" },
-	{ "keys": ["@"], "command": "file_mention" }
+	{ "keys": ["@"], "command": "file_mention" },
+	{ "keys": ["#"], "command": "search_file_contents" }
 ]

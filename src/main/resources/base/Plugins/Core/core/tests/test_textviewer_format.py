@@ -67,6 +67,13 @@ class ViewerFormatTest(TestCase):
 		self.assertFalse(formatter.is_pretty())
 		self.assertEqual(raw, formatter.display(raw))
 
+	def test_show_original_skips_pretty_printing(self):
+		formatter = ViewerFormat(_FakeView())
+		formatter.show_original()
+		self.assertEqual('{"a":1}', formatter.display('{"a":1}'))
+		self.assertFalse(formatter.is_pretty())
+		self.assertEqual('Pretty print', formatter.actions()[0][0])
+
 	def test_toggle_action_names_follow_the_current_mode(self):
 		formatter = ViewerFormat(_FakeView())
 		self.assertEqual('Show original', formatter.actions()[0][0])

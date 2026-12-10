@@ -18,7 +18,8 @@ starts with `@`, and the rows show paths relative to the current folder
    cursor on the file. On a folder, the pane opens that folder.
 
 Delete the `@` to switch to Go To with the remaining text. The Go To shortcut
-switches as well.
+switches as well. A query that starts with `#` switches to the
+[content search](content-search.md), which looks inside the files instead.
 
 Binding the bare `@` key means `@` can no longer be typed into the pane's live
 filter (see [KEYBINDINGS.md](../KEYBINDINGS.md)). Rebind `file_mention` if you
@@ -61,3 +62,5 @@ write the user's `Core Settings.json`.
   (`suggest_mentions`, built on `core/quicksearch_matchers.py`).
 - `core/file_mention_index.py`: the level-by-level walk (`FileMentionIndex`).
 - `core/palette_switch.py`: the `@` marker and the switch to and from Go To.
+- The [content search](content-search.md) (`#`) reads the files this index
+  lists, so the exclusions above apply to it as well.

@@ -9,8 +9,8 @@ open, so near hits show up first and the list grows as the walk goes on.
 from core.commands.util import is_file_url
 from core.file_mention_index import FileMentionIndex
 from core.palette_switch import FILE_MENTION, GO_TO, MENTION_PREFIX, \
-	mention_query_exit, palette_exit_keys, run_palette_switch, \
-	strip_mention_prefix
+	mention_query_exit, run_palette_switch, strip_mention_prefix, \
+	switch_exit_keys
 from core.quicksearch_matchers import basename_contains_chars, \
 	basename_starts_with, contains_substring, contains_words, matched_in_order
 from core.settings import SETTINGS_FILE, get_setting
@@ -39,13 +39,14 @@ class FileMention(DirectoryPaneCommand):
 			show_status_message(translate(FILE_MENTION_LOCAL_ONLY), timeout_secs=3)
 			return
 		shown_query = MENTION_PREFIX + strip_mention_prefix(query)
-		index = FileMentionIndex(as_human_readable(url), _excluded_folders())
+		index = FileMentionIndex(as_human_readable(url), excluded_folders())
 		index.start()
 		try:
 			result = show_quicksearch(
 				lambda text: suggest_mentions(index.snapshot(), text),
 				query=shown_query, title=translate(FILE_MENTION_TITLE),
-				set_refresh=index.set_refresh, exit_keys=_exit_keys(),
+				set_refresh=index.set_refresh,
+				exit_keys=switch_exit_keys(FILE_MENTION, GO_TO),
 				query_exit=mention_query_exit,
 				select_from=(
 					len(shown_query) if continue_typing else len(MENTION_PREFIX)
@@ -82,17 +83,7 @@ def _make_row(entry, rel_path, highlight):
 	title = rel_path.replace(os.sep, '/') + ('/' if entry.is_dir else '')
 	return QuicksearchItem(entry, title, highlight=highlight)
 
-def _exit_keys():
-	# Only Go To's shortcuts switch away. palette_exit_keys also maps our own
-	# shortcut to "close", but that is `@` - closing on it would make `@`
-	# impossible to type into the query.
-	return {
-		key: command
-		for key, command in palette_exit_keys(FILE_MENTION, GO_TO).items()
-		if command
-	}
-
-def _excluded_folders():
+def excluded_folders():
 	# Read on every open, so edits to the setting apply without a restart.
 	names = get_setting(SETTINGS_FILE, SETTING_KEY, ())
 	return frozenset(name.lower() for name in names)

@@ -14,13 +14,28 @@ wants them while typing can bind e.g. Ctrl+Home to text_go_to_top.
 Paging hands a synthesized key event to the base QPlainTextEdit rather than
 moving the cursor itself: QTextCursor has no page-move operation, so Qt's own
 paging is only reachable through that method.
+
+go_to_line places the cursor for show_text_viewer(..., line=N), which the #
+content search (core/commands/content_search.py) uses to open a hit.
 """
 from core.key_bindings import VIEWER_KEY_BINDINGS_FILE, key_hint
 from core.textviewer_reload import scroll_to_end
 from fman import load_json
-from PyQt5.QtCore import QEvent, Qt
+from PyQt5.QtCore import QEvent, Qt, QTimer
 from PyQt5.QtGui import QKeyEvent, QTextCursor
 from PyQt5.QtWidgets import QPlainTextEdit
+
+def go_to_line(view, line):
+	"""Select 1-based `line` (or the last one) and scroll it to the middle."""
+	document = view.document()
+	number = max(1, min(line, document.blockCount())) - 1
+	block = document.findBlockByNumber(number)
+	cursor = QTextCursor(block)
+	cursor.movePosition(QTextCursor.EndOfBlock, QTextCursor.KeepAnchor)
+	view.setTextCursor(cursor)
+	# The view is not laid out yet right after mounting, so centering now
+	# would measure an empty viewport.
+	QTimer.singleShot(0, view.centerCursor)
 
 def _page(view, key):
 	QPlainTextEdit.keyPressEvent(

@@ -77,6 +77,10 @@ class ViewerFormat:
 		self._is_pretty = formatted is not None
 		return formatted if self._is_pretty else raw
 
+	def show_original(self):
+		"""Start without pretty printing, so line numbers match the file."""
+		self._pretty_enabled = False
+
 	def is_pretty(self):
 		return self._is_pretty
 

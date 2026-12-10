@@ -8,6 +8,8 @@
   "goto_title": "Перейти",
   "file_mention_title": "Файлы",
   "file_mention_local_only": "Поиск файлов работает только в локальных папках.",
+  "content_search_title": "Содержимое",
+  "content_search_local_only": "Поиск по содержимому работает только в локальных папках.",
   "status_ready": "Готово.",
   "error_dismiss": "Закрыть",
   "prompt_ok": "ОК",

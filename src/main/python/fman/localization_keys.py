@@ -9,6 +9,8 @@ COMMAND_PALETTE_TITLE = 'command_palette_title'
 GOTO_TITLE = 'goto_title'
 FILE_MENTION_TITLE = 'file_mention_title'
 FILE_MENTION_LOCAL_ONLY = 'file_mention_local_only'
+CONTENT_SEARCH_TITLE = 'content_search_title'
+CONTENT_SEARCH_LOCAL_ONLY = 'content_search_local_only'
 READY = 'status_ready'
 ERROR_DISMISS = 'error_dismiss'
 PROMPT_OK = 'prompt_ok'
@@ -91,6 +93,8 @@ ENGLISH_TEXT = {
 	GOTO_TITLE: 'Go To',
 	FILE_MENTION_TITLE: 'Files',
 	FILE_MENTION_LOCAL_ONLY: 'File search only works in local folders.',
+	CONTENT_SEARCH_TITLE: 'Contents',
+	CONTENT_SEARCH_LOCAL_ONLY: 'Content search only works in local folders.',
 	READY: 'Ready.',
 	ERROR_DISMISS: 'Dismiss',
 	PROMPT_OK: 'OK',

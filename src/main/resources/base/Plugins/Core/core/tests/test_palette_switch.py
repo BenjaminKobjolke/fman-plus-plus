@@ -2,9 +2,10 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from core.palette_switch import (
-	COMMAND_PALETTE, FILE_MENTION, GO_TO, goto_query_exit,
-	mention_query_exit, palette_exit_keys, palette_query_exit,
-	run_palette_switch, strip_command_prefix, strip_mention_prefix,
+	COMMAND_PALETTE, CONTENT_SEARCH, FILE_MENTION, GO_TO, content_query_exit,
+	goto_query_exit, mention_query_exit, palette_exit_keys,
+	palette_query_exit, run_palette_switch, strip_command_prefix,
+	strip_content_prefix, strip_mention_prefix, switch_exit_keys,
 )
 from fman import QuicksearchExit
 
@@ -23,6 +24,28 @@ class PaletteExitKeysTest(TestCase):
 		self.assertEqual(GO_TO, mention_query_exit(''))
 		self.assertEqual(GO_TO, mention_query_exit('md'))
 		self.assertIsNone(mention_query_exit('@md'))
+	def test_goto_switches_to_content_search_when_hash_is_typed(self):
+		self.assertEqual(CONTENT_SEARCH, goto_query_exit('#'))
+		self.assertEqual(CONTENT_SEARCH, goto_query_exit('#todo'))
+	def test_file_mention_switches_to_content_search_on_hash(self):
+		self.assertEqual(CONTENT_SEARCH, mention_query_exit('#todo'))
+	def test_content_search_switches_on_at_or_when_hash_is_removed(self):
+		self.assertIsNone(content_query_exit('#todo'))
+		self.assertIsNone(content_query_exit('#'))
+		self.assertEqual(FILE_MENTION, content_query_exit('@md'))
+		self.assertEqual(GO_TO, content_query_exit('todo'))
+		self.assertEqual(GO_TO, content_query_exit(''))
+	def test_strips_only_a_leading_content_prefix(self):
+		self.assertEqual('todo', strip_content_prefix('#todo'))
+		self.assertEqual('a#b', strip_content_prefix('a#b'))
+	def test_switch_exit_keys_keep_only_the_other_popups_shortcuts(self):
+		bindings = [
+			{'keys': ['Ctrl+P'], 'command': GO_TO},
+			{'keys': ['#'], 'command': CONTENT_SEARCH},
+		]
+		with patch('core.palette_switch.load_json', return_value=bindings):
+			result = switch_exit_keys(CONTENT_SEARCH, GO_TO)
+		self.assertEqual({'Ctrl+P': GO_TO}, result)
 	def test_strips_only_a_leading_mention_prefix(self):
 		self.assertEqual('md', strip_mention_prefix('@md'))
 		self.assertEqual('a@b', strip_mention_prefix('a@b'))

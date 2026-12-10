@@ -60,7 +60,9 @@ typing. In the palette, `>` is a mode marker and is not part of command search.
 Type `@` at the start of Go To to switch to the
 [file mention popup](functions/file-mention.md), which finds files and folders
 below the current folder. Delete the `@` there to switch back to Go To. From the
-palette, delete `>` first; Go To then takes the `@`.
+palette, delete `>` first; Go To then takes the `@`. In the same way `#`
+switches Go To to the [content search](functions/content-search.md), which
+finds lines inside the files below the current folder.
 
 Commands worth knowing about that have no default key binding, so the
 palette is the only way to reach them:
