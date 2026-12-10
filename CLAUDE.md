@@ -146,7 +146,11 @@ After touching `src/main/python/fman/impl/scripting/link_capture.py`, run
 After touching `src/main/python/fman/impl/scripting/native_readout.py`, run
 `tools\run_automation_tests.bat`.
 
-`tools\run_tests.bat` runs all of `fman_unittest` offscreen (~5 s). On failure it ends with a summary of the failed runs, every failing test id and the first failure's traceback, because the watcher's nightly excerpt is only the output tail. The `run_*_tests.bat` watcher commands use `tools\unittest_with_timeout.bat`, which drops the watcher's venv, runs the project's `.venv` python (`tools\find_build_python.bat`) and stops a test after 120 s. `python build.py test` is not a usable check because fbs ignores the result and always exits 0.
+`tools\run_tests.bat` runs all of `fman_unittest` offscreen (~5 s). On failure it ends with a summary of the failed runs, every failing test id and the first failure's traceback, because the watcher's nightly excerpt is only the output tail. The phases live in `tools\run_tests.py`; its summary also names each failed phase with its exit code and hung test (or its last output lines when it recorded no failure). The full output goes to `tmp\run_tests.log`, and the last failing run stays in `tmp\run_tests.last_failure.log`: read that file first when repairing a nightly `run_tests.bat` failure. The `run_*_tests.bat` watcher commands use `tools\unittest_with_timeout.bat`, which drops the watcher's venv, runs the project's `.venv` python (`tools\find_build_python.bat`) and stops a test after 120 s. `python build.py test` is not a usable check because fbs ignores the result and always exits 0.
+
+After touching `tools/run_tests.py`, `tools/run_tests.bat` or
+`tools/unittest_with_timeout.py`, run `uv run python tools/test_run_tests.py` and
+`uv run python tools/test_unittest_with_timeout.py`.
 
 For one Core test module, run `tools\run_core_tests.bat core.tests.fs.test_drives`. Never run bare `python` or `pytest` on a test file: fman's dependencies live only in the project's uv `.venv` (`install.bat` creates it), so bare `python` reports `fbs_runtime` missing. Use the bats or `uv run python`.
 
