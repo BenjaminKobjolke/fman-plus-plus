@@ -144,8 +144,6 @@ REM rename, move and pack files, so they get a fresh scratch copy of both
 REM example folders on the left and an empty folder on the right.
 set "LEFT=%CD%\examples\left_pane"
 set "RIGHT=%CD%\examples\right_pane"
-set "LAUNCH_LEFT=%LEFT%"
-set "LAUNCH_RIGHT=%RIGHT%"
 REM Not %TEMP%: its path holds the Windows user name, and the Move, Copy and
 REM Pack prompts show the scratch path on camera. Override with FMAN_DEMO_SCRATCH.
 if not defined FMAN_DEMO_SCRATCH set "FMAN_DEMO_SCRATCH=D:\fman-demo"
@@ -164,6 +162,9 @@ if %1 GEQ 3 (
 	xcopy /q /y "%CD%\examples\left_pane\*" "!LEFT!\" >nul
 	xcopy /q /y "%CD%\examples\right_pane\*" "!LEFT!\" >nul
 )
+REM After the scratch switch, so demos 3+ open their scratch copy, not the examples.
+set "LAUNCH_LEFT=%LEFT%"
+set "LAUNCH_RIGHT=%RIGHT%"
 if "%1"=="18" mkdir "%LEFT%\opened-by-new-instance"
 if "%1"=="18" >"%LEFT%\opened-by-new-instance\demo.txt" echo Separate window
 if "%1"=="18" mkdir "%LEFT%\forwarded-to-original"
