@@ -134,6 +134,8 @@ After a freeze that changes `pyproject.toml`'s PyQt5 or PyInstaller version, or 
 
 For fman UI behavior checks, see `docs/UI_AUTOMATION.md` and use
 `tools\fman_ui.bat` to launch and drive a throwaway instance.
+Pass `--session <session_id>` from the `launch` result on every later driver
+command; parallel runs share `%TEMP%\fman-ui`.
 
 After touching `tools/fman_ui/**`, run `uv run python tools/test_fman_ui.py`.
 After touching `src/main/python/fman/impl/scripting/automation.py` or

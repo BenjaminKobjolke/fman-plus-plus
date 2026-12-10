@@ -7,6 +7,10 @@ without taking over the developer's desktop.
 
 ## Safety and limits
 
+Agents and parallel runs always pass `--session <session_id>` from their
+`launch` result: all runs share one `fman-ui` folder, so another run's
+`launch` can change which session a command without `--session` would use.
+
 The driver always uses a separate profile under `%TEMP%\fman-ui\` on Windows
 or `$TMPDIR/fman-ui/` on macOS and never attaches to the fman process in the
 user's profile. The instance starts signed out of the fman account with its
@@ -137,9 +141,13 @@ drive. Its highlighted folder is the pane location reported by `state`, while
 `files --pane N` lists the underlying file list. Use `--deep` to exercise the
 tree on a disposable nested fixture instead of navigating to a real folder.
 
-All commands except `launch` and `close` read the session information written
-to the platform's temporary `fman-ui/current.json`; the driver never reads the
-user's normal fman profile.
+Every command except `launch` takes `--session <session_id>`, the id from the
+`launch` result, and then talks only to that session. Without it, a command
+uses the last launched session from the platform's temporary
+`fman-ui/current.json`, but only while that is the only live session;
+otherwise it refuses and lists the live ids. `close`, `restart` and `window`
+never repoint `current.json` at their session when it names another run's
+session. The driver never reads the user's normal fman profile.
 The instance runs without user plugins by default; for FTP panes, see
 "FTP and SFTP panes: use the FTP plugin's driver" below. It does not move or
 click the real mouse. `launch --drop-plugin` opts into a disposable test plugin
