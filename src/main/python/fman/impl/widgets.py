@@ -528,6 +528,13 @@ class FilterBar(QFrame):
 		file_view.verticalScrollBar().rangeChanged.connect(
 			self._on_scroll_range_changed
 		)
+	def event(self, e):
+		result = super().event(e)
+		# A free child: no parent layout resizes it when a zoomed font grows it.
+		if e.type() == QEvent.LayoutRequest:
+			self.adjustSize()
+			self.reposition()
+		return result
 	def set_view(self, file_view):
 		"""Filter the given column instead - in Miller columns, the active one."""
 		if file_view is self._file_view:

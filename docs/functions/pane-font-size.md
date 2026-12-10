@@ -22,7 +22,8 @@ family the UI is drawn in is a separate, independent setting — see
 [Select font](select-font.md) and [`docs/FONTS.md`](../FONTS.md).
 
 This zooms the two file-list panes, the command palette and its title, the
-live filter box, and the path bar, column headers and status bar. The
+live filter box (which also gets wider), and the path bar, column headers and
+status bar. The
 [text viewer](../views/TEXT_VIEWER.md#zoom)
 has its own, independent zoom that reuses these same shortcuts (whatever
 they're currently bound to) and adds matching palette entries scoped to the
@@ -52,7 +53,9 @@ These can be rebound in `Key Bindings.json` like any other command, e.g.:
   key. Running **Reset font size** removes that key entirely rather than
   writing back a hard-coded default.
 - The two file-list panes, status bar, location bar, column headers and the
-  live filter box grow with the pane font. The palette and its title grow by the same number of
+  live filter box grow with the pane font. The filter box also widens to fit its
+  larger text, at once even while it is open, and stays in the pane's bottom-right
+  corner (`FilterBar.event()` refits it on Qt's layout request). The palette and its title grow by the same number of
   points as the pane text, so the palette stays three points larger at every
   zoom; **Reset font size** puts it back. Its
   result list keeps a seven-row minimum when the window has room, and shrinks
