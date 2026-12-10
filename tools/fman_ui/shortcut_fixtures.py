@@ -7,6 +7,8 @@ generated left fixture before fman starts, so fman lists them on first load.
 from dataclasses import dataclass
 from pathlib import Path
 
+from fixtures import FIXTURE_FOLDER
+
 LOCAL_SHORTCUT = 'shortcut_local.lnk'
 OFFLINE_SHORTCUT = 'shortcut_offline.lnk'
 # 192.0.2.0/24 is the RFC 5737 documentation range, never routed, so the share never answers.
@@ -37,6 +39,6 @@ def _write_shortcut(path: Path, target: 'str | Path') -> None:
 def make_shortcut_fixtures(left: Path) -> ShortcutFixtures:
 	fixtures = ShortcutFixtures(
 		left / LOCAL_SHORTCUT, left / OFFLINE_SHORTCUT, OFFLINE_TARGET)
-	_write_shortcut(fixtures.local, left / 'folder')
+	_write_shortcut(fixtures.local, left / FIXTURE_FOLDER)
 	_write_shortcut(fixtures.offline, OFFLINE_TARGET)
 	return fixtures

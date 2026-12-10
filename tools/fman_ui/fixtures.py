@@ -10,6 +10,7 @@ import subprocess
 import zipfile
 
 
+FIXTURE_FOLDER = 'folder'
 AGE_FOLDER = 'ages'
 LARGE_FOLDER = 'large'
 MAX_LARGE_COUNT = 50000
@@ -68,7 +69,7 @@ def make_fixture(path: Path, now: float) -> None:
 	(path / 'visible.txt').write_text('visible fixture\n', encoding='utf-8')
 	hidden = path / 'hidden.txt'
 	hidden.write_text('hidden fixture\n', encoding='utf-8')
-	(path / 'folder').mkdir(exist_ok=True)
+	(path / FIXTURE_FOLDER).mkdir(exist_ok=True)
 	bracket_folder = path / '[--brackets--]'
 	bracket_folder.mkdir(exist_ok=True)
 	(bracket_folder / 'visible.txt').write_text(
