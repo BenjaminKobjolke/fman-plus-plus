@@ -1,7 +1,6 @@
 """Stop and restart an isolated fman process without deleting its profile."""
 
 from pathlib import Path
-import json
 import time
 from urllib.error import URLError
 
@@ -10,6 +9,7 @@ import psutil
 from session_reaper import (
 	RESTART_MARKER, kill_process,
 )
+from session_select import refresh_current
 
 
 QUIT_TIMEOUT_SECONDS = 15
@@ -58,6 +58,5 @@ def restart_session(session, api, start_fman, current_path):
 		state = start_fman(session, session_root)
 	finally:
 		clear_restart_marker(session_root)
-	Path(current_path).write_text(json.dumps(session, indent=2),
-		encoding='utf-8')
+	refresh_current(current_path, session)
 	return state

@@ -14,6 +14,7 @@ from fixtures import (
 	MAPPED_DRIVE_RECEIPT,
 )
 from session_reaper import SESSION_FILE
+from session_select import CURRENT_FILE, refresh_current
 from window_size import capture_screenshot, png_size
 
 
@@ -161,8 +162,8 @@ def dispatch(args, session, api, settle):
 		session_file = Path(session['profile']).parent / SESSION_FILE
 		session_data = json.dumps(session, indent=2)
 		session_file.write_text(session_data, encoding='utf-8')
-		current_file = session_file.parent.parent / 'current.json'
-		current_file.write_text(session_data, encoding='utf-8')
+		current_file = session_file.parent.parent / CURRENT_FILE
+		refresh_current(current_file, session)
 		return result
 	if args.action == 'screenshot':
 		data = capture_screenshot(

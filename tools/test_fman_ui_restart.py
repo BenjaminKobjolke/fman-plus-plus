@@ -37,6 +37,7 @@ class FmanUiRestartTest(TestCase):
 			root.mkdir()
 			session, settings = self._session(root)
 			current = Path(temp) / 'current.json'
+			current.write_text(json.dumps(session), encoding='utf-8')
 			def start_again(updated_session, _session_root):
 				updated_session.update(pid=21, start_time=3.0,
 					fman_pid=22, fman_start_time=4.0)

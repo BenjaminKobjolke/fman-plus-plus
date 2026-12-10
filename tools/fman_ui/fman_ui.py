@@ -34,6 +34,7 @@ from mapped_drive import map_drive, unmap_session_drive
 from network_share import make_network_share
 from shortcut_fixtures import make_shortcut_fixtures
 from dispatch import dispatch
+from session_select import CURRENT_FILE, clear_current, select_session
 from session_reaper import (
 	SESSION_FILE, close_session, fman_process_identity, kill_process,
 	process_start_time, reap_stale, start_virtual_phone, stop_virtual_phone,
@@ -48,11 +49,11 @@ def _root():
 
 
 def _current_path():
-	return _root() / 'current.json'
+	return _root() / CURRENT_FILE
 
 
-def _read_current():
-	return json.loads(_current_path().read_text(encoding='utf-8'))
+def _read_current(session_id=None):
+	return select_session(_root(), session_id, time.time())
 
 
 def _write_session(session, session_root):
@@ -64,13 +65,7 @@ def _write_session(session, session_root):
 
 
 def _clear_current(session):
-	current_path = _current_path()
-	try:
-		current = _read_current()
-	except (OSError, ValueError):
-		return
-	if current.get('session_id') == session.get('session_id'):
-		current_path.unlink(missing_ok=True)
+	clear_current(_current_path(), session)
 
 
 def _api(session, method, path, payload=None):
@@ -190,7 +185,8 @@ def _validate_launch_args(args):
 	if shortcuts and os.name != 'nt':
 		raise ValueError('--shortcuts is supported on Windows only.')
 	if shortcuts and (args.left or mapped_drive):
-		raise ValueError('--shortcuts cannot be combined with --left or --mapped-drive.')
+		raise ValueError(
+			'--shortcuts cannot be combined with --left or --mapped-drive.')
 	if first_start and previous_version is not None:
 		raise ValueError('--first-start cannot be used with --previous-version.')
 	if previous_version is not None and not previous_version.strip():
@@ -398,7 +394,7 @@ def _run(args):
 		return run_installer(args)
 	if args.action == 'launch':
 		return _launch(args)
-	session = _read_current()
+	session = _read_current(getattr(args, 'session', None))
 	if args.action == 'close':
 		session_root = Path(session['profile']).parent
 		if 'start_time' not in session and session.get('pid') is not None:
@@ -406,7 +402,7 @@ def _run(args):
 				check=False, stdout=subprocess.DEVNULL,
 				stderr=subprocess.DEVNULL)
 		removed_entries = close_session(session_root)
-		_current_path().unlink(missing_ok=True)
+		_clear_current(session)
 		return {'ok': True, 'recycle_bin_entries_removed': removed_entries}
 	if args.action == 'restart':
 		return restart_session(session, _api, _start_fman, _current_path())

@@ -136,4 +136,9 @@ def parser():
 	choices = answer.add_subparsers(dest='choice', required=True)
 	choices.add_parser('retry')
 	choices.add_parser('cancel')
+	for name, command in commands.choices.items():
+		if name not in ('launch', 'installer'):
+			command.add_argument('--session', dest='session',
+				help=("session_id from the launch result; required when "
+					"several sessions run"))
 	return parser

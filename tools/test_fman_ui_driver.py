@@ -100,6 +100,24 @@ class FmanUiTest(TestCase):
 		self.assertFalse(session_root.exists())
 		self.assertFalse(current_path.exists())
 
+	def test_close_named_session_keeps_another_sessions_current(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'fman-ui'
+			own_id, other_id = 'a' * 32, 'b' * 32
+			profile = root / own_id / 'profile'
+			profile.mkdir(parents=True)
+			session = {'session_id': own_id, 'profile': str(profile)}
+			(root / own_id / session_reaper.SESSION_FILE).write_text(
+				json.dumps(session), encoding='utf-8')
+			current = root / 'current.json'
+			other = json.dumps({'session_id': other_id})
+			current.write_text(other, encoding='utf-8')
+			with patch.object(fman_ui, '_root', return_value=root), \
+				patch.object(fman_ui, 'close_session', return_value=0) as close:
+				self.assertEqual(0, fman_ui.main(['close', '--session', own_id]))
+			close.assert_called_once_with(root / own_id)
+			self.assertEqual(other, current.read_text(encoding='utf-8'))
+
 	def test_close_old_format_session_falls_back_to_taskkill(self):
 		with TemporaryDirectory() as temp:
 			current_path = Path(temp) / 'current.json'
