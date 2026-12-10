@@ -167,7 +167,7 @@ class SuggestLocations:
 			result = result.rstrip(' ')
 			# Handle the case where the user has entered a drive such as 'E:'
 			# without the trailing backslash:
-			if re.match(r'^[A-Z]:$', result):
+			if re.match(r'^[A-Za-z]:$', result):
 				result += '\\'
 		return result
 	def _sorted(self, dirs):

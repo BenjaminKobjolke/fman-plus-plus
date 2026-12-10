@@ -301,6 +301,12 @@ class SuggestLocationsTest(TestCase):
 			[list(range(len(r'C:/Users/michael/Down')))],
 			[item.highlight for item in result]
 		)
+	@skipIf(PLATFORM != 'Windows', 'Drive letters only exist on Windows')
+	def test_lowercase_drive_suggests_drive_root_first(self):
+		lower = [item.value.lower() for item in self.instance('c:')]
+		upper = [item.value.lower() for item in self.instance('C:')]
+		self.assertEqual('c:\\', lower[0])
+		self.assertEqual(upper, lower)
 	def test_existing_path(self):
 		self._check_query_returns(
 			'~/Unvisited', ['~/Unvisited', '~/Unvisited/Dir']
