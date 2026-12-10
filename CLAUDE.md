@@ -267,6 +267,9 @@ After touching `location_bar.py` or `location_segments.py`, run
 After touching `compact_view.py` or `pane_view_mode.py`, run
 `tools\run_view_tests.bat`.
 
+After touching `FilterBar` in `src/main/python/fman/impl/widgets.py`, run
+`tools\run_view_tests.bat`.
+
 The same runner includes `thumbnail_settings_test.py`, `thumbnail_loader_test.py`,
 `shell_thumbnails_test.py`, `thumbnail_cache_test.py`, and
 `thumbnail_view_test.py`. Run it after changing the corresponding thumbnail
