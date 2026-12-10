@@ -306,6 +306,7 @@ class ToggleIncognitoTest(TestCase):
 			main_window=MagicMock(),
 			update_check_timer=MagicMock(),
 			theme_controller=MagicMock(spec=ThemeController),
+			theme_colors={'window_bg': '#2b2b2b'},
 			theme_watcher=MagicMock(spec=ThemeWatcher),
 			session_manager=SimpleNamespace(is_first_run=first_run),
 			plugin_support=SimpleNamespace(get_panes=lambda: [MagicMock()]),

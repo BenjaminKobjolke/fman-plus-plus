@@ -10,6 +10,10 @@ Open the [command palette](COMMAND_PALLETTE.md) (`Ctrl+Shift+P`) and run
 preselected and marked `current`. Picking one applies it **immediately** — no
 restart — and remembers it across restarts.
 
+On Windows the native window class background follows the theme's `window_bg`
+too, so restoring a minimized window shows the theme color instead of a white
+flash. It covers fman's dialogs as well, since they share that class.
+
 Bundled themes: **Monokai** (the default, fman's classic look), **Dark**,
 **Light**, **Solarized Dark**, **Solarized Light**, **Nord**, **Dracula**,
 **Gruvbox Dark**, **High Contrast**, **WezTerm**, **Matrix**,

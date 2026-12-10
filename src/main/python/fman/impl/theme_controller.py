@@ -23,7 +23,8 @@ from fman.impl.themes import DEFAULT_FONT, DEFAULT_ICON_COLOR, \
 	load_font, load_icon_color, load_icon_set_name, load_icon_size, \
 	load_opacity, load_theme, scale_icon_size
 from fman.impl.util.qt.thread import run_in_main_thread
-from PyQt5.QtGui import QFontDatabase
+from fman.impl.window_class_brush import set_window_class_background
+from PyQt5.QtGui import QColor, QFontDatabase
 
 class _ThemeProperty(
 	namedtuple('_ThemeProperty', 'setting normalize load default')
@@ -338,6 +339,9 @@ class ThemeController:
 		self._ctxt.app.setPalette(build_palette(colors))
 		main_window = self._ctxt.main_window
 		main_window.setPalette(build_main_window_palette(colors))
+		set_window_class_background(
+			int(main_window.winId()), QColor(colors['window_bg'])
+		)
 		# Re-read for each new ProgressDialog (progress_dialog.py), so the next one
 		# picks the new colors up without restarting fman:
 		main_window.set_progress_bar_palette(

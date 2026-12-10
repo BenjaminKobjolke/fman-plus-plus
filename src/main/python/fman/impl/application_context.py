@@ -64,7 +64,7 @@ from fman.localization_keys import METRICS_CONSENT, CONSENT_ACCEPT_ALL, \
 from os import makedirs, getcwd
 from os.path import dirname, join
 from PyQt5.QtCore import QUrl, QTimer
-from PyQt5.QtGui import QDesktopServices
+from PyQt5.QtGui import QColor, QDesktopServices
 from PyQt5.QtWidgets import QStyleFactory, QFileIconProvider, QMessageBox
 
 import fman
@@ -252,6 +252,13 @@ class DevelopmentApplicationContext(ApplicationContext):
 		if is_windows():
 			from fman.impl.virtual_file_drop import install_drop_hook
 			install_drop_hook(int(self.main_window.winId()))
+			# No white flash when the window is restored (upstream #739):
+			from fman.impl.window_class_brush import \
+				set_window_class_background
+			set_window_class_background(
+				int(self.main_window.winId()),
+				QColor(self.theme_colors['window_bg'])
+			)
 		if self._demo_mode:
 			self.startup_status.window_shown = True
 			# Only the usage-consent demo films this question.
