@@ -43,6 +43,7 @@ from fman.impl.demo_scripts_tour import TOUR_CHAPTERS
 from fman.impl.demo_scripts_terminal import TERMINAL_CLIPS
 from fman.impl.demo_scripts_visual_validation import VISUAL_VALIDATION_CLIPS
 from fman.impl.demo_scripts_folder_colors import FOLDER_COLOR_CLIPS
+from fman.impl.demo_scripts_window_background import WINDOW_BACKGROUND_CLIPS
 
 # Every recording starts opaque: a translucent window blends the desktop into
 # the text and makes the clips hard to read on the website.
@@ -200,6 +201,9 @@ DEMOS.update(TERMINAL_CLIPS)
 DEMOS.update(VISUAL_VALIDATION_CLIPS)
 # Folder-colour stills let the visual check judge coloured folder names.
 DEMOS.update(FOLDER_COLOR_CLIPS)
+# Window-background stills let the visual check judge what Windows paints
+# before Qt draws, which Qt's own stills never show.
+DEMOS.update(WINDOW_BACKGROUND_CLIPS)
 
 def build_themes_script(names):
 	"""The themes demo for the installed themes `names`, one still each.

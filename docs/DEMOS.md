@@ -352,6 +352,13 @@ composing stale inputs.
   to `folder colour` (Set and Clear folder colour), the colour picker, three
   seeded folders coloured red, blue and purple with the cursor on a file, and the
   same listing in Windows 11 Light. Use it for screenshot checks of folder colours.
+- **54 `visual-window-background`** — in Dark and in Windows 11 Light, a
+  still of an unpainted window of fman's own native class laid over the main
+  window: the color Windows shows before fman paints, as while restoring from
+  the taskbar.
+  Plus `window-background-dark-painted`, Qt's Dark rendering to compare against.
+  Both swatches are white without the window class brush fix (#19799). Use it
+  for screenshot checks of the native window background.
 - **15 `listing`** — stills of both panes without and with file age shading on
   backdated scratch files. It also takes `listing-file-colors` and
   `listing-file-colors-with-age` with **Toggle file coloring** on, then turns
@@ -544,7 +551,8 @@ narrow panes: 34; for Windows batch deletion: 36 and 37; for multiword Go To
 matching: 38; for ZIP extraction progress: 39; for a settings save after a
 shipped default gains a key: 40; for an unsupported plugin command: 42; for
 mapped-drive **Open with...** behavior: 43; for shell folders and `shell:`
-names in Go To: 52; for folder colours: 53).
+names in Go To: 52; for folder colours: 53; for the native window background
+shown before fman paints: 54).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |
@@ -911,6 +919,11 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    `run_fman_demo.bat` seeds and captures the palette, the colour picker, the
    coloured listing and the same listing in Windows 11 Light. Use it for checks
    of folder colours.
+   Demo 54, `visual-window-background`, lays an unpainted window of fman's own
+   class over the main window with the `ShowUnpaintedWindow` step and takes a
+   still of it in Dark and Windows 11 Light. Windows paints it with the class
+   brush only, so the stills show the color of the restore gap; both are white
+   without the #19799 fix. Use it for checks of the native window background.
    Demo 48, `visual-plugin-info-dialog`, uses nonblocking Core dialogs and
    `ScreenStill` captures for a short README description and a long one. The
    short still checks content fit and pane font sizing; the long still checks

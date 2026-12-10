@@ -34,6 +34,10 @@ from fman.impl.util.qt.key_events import (
 )
 from fman.impl.demo_window import foreground_process_window
 from fman.impl.demo_drop import DropCursorFile, drop_cursor_file
+from fman.impl.demo_unpainted_window import (
+	CloseUnpaintedWindow, ShowUnpaintedWindow, close_unpainted_window,
+	show_unpainted_window,
+)
 from fman.impl.demo_environment import set_demo_environment_value
 
 from automated_screenshot_connector.steps import (
@@ -181,6 +185,7 @@ class DemoPlayer(QObject):
 		self._plugin_info_dialog = None
 		self._terminal_windows = TerminalWindows()
 		self._explorer_window_hwnd = None
+		self._unpainted_hwnd = None
 		self._children = []
 		self._actions = flatten(script.steps)
 		self._index = 0
@@ -244,6 +249,16 @@ class DemoPlayer(QObject):
 					self._client.send_screenshot(
 						action.step.name, hwnd=hwnd,
 					)
+			elif isinstance(action.step, ShowUnpaintedWindow):
+				self._unpainted_hwnd = show_unpainted_window(self._hwnd)
+				if self._unpainted_hwnd is None:
+					self._fail()
+					return
+				self._client.send_screenshot(
+					action.step.name, hwnd=self._unpainted_hwnd,
+				)
+			elif isinstance(action.step, CloseUnpaintedWindow):
+				self._close_unpainted_window()
 			elif isinstance(action.step, WaitForOverwriteQuestion):
 				self._wait_for_overwrite_question(action.step)
 				return
@@ -546,6 +561,11 @@ class DemoPlayer(QObject):
 
 		check()
 
+	def _close_unpainted_window(self):
+		if self._unpainted_hwnd is not None:
+			close_unpainted_window(self._unpainted_hwnd)
+			self._unpainted_hwnd = None
+
 	def _terminate_children(self):
 		for child in self._children:
 			if child.poll() is None:
@@ -553,6 +573,7 @@ class DemoPlayer(QObject):
 
 	def _fail(self):
 		"""Close a failed recording instead of raising from a timer callback."""
+		self._close_unpainted_window()
 		self._terminal_windows.close_new()
 		self._terminate_children()
 		self._client.close()
