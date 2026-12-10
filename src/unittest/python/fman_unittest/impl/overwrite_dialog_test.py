@@ -116,7 +116,7 @@ class OverwriteDialogTest(TestCase):
 
 		try:
 			QTimer.singleShot(0, navigate_dialog)
-			result['dialog_result'] = exec_in_window(dialog, parent)
+			result['dialog_result'] = exec_in_window(dialog, parent)[0]
 			self.assertTrue(result['starts_on_overwrite'])
 			self.assertIs(
 				dialog.buttons[OverwriteChoice.RENAME], result['down_focus']

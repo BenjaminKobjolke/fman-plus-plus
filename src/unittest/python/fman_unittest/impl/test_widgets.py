@@ -140,6 +140,8 @@ class ExecDialogTest(TestCase):
 		window._app = self.app
 		window._dialog = None
 		window._match_title_bar = MagicMock()
+		window._quicksearch_handoff = None
+		window.end_quicksearch_handoff = MagicMock()
 		return window
 
 	def test_embeds_dialog_when_no_modal_widget_is_active(self):
@@ -150,12 +152,12 @@ class ExecDialogTest(TestCase):
 		), \
 				patch(
 					'fman.impl.widgets.exec_in_window',
-					return_value=QDialog.Accepted
+					return_value=(QDialog.Accepted, None)
 			) as embedded:
 			self.assertEqual(
 				QDialog.Accepted, MainWindow.exec_dialog.__wrapped__(window, dialog)
 			)
-		embedded.assert_called_once_with(dialog, window)
+		embedded.assert_called_once_with(dialog, window, None)
 		self.assertIsNone(window._dialog)
 		QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
 		self.assertTrue(sip.isdeleted(dialog))
@@ -175,7 +177,7 @@ class ExecDialogTest(TestCase):
 		), \
 				patch(
 					'fman.impl.widgets.exec_in_window',
-					return_value=QDialog.Accepted
+					return_value=(QDialog.Accepted, None)
 			) as embedded:
 			self.assertEqual(
 				QDialog.Accepted,
