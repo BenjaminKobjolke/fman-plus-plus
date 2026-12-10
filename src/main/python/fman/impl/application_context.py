@@ -40,6 +40,7 @@ from fman.impl.single_instance import SingleInstance, server_name_for, \
 	open_paths_in_running_instance, NEW_INSTANCE_ARG, take_flag
 from fman.impl.theme import Theme
 from fman.impl.theme_controller import ThemeController
+from fman.impl.theme_watcher import ThemeWatcher
 from fman.impl.language import LanguageSettings
 from fman.impl.window_chrome import WindowChrome
 from fman.impl.themes import DEFAULT_THEME, THEME_SETTING, \
@@ -257,6 +258,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 			if self._demo_asks_consent:
 				self._ask_error_report_consent()
 			return
+		self.theme_watcher.watch(self.theme_controller.get_theme())
 		self.update_check_timer.start()
 		self.startup_status.update_check_scheduled = True
 		self.startup_status.window_shown = True
@@ -692,7 +694,12 @@ class DevelopmentApplicationContext(ApplicationContext):
 			return []
 	@cached_property
 	def theme_dirs(self):
-		return self.bundled_theme_dirs + [join(DATA_DIRECTORY, 'Themes')]
+		return self.bundled_theme_dirs + [self.user_theme_dir]
+	@cached_property
+	def user_theme_dir(self):
+		# Where the theme commands write: it is last in theme_dirs, so a file
+		# here shadows a bundled theme of the same name.
+		return join(DATA_DIRECTORY, 'Themes')
 	@cached_property
 	def icon_dirs(self):
 		# Same shape and same "later dirs win" rule as theme_dirs, so a user
@@ -722,6 +729,9 @@ class DevelopmentApplicationContext(ApplicationContext):
 	@cached_property
 	def theme_controller(self):
 		return ThemeController(self)
+	@cached_property
+	def theme_watcher(self):
+		return ThemeWatcher(self)
 	@cached_property
 	def palette(self):
 		return build_palette(self.theme_colors)

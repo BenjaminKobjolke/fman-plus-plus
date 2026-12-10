@@ -123,6 +123,12 @@ class FontPrecedenceTest(TestCase):
 		controller = self._controller('Fira Code', saved='JetBrains Mono')
 		controller._save(_FONT, None)
 		self.assertEqual('Fira Code', controller.get_font())
+	def test_has_overrides_only_with_a_usable_saved_value(self):
+		self.assertFalse(self._controller('Fira Code').has_overrides())
+		unusable = self._controller('Fira Code', saved='x; }')
+		self.assertFalse(unusable.has_overrides())
+		saved = self._controller('Fira Code', saved='JetBrains Mono')
+		self.assertTrue(saved.has_overrides())
 	def _controller(self, theme_font, saved=None):
 		dir_ = TemporaryDirectory()
 		self.addCleanup(dir_.cleanup)

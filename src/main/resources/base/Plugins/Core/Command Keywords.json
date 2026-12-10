@@ -108,6 +108,8 @@
 		"file icons", "folder icons", "icon theme", "icon set",
 		"material", "vscode icons"
 	],
+	"new_theme_from_current": ["create theme", "custom theme", "copy theme"],
+	"edit_theme": ["customize theme", "theme json", "change colors"],
 	"select_theme": [
 		"change theme", "color scheme", "appearance", "colors", "colours",
 		"dark mode", "light mode", "skin"

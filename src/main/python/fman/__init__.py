@@ -5,6 +5,7 @@ from .impl.background import DEFAULT_FIT, DEFAULT_IMAGE_OPACITY, \
 	DEFAULT_TARGET
 from .impl.console_log import format_log_args, get_console_log
 from .impl.incognito import is_incognito
+from .impl import theme_files
 from .localization import translate
 from .impl.portable import portable_data_directory
 from .impl.view.pane_mount import get_colors, mount_widget, unmount_widget
@@ -33,7 +34,8 @@ __all__ = [
 	'log',
 	'get_application_command_aliases', 'load_plugin', 'unload_plugin',
 	'is_incognito',
-	'get_themes', 'get_theme', 'set_theme',
+	'get_themes', 'get_theme', 'set_theme', 'create_theme',
+	'get_editable_theme_file', 'has_theme_overrides',
 	'get_language', 'get_languages', 'set_language',
 	'translate',
 	'get_window_opacity', 'set_window_opacity', 'set_background_image',
@@ -575,6 +577,36 @@ def set_theme(name):
 	restarts. An unknown name falls back to fman's default colors.
 	"""
 	return _get_app_ctxt().theme_controller.set_theme(name)
+
+def create_theme(name):
+	"""
+	Saves the active theme as a new theme `name` in the user's Themes folder
+	and returns the path of its file. Does not switch to it. Raises
+	ValueError with the reason when `name` is unusable or already taken.
+	"""
+	ctxt = _get_app_ctxt()
+	return theme_files.create_theme(
+		name, ctxt.theme_controller.get_theme(), ctxt.theme_dirs,
+		ctxt.user_theme_dir
+	)
+
+def get_editable_theme_file():
+	"""
+	The path of the active theme's file in the user's Themes folder, which
+	shadows a bundled theme of the same name. Writes it from the bundled
+	theme first when there is no such file yet.
+	"""
+	ctxt = _get_app_ctxt()
+	return theme_files.get_editable_theme_file(
+		ctxt.theme_controller.get_theme(), ctxt.theme_dirs, ctxt.user_theme_dir
+	)
+
+def has_theme_overrides():
+	"""
+	Whether the user's own opacity, icons, font or background image hide
+	what the active theme's file asks for.
+	"""
+	return _get_app_ctxt().theme_controller.has_overrides()
 
 def get_language():
 	"""The saved app language override, or None to follow the system."""

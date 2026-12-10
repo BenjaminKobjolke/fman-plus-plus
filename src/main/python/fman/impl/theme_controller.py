@@ -95,6 +95,18 @@ class ThemeController:
 		settings = self._ctxt.local_settings
 		settings[THEME_SETTING] = name
 		settings.flush()
+		self._ctxt.theme_watcher.watch(name)
+
+	def has_overrides(self):
+		"""
+		Whether the user's own opacity, icons, font or background image hide
+		what the active theme's file asks for.
+		"""
+		return any(
+			self._saved(prop) is not None for prop in (
+				_OPACITY, _ICON_SET, _ICON_SIZE, _ICON_COLOR, _FONT, _BACKGROUNDS
+			)
+		)
 
 	def get_opacity(self):
 		return self._get_opacity(self.get_theme())
@@ -265,13 +277,14 @@ class ThemeController:
 		# Never reads the value back off the widget: the window does not
 		# exist yet when this first runs, and for opacity Qt quantizes to
 		# 1/255, so a value read back never equals the one that was set.
-		saved = prop.normalize(
-			self._ctxt.local_settings.get(prop.setting, None)
-		)
+		saved = self._saved(prop)
 		if saved is not None:
 			return saved
 		from_theme = prop.load(theme_name, self._ctxt.theme_dirs)
 		return prop.default if from_theme is None else from_theme
+
+	def _saved(self, prop):
+		return prop.normalize(self._ctxt.local_settings.get(prop.setting, None))
 
 	def _save(self, prop, value):
 		settings = self._ctxt.local_settings

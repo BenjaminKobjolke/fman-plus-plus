@@ -67,6 +67,9 @@ palette is the only way to reach them:
 
 - **Select theme** — switch fman's colors, applied immediately. See
   [`docs/functions/select-theme.md`](functions/select-theme.md).
+- **New theme from current** / **Edit theme** — make or open your own theme
+  file; every save recolors fman at once. See
+  [`docs/functions/edit-theme.md`](functions/edit-theme.md).
 - **Select icon set** — swap the OS file icons for a set such as Material,
   with **Set icon size** to change how big they are drawn and **Set icon
   color** to recolor them (also found by *icon tint*, *recolor icons*,

@@ -66,6 +66,20 @@ an [icon set, an icon size and an icon color](#icons), and a
 }
 ```
 
+The quickest start is the command palette: **New theme from current** saves
+the colors you see now as a theme of your own, **Edit theme** opens the
+active one (copying a bundled theme to your Themes folder first). Both
+switch to the theme and open its file in your editor, and while fman runs,
+every save of the active theme's file recolors the window at once - no
+"Select theme" needed. A file that is not valid JSON keeps the last good
+look and the status bar says why. See
+[Edit theme](functions/edit-theme.md).
+
+Your own choices from **Set window opacity**, **Select icon set**, **Set
+icon size**, **Set icon color**, **Select font** and **Set background
+image** beat the theme file's values, so a change to those keys in the file
+shows only once you hand the choice back to the theme.
+
 - **File name is the theme name.** `Nord.json` shows up as *Nord*.
 - Put it in `%APPDATA%/fman/Themes/` (Windows; `~/Library/Application
   Support/fman/Themes` on macOS, `~/.config/fman/Themes` on Linux). A file
@@ -541,3 +555,10 @@ its own — see [ICONS.md](ICONS.md#tests).) The guards worth knowing about:
   count of bundled themes is asserted, so adding a file is a deliberate act.
   A new theme has to pass; add it to `src/main/resources/base/Themes/` and
   run the bat.
+- `test_theme_files.py`: every bundled theme exported by *New theme from
+  current* / *Edit theme* resolves to exactly its own colors and non-color
+  values; background images are copied but never overwritten; broken files
+  and unusable names are reported. `test_theme_watcher.py`: live reload
+  re-applies a good file and leaves a broken one alone with a status message.
+  The commands' own helpers are in Core's
+  `core/tests/commands/test_theme_edit.py`.

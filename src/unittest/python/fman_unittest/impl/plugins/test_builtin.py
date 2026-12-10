@@ -4,6 +4,8 @@ from fman.impl.application_context import DevelopmentApplicationContext
 from fman.impl.incognito import OFF_MESSAGE, ON_INCOGNITO_CHANGED, ON_MESSAGE
 from fman.impl.plugins.builtin import BuiltinPlugin
 from fman.impl.startup_status import StartupStatus
+from fman.impl.theme_controller import ThemeController
+from fman.impl.theme_watcher import ThemeWatcher
 from fman.impl.util.settings import Settings
 from os.path import join
 from tempfile import TemporaryDirectory
@@ -291,6 +293,8 @@ class ToggleIncognitoTest(TestCase):
 			startup_status=StartupStatus(),
 			main_window=MagicMock(),
 			update_check_timer=MagicMock(),
+			theme_controller=MagicMock(spec=ThemeController),
+			theme_watcher=MagicMock(spec=ThemeWatcher),
 			session_manager=SimpleNamespace(is_first_run=first_run),
 			plugin_support=SimpleNamespace(get_panes=lambda: [MagicMock()]),
 			tutorial_factory=lambda pane: MagicMock(),

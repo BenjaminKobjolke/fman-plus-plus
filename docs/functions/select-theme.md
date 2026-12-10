@@ -59,6 +59,9 @@ without changing your colors.
 Writing your own is one small JSON file of colors dropped into
 `%APPDATA%/fman/Themes/` — see [`docs/THEMES.md`](../THEMES.md).
 
+Related: [Edit theme](edit-theme.md) makes or opens a theme file from the
+palette and reloads it live on every save.
+
 ## Where it lives
 
 - Command: `Plugins/Core/core/commands/theme.py` (`SelectTheme`)
