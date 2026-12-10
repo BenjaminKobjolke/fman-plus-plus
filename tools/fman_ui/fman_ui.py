@@ -1,5 +1,6 @@
 """Command line driver for an isolated fman UI automation session."""
 
+import functools
 import json
 import os
 from pathlib import Path
@@ -115,7 +116,7 @@ def _wait_for_state(session, process, log_path):
 		'fman did not start; log tail: ' + '\n'.join(log_tail(log_path)))
 
 
-def _start_fman(session, session_root):
+def _start_fman(session, session_root, open_launch_folders=True):
 	profile = session['profile']
 	environment = os.environ.copy()
 	environment['FMAN_DATA_DIRECTORY'] = profile
@@ -131,10 +132,9 @@ def _start_fman(session, session_root):
 	main = Path(environment['PYTHONPATH']) / 'fman' / 'main.py'
 	log_path = Path(session_root) / 'fman.log'
 	with log_path.open('ab') as log:
-		command = [
-			os.environ.get('FMAN_PYTHON', sys.executable), str(main),
-			session['left'], session['right'],
-		]
+		command = [os.environ.get('FMAN_PYTHON', sys.executable), str(main)]
+		if open_launch_folders:
+			command.extend([session['left'], session['right']])
 		if 'demo' in session:
 			command.extend(['--automation-demo', str(session['demo'])])
 		process = detached_popen(
@@ -405,7 +405,9 @@ def _run(args):
 		_clear_current(session)
 		return {'ok': True, 'recycle_bin_entries_removed': removed_entries}
 	if args.action == 'restart':
-		return restart_session(session, _api, _start_fman, _current_path())
+		start_fman = functools.partial(_start_fman, open_launch_folders=False) \
+			if getattr(args, 'restore_panes', False) else _start_fman
+		return restart_session(session, _api, start_fman, _current_path())
 	try:
 		return dispatch(args, session, _api, _settle)
 	except URLError as error:

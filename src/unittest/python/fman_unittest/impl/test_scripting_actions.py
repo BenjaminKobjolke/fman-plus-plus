@@ -1,6 +1,7 @@
 from unittest import TestCase
 from unittest.mock import MagicMock
 from PyQt5.QtWidgets import QApplication
+from fman.impl.pane_tabs import PaneTabs, TabState
 from fman.impl.startup_status import StartupStatus
 
 from fman.impl.scripting.actions import InvalidPane, ScriptingActions, UnknownCommand
@@ -27,9 +28,14 @@ class ScriptingActionsTest(TestCase):
 		self.other_pane.get_path.return_value = 'file:///right'
 		self.other_pane.get_file_under_cursor.return_value = None
 		self.other_pane.get_selected_files.return_value = []
-		self.pane.get_path.return_value = 'file:///left'
 		self.pane.get_file_under_cursor.return_value = 'file:///left/a.txt'
 		self.pane.get_selected_files.return_value = ['file:///left/a.txt']
+		self.other_pane._widget.get_tabs.return_value = \
+			PaneTabs(TabState('file:///right'))
+		left_tabs = PaneTabs(TabState('file:///left'))
+		left_tabs.open_after_active(TabState('file:///left/stale'))
+		self.pane._widget.get_tabs.return_value = left_tabs
+		self.pane.get_path.return_value = 'file:///left/folder'
 
 		self.assertEqual({
 			'active_pane': 0,
@@ -40,11 +46,16 @@ class ScriptingActionsTest(TestCase):
 			},
 			'theme': 'Light',
 			'panes': [
-				{'path': 'file:///right', 'cursor': None, 'selection': []},
 				{
-					'path': 'file:///left',
+					'path': 'file:///right', 'cursor': None, 'selection': [],
+					'tabs': ['file:///right'], 'active_tab': 0,
+				},
+				{
+					'path': 'file:///left/folder',
 					'cursor': 'file:///left/a.txt',
 					'selection': ['file:///left/a.txt'],
+					'tabs': ['file:///left', 'file:///left/folder'],
+					'active_tab': 1,
 				},
 			],
 		}, self.actions.get_state())

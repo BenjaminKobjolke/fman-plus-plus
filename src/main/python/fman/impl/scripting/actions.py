@@ -3,6 +3,7 @@
 from dataclasses import asdict
 from typing import Any, Callable, Dict, Optional
 
+from fman.impl.pane_tabs import tab_settings
 from fman.impl.single_instance import panes_active_first
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.startup_status import StartupStatus
@@ -37,6 +38,7 @@ class ScriptingActions:
 					'path': pane.get_path(),
 					'cursor': pane.get_file_under_cursor(),
 					'selection': pane.get_selected_files(),
+					**tab_settings(pane._widget.get_tabs(), pane.get_path()),
 				}
 				for pane in panes
 			],

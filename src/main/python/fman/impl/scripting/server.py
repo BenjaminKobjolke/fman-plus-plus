@@ -336,8 +336,8 @@ class ScriptingServer:
 				if has_file == has_coordinates:
 					self._send_error(400, 'Provide file or x and y, but not both.')
 					return
-				if button not in ('left', 'right'):
-					self._send_error(400, 'button must be left or right.')
+				if button not in ('left', 'right', 'middle'):
+					self._send_error(400, 'button must be left, right or middle.')
 					return
 				if not isinstance(double, bool):
 					self._send_error(400, 'double must be a boolean.')

@@ -138,6 +138,43 @@ class FmanUiRestartTest(TestCase):
 			self.assertEqual(
 				[session['left'], session['right']], popen.call_args.args[0][-2:])
 
+	def test_restart_with_restore_panes_starts_without_launch_folders(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'session'
+			root.mkdir()
+			session, _ = self._session(root)
+			with patch.object(fman_ui, '_read_current', return_value=session), \
+				patch.object(fman_ui, '_current_path',
+					return_value=Path(temp) / 'current.json'), \
+				patch.object(fman_ui, '_api', side_effect=URLError('exiting')), \
+				patch.object(restart, '_wait_for_exit'), \
+				patch.object(
+					fman_ui, '_start_fman', return_value={'ok': True}) as start:
+				fman_ui._run(
+					SimpleNamespace(action='restart', restore_panes=True))
+			self.assertEqual(
+				{'open_launch_folders': False}, start.call_args.kwargs)
+
+	def test_start_fman_without_launch_folders_keeps_demo_arguments(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'session'
+			root.mkdir()
+			session, _ = self._session(root)
+			session['demo'] = 'tabs'
+			with patch.object(fman_ui.subprocess, 'Popen') as popen, \
+				patch.object(fman_ui, 'process_start_time', return_value=3.0), \
+				patch.object(fman_ui, 'fman_process_identity', return_value=None), \
+				patch.object(fman_ui, '_wait_for_state', return_value={}), \
+				patch.object(fman_ui, 'read_startup_prompts', return_value=[]), \
+				patch.object(fman_ui, '_api', return_value={}):
+				popen.return_value.pid = 21
+				fman_ui._start_fman(session, root, open_launch_folders=False)
+			command = popen.call_args.args[0]
+			self.assertNotIn(session['left'], command)
+			self.assertNotIn(session['right'], command)
+			self.assertTrue(command[1].endswith('main.py'))
+			self.assertEqual(['--automation-demo', 'tabs'], command[2:])
+
 	def test_restart_kills_recorded_process_after_timeout(self):
 		session = {'pid': 10, 'start_time': 1, 'fman_pid': 11, 'fman_start_time': 2}
 		with patch.object(restart.time, 'monotonic', side_effect=[0, 16]), \

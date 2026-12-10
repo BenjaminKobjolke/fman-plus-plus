@@ -87,7 +87,9 @@ def dispatch(args, session, api, settle):
 				raise RuntimeError('Both --x and --y are required.')
 			payload = {'x': args.x, 'y': args.y}
 		payload.update({
-			'button': 'right' if args.right else 'left', 'double': args.double,
+			'button': 'right' if args.right
+				else 'middle' if getattr(args, 'middle', False) else 'left',
+			'double': args.double,
 		})
 		result = api(session, 'POST', '/v1/click', payload)
 		settle(args.settle)

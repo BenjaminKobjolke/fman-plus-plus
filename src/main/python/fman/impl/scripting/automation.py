@@ -352,16 +352,17 @@ class AutomationActions:
 			QApplication.postEvent(target, QContextMenuEvent(
 				QContextMenuEvent.Mouse, point, global_point))
 			return
+		qt_button = Qt.MiddleButton if button == 'middle' else Qt.LeftButton
 		QApplication.postEvent(target, QMouseEvent(
-			QEvent.MouseButtonPress, QPointF(point), Qt.LeftButton,
-			Qt.LeftButton, Qt.NoModifier))
+			QEvent.MouseButtonPress, QPointF(point), qt_button,
+			qt_button, Qt.NoModifier))
 		QApplication.postEvent(target, QMouseEvent(
-			QEvent.MouseButtonRelease, QPointF(point), Qt.LeftButton,
+			QEvent.MouseButtonRelease, QPointF(point), qt_button,
 			Qt.NoButton, Qt.NoModifier))
 		if double:
 			QApplication.postEvent(target, QMouseEvent(
-				QEvent.MouseButtonDblClick, QPointF(point), Qt.LeftButton,
-				Qt.LeftButton, Qt.NoModifier))
+				QEvent.MouseButtonDblClick, QPointF(point), qt_button,
+				qt_button, Qt.NoModifier))
 			QApplication.postEvent(target, QMouseEvent(
-				QEvent.MouseButtonRelease, QPointF(point), Qt.LeftButton,
+				QEvent.MouseButtonRelease, QPointF(point), qt_button,
 				Qt.NoButton, Qt.NoModifier))

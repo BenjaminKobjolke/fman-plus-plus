@@ -48,7 +48,11 @@ def parser():
 		help="install a test command restricted to Linux")
 	launch.add_argument('--plugin-info-fixtures', action='store_true',
 		help="show local plugin description fixtures in Install plugin")
-	for name in ('state', 'commands', 'close', 'dialog', 'restart', 'links',
+	commands.add_parser('restart').add_argument(
+		'--restore-panes', action='store_true',
+		help=("start fman without the launch folders so the saved panes "
+			"and tabs come back"))
+	for name in ('state', 'commands', 'close', 'dialog', 'links',
 			'native-windows', 'close-native-windows'):
 		commands.add_parser(name)
 	commands.add_parser('read-check',
@@ -79,7 +83,9 @@ def parser():
 	choice.add_argument('--x', type=int)
 	click.add_argument('--y', type=int)
 	click.add_argument('--pane', type=int, default=0)
-	click.add_argument('--right', action='store_true')
+	button = click.add_mutually_exclusive_group()
+	button.add_argument('--right', action='store_true')
+	button.add_argument('--middle', action='store_true')
 	click.add_argument('--double', action='store_true')
 	click.add_argument('--settle', type=int, default=500)
 	drag = commands.add_parser('drag')

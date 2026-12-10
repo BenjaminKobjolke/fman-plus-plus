@@ -601,6 +601,29 @@ class ScriptingAutomationTest(TestCase):
 		self.app.processEvents()
 		self.assertEqual([QEvent.ContextMenu], window.events)
 
+	def test_middle_click_posts_middle_button_press_and_release(self):
+		window = self._click_capture('middle')
+		self.assertEqual([
+			(QEvent.MouseButtonPress, Qt.MiddleButton),
+			(QEvent.MouseButtonRelease, Qt.MiddleButton),
+		], window.buttons)
+
+	def test_left_click_still_posts_left_button(self):
+		window = self._click_capture('left')
+		self.assertEqual([
+			(QEvent.MouseButtonPress, Qt.LeftButton),
+			(QEvent.MouseButtonRelease, Qt.LeftButton),
+		], window.buttons)
+
+	def _click_capture(self, button):
+		window = _MouseCapture()
+		window.resize(40, 30)
+		window.show()
+		self.addCleanup(window.close)
+		AutomationActions(window, None).click_at(5, 6, button)
+		self.app.processEvents()
+		return window
+
 	def test_invalid_pane_index_uses_shared_validation(self):
 		pane = _Pane(_Rows([]))
 		actions = AutomationActions(_Window(), _PluginSupport(pane))
@@ -760,6 +783,7 @@ class _MouseCapture(QWidget):
 	def __init__(self):
 		super().__init__()
 		self.events = []
+		self.buttons = []
 
 	def event(self, event):
 		if event.type() in (
@@ -767,6 +791,10 @@ class _MouseCapture(QWidget):
 			QEvent.MouseButtonDblClick, QEvent.MouseMove, QEvent.ContextMenu,
 		):
 			self.events.append(event.type())
+			if event.type() in (
+				QEvent.MouseButtonPress, QEvent.MouseButtonRelease,
+			):
+				self.buttons.append((event.type(), event.button()))
 			return True
 		return super().event(event)
 

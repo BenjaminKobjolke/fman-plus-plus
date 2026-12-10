@@ -22,7 +22,7 @@ object with an `error` message.
 
 | Method and path | Request | Successful response |
 | --- | --- | --- |
-| `GET /v1/state` | — | `{"active_pane": 0, "panes": [{"path": "<url>", "cursor": null, "selection": ["<url>"]}], "startup": {"window_shown": true, "demo_mode": false, "update_check_scheduled": true}, "theme": "Dark"}` |
+| `GET /v1/state` | — | `{"active_pane": 0, "panes": [{"path": "<url>", "cursor": null, "selection": ["<url>"], "tabs": ["<url>"], "active_tab": 0}], "startup": {"window_shown": true, "demo_mode": false, "update_check_scheduled": true}, "theme": "Dark"}` |
 | `GET /v1/commands` | — | `{"pane": [<names>], "application": [<names>], "allowed": [<names>] or `null`}` |
 | `POST /v1/command` | `{"name": "open_directory", "args": {"url": "file://C:/temp"}, "pane": 1}` | `{"ok": true}` |
 
@@ -61,7 +61,7 @@ or global hotkeys.
 | `GET /v1/viewer?pane=0` | Pane index is active-first and defaults to `0` | `{"pane": 0, "viewer": {"type": "PaneVideoView", "playback": {"loaded": true, "paused": false, "position": 2.5, "duration": 30.5}}}` or `{"pane": 0, "viewer": null}` |
 | `GET /v1/links` | — | `{"opened_urls": ["https://example.test/help"], "status_messages": [{"text": "Updated to v2. <a href=\"https://example.test/releases\">Changelog</a>", "links": ["https://example.test/releases"]}]}` |
 
-The click `button` may be `left` or `right`; `double` defaults to `false`.
+The click `button` may be `left`, `right` or `middle`; `double` defaults to `false`.
 Coordinates refer to the screenshot of the current window target. An unknown
 file returns 404, invalid input or pane indexes return 400, and all automation
 routes return 403 while automation is disabled. The dialog endpoint returns

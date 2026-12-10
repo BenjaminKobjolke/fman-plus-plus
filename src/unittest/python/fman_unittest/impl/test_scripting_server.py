@@ -320,6 +320,38 @@ class ScriptingServerTest(TestCase):
 		finally:
 			server.stop()
 
+	def test_click_accepts_middle_button_and_rejects_others(self):
+		config = replace(
+			ScriptingApiConfig.from_settings(_Settings({})), port=0,
+			automation=True,
+		)
+		actions = MagicMock(spec=AutomationActions)
+		server = ScriptingServer(config, self.TOKEN, self.actions, actions)
+		server.start()
+		try:
+			base_url = 'http://127.0.0.1:%s' % server.port
+			self.assertEqual({'ok': True}, self._request_at(
+				base_url, 'POST', '/v1/click',
+				{'x': 10, 'y': 5, 'button': 'middle'}))
+			self.assertEqual({'ok': True}, self._request_at(
+				base_url, 'POST', '/v1/click',
+				{'pane': 0, 'file': 'file:///a.txt', 'button': 'middle'}))
+			request = Request(
+				base_url + '/v1/click',
+				data=json.dumps({'x': 1, 'y': 2, 'button': 'wheel'}).encode(),
+				headers=self._headers(), method='POST',
+			)
+			with self.assertRaises(HTTPError) as caught:
+				urlopen(request, timeout=3)
+			self.assertEqual(400, caught.exception.code)
+			self.assertIn(
+				'left, right or middle', caught.exception.read().decode())
+			actions.click_at.assert_called_once_with(10, 5, 'middle', False)
+			actions.click_file.assert_called_once_with(
+				0, 'file:///a.txt', 'middle', False)
+		finally:
+			server.stop()
+
 	def test_automation_rejects_bad_bodies_unknown_files_and_bad_panes(self):
 		config = replace(
 			ScriptingApiConfig.from_settings(_Settings({})), port=0,

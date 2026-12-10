@@ -43,6 +43,27 @@ class FmanUiActionTest(TestCase):
 					api.call_args_list[1].args[3]['file'],
 				)
 
+	def test_middle_click_posts_middle_button(self):
+		with TemporaryDirectory() as temp:
+			self._write_session(temp)
+			with patch.dict(os.environ, {'TEMP': temp}), \
+				patch.object(fman_ui, '_api', side_effect=[
+					{'panes': [{'path': Path(temp, 'fman-ui', 'left').as_uri()}]},
+					{'ok': True},
+				]) as api:
+				self.assertEqual(0, fman_ui.main([
+					'click', '--x', '10', '--y', '5', '--middle',
+					'--settle', '0']))
+		self.assertEqual(
+			('POST', '/v1/click',
+				{'x': 10, 'y': 5, 'button': 'middle', 'double': False}),
+			api.call_args.args[1:])
+
+	def test_click_rejects_right_and_middle_together(self):
+		with patch('sys.stderr'), self.assertRaises(SystemExit):
+			fman_ui._parser().parse_args(
+				['click', '--x', '1', '--y', '2', '--right', '--middle'])
+
 	def test_drag_posts_start_and_end_coordinates(self):
 		with TemporaryDirectory() as temp:
 			self._write_session(temp)

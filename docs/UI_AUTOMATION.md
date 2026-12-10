@@ -611,7 +611,8 @@ installs a virtual display.
 Every command prints one JSON result. API failures print `{"error": "…"}` and
 exit with a nonzero code.
 `state` reports the active pane paths, startup flags, and the active theme name
-as `theme`.
+as `theme`. Each pane also lists its open tab folders as `tabs` and the index of
+its active tab as `active_tab`, the same values fman saves for the next start.
 
 Before saving a screenshot, the driver reads the PNG's actual dimensions. If
 either dimension is below the current minimum, it resizes the window and
@@ -657,6 +658,7 @@ a separate gesture after the release.
 tools\fman_ui.bat launch
 tools\fman_ui.bat launch --left C:\scratch\left --right C:\scratch\right
 tools\fman_ui.bat restart
+tools\fman_ui.bat restart --restore-panes
 tools\fman_ui.bat state
 tools\fman_ui.bat commands
 tools\fman_ui.bat dialog
@@ -672,6 +674,7 @@ tools\fman_ui.bat key-up Shift
 tools\fman_ui.bat type hidden
 tools\fman_ui.bat click --file visible.txt --pane 0 --double
 tools\fman_ui.bat click --x 250 --y 140 --right
+tools\fman_ui.bat click --x 50 --y 7 --middle
 tools\fman_ui.bat drag --x 300 --y 60 --to-x 240 --to-y 60
 tools\fman_ui.bat drop --file <drop_source path from launch> --copy
 tools\fman_ui.bat drag-file --file visible.txt --pane 0 --to-pane 1 --copy
@@ -1140,8 +1143,48 @@ Recycle Bin are preserved.
 
 `restart` asks fman to quit gracefully and kills it after 15 seconds if needed.
 It keeps the same profile, fixtures, port and token, so settings changed during
-the check remain in place. Pane paths are restored from the state fman saved on
-quit.
+the check remain in place. Plain `restart` starts fman with the session's two
+launch folders again, and a folder given on the command line replaces the active
+tab's folder, so each pane's active tab shows its launch folder afterwards; the
+other tabs come back. `restart --restore-panes` starts fman without those folders,
+the way a user starts it, so every pane, tab and active tab comes back from the
+state fman saved on quit. Use it whenever the check is about what fman restores.
+
+`click --middle` sends a middle-button press and release; on a tab it closes
+that tab. `--right` and `--middle` cannot be combined.
+
+## Example: check tabs across a restart (validation task #2949)
+
+Open three tabs in pane 0, close one with the middle mouse button, restart the
+way a user would and close tabs down to the last one. Compare the `tabs` and
+`active_tab` values of pane 0 in each `state` result instead of screenshots.
+
+```bat
+tools\fman_ui.bat launch
+tools\fman_ui.bat keys Ctrl+T
+tools\fman_ui.bat click --file folder --double --pane 0
+tools\fman_ui.bat keys Ctrl+T
+tools\fman_ui.bat state
+tools\fman_ui.bat screenshot %TEMP%\fman-tabs.png
+tools\fman_ui.bat click --x <x> --y <y> --middle
+tools\fman_ui.bat state
+tools\fman_ui.bat keys Ctrl+T
+tools\fman_ui.bat restart --restore-panes
+tools\fman_ui.bat state
+tools\fman_ui.bat keys Ctrl+W
+tools\fman_ui.bat keys Ctrl+W
+tools\fman_ui.bat state
+tools\fman_ui.bat keys Ctrl+W
+tools\fman_ui.bat state
+tools\fman_ui.bat close
+```
+
+The first `state` shows three `tabs` with `active_tab` 2. The tab row is the top
+strip of the pane, about 7 pixels from the top of the window; read a tab's `x`
+from the screenshot and use it in the middle click, after which `state` shows
+two tabs. After `restart --restore-panes`, `state` shows the same three `tabs`
+and `active_tab` as before the restart. Two `Ctrl+W` leave one tab; the last
+`Ctrl+W` changes nothing, so the last two `state` results are equal.
 
 ## Example: check pane location bars after restart
 
