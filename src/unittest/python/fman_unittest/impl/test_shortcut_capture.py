@@ -1,4 +1,4 @@
-from core.shortcut_capture import format_key_event
+from fman.impl.shortcut_capture import format_key_event
 from PyQt5.QtCore import Qt
 from unittest import TestCase
 from unittest.mock import patch
@@ -46,7 +46,7 @@ class FormatKeyEventTest(TestCase):
 			0x06: '5', 0x07: '6', 0x08: '7', 0x09: '8', 0x0a: '9',
 		}
 		with patch(
-			'core.shortcut_capture.digit_for_scan_code',
+			'fman.impl.shortcut_capture.digit_for_scan_code',
 			side_effect=digit_for_scan_code.get
 		):
 			for digit, scan_code in enumerate((0x0b, 0x02, 0x03, 0x04, 0x05,
@@ -69,12 +69,12 @@ class MacTest(TestCase):
 	"""
 
 	def test_control_modifier_is_cmd(self):
-		with patch('core.shortcut_capture.PLATFORM', 'Mac'):
+		with patch('fman.impl.shortcut_capture.PLATFORM', 'Mac'):
 			self.assertEqual(
 				'Cmd+P', format_key_event(Qt.Key_P, Qt.ControlModifier)
 			)
 	def test_meta_modifier_is_ctrl(self):
-		with patch('core.shortcut_capture.PLATFORM', 'Mac'):
+		with patch('fman.impl.shortcut_capture.PLATFORM', 'Mac'):
 			self.assertEqual(
 				'Ctrl+P', format_key_event(Qt.Key_P, Qt.MetaModifier)
 			)

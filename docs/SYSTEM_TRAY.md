@@ -13,7 +13,7 @@ separate actions.
 | **Toggle minimize to tray** | Makes the window's minimize button hide fman to the tray. The tray icon stays visible while this is on. |
 | **Minimize to taskbar** | Minimizes the window as usual, leaving it on the taskbar. |
 | **Toggle start with Windows** | In an installed build, starts fman hidden in the tray when you sign in. |
-| **Set global hotkey** | Asks for a key combination such as `Ctrl+Alt+F`, applies it at once and saves it as `global_hotkey`. An empty entry removes the hotkey. If the combination is invalid or another program already uses it, fman says so and keeps the old hotkey. |
+| **Set global hotkey** | Opens a dialog that records the key combination you press, such as `Ctrl+Alt+F`, applies it at once and saves it as `global_hotkey`. Backspace removes the hotkey; Escape cancels. If the combination is invalid or another program already uses it, fman says so and keeps the old hotkey. |
 | **Toggle Explorer replacement** | In an installed build, opens folders, drives, Win+E and This PC in fman. See [Explorer replacement](EXPLORER_REPLACEMENT.md). |
 
 The tray icon menu has **Show** and **Quit**. Quit uses fman's normal exit path,
@@ -42,6 +42,8 @@ Hotkeys use `+` between modifiers and the key. Supported modifiers are
 digit (`0`–`9`), a function key (`F1`–`F24`), or one of `Backspace`, `Tab`,
 `Enter`, `Escape`, `Space`, `PageUp`, `PageDown`, `End`, `Home`, an arrow key,
 `Insert` or `Delete`. For example: `Ctrl+Shift+F12` or `Win+Alt+F`.
+A digit key may also be written `Digit0`–`Digit9`, which is what the command
+records.
 
 ## Start hidden
 

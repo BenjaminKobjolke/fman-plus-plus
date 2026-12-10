@@ -24,6 +24,11 @@ class ParseHotkeyTest(unittest.TestCase):
 		self.assertEqual((MOD_CONTROL | MOD_SHIFT, 0x70), parse_hotkey('Ctrl+Shift+F1'))
 		self.assertEqual((MOD_CONTROL, 0x25), parse_hotkey('Ctrl+Left'))
 
+	def test_digit_names_from_the_recorder(self):
+		self.assertEqual(
+			(MOD_CONTROL | MOD_ALT, ord('7')), parse_hotkey('Ctrl+Alt+Digit7')
+		)
+
 	def test_empty_setting(self):
 		self.assertIsNone(parse_hotkey(''))
 
@@ -156,17 +161,23 @@ class SetGlobalHotkeyTest(unittest.TestCase):
 		patcher.start()
 		self.addCleanup(patcher.stop)
 
-	def _run(self, text, accepted=True):
+	def _run(self, shortcut):
 		with patch(
-			'fman.impl.global_hotkey.show_prompt', return_value=(text, accepted)
-		) as prompt:
+			'fman.impl.global_hotkey.capture_shortcut', return_value=shortcut
+		) as capture:
 			set_global_hotkey(self.hotkey, self.settings, self.window)
-		return prompt
+		return capture
 
-	def test_prompt_prefills_current_chord(self):
+	def test_prompt_names_current_chord(self):
 		self.hotkey.change.return_value = True
-		prompt = self._run('Ctrl+Alt+F')
-		self.assertEqual(('Ctrl+Alt+X', 0, 10), prompt.call_args[0][1:])
+		capture = self._run('Ctrl+Alt+F')
+		self.assertIn('Ctrl+Alt+X', capture.call_args[0][0])
+
+	def test_prompt_says_none_when_unset(self):
+		self.settings.get.return_value = ''
+		self.hotkey.change.return_value = True
+		capture = self._run('Ctrl+Alt+F')
+		self.assertIn('none', capture.call_args[0][0])
 
 	def test_accepted_chord_is_saved_and_confirmed(self):
 		self.hotkey.change.return_value = True
@@ -177,9 +188,9 @@ class SetGlobalHotkeyTest(unittest.TestCase):
 		self.window.show_status_message.assert_called_once_with(
 			'Global hotkey set to Ctrl+Alt+F.')
 
-	def test_empty_input_removes_the_setting(self):
+	def test_backspace_removes_the_setting(self):
 		self.hotkey.change.return_value = None
-		self._run('')
+		self._run('Backspace')
 		self.hotkey.change.assert_called_once_with('')
 		self.settings.pop.assert_called_once_with(SETTING)
 		self.settings.flush.assert_called_once_with()
@@ -195,14 +206,9 @@ class SetGlobalHotkeyTest(unittest.TestCase):
 		self.window.show_status_message.assert_not_called()
 
 	def test_cancel_changes_nothing(self):
-		self._run('', accepted=False)
+		self._run(None)
 		self.hotkey.change.assert_not_called()
 		self.settings.flush.assert_not_called()
-
-	def test_input_is_stripped(self):
-		self.hotkey.change.return_value = True
-		self._run(' Ctrl+Alt+F ')
-		self.hotkey.change.assert_called_once_with('Ctrl+Alt+F')
 
 
 if __name__ == '__main__':

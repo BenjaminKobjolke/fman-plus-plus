@@ -12,7 +12,7 @@ which reloads the Settings plugin, so a new shortcut works immediately.
 from core.key_bindings import binds, command_for_shortcut, DO_NOTHING
 from core.quicksearch_screen import QuicksearchScreen
 from core.settings_sync_runner import record_settings_change
-from core.shortcut_capture import capture_shortcut
+from fman.impl.shortcut_capture import capture_shortcut
 from core.user_bindings import (
 	load_user_bindings, save_user_bindings, shortcuts_for,
 )

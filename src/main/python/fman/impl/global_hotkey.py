@@ -4,12 +4,13 @@ from ctypes import windll
 from ctypes.wintypes import MSG
 from PyQt5.QtCore import QAbstractNativeEventFilter, Qt, QTimer
 
-from fman import show_prompt
+from fman.impl.shortcut_capture import capture_shortcut
 from fman.impl.util.qt.key_events import parse_chord
 from fman.impl.util.qt.thread import run_in_main_thread
 
 SETTING = 'global_hotkey'
-PROMPT = 'Global hotkey (for example Ctrl+Alt+F; empty removes it)'
+PROMPT = 'Global hotkey (current: %s). Backspace removes it.'
+REMOVE_KEY = 'Backspace'
 SET_MESSAGE = 'Global hotkey set to %s.'
 REMOVED_MESSAGE = 'Global hotkey removed.'
 HOTKEY_ID = 1
@@ -51,11 +52,7 @@ def parse_hotkey(chord):
 	"""Return (Win32 modifiers, virtual key) or None for an empty setting."""
 	if not chord:
 		return None
-	# Qt names the Windows key Meta; the setting uses the familiar Windows name.
-	qt_chord = '+'.join(
-		'Meta' if part.strip().casefold() == 'win' else part.strip()
-		for part in chord.split('+')
-	)
+	qt_chord = '+'.join(_qt_key_name(part.strip()) for part in chord.split('+'))
 	key, qt_modifiers = parse_chord(qt_chord)
 	modifiers = 0
 	remaining = int(qt_modifiers)
@@ -77,6 +74,16 @@ def parse_hotkey(chord):
 	if virtual_key is None:
 		raise ValueError('Unsupported key in global hotkey: %r' % chord)
 	return modifiers, virtual_key
+
+
+def _qt_key_name(part):
+	# Qt names the Windows key Meta; the setting uses the familiar Windows name.
+	if part.casefold() == 'win':
+		return 'Meta'
+	# The shortcut recorder writes number-row keys as DigitN, unknown to Qt.
+	if len(part) == 6 and part.startswith('Digit') and part[5].isdigit():
+		return part[5]
+	return part
 
 
 class GlobalHotkey(QAbstractNativeEventFilter):
@@ -127,12 +134,11 @@ class GlobalHotkey(QAbstractNativeEventFilter):
 
 
 def set_global_hotkey(hotkey, settings, window):
-	"""Ask for a chord, apply it at once and save it only when it works."""
-	current = settings.get(SETTING, '')
-	text, accepted = show_prompt(PROMPT, current, 0, len(current))
-	if not accepted:
+	"""Record a chord, apply it at once and save it only when it works."""
+	shortcut = capture_shortcut(PROMPT % (settings.get(SETTING, '') or 'none'))
+	if shortcut is None:
 		return
-	chord = text.strip()
+	chord = '' if shortcut == REMOVE_KEY else shortcut
 	# RegisterHotKey binds to the calling thread; commands run on a worker.
 	if run_in_main_thread(hotkey.change)(chord) is False:
 		return

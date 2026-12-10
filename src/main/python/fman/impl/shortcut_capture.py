@@ -1,7 +1,9 @@
 """
-"Press the shortcut" - the modal dialog the in-palette binding editor
-(core/binding_editor.py) uses to read a key combination, plus the formatter that
-turns the key event into the string a Key Bindings file stores ('Ctrl+Alt+P').
+"Press the shortcut" - the modal dialog that reads a key combination, plus the
+formatter that turns the key event into the string a Key Bindings file stores
+('Ctrl+Alt+P'). Shared by the in-palette binding editor (core/binding_editor.py)
+and the Set global hotkey command (fman/impl/global_hotkey.py), so it lives in
+fman.impl, which the Core plugin may import but not the other way round.
 
 The formatter is the reverse of fman's own matching: QtKeyEvent.matches parses
 the stored string with QKeySequence and compares it to the live event
