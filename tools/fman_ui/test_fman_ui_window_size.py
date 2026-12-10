@@ -118,6 +118,16 @@ class WindowSizeTest(TestCase):
 				result['width'], result['height']))
 			self.assertEqual(image, path.read_bytes())
 
+	def test_dispatch_creates_missing_screenshot_folder(self):
+		image = _png(MIN_WIDTH, MIN_HEIGHT)
+		with TemporaryDirectory() as temp:
+			path = Path(temp) / 'attach' / 'validation' / 'capture.png'
+			with patch('dispatch.guard_input', return_value={}):
+				dispatch(
+					SimpleNamespace(action='screenshot', png_path=str(path)), {},
+					Mock(return_value=image), lambda _milliseconds: None)
+			self.assertEqual(image, path.read_bytes())
+
 	def test_dispatch_does_not_write_an_undersized_capture(self):
 		api = Mock(side_effect=[_png(512, 244), {
 			'width': 1000, 'height': 700,

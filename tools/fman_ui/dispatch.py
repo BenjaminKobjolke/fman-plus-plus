@@ -167,6 +167,7 @@ def dispatch(args, session, api, settle):
 	if args.action == 'screenshot':
 		data = capture_screenshot(
 			session, api, screen=getattr(args, 'screen', None))
+		Path(args.png_path).parent.mkdir(parents=True, exist_ok=True)
 		Path(args.png_path).write_bytes(data)
 		width, height = png_size(data)
 		return {
