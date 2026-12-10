@@ -156,7 +156,8 @@ them; they only appear when Core's file coloring is enabled:
 | `popup_input_border_top` / `_left` / `_right` | `popup_input_border` |
 | `main_window_bg`, `button_bg` | `window_bg` |
 | `alt_row_bg` | `pane_cursor_bg` (`QPalette.AlternateBase`, not the stripe color) |
-| `pane_alt_row_bg` | `pane_bg`: every other row of the detail list. Unset, there are no visible stripes; under a background image there are none at all |
+| `pane_active_bg`, `pane_inactive_bg` | `pane_bg`: background of the pane with keyboard focus, and of every other pane. Tab repaints both at once; see [Active and inactive pane](#active-and-inactive-pane) |
+| `pane_alt_row_bg` | `pane_bg`: every other row of the detail list. Unset, the stripe is transparent, so the pane's own background (active or inactive) shows through and there are no visible stripes; under a background image there are none at all |
 | `pane_selected_bg` | `pane_bg`: fill of selected rows. Set it, and usually `pane_selected_fg`, for a filled selection |
 | `pane_selected_cursor_bg` | `pane_cursor_bg`: the cursor row when it is also selected, so a filled selection's text stays readable under the cursor |
 | `button_fg` | `muted_fg` |
@@ -175,6 +176,25 @@ Hidden file text uses `pane_hidden_fg`; hidden directory text uses
 an explicit faded color: `"pane_hidden_fg": "#99aabbcc"`. Setting them to
 `pane_fg` and `pane_fg_dir` keeps the text at its normal color while the
 hidden-file icons remain gray.
+
+### Active and inactive pane
+
+Give the pane you work in its own background, so you always see where a
+copy goes:
+
+```json
+{
+	"colors": {
+		"pane_active_bg": "#0b1d3a",
+		"pane_inactive_bg": "#2a0b0b"
+	}
+}
+```
+
+"Active" is the pane view with keyboard focus, the same rule the
+`pane.active` [background image](#background-images) follows. In Miller
+columns only the focused column turns active. Unset, both are `pane_bg`,
+so every existing theme looks as before. The folder tree keeps `pane_bg`.
 
 ### Dimming behind dialogs
 
@@ -302,6 +322,11 @@ part survives the crop.
   apart by `pane_selected_fg` alone. Row stripes are dropped too.
   Check the contrast — a busy image under `pane_fg` is the one way a
   theme can become genuinely hard to read.
+- **Images cover the active and inactive pane colors.** An image on a pane
+  is drawn over `base_bg`, not over `pane_active_bg` / `pane_inactive_bg`,
+  and a `window` image hides them entirely. When fman's window is not in
+  front, no pane has focus, so both panes show `pane_inactive_bg`, the
+  same as the `pane.inactive` image.
 - **A `window` image runs behind the chrome too.** The column headers,
   the location bars and the status bar go transparent for it, so one
   image spans the whole window uninterrupted. A *pane* image does not do
@@ -543,7 +568,9 @@ its own — see [ICONS.md](ICONS.md#tests).) The guards worth knowing about:
   and directory rows, column headers) must clear a 4.5:1 WCAG contrast
   ratio, separators must be visible against the popup, and the selected row
   must stand out from it. Rows must stay readable on the `pane_alt_row_bg`
-  stripe. Selected-row text on `pane_selected_bg` and
+  stripe and on both `pane_active_bg` and `pane_inactive_bg` (unset, those
+  equal `pane_bg`, so the pairs only bite for a theme that sets them).
+  Selected-row text on `pane_selected_bg` and
   `pane_selected_cursor_bg` is checked only for themes that fill selected
   rows: several older themes miss 4.5:1 for `pane_selected_fg` on their plain
   pane background, and that look is kept on purpose. Monokai is exempt — it *is* the pre-themes look,
@@ -562,3 +589,7 @@ its own — see [ICONS.md](ICONS.md#tests).) The guards worth knowing about:
   re-applies a good file and leaves a broken one alone with a status message.
   The commands' own helpers are in Core's
   `core/tests/commands/test_theme_edit.py`.
+- `pane_focus_background_test.py` (run by `tools/run_view_tests.bat`) shows
+  two real pane views and checks that the focused one paints
+  `pane_active_bg`, the other `pane_inactive_bg`, with no stripe of the old
+  color, and that moving focus swaps them.

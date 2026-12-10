@@ -140,6 +140,9 @@ _BACKGROUNDS_KEY = 'backgrounds'
 DEFAULT_COLORS = {
 	# File list
 	'pane_bg': '#272822',
+	# The pane view with keyboard focus, and every other one.
+	'pane_active_bg': '#272822',
+	'pane_inactive_bg': '#272822',
 	'pane_fg': '#75715e',
 	'pane_fg_dir': 'white',
 	'pane_hidden_fg': '#9975715e',
@@ -150,7 +153,7 @@ DEFAULT_COLORS = {
 	'pane_cursor_bg_muted': '#9949483e',
 	# The QSS stripe color of the detail list. Not alt_row_bg below: that is
 	# QPalette.AlternateBase, pinned by the legacy palette test.
-	'pane_alt_row_bg': '#272822',
+	'pane_alt_row_bg': '#00272822',
 	'pane_selected_bg': '#272822',
 	'pane_selected_cursor_bg': '#49483e',
 	'pane_selected_cursor_bg_muted': '#9949483e',
@@ -244,8 +247,11 @@ FALLBACKS = {
 	'base_bg': 'pane_bg',
 	'main_window_bg': 'window_bg',
 	'alt_row_bg': 'pane_cursor_bg',
-	# Stripes and a filled selection are opt-in: unset, both are pane_bg,
-	# and the cursor on a selected row looks like any other cursor.
+	'pane_active_bg': 'pane_bg',
+	'pane_inactive_bg': 'pane_bg',
+	# Stripes and a filled selection are opt-in. Unset stripes are clear (see
+	# _CLEAR), so they show the pane's focus colour; an unset selection is
+	# pane_bg, and the cursor on a selected row looks like any other cursor.
 	'pane_alt_row_bg': 'pane_bg',
 	'pane_selected_bg': 'pane_bg',
 	'pane_selected_cursor_bg': 'pane_cursor_bg',
@@ -266,6 +272,9 @@ _FADED = {
 	'pane_selected_cursor_bg_muted': 'pane_selected_cursor_bg'
 }
 _FADED_OPACITY = 0.6
+# Derived fully transparent: a pane_bg stripe would show through a pane whose
+# focus colour differs from pane_bg.
+_CLEAR = {'pane_alt_row_bg': 'pane_bg'}
 
 # A theme's value ends up inside a QSS declaration, so anything that could
 # close it turns a theme file into a stylesheet injection. The quotes are
@@ -290,14 +299,15 @@ def resolve_colors(theme_json):
 		if key in DEFAULT_COLORS and is_valid_color(value)
 	}
 	result = {token: _resolve(token, given) for token in DEFAULT_COLORS}
-	for token, parent in _FADED.items():
-		if token not in given:
-			result[token] = _faded(result[parent])
+	for derived, opacity in ((_FADED, _FADED_OPACITY), (_CLEAR, 0)):
+		for token, parent in derived.items():
+			if token not in given:
+				result[token] = _faded(result[parent], opacity)
 	return result
 
-def _faded(color):
+def _faded(color, opacity):
 	color = QColor(color)
-	color.setAlphaF(color.alphaF() * _FADED_OPACITY)
+	color.setAlphaF(color.alphaF() * opacity)
 	return color.name(QColor.HexArgb)
 
 def build_tokens(colors, font):

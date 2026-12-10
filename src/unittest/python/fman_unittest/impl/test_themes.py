@@ -89,10 +89,22 @@ class ResolveColorsTest(TestCase):
 		result = resolve_colors({'colors': {
 			'pane_bg': '#101010', 'pane_cursor_bg': '#443322'
 		}})
-		self.assertEqual('#101010', result['pane_alt_row_bg'])
+		# Unset stripes are clear, so they show the pane's focus colour.
+		self.assertEqual('#00101010', result['pane_alt_row_bg'])
 		self.assertEqual('#101010', result['pane_selected_bg'])
 		self.assertEqual('#443322', result['pane_selected_cursor_bg'])
 		self.assertEqual('#99443322', result['pane_selected_cursor_bg_muted'])
+		named = resolve_colors({'colors': {'pane_alt_row_bg': '#202020'}})
+		self.assertEqual('#202020', named['pane_alt_row_bg'])
+	def test_focus_backgrounds_follow_the_pane_color(self):
+		result = resolve_colors({'colors': {'pane_bg': '#101010'}})
+		self.assertEqual('#101010', result['pane_active_bg'])
+		self.assertEqual('#101010', result['pane_inactive_bg'])
+		result = resolve_colors({'colors': {
+			'pane_bg': '#101010', 'pane_active_bg': '#000080'
+		}})
+		self.assertEqual('#000080', result['pane_active_bg'])
+		self.assertEqual('#101010', result['pane_inactive_bg'])
 	def test_fallback_chain(self):
 		# border -> popup_input_border -> popup_input_border_top
 		result = resolve_colors({'colors': {'border': '#111111'}})
@@ -509,6 +521,10 @@ class LegibilityTest(TestCase):
 		('directory row', 'pane_fg_dir', 'pane_bg'),
 		('file row on stripe', 'pane_fg', 'pane_alt_row_bg'),
 		('directory row on stripe', 'pane_fg_dir', 'pane_alt_row_bg'),
+		('file row, active pane', 'pane_fg', 'pane_active_bg'),
+		('directory row, active pane', 'pane_fg_dir', 'pane_active_bg'),
+		('file row, inactive pane', 'pane_fg', 'pane_inactive_bg'),
+		('directory row, inactive pane', 'pane_fg_dir', 'pane_inactive_bg'),
 		('column header', 'muted_fg', 'header_bg')
 	)
 

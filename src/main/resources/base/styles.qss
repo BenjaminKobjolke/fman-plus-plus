@@ -110,6 +110,14 @@ QTableView::item:selected:focus:!active, CompactFileView::item:selected:focus:!a
 	background-color: $pane_selected_cursor_bg_muted;
 }
 
+/* The pane with focus may differ from the rest; both are $pane_bg unless the theme sets them. */
+FileListView, CompactFileView {
+	background-color: $pane_inactive_bg;
+}
+FileListView:focus, CompactFileView:focus {
+	background-color: $pane_active_bg;
+}
+
 /*
  * A theme may place background images (see docs/THEMES.md). Where one is
  * drawn, the surface above it must stop painting its own background or
