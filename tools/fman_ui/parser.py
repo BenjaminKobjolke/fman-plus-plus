@@ -68,7 +68,12 @@ def parser():
 		help="dotted key path and JSON-or-string value; may be repeated")
 	editor_file.add_argument('--remove', action='append', metavar='KEY',
 		help="dotted key path to delete; may be repeated")
-	editor_file.add_argument('--settle', type=int, default=800)
+	editor_file.add_argument('--text',
+		help="exact file content to save, for example a broken theme")
+	editor_file.add_argument('--in-place', action='store_true',
+		help="write the same file instead of an atomic replace")
+	editor_file.add_argument('--settle', type=int, default=5000,
+		help="longest wait in ms for fman's theme reload message after a save")
 	viewer = commands.add_parser('viewer')
 	viewer.add_argument('--pane', type=int, default=0)
 	command = commands.add_parser('command')

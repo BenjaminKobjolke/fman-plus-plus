@@ -26,6 +26,7 @@ import test_fman_ui_driver
 import test_fman_ui_driver_actions
 import test_fman_ui_session_select
 import test_fman_ui_test_editor
+import test_fman_ui_theme_reload
 from parser import parser
 import fman_ui
 
@@ -184,7 +185,8 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_test_editor.TestEditorSettingTest,
 			test_fman_ui_test_editor.TestEditorRecordTest,
 			test_fman_ui_test_editor.EditorFileTest,
-			test_fman_ui_test_editor.TestEditorParserTest):
+			test_fman_ui_test_editor.TestEditorParserTest,
+			test_fman_ui_theme_reload.ThemeReloadTest):
 		tests.addTests(loader.loadTestsFromTestCase(case))
 	return tests
 

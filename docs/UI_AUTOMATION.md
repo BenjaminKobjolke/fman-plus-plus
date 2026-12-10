@@ -159,7 +159,9 @@ draws fman's own visible windows, including progress dialogs, and Properties
 windows over the desktop in their real stacking order, even when other programs
 cover them; other programs' windows remain as they appear on screen. The
 installer subcommand can inspect and answer its Windows installer dialog.
-Other operating-system dialogs and global hotkeys cannot be driven.
+Other operating-system dialogs and global hotkeys cannot be driven, and
+neither can other programs' windows, such as a real text editor; for files
+fman opens in an editor, launch with `--test-editor` and use `editor-file`.
 Screenshots of video viewer areas are black.
 With automation enabled, the isolated instance records web links instead of
 opening a browser.
@@ -385,17 +387,28 @@ it never changes the file. On Windows it runs with `pythonw.exe` next to the
 driver's Python when that exists, so no console window takes focus from fman.
 
 `editor-file` reads the file named in that receipt. Without options it returns
-the file's path and JSON contents, so an agent can read a generated theme
-first. `--set KEY=VALUE` and `--remove KEY` change it; both may be repeated.
+the file's path, its raw `text` and its JSON `contents` (`null` when the file
+is not a JSON object, for example after a broken save), so an agent can read a
+generated theme first. `--set KEY=VALUE` and `--remove KEY` change it; both may be repeated.
 `KEY` is a dotted path into the JSON object (`colors.pane_active_bg`); `--set`
 creates missing parent objects. `VALUE` is parsed as JSON when it parses
 (`0.9`, `true`, `"text"`), otherwise kept as a string (`#112233`). Sets apply
-before removes. The result is `{"path", "changed", "removed", "contents"}`;
+before removes; both need a file that holds a JSON object. `--text "<content>"`
+instead saves exactly that text, for example a deliberately broken theme
+(`{ broken`); it cannot be combined with `--set` or `--remove`. The result is
+`{"path", "changed", "removed", "contents", "text", "atomic", "reload"}`;
 `removed` maps each `--remove` key to `true`, or `false` when it was not there,
-which is not an error. A change is saved as UTF-8 JSON (indent 2, trailing
-newline) by atomic replace, which the theme watcher follows, then the command
-waits `--settle` milliseconds (default 800; a theme reload takes about a third
-of a second).
+which is not an error. A change is saved as UTF-8 (sets and removes as JSON
+with indent 2 and a trailing newline) by atomic replace, a temporary file
+renamed over the original; `--in-place` writes the same file instead, the way
+many editors save. The theme watcher follows both.
+
+After a save the command waits for fman's next `Theme '…' reloaded.` or
+`Theme '…' not reloaded: …` status message and returns as soon as it appears,
+at most `--settle` milliseconds (default 5000; a reload takes about a third of
+a second). `reload` is `{"ok", "text", "elapsed_ms"}` with `ok: false` for a
+`not reloaded` message, or `null` when nothing was saved or no message came in
+time. A read without options does not wait.
 
 Both the stand-in and `editor-file` accept only regular files inside the
 session's `profile` folder and refuse symbolic links and other reparse points,
@@ -427,6 +440,34 @@ tools\fman_ui.bat close
 that nothing was opened yet, run it once more. The first two screenshots show
 the focused pane in `#203040` and the other in `#402020`, swapping after Tab;
 the last shows the theme's own pane background again.
+
+## Example: live reload and a broken theme (validation task #2933)
+
+Create a theme from the current one, read it, save a change in place, then
+save a broken file:
+
+```bat
+tools\fman_ui.bat launch --test-editor
+tools\fman_ui.bat keys Ctrl+Shift+P
+tools\fman_ui.bat type New theme from current
+tools\fman_ui.bat keys Return
+tools\fman_ui.bat keys Ctrl+A
+tools\fman_ui.bat type My Look
+tools\fman_ui.bat keys Return
+tools\fman_ui.bat editor-file
+tools\fman_ui.bat editor-file --set colors.pane_bg=#402020 --in-place
+tools\fman_ui.bat screenshot %TEMP%\fman-theme-edited.png
+tools\fman_ui.bat editor-file --text "{ broken"
+tools\fman_ui.bat links
+tools\fman_ui.bat screenshot %TEMP%\fman-theme-broken.png
+tools\fman_ui.bat close
+```
+
+The first save returns `reload.ok: true` with its `elapsed_ms`; the broken
+save returns `reload.ok: false` with the `not reloaded:` text, which `links`
+also lists. The second screenshot keeps the colors of the first: a broken file
+leaves the last good theme in place. The stand-in only records the file, so
+anything a real editor would show is out of scope.
 
 ## Use by the tickets watcher
 

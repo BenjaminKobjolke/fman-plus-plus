@@ -14,6 +14,7 @@ import editor_file
 import fixtures
 from parser import parser
 import test_editor
+from test_fman_ui_theme_reload import FakeLinksApi
 
 
 def _session(root):
@@ -151,8 +152,9 @@ class EditorFileTest(TestCase):
 	def test_refuses_json_that_is_not_an_object(self):
 		with TemporaryDirectory() as temp:
 			session, _ = self._opened(Path(temp), '[1]')
+			self.assertIsNone(editor_file.edit_file(session, [], [])['contents'])
 			with self.assertRaisesRegex(ValueError, 'object'):
-				editor_file.edit_file(session, [], [])
+				editor_file.edit_file(session, ['a=1'], [])
 
 	def test_reads_without_changes(self):
 		with TemporaryDirectory() as temp:
@@ -160,8 +162,52 @@ class EditorFileTest(TestCase):
 			result = editor_file.edit_file(session, [], [])
 		self.assertEqual({
 			'path': str(theme.resolve()), 'changed': False, 'removed': {},
-			'contents': {'name': 'Dark'},
+			'contents': {'name': 'Dark'}, 'text': '{"name": "Dark"}',
+			'atomic': True,
 		}, result)
+
+	def test_reads_a_broken_file_as_text(self):
+		with TemporaryDirectory() as temp:
+			session, _ = self._opened(Path(temp), '{ broken')
+			result = editor_file.edit_file(session, [], [])
+			with self.assertRaisesRegex(ValueError, '--text'):
+				editor_file.edit_file(session, ['a=1'], [])
+			with self.assertRaisesRegex(ValueError, '--text'):
+				editor_file.edit_file(session, [], ['a'])
+		self.assertEqual(('{ broken', None, False), (
+			result['text'], result['contents'], result['changed']))
+
+	def test_writes_exact_text(self):
+		with TemporaryDirectory() as temp:
+			session, theme = self._opened(Path(temp))
+			result = editor_file.edit_file(session, [], [], text='{ broken')
+			saved = theme.read_text(encoding='utf-8')
+		self.assertEqual('{ broken', saved)
+		self.assertEqual(('{ broken', None, True), (
+			result['text'], result['contents'], result['changed']))
+
+	def test_refuses_text_with_sets_or_removes(self):
+		with TemporaryDirectory() as temp:
+			session, theme = self._opened(Path(temp))
+			for sets, removes in ((['a=1'], []), ([], ['name'])):
+				with self.assertRaisesRegex(ValueError, '--text'):
+					editor_file.edit_file(session, sets, removes, text='{}')
+			saved = theme.read_text(encoding='utf-8')
+		self.assertEqual('{"name": "Dark"}', saved)
+
+	def test_saves_atomically_by_default_and_in_place_on_request(self):
+		with TemporaryDirectory() as temp:
+			session, theme = self._opened(Path(temp))
+			with patch.object(editor_file, 'write_text_atomic',
+					wraps=test_editor.write_text_atomic) as atomic:
+				editor_file.edit_file(session, [], [], text='{"a": 1}')
+				self.assertEqual(1, atomic.call_count)
+				result = editor_file.edit_file(
+					session, ['b=2'], [], atomic=False)
+				self.assertEqual(1, atomic.call_count)
+			saved = json.loads(theme.read_text(encoding='utf-8'))
+		self.assertFalse(result['atomic'])
+		self.assertEqual({'a': 1, 'b': 2}, saved)
 
 	def test_sets_strings_numbers_and_missing_parents(self):
 		with TemporaryDirectory() as temp:
@@ -192,15 +238,21 @@ class EditorFileTest(TestCase):
 			with self.assertRaises(ValueError):
 				editor_file.parse_assignment(text)
 
-	def test_run_settles_only_after_a_change(self):
+	def test_run_waits_for_the_reload_only_after_a_write(self):
 		with TemporaryDirectory() as temp:
 			session, _ = self._opened(Path(temp))
-			waits = []
-			editor_file.run_editor_file(argparse.Namespace(
-				set=None, remove=None, settle=800), session, waits.append)
-			editor_file.run_editor_file(argparse.Namespace(
-				set=['a=1'], remove=None, settle=800), session, waits.append)
-		self.assertEqual([800], waits)
+			api = FakeLinksApi([[], ["Theme 'Dark' reloaded."]])
+			read = editor_file.run_editor_file(argparse.Namespace(
+				set=None, remove=None, text=None, in_place=False, settle=500),
+				session, api)
+			self.assertEqual([], api.calls)
+			written = editor_file.run_editor_file(argparse.Namespace(
+				set=['a=1'], remove=None, text=None, in_place=True,
+				settle=500), session, api)
+		self.assertIsNone(read['reload'])
+		self.assertFalse(written['atomic'])
+		self.assertEqual(True, written['reload']['ok'])
+		self.assertEqual("Theme 'Dark' reloaded.", written['reload']['text'])
 
 
 class TestEditorParserTest(TestCase):
@@ -213,7 +265,15 @@ class TestEditorParserTest(TestCase):
 			'--settle', '0'])
 		self.assertEqual(('editor-file', ['a=b', 'c=d'], ['e'], 0), (
 			args.action, args.set, args.remove, args.settle))
-		self.assertEqual(800, parser().parse_args(['editor-file']).settle)
+		self.assertEqual(5000, parser().parse_args(['editor-file']).settle)
+
+	def test_accepts_text_and_in_place(self):
+		args = parser().parse_args([
+			'editor-file', '--text', 'x', '--in-place', '--settle', '100'])
+		self.assertEqual(('x', True, 100), (
+			args.text, args.in_place, args.settle))
+		args = parser().parse_args(['editor-file'])
+		self.assertEqual((None, False), (args.text, args.in_place))
 
 
 if __name__ == '__main__':

@@ -72,12 +72,16 @@ def profile_file(path: Path | str, session_root: Path | str) -> Path:
 
 
 def write_json_atomic(path: Path, data: object) -> None:
+	write_text_atomic(path, json.dumps(data, indent=2) + '\n')
+
+
+def write_text_atomic(path: Path, text: str) -> None:
 	path = Path(path)
 	with tempfile.NamedTemporaryFile(
 		mode='w', encoding='utf-8', newline='\n', dir=path.parent,
 		prefix='.%s.' % path.name, delete=False,
 	) as temporary:
-		temporary.write(json.dumps(data, indent=2) + '\n')
+		temporary.write(text)
 		temporary_path = Path(temporary.name)
 	try:
 		os.replace(temporary_path, path)
