@@ -34,7 +34,10 @@ itself.
 
 The [content search](../functions/content-search.md) (`#`) opens the viewer
 with `show_text_viewer(pane, url, line=N)`: line `N` is selected and scrolled
-to the middle of the pane (a line past the end goes to the last line). JSON
+to the middle of the pane (a line past the end goes to the last line). A
+line in the first half screen of the file stays at its natural place near the
+top, and one in the last half screen near the bottom, because the viewer
+cannot scroll beyond the file. JSON
 and XML files then start in their original formatting rather than pretty
 printed, because pretty printing would move the line; *Pretty print* in the
 viewer palette still switches. The cursor placement is `go_to_line` in

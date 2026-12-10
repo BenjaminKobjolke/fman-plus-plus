@@ -5,7 +5,7 @@ from core.textviewer import show_text_viewer
 from core.textviewer_save import save
 from fman.url import as_url
 from pathlib import Path
-from PyQt5.QtWidgets import QApplication, QWidget
+from PyQt5.QtWidgets import QApplication, QVBoxLayout, QWidget
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
@@ -37,6 +37,20 @@ class _Pane:
 
 	def run_command(self, name):
 		pass
+
+
+class _HostedPane(_Pane):
+	"""Mounts into a shown, sized widget, so the view gets a real viewport."""
+	def __init__(self):
+		super().__init__()
+		self.host = QWidget()
+		self.host.resize(600, 600)
+		QVBoxLayout(self.host)
+		self.host.show()
+
+	def mount_widget(self, view, focus=True):
+		super().mount_widget(view, focus)
+		self.host.layout().addWidget(view)
 
 
 class TextViewerIntegrationTest(TestCase):
@@ -109,3 +123,28 @@ class TextViewerIntegrationTest(TestCase):
 
 			self.assertEqual(str(new_path), view._syntax._highlighter._path)
 			self.assertEqual([], view._syntax._highlighter._spans)
+
+	def test_line_is_centered_in_a_long_file(self):
+		view = self._open_hosted_line(200)
+		cursor_y = view.cursorRect().center().y()
+		height = view.viewport().height()
+		self.assertLess(abs(cursor_y - height / 2), height * 0.2)
+
+	def test_line_near_the_start_stays_at_its_place(self):
+		# The viewer cannot scroll above line 1, so such a line is not centered.
+		view = self._open_hosted_line(6)
+		self.assertEqual(0, view.firstVisibleBlock().blockNumber())
+
+	def _open_hosted_line(self, line):
+		folder = TemporaryDirectory()
+		self.addCleanup(folder.cleanup)
+		path = Path(folder.name) / 'long.txt'
+		path.write_text(
+			''.join('line %d\n' % n for n in range(1, 401)), encoding='utf-8'
+		)
+		pane = _HostedPane()
+		self.addCleanup(pane.host.close)
+		show_text_viewer(pane, as_url(str(path)), line=line)
+		for _ in range(5):
+			_APP.processEvents()
+		return pane._mounted
