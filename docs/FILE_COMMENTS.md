@@ -47,3 +47,7 @@ Successful trash and permanent deletion remove the comment. Undo restores
 comments for trashed items and moves comments back with files restored from a
 move or rename. A problem reading or writing `descript.ion` is reported in the
 status bar and does not change the result of the file operation.
+
+To list every file and folder below a folder whose comment holds a word or a
+tag such as `#export`, run **Find by comment**; see
+[Find by comment and Find by colour](functions/find-by-tag.md).

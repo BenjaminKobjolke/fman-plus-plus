@@ -40,6 +40,7 @@ EXPECTED = frozenset({
 	'ToggleFolderTree', 'ToggleFolderTreeLines', 'ToggleTreeFollowsCursor',
 	'SetFolderTreeRoot', 'ResetFolderTreeRoot',
 	'GoToDesktop',
+	'FindByColor', 'FindByComment',
 	'FindLockingProcesses', 'GoToDocuments', 'GoToDownloads', 'GoToListener',
 	'GoToLocalAppData',
 	'GoToNetwork', 'GoToPluginsDirectory', 'GoToProgramData', 'GoToProgramFiles',

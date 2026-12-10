@@ -46,3 +46,6 @@ Each color is a theme token — `folder_red_fg`, `folder_orange_fg`,
 `folder_yellow_fg`, `folder_green_fg`, `folder_blue_fg`, `folder_purple_fg` —
 so it follows the active theme. Every bundled theme sets all six; see
 [THEMES.md](../THEMES.md).
+
+To list the folders below the current one that have a given color, run
+**Find by colour**; see [Find by comment and Find by colour](find-by-tag.md).

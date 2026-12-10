@@ -60,15 +60,15 @@ class FileMention(DirectoryPaneCommand):
 			run_palette_switch(self.pane, result)
 			return
 		entry = result[1]
-		if entry is None:
-			return
-		entry_url = as_url(entry.path)
-		if entry.is_dir:
-			self.pane.set_path(entry_url)
-		else:
-			self.pane.set_path(
-				dirname(entry_url), lambda: self.pane.place_cursor_at(entry_url)
-			)
+		if entry is not None:
+			jump_to(self.pane, as_url(entry.path), entry.is_dir)
+
+def jump_to(pane, url, is_dir):
+	"""Open folder `url`, or open the folder of file `url` with the cursor on it."""
+	if is_dir:
+		pane.set_path(url)
+	else:
+		pane.set_path(dirname(url), lambda: pane.place_cursor_at(url))
 
 def suggest_mentions(entries, query):
 	"""Rows for `query` over IndexEntry `entries`, best matches first."""

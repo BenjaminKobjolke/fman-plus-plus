@@ -60,12 +60,13 @@ class FileMentionIndex:
 		while folders:
 			folder, rel_folder = folders.popleft()
 			try:
-				entries = os.scandir(folder)
+				listing = os.scandir(folder)
 			except OSError:
 				continue
-			with entries:
-				for entry in entries:
-					if self._stop.is_set() or len(self._entries) >= MAX_ENTRIES:
+			entries = []
+			with listing:
+				for entry in listing:
+					if self._stop.is_set():
 						return
 					try:
 						# follow_symlinks=False guards against junction cycles
@@ -74,12 +75,24 @@ class FileMentionIndex:
 						continue
 					if is_dir and entry.name.lower() in self._excluded:
 						continue
-					rel_path = join(rel_folder, entry.name)
-					with self._lock:
-						self._entries.append(IndexEntry(entry.path, rel_path, is_dir))
-					if is_dir:
-						folders.append((entry.path, rel_path))
+					entries.append((entry, is_dir))
+			self._add_folder(folder, rel_folder, entries)
+			if self._stop.is_set() or len(self._entries) >= MAX_ENTRIES:
+				return
+			folders.extend(
+				(entry.path, join(rel_folder, entry.name))
+				for entry, is_dir in entries if is_dir
+			)
 			self._notify()
+	def _add_folder(self, folder, rel_folder, entries):
+		# `entries`: the (DirEntry, is_dir) pairs of `folder` the walk keeps.
+		# Subclasses override this to index something else per entry.
+		room = MAX_ENTRIES - len(self._entries)
+		with self._lock:
+			self._entries.extend(
+				IndexEntry(entry.path, join(rel_folder, entry.name), is_dir)
+				for entry, is_dir in entries[:room]
+			)
 	def _notify(self, force=False):
 		now = monotonic()
 		if not force and now - self._last_refresh < REFRESH_INTERVAL_SECONDS:

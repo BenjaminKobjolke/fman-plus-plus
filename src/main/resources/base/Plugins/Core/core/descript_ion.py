@@ -205,6 +205,14 @@ def get_comment(url: str) -> Optional[str]:
 		return _load(directory).get(path.basename(url[len('file://'):]))
 
 
+def comments_in(directory: str, names: Iterable[str]) -> dict[str, str]:
+	"""`{name: comment}` for those `names` in `directory` that have a comment."""
+	with _lock:
+		comments = _load(directory)
+		found = {name: comments.get(name) for name in names}
+	return {name: comment for name, comment in found.items() if comment}
+
+
 def has_comments(url: str) -> bool:
 	directory = _path_for_url(url)
 	if directory is None:

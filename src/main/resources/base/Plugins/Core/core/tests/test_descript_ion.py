@@ -123,3 +123,16 @@ class CommentFileUrlsTest(TestCase):
 			('zip://archive.zip/video.mkv', self.file_url),
 		])
 		self.assertIsNone(descript_ion.get_comment(self.file_url))
+
+	def test_comments_in_without_a_file_is_empty(self):
+		self.assertEqual(
+			{}, descript_ion.comments_in(self.directory, ['video.mkv'])
+		)
+
+	def test_comments_in_maps_only_passed_names_with_a_comment(self):
+		with open(self.directory + '/descript.ion', 'wb') as file:
+			file.write(b'video.mkv hello\r\nother.mkv world')
+		self.assertEqual(
+			{'video.mkv': 'hello'},
+			descript_ion.comments_in(self.directory, ['video.mkv', 'none.txt']),
+		)

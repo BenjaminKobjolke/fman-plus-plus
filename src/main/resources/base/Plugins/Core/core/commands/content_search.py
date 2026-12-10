@@ -7,7 +7,7 @@ core/palette_switch.py). The rows come from a ContentSearch that reads the
 files of the @ walk while the popup is open, so near hits show up first.
 Enter opens the text viewer at the hit's line.
 """
-from core.commands.file_mention import excluded_folders
+from core.commands.file_mention import excluded_folders, jump_to
 from core.commands.util import is_file_url
 from core.content_search import ContentSearch
 from core.file_mention_index import FileMentionIndex
@@ -20,7 +20,7 @@ from fman import DirectoryPaneCommand, QuicksearchExit, QuicksearchItem, \
 	show_quicksearch, show_status_message, translate
 from fman.localization_keys import CONTENT_SEARCH_LOCAL_ONLY, \
 	CONTENT_SEARCH_TITLE
-from fman.url import as_human_readable, as_url, dirname
+from fman.url import as_human_readable, as_url
 
 import os
 
@@ -70,9 +70,7 @@ class SearchFileContents(DirectoryPaneCommand):
 		if is_text_file(hit.path):
 			show_text_viewer(self.pane, hit_url, line=hit.line_number)
 		else:
-			self.pane.set_path(
-				dirname(hit_url), lambda: self.pane.place_cursor_at(hit_url)
-			)
+			jump_to(self.pane, hit_url, False)
 
 def suggest_contents(hits):
 	"""Rows for ContentHit `hits`, titled `rel/path:line  text`."""
