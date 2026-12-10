@@ -9,8 +9,13 @@ was - see icon_provider._load_icon and docs/ICONS.md.
 The recolor keeps each icon's own light and dark areas instead of flooding
 it with one flat color, so a Material icon still reads as itself under a
 theme's tint rather than becoming a silhouette.
+
+tint_icon is the thin QIcon wrapper around tint_image and, like _load_icon,
+needs a QApplication, so its pixel work is tested through tint_image.
 """
-from PyQt5.QtGui import QColor, QImage, QPainter
+from collections import OrderedDict
+from PyQt5.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
+from threading import Lock
 
 # What a tinted icon is rasterized at. An untinted QIcon(path) lets Qt's SVG
 # engine redraw at whatever size the view asks for; a tint has to pick one
@@ -53,3 +58,25 @@ def tint_image(image, color):
 		# and leaves the image unusable, so end it even if a pass raises.
 		painter.end()
 	return gray
+
+# Bounded because the shell hands out a new QIcon (new cacheKey) for every
+# folder on every listing, so old keys are never asked for again.
+_TINTED_ICONS_MAX = 256
+_tinted_icons = OrderedDict()
+_tinted_icons_lock = Lock()
+
+def tint_icon(icon, color):
+	"""`icon` recolored to `color`, cached because the model asks on every repaint."""
+	key = (icon.cacheKey(), QColor(color).rgba())
+	# The view asks from the GUI thread, _load_icon from the icon workers.
+	with _tinted_icons_lock:
+		if key in _tinted_icons:
+			_tinted_icons.move_to_end(key)
+			return _tinted_icons[key]
+	image = icon.pixmap(TINT_RENDER_SIZE, TINT_RENDER_SIZE).toImage()
+	result = QIcon(QPixmap.fromImage(tint_image(image, color)))
+	with _tinted_icons_lock:
+		_tinted_icons[key] = result
+		if len(_tinted_icons) > _TINTED_ICONS_MAX:
+			_tinted_icons.popitem(last=False)
+	return result

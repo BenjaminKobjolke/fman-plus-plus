@@ -1,6 +1,7 @@
 from collections import namedtuple
 from fman.impl.model.diff import ComputeDiff
 from fman.impl.model.coloring import ColorRole, safe_color
+from fman.impl.model.icon_tint import tint_icon
 from fman.impl.model.shading import ShadeRole, safe_shade
 from fman.impl.util import Event
 from fman.impl.util.qt import DisplayRole, EditRole, DecorationRole, \
@@ -62,7 +63,10 @@ class TableModel:
 			elif role in (DisplayRole, EditRole):
 				return self._rows[index.row()].cells[index.column()].str
 			elif role == DecorationRole and index.column() == 0:
-				return self._rows[index.row()].icon
+				icon = self._rows[index.row()].icon
+				color = safe_color(self._colorer, self._rows[index.row()].key)
+				return tint_icon(icon, color) \
+					if color is not None and icon is not None else icon
 			elif role == ToolTipRole:
 				return super().data(index, DisplayRole)
 		return QVariant()
@@ -75,13 +79,13 @@ class TableModel:
 		self._emit_role_changed(ShadeRole)
 	def set_colorer(self, colorer):
 		self._colorer = colorer
-		self._emit_role_changed(ColorRole)
-	def _emit_role_changed(self, role):
+		self._emit_role_changed(ColorRole, DecorationRole)
+	def _emit_role_changed(self, *roles):
 		if self.rowCount():
 			self.dataChanged.emit(
 				self.index(0, 0),
 				self.index(self.rowCount() - 1, self.columnCount() - 1),
-				[role]
+				list(roles)
 			)
 	def headerData(self, section, orientation, role=DisplayRole):
 		if orientation == Qt.Horizontal and role == DisplayRole \

@@ -1,5 +1,5 @@
 from fman import load_json, PLATFORM
-from fman.impl.model.icon_tint import tint_image, TINT_RENDER_SIZE
+from fman.impl.model.icon_tint import tint_icon
 from fman.impl.model.overlay_compose import compose_overlay
 from fman.impl.model.table import invalidate_icons
 from fman.impl.util import filenotfounderror
@@ -7,7 +7,7 @@ from fman.url import splitscheme
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from PyQt5.QtCore import QFileInfo
-from PyQt5.QtGui import QIcon, QPixmap
+from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QFileIconProvider
 
 import logging
@@ -259,5 +259,4 @@ def _load_icon(path, color=None):
 	# the view asks for - for one bitmap at TINT_RENDER_SIZE. That is why it
 	# only happens when a theme actually asks for a color, and why the size
 	# has headroom over MAX_ICON_SIZE rather than matching it.
-	image = QIcon(path).pixmap(TINT_RENDER_SIZE, TINT_RENDER_SIZE).toImage()
-	return QIcon(QPixmap.fromImage(tint_image(image, color)))
+	return tint_icon(QIcon(path), color)

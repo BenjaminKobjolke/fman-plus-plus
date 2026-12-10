@@ -39,8 +39,9 @@ with [Reset Core settings](reset-core-settings.md).
 Folder colors show whether or not file coloring (**Toggle file coloring**) is
 on. With both on, a folder color wins over a matching extension rule.
 Selected rows, the cursor row, faded hidden folders and file-age shading look
-the same as with [file coloring](file-coloring.md). Only the name is colored;
-the folder icon is not tinted.
+the same as with [file coloring](file-coloring.md). The icon is tinted in the
+same color, also for rows colored by extension rules, and keeps its tint on
+selected and cursor rows.
 
 Each color is a theme token — `folder_red_fg`, `folder_orange_fg`,
 `folder_yellow_fg`, `folder_green_fg`, `folder_blue_fg`, `folder_purple_fg` —

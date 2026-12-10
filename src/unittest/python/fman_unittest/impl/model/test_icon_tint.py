@@ -1,6 +1,9 @@
-from fman.impl.model.icon_tint import tint_image
+from fman.impl.model import icon_tint
+from fman.impl.model.icon_tint import tint_icon, tint_image, \
+	_TINTED_ICONS_MAX
 from PyQt5.QtGui import QColor, QImage
 from unittest import TestCase
+from unittest.mock import MagicMock, patch
 
 _GREEN = '#00ff41'
 
@@ -62,3 +65,44 @@ class TintImageTest(TestCase):
 		image = _image((255, 255, 255, 255))
 		tint_image(image, _GREEN)
 		self.assertEqual((255, 255, 255), _pixel(image).getRgb()[:3])
+
+class _StubIcon:
+	def __init__(self, key):
+		self._key = key
+	def cacheKey(self):
+		return self._key
+	def pixmap(self, *_size):
+		return MagicMock()
+
+class TintIconCacheTest(TestCase):
+
+	"""tint_icon's cache; QIcon and QPixmap are stubbed, they need a QApplication."""
+
+	def test_same_icon_and_color_tints_once(self):
+		icon = _StubIcon(1)
+		self.assertIs(tint_icon(icon, _GREEN), tint_icon(icon, _GREEN))
+		self.assertEqual(1, self.tint_image.call_count)
+	def test_another_color_tints_again(self):
+		icon = _StubIcon(1)
+		tint_icon(icon, _GREEN)
+		tint_icon(icon, '#ff0000')
+		self.assertEqual(2, self.tint_image.call_count)
+	def test_cache_evicts_the_least_recently_used(self):
+		for key in range(_TINTED_ICONS_MAX + 1):
+			tint_icon(_StubIcon(key), _GREEN)
+		self.assertEqual(_TINTED_ICONS_MAX, len(icon_tint._tinted_icons))
+		tint_icon(_StubIcon(0), _GREEN)
+		self.assertEqual(_TINTED_ICONS_MAX + 2, self.tint_image.call_count)
+	def setUp(self):
+		super().setUp()
+		icon_tint._tinted_icons.clear()
+		self.addCleanup(icon_tint._tinted_icons.clear)
+		for name in ('QIcon', 'QPixmap'):
+			patcher = patch.object(icon_tint, name)
+			patcher.start()
+			self.addCleanup(patcher.stop)
+		# A fresh object per call, as QIcon(...) would return.
+		icon_tint.QIcon.side_effect = lambda *_: object()
+		patcher = patch.object(icon_tint, 'tint_image')
+		self.tint_image = patcher.start()
+		self.addCleanup(patcher.stop)

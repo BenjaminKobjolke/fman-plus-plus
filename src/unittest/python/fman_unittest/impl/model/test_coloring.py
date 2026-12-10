@@ -1,5 +1,6 @@
 from fman.impl.model.coloring import ColorRole, safe_color
 from fman.impl.model.table import Row, TableModel
+from fman.impl.util.qt import DecorationRole
 from PyQt5.QtGui import QColor
 from unittest import TestCase
 from unittest.mock import patch
@@ -49,7 +50,34 @@ class TableModelColoringTest(TestCase):
 		top_left, bottom_right, roles = self.model.dataChanged.args
 		self.assertEqual((0, 0), (top_left.row(), top_left.column()))
 		self.assertEqual((1, 0), (bottom_right.row(), bottom_right.column()))
-		self.assertEqual([ColorRole], roles)
+		self.assertEqual([ColorRole, DecorationRole], roles)
+
+	def test_colored_row_gets_a_tinted_icon(self):
+		icon = object()
+		self.model.insert_rows([Row('file:///a', icon, False, [])])
+		color = QColor('#abcdef')
+		self.model.set_colorer(lambda _url: color)
+		with patch('fman.impl.model.table.tint_icon') as tint_icon:
+			result = self.model.data(self.model.index(0, 0), DecorationRole)
+		tint_icon.assert_called_once_with(icon, color)
+		self.assertIs(tint_icon.return_value, result)
+
+	def test_uncolored_row_keeps_its_icon(self):
+		icon = object()
+		self.model.insert_rows([Row('file:///a', icon, False, [])])
+		self.model.set_colorer(lambda _url: None)
+		with patch('fman.impl.model.table.tint_icon') as tint_icon:
+			result = self.model.data(self.model.index(0, 0), DecorationRole)
+		tint_icon.assert_not_called()
+		self.assertIs(icon, result)
+
+	def test_colored_row_without_icon_returns_none(self):
+		self.model.insert_rows([Row('file:///a', None, False, [])])
+		self.model.set_colorer(lambda _url: QColor('#abcdef'))
+		with patch('fman.impl.model.table.tint_icon') as tint_icon:
+			result = self.model.data(self.model.index(0, 0), DecorationRole)
+		tint_icon.assert_not_called()
+		self.assertIsNone(result)
 
 	def setUp(self):
 		super().setUp()
