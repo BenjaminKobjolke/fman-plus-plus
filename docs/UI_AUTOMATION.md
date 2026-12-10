@@ -277,15 +277,15 @@ tools\fman_ui.bat keys Ctrl+Shift+P
 tools\fman_ui.bat type hidden
 tools\fman_ui.bat keys Return
 tools\fman_ui.bat keys Ctrl+Shift+P
-tools\fman_ui.bat type Toggle file age shading
+tools\fman_ui.bat type "Toggle file age shading"
 tools\fman_ui.bat keys Return
 tools\fman_ui.bat keys Ctrl+Shift+P
-tools\fman_ui.bat type Toggle file age shading
+tools\fman_ui.bat type "Toggle file age shading"
 tools\fman_ui.bat keys Return
 tools\fman_ui.bat click --file age_2d.txt --pane 0
 tools\fman_ui.bat keys Down
 tools\fman_ui.bat keys Ctrl+Shift+P
-tools\fman_ui.bat type Select theme
+tools\fman_ui.bat type "Select theme"
 tools\fman_ui.bat keys Return
 tools\fman_ui.bat click --file .. --pane 0
 tools\fman_ui.bat click --file large --double --pane 0
@@ -610,6 +610,8 @@ installs a virtual display.
 
 Every command prints one JSON result. API failures print `{"error": "…"}` and
 exit with a nonzero code.
+`state` reports the active pane paths, startup flags, and the active theme name
+as `theme`.
 
 Before saving a screenshot, the driver reads the PNG's actual dimensions. If
 either dimension is below the current minimum, it resizes the window and
@@ -1026,9 +1028,10 @@ tools\fman_ui.bat keys Ctrl+Shift+P
 tools\fman_ui.bat dialog
 tools\fman_ui.bat keys Escape
 tools\fman_ui.bat keys Ctrl+Shift+P
-tools\fman_ui.bat type Select theme
+tools\fman_ui.bat type "Select theme"
 tools\fman_ui.bat keys Return
 tools\fman_ui.bat type Light
+tools\fman_ui.bat keys Down
 tools\fman_ui.bat keys Return
 tools\fman_ui.bat keys Ctrl+Shift+P
 tools\fman_ui.bat dialog
@@ -1043,6 +1046,42 @@ tools\fman_ui.bat dialog
 tools\fman_ui.bat keys Escape
 tools\fman_ui.bat close
 ```
+
+## Example: text viewer in Dark and Light themes (validation task #2939)
+
+With a text viewer open, Ctrl+Shift+P opens the viewer's own palette, which
+lists viewer commands only and not Select theme. Press `keys Escape` to close
+the viewer before switching themes; `viewer` then reports `null`.
+
+In the theme list, `type Light` lists Finder Light first. Press `keys Down`
+once to reach plain Light, and confirm with `state` that `theme` is `Light`
+before capturing:
+
+```bat
+tools\fman_ui.bat launch
+tools\fman_ui.bat click --file visible.txt --pane 0
+tools\fman_ui.bat command view_file --pane 0
+tools\fman_ui.bat state
+tools\fman_ui.bat screenshot %TEMP%\fman-viewer-dark.png
+tools\fman_ui.bat keys Escape
+tools\fman_ui.bat viewer --pane 0
+tools\fman_ui.bat keys Ctrl+Shift+P
+tools\fman_ui.bat type "Select theme"
+tools\fman_ui.bat keys Return
+tools\fman_ui.bat type Light
+tools\fman_ui.bat keys Down
+tools\fman_ui.bat keys Return
+tools\fman_ui.bat state
+tools\fman_ui.bat click --file visible.txt --pane 0
+tools\fman_ui.bat command view_file --pane 0
+tools\fman_ui.bat screenshot %TEMP%\fman-viewer-light.png
+tools\fman_ui.bat close
+```
+
+The first `state` shows `"theme": "Monokai"`, fman's default dark theme, and
+`viewer` after Escape is `null`.
+The second `state` shows `"theme": "Light"`. The Light screenshot shows the
+viewer with a light background and its line-number gutter.
 
 ## Example: narrow a column
 
@@ -1112,7 +1151,7 @@ palette, restart the same isolated session, and confirm the bars remain hidden:
 ```bat
 tools\fman_ui.bat launch
 tools\fman_ui.bat keys Ctrl+Shift+P
-tools\fman_ui.bat type Toggle pane location bars
+tools\fman_ui.bat type "Toggle pane location bars"
 tools\fman_ui.bat keys Return
 tools\fman_ui.bat screenshot %TEMP%\fman-location-bars-hidden.png
 tools\fman_ui.bat restart

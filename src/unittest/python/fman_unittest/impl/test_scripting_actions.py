@@ -20,7 +20,8 @@ class ScriptingActionsTest(TestCase):
 		self.startup_status = StartupStatus(
 			window_shown=True, demo_mode=True, update_check_scheduled=False)
 		self.actions = ScriptingActions(
-			self.plugin_support, self.main_window, self.startup_status)
+			self.plugin_support, self.main_window, self.startup_status,
+			lambda: 'Light')
 
 	def test_get_state_lists_active_pane_first(self):
 		self.other_pane.get_path.return_value = 'file:///right'
@@ -37,6 +38,7 @@ class ScriptingActionsTest(TestCase):
 				'demo_mode': True,
 				'update_check_scheduled': False,
 			},
+			'theme': 'Light',
 			'panes': [
 				{'path': 'file:///right', 'cursor': None, 'selection': []},
 				{

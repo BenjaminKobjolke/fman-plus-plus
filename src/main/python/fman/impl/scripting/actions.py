@@ -1,7 +1,7 @@
 """Expose fman state and command dispatch to the scripting API."""
 
 from dataclasses import asdict
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 from fman.impl.single_instance import panes_active_first
 from fman.impl.util.qt.thread import run_in_main_thread
@@ -18,10 +18,12 @@ class InvalidPane(Exception):
 
 class ScriptingActions:
 	def __init__(self, plugin_support: Any, main_window: Any,
-			startup_status: StartupStatus) -> None:
+			startup_status: StartupStatus,
+			get_theme: Callable[[], str]) -> None:
 		self._plugin_support = plugin_support
 		self._main_window = main_window
 		self._startup_status = startup_status
+		self._get_theme = get_theme
 
 	@run_in_main_thread
 	def get_state(self) -> Dict[str, Any]:
@@ -29,6 +31,7 @@ class ScriptingActions:
 		return {
 			'active_pane': 0,
 			'startup': asdict(self._startup_status),
+			'theme': self._get_theme(),
 			'panes': [
 				{
 					'path': pane.get_path(),

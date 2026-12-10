@@ -512,7 +512,8 @@ class DevelopmentApplicationContext(ApplicationContext):
 			lambda config, token: ScriptingServer(
 				config, token,
 				ScriptingActions(
-					self.plugin_support, self.main_window, self.startup_status),
+					self.plugin_support, self.main_window, self.startup_status,
+					self.theme_controller.get_theme),
 				AutomationActions(self.main_window, self.plugin_support),
 				LinkCapture(self.main_window),
 			),
