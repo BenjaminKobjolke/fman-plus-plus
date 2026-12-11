@@ -1,5 +1,5 @@
-from fman.impl.background import for_pane, focus_changes_pane, \
-	pane_is_transparent
+from fman.impl.background import for_pane, for_window, focus_changes_pane, \
+	pane_is_transparent, pane_paints_glass
 from fman.impl.view.backgrounds import PAINTER, apply_chrome, set_transparent, \
 	tinted
 from PyQt5.QtCore import Qt
@@ -35,21 +35,23 @@ class PaneSurface:
 		backgrounds = for_pane(
 			self._backgrounds, self._pane_index, self.hasFocus()
 		)
-		if not backgrounds and self._glass_alpha is None:
+		paints_glass = pane_paints_glass(
+			self._backgrounds, self._glass_alpha
+		)
+		if not backgrounds and not paints_glass:
 			# The viewport may still be transparent for a window background.
 			return
 		viewport = self.viewport()
 		painter = QPainter(viewport)
 		base = self.palette().color(QPalette.Base)
-		if self._glass_alpha is not None:
+		if paints_glass:
 			base = tinted(base, self._glass_alpha)
 			# Source, not SourceOver: the window's own glass tint is already
 			# under the pane, and blending over it would stack the two.
-			# shortcut: this also hides a window background image under the
-			# panes while glass is on; paint those images here too if a
-			# theme ever wants both.
 			painter.setCompositionMode(QPainter.CompositionMode_Source)
-		painter.fillRect(viewport.rect(), base)
+		if not for_window(self._backgrounds):
+			# An opaque fill would hide the window image under the pane's own.
+			painter.fillRect(viewport.rect(), base)
 		painter.setCompositionMode(QPainter.CompositionMode_SourceOver)
 		PAINTER.paint(painter, viewport.rect(), backgrounds)
 

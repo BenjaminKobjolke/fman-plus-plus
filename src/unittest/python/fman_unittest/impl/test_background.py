@@ -10,7 +10,7 @@ split as impl/model/icon_tint (pure) against impl/model/icon_provider
 from fman.impl.background import ANCHORS, DEFAULT_ANCHOR, DEFAULT_FIT, \
 	DEFAULT_TARGET, FIT_MODES, Background, chrome_is_transparent, \
 	focus_changes_pane, for_pane, for_window, normalize_backgrounds, \
-	normalize_saved_background, pane_is_transparent, place
+	normalize_saved_background, pane_is_transparent, pane_paints_glass, place
 from fman.impl.themes import load_backgrounds
 from os.path import join
 from tempfile import TemporaryDirectory
@@ -234,6 +234,23 @@ class TransparencyTest(TestCase):
 		self.assertFalse(chrome_is_transparent((), None))
 	def test_window_image_without_glass_makes_chrome_transparent(self):
 		self.assertTrue(chrome_is_transparent((_background('window'),), None))
+
+class PanePaintsGlassTest(TestCase):
+
+	def test_glass_off_does_not_paint_glass(self):
+		self.assertFalse(pane_paints_glass((), None))
+	def test_glass_without_images_paints_glass(self):
+		self.assertTrue(pane_paints_glass((), 0.7))
+	def test_window_image_shows_through_glass(self):
+		self.assertFalse(
+			pane_paints_glass((_background('window'),), 0.7)
+		)
+	def test_pane_image_keeps_glass_fill(self):
+		self.assertTrue(pane_paints_glass((_background('pane'),), 0.7))
+	def test_window_and_pane_images_show_window_through_glass(self):
+		self.assertFalse(pane_paints_glass(
+			(_background('window'), _background('pane')), 0.7
+		))
 
 class FocusChangesPaneTest(TestCase):
 

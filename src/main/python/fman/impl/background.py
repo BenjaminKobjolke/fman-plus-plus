@@ -103,6 +103,10 @@ def for_window(backgrounds):
 	"""
 	return tuple(b for b in backgrounds if b.target == WINDOW)
 
+def pane_paints_glass(backgrounds, glass_alpha):
+	"""The Source fill would wipe the window image."""
+	return glass_alpha is not None and not for_window(backgrounds)
+
 def for_pane(backgrounds, index, is_active):
 	"""
 	The ones drawn behind the pane at `index`, given whether it
