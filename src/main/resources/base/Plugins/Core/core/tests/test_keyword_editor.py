@@ -1,8 +1,26 @@
 from core.command_titles import COMMAND_TITLES_FILE
 from core.command_keywords import COMMAND_KEYWORDS_FILE
+from core.key_bindings import KEY_BINDINGS_FILE
 from core.keyword_editor import EntryMenu, edit_command_keywords
+from core.quicksearch_screen import QuicksearchScreen
 from unittest import TestCase
 from unittest.mock import ANY, patch
+
+
+class QuicksearchScreenShowTest(TestCase):
+	def test_show_returns_the_selected_action_result(self):
+		class Screen(QuicksearchScreen):
+			def get_options(self):
+				return ['Open']
+			def get_title(self):
+				return 'Actions'
+			def on_selected(self, option):
+				return option == 'Open'
+
+		with patch(
+			'core.quicksearch_screen.show_quicksearch', return_value=('', 'Open')
+		):
+			self.assertTrue(Screen().show())
 
 class _Screens:
 
@@ -65,6 +83,37 @@ def _run(
 	return screens
 
 class EditCommandKeywordsTest(TestCase):
+	def test_info_entry_is_last_and_absent_without_a_pane(self):
+		with patch('core.keyword_editor.get_custom_title', return_value=None), patch(
+			'core.keyword_editor.info_label', return_value='Info: Built-in command'
+		):
+			with_pane = list(EntryMenu('copy', 'Copy', pane=object()).get_options())
+			without_pane = list(EntryMenu('copy', 'Copy').get_options())
+
+		self.assertEqual('Info: Built-in command', with_pane[-1])
+		self.assertNotIn('Info: Built-in command', without_pane)
+
+	def test_selecting_info_entry_returns_command_info_result(self):
+		pane = object()
+		with patch('core.keyword_editor.get_custom_title', return_value=None), patch(
+			'core.keyword_editor.info_label', return_value='Info: Built-in command'
+		), patch(
+			'core.keyword_editor.show_command_info', return_value=True
+		) as show_info:
+			result = EntryMenu(
+				'copy', 'Copy', pane=pane, is_application_command=True
+			).on_selected('Info: Built-in command')
+
+		self.assertTrue(result)
+		show_info.assert_called_once_with(
+			pane, 'copy', True, 'Copy', KEY_BINDINGS_FILE
+		)
+
+	def test_edit_command_keywords_returns_screen_result(self):
+		pane = object()
+		with patch('core.keyword_editor.EntryMenu.show', return_value=True):
+			self.assertTrue(edit_command_keywords('copy', 'Copy', pane=pane))
+
 	def test_entry_menu_title_describes_its_actions(self):
 		self.assertEqual(
 			'More actions for "Copy"', EntryMenu('copy', 'Copy').get_title()

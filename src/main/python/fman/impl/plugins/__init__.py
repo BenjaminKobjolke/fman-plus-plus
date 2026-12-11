@@ -1,3 +1,5 @@
+from typing import Optional
+
 from fman.impl.plugins.plugin import ExternalPlugin
 from fman.impl.plugins.key_bindings import (
 	sanitize_key_bindings as sanitize_key_bindings
@@ -53,6 +55,15 @@ class PluginSupport:
 		return self._appcmd_registry.get_commands()
 	def get_application_command_aliases(self, command_name):
 		return self._appcmd_registry.get_command_aliases(command_name)
+	def get_command_plugin_dir(
+		self, command_name: str, is_application_command: bool = False
+	) -> Optional[str]:
+		for plugin_dir, plugin in reversed(list(self._external_plugins.items())):
+			names = plugin.application_command_names if is_application_command \
+				else plugin.pane_command_names
+			if command_name in names:
+				return plugin_dir
+		return None
 	def run_application_command(self, name, args=None):
 		if args is None:
 			args = {}

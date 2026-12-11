@@ -31,6 +31,8 @@ class Plugin:
 		self._viewer_registry = viewer_registry
 		self._window = window
 		self._directory_pane_listeners = []
+		self.application_command_names = set()
+		self.pane_command_names = set()
 	@property
 	def name(self):
 		raise NotImplementedError()
@@ -43,18 +45,22 @@ class Plugin:
 		name = _get_command_name(cls)
 		self._appcmd_registry.register_command(name, cls)
 		self._key_bindings.register_command(name)
+		self.application_command_names.add(name)
 	def _unregister_application_command(self, cls):
 		name = _get_command_name(cls)
 		self._key_bindings.unregister_command(name)
 		self._appcmd_registry.unregister_command(name)
+		self.application_command_names.discard(name)
 	def _register_directory_pane_command(self, cls):
 		name = _get_command_name(cls)
 		self._panecmd_registry.register_command(name, cls)
 		self._key_bindings.register_command(name)
+		self.pane_command_names.add(name)
 	def _unregister_directory_pane_command(self, cls):
 		name = _get_command_name(cls)
 		self._panecmd_registry.unregister_command(name)
 		self._key_bindings.unregister_command(name)
+		self.pane_command_names.discard(name)
 	def _register_directory_pane_listener(self, cls):
 		self._directory_pane_listeners.append(cls)
 	def _unregister_directory_pane_listener(self, cls):

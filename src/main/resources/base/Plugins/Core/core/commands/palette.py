@@ -2,8 +2,7 @@
 
 `_suggest_commands` is called per keystroke and buckets its hits by how well
 they matched, so exact titles sort above loose keyword hits. The palette
-reopens itself after Shift+Enter (editing a command's keywords), which is why
-`__call__` is a loop and why the last query and command are remembered.
+reopens itself after Shift+Enter unless the selected action navigates the pane.
 """
 from core.command_keywords import get_keywords
 from core.command_titles import apply_custom_title
@@ -76,7 +75,11 @@ class CommandPalette(DirectoryPaneCommand):
 				]
 				command()
 				return
-			edit_command_keywords(command.name, command.title)
+			if edit_command_keywords(
+				command.name, command.title, pane=self.pane,
+				is_application_command=command.is_application_command
+			):
+				return
 	def _get_initial_item(self):
 		if not self._last_cmd_name:
 			return 0
@@ -159,5 +162,8 @@ class CommandPaletteItem:
 		# title is not part of what show_quicksearch returns, and the keyword
 		# menus name the command the user picked.
 		self.title = title
+	@property
+	def is_application_command(self):
+		return self._run_fn is run_application_command
 	def __call__(self):
 		self._run_fn(self.name)

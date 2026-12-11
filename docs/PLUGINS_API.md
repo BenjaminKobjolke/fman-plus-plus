@@ -95,6 +95,8 @@ Two consequences worth knowing:
 
 A command's name is its class name in snake_case: `CenterWindow` →
 `center_window`. That is the name `Key Bindings.json` and `run_command()` use.
+`fman.get_command_plugin_dir(command_name)` returns the directory of the plugin
+that registered a command, or `None` for fman's own commands.
 
 Set `usable_in_viewer = True` on a `DirectoryPaneCommand` to offer it in a
 file viewer's palette and let its global shortcut work there. Set it only

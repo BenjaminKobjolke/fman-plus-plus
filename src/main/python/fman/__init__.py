@@ -36,7 +36,8 @@ __all__ = [
 	'QuicksearchExit',
 	'get_application_commands', 'run_application_command',
 	'log',
-	'get_application_command_aliases', 'load_plugin', 'unload_plugin',
+	'get_application_command_aliases', 'get_command_plugin_dir',
+	'load_plugin', 'unload_plugin',
 	'is_incognito',
 	'get_themes', 'get_theme', 'set_theme', 'create_theme',
 	'get_editable_theme_file', 'has_theme_overrides',
@@ -569,6 +570,17 @@ def run_application_command(name, args=None):
 
 def get_application_command_aliases(command_name):
 	return _get_plugin_support().get_application_command_aliases(command_name)
+
+def get_command_plugin_dir(
+	command_name: str, is_application_command: bool = False
+) -> Optional[str]:
+	"""
+	Return the plugin directory for a command, or None for fman's own commands.
+	A pane command and an application command may share a name, so say which.
+	"""
+	return _get_plugin_support().get_command_plugin_dir(
+		command_name, is_application_command
+	)
 
 def find_viewer(url):
 	"""

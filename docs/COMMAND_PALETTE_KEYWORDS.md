@@ -19,7 +19,7 @@ Three screens, each a normal fuzzy-searchable list:
 
 | Screen | What it offers | Enter | Escape |
 |--------|----------------|-------|--------|
-| **Entry menu** | *Change keywords for "…"*, *Change key bindings for "…"*, *Rename to…*, *Reset name* | opens the keyword list or the [shortcut list](COMMAND_PALETTE_KEYBINDINGS.md), asks for a new name, or drops the rename | back to the palette |
+| **Entry menu** | *Change keywords for "…"*, *Change key bindings for "…"*, *Rename to…*, *Reset name*, *Info: …* | opens the keyword list or the [shortcut list](COMMAND_PALETTE_KEYBINDINGS.md), asks for a new name, drops the rename, or shows command details | back to the palette |
 | **Keyword list** | *Add keyword…*, then one row per keyword | *Add* asks for a word; a keyword opens the menu below | back to the palette |
 | **Keyword menu** | *Delete*, *Go back* | deletes the keyword, or returns | back to the keyword list |
 
@@ -28,6 +28,9 @@ Notes:
 - The palette **reopens where you left it** when you Escape out of the entry
   menu or the keyword list, with your query and the same row selected — so
   editing a keyword and immediately trying it out is one flow.
+- The final *Info* entry says whether the command is built in or names its
+  plugin. For plugin commands, the details popup can open the plugin folder in
+  the active pane.
 - A new keyword is lowercased and trimmed. Empty input and words already in
   the list are ignored.
 - Changes apply on the next keystroke. No restart.

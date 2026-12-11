@@ -6,6 +6,18 @@ from fman import fs as fs_api
 
 
 class PublicApiTest(TestCase):
+	def test_get_command_plugin_dir_forwards_to_plugin_support(self):
+		plugin_support = Mock()
+		plugin_support.get_command_plugin_dir.return_value = 'C:/Plugins/Test'
+
+		with patch('fman._get_plugin_support', return_value=plugin_support):
+			result = fman.get_command_plugin_dir('copy', True)
+
+		self.assertEqual('C:/Plugins/Test', result)
+		plugin_support.get_command_plugin_dir.assert_called_once_with(
+			'copy', True
+		)
+
 	def test_show_alert_forwards_button_texts(self):
 		ui = Mock()
 		button_texts = {fman.YES: 'Delete'}

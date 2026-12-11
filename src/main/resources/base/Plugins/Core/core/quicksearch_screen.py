@@ -23,7 +23,7 @@ class QuicksearchScreen:
 		)
 		if choice:
 			option = choice[1]
-			self.on_selected(option)
+			return self.on_selected(option)
 		else:
 			self.on_cancelled()
 	def get_title(self):
