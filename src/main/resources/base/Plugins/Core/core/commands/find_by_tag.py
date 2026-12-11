@@ -70,7 +70,8 @@ class FindByColor(DirectoryPaneCommand):
 			title=translate(COLORED_FOLDERS_TITLE)
 		)
 		if result and result[1] is not None:
-			self.pane.set_path(result[1])
+			# Select the folder in its parent rather than opening it.
+			jump_to(self.pane, result[1], is_dir=False)
 
 def suggest_comments(entries, query):
 	"""Rows for `query` over CommentEntry `entries`, matched on the comment."""

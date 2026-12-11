@@ -128,7 +128,7 @@ class FindByColorTest(TestCase):
 			FindByColor(pane)()
 		self.assertEqual(1, show.call_count)
 		msg.assert_called_once()
-	def test_enter_opens_the_folder(self):
+	def test_enter_selects_the_folder_in_its_parent(self):
 		pane = _Pane('file:///C:/projects')
 		colors = {'file:///C:/projects/a': 'blue'}
 		with patch('core.commands.find_by_tag.load_colors', return_value=colors), \
@@ -138,7 +138,8 @@ class FindByColorTest(TestCase):
 					side_effect=[('', 'blue'), ('', 'file:///C:/projects/a')]
 				):
 			FindByColor(pane)()
-		self.assertEqual(['file:///C:/projects/a'], pane.set_path_calls)
+		self.assertEqual(['file:///C:/projects'], pane.set_path_calls)
+		self.assertEqual('file:///C:/projects/a', pane.cursor)
 	def test_colour_picker_has_no_none_row(self):
 		pane = _Pane('file:///C:/projects')
 		with patch(

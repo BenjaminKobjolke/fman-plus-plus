@@ -40,7 +40,8 @@ and the walk stops after 200,000 commented items.
    or `tag` finds it too).
 2. Pick a colour: red, orange, yellow, green, blue or purple.
 3. The list shows the folders below the current folder with that colour, as
-   relative paths. Type words to narrow it; **`Enter`** opens the folder.
+   relative paths. Type words to narrow it; **`Enter`** opens its parent folder
+   with the cursor on it.
 
 The current folder itself is not listed, and neither are colored folders that
 were moved or deleted outside fman. When no folder below has the colour, the
