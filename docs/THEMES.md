@@ -281,6 +281,8 @@ opaque. Like `opacity`, the key sits beside `colors`:
   faded window no blur); it applies again whenever glass cannot show.
 - Glass shows only on Windows 11 22H2 or later, with Windows "Transparency
   effects" on and fman's title bar shown; elsewhere the window stays opaque.
+- The tab row, path bar, column header and status bars use their own theme
+  colors at the same strength as the file list.
 - The user's own setting wins: see
   [Set window glass](functions/window-glass.md).
 

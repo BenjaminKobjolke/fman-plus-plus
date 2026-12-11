@@ -13,7 +13,7 @@ from collections import namedtuple
 from fman.impl.background import BACKGROUND_IMAGE_SETTING, DEFAULT_FIT, \
 	DEFAULT_IMAGE_OPACITY, DEFAULT_TARGET, normalize_saved_background
 from fman.impl.glass import DEFAULT_GLASS, GLASS_SETTING, LEVELS, \
-	load_glass, normalize_glass
+	load_glass, normalize_glass, tint_alpha
 from fman.impl.model.icon_set import DEFAULT_ICON_SET, ICON_SET_SETTING, \
 	list_icon_sets, load_icon_set
 from fman.impl.themes import DEFAULT_FONT, DEFAULT_ICON_COLOR, \
@@ -290,7 +290,9 @@ class ThemeController:
 				'Glass must be one of %s, not %r' % (', '.join(LEVELS), value)
 			)
 		self._save(_GLASS, value)
-		self._ctxt.main_window.set_glass(self.get_glass())
+		# Through the whole appearance because glass strength is a stylesheet
+		# token, so the same Theme.set_tokens call has to push its new alpha.
+		self._apply(self._get_appearance(self.get_theme()))
 
 	def get_glass_unsupported_reason(self):
 		"""
@@ -407,4 +409,6 @@ class ThemeController:
 		# The font rides the stylesheet the colors already travel in, so it
 		# needs no apply path of its own - build_tokens is the one place that
 		# knows a family becomes the $font_family token.
-		self._ctxt.theme.set_tokens(build_tokens(colors, appearance.font))
+		self._ctxt.theme.set_tokens(build_tokens(
+			colors, appearance.font, tint_alpha(appearance.glass)
+		))

@@ -225,12 +225,15 @@ class TransparencyTest(TestCase):
 		self.assertTrue(chrome_is_transparent(backgrounds))
 	def test_pane_image_leaves_the_chrome_alone(self):
 		self.assertFalse(chrome_is_transparent((_background('pane'),)))
-	def test_glass_makes_everything_transparent(self):
+	def test_glass_keeps_chrome_opaque_but_makes_panes_transparent(self):
 		self.assertTrue(pane_is_transparent((), 0, 0.7))
-		self.assertTrue(chrome_is_transparent((), 0.7))
+		self.assertFalse(chrome_is_transparent((), 0.7))
+		self.assertFalse(chrome_is_transparent((_background('window'),), 0.7))
 	def test_no_glass_alpha_changes_nothing(self):
 		self.assertFalse(pane_is_transparent((), 0, None))
 		self.assertFalse(chrome_is_transparent((), None))
+	def test_window_image_without_glass_makes_chrome_transparent(self):
+		self.assertTrue(chrome_is_transparent((_background('window'),), None))
 
 class FocusChangesPaneTest(TestCase):
 

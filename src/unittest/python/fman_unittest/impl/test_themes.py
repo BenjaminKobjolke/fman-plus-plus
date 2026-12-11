@@ -182,10 +182,40 @@ class TemplatesTest(TestCase):
 		)
 	def test_tokens_are_the_colors_plus_the_font(self):
 		self.assertEqual(
-			set(DEFAULT_COLORS) | {'font_family'}, set(DEFAULT_TOKENS)
+			set(DEFAULT_COLORS) | {'font_family'} | {
+				'glass_' + name for name in (
+					'header_bg', 'pane_bg', 'input_bg',
+					'statusbar_bg_top', 'statusbar_bg_bottom'
+				)
+			},
+			set(DEFAULT_TOKENS)
 		)
 		for token, value in DEFAULT_COLORS.items():
 			self.assertEqual(value, DEFAULT_TOKENS[token], token)
+
+	def test_glass_tokens_follow_the_glass_alpha(self):
+		glass_colors = (
+			'header_bg', 'pane_bg', 'input_bg',
+			'statusbar_bg_top', 'statusbar_bg_bottom'
+		)
+		tokens = build_tokens(DEFAULT_COLORS, DEFAULT_FONT, 0.5)
+		for name in glass_colors:
+			with self.subTest(name=name):
+				self.assertEqual(
+					'#80' + DEFAULT_COLORS[name][1:], tokens['glass_' + name]
+				)
+
+	def test_glass_tokens_are_opaque_without_a_glass_alpha(self):
+		glass_colors = (
+			'header_bg', 'pane_bg', 'input_bg',
+			'statusbar_bg_top', 'statusbar_bg_bottom'
+		)
+		for name in glass_colors:
+			with self.subTest(name=name):
+				self.assertEqual(
+					'#ff' + DEFAULT_COLORS[name][1:],
+					DEFAULT_TOKENS['glass_' + name]
+				)
 
 class BundledThemesTest(TestCase):
 	def test_list_themes_matches_a_directory_with_brackets(self):

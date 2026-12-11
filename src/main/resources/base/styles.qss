@@ -125,6 +125,8 @@ FileListView:focus, CompactFileView:focus {
  * nothing of the image would show. The fman_background property is set
  * from Python - impl/view/backgrounds.py, set_transparent() - because
  * which surfaces are covered depends on what the theme asked for.
+ * Under glass, flagged chrome paints its own theme color at the glass
+ * strength, while the window leaves those areas out of its tint.
  *
  * The cursor row above keeps its fill: it is the one thing that has to
  * stay readable over any artwork. Selected rows give theirs up, since
@@ -441,4 +443,32 @@ QPushButton#tool-window-minimize {
 
 QPushButton#tool-window-minimize:focus {
 	border: 1px solid $bright_fg;
+}
+
+/* Glass chrome keeps each bar's theme colors at the file list's strength. */
+QHeaderView[fman_glass="true"],
+QHeaderView[fman_glass="true"]::section {
+	background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 $glass_header_bg, stop: 1 $glass_pane_bg);
+}
+
+QStatusBar[fman_glass="true"],
+PaneStatusLine[fman_glass="true"] {
+	background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop: 0 $glass_statusbar_bg_top, stop: 1 $glass_statusbar_bg_bottom);
+}
+
+LocationBar[fman_glass="true"] {
+	background-color: $glass_input_bg;
+}
+
+/* QTabBar leaves this unpainted under glass; MainWindow fills the gap beside the tabs with it. */
+QTabBar#paneTabBar[fman_glass="true"] {
+	background-color: $glass_header_bg;
+}
+
+QTabBar#paneTabBar[fman_glass="true"]::tab {
+	background-color: $glass_header_bg;
+}
+
+QTabBar#paneTabBar[fman_glass="true"]::tab:selected {
+	background-color: $glass_pane_bg;
 }

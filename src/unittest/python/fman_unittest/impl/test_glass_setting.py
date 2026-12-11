@@ -93,6 +93,11 @@ class GlassSettingTest(TestCase):
 		if saved is not None:
 			self._settings[GLASS_SETTING] = saved
 		context = _StubContext([dir_.name], self._settings)
+		context.icon_dirs = []
 		self._window = MagicMock(spec=MainWindow)
 		context.main_window = self._window
-		return ThemeController(context)
+		controller = ThemeController(context)
+		controller._apply = MagicMock(
+			side_effect=lambda appearance: self._window.set_glass(appearance.glass)
+		)
+		return controller

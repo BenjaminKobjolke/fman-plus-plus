@@ -41,6 +41,7 @@ from fman.impl.single_instance import SingleInstance, server_name_for, \
 from fman.impl.theme import Theme
 from fman.impl.theme_controller import ThemeController
 from fman.impl.theme_watcher import ThemeWatcher
+from fman.impl.glass import tint_alpha
 from fman.impl.language import LanguageSettings
 from fman.impl.window_chrome import WindowChrome
 from fman.impl.themes import DEFAULT_THEME, THEME_SETTING, \
@@ -735,7 +736,8 @@ class DevelopmentApplicationContext(ApplicationContext):
 		# font wins over the theme's at startup too, not only after a
 		# switch.
 		return build_tokens(
-			self.theme_colors, self.theme_controller.get_font()
+			self.theme_colors, self.theme_controller.get_font(),
+			tint_alpha(self.theme_controller.get_glass())
 		)
 	@cached_property
 	def theme_controller(self):

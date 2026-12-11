@@ -2,7 +2,7 @@ from fbs_runtime.platform import is_mac
 from fman import OK
 from fman import translate
 from fman.localization_keys import COULD_NOT_READ, READY
-from fman.impl.background import chrome_is_transparent, for_window
+from fman.impl.background import for_window
 from fman.impl.glass import OFF, tint_alpha
 from fman.impl.frameless_dialog import _MAX_SCREEN_SHARE, _MIN_TEXT_CHARS, \
 	make_frameless, text_width_floor
@@ -22,7 +22,8 @@ from fman.impl.util.qt import disable_window_animations_mac, Key_Escape, \
 from fman.impl.util.qt.wheel_zoom import CtrlWheelZoom
 from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
 from fman.impl.util.qt.thread import run_in_main_thread
-from fman.impl.view.backgrounds import PAINTER, set_transparent, tinted
+from fman.impl.view.backgrounds import PAINTER, apply_chrome, glass_free_region, \
+	paint_tab_bar_gaps, tinted
 from fman.impl.view.location_bar import LocationBar
 from fman.impl.view import FileListView, Layout
 from fman.impl.view.pane_view_mode import PaneViewMode
@@ -233,9 +234,9 @@ class DirectoryPaneWidget(QWidget):
 		# reaches into _file_view. The location bar is chrome like the
 		# column header and the status bar, so it clears the same way.
 		self._view_mode.set_backgrounds(backgrounds, pane_index, glass_alpha)
-		chrome = chrome_is_transparent(backgrounds, glass_alpha)
-		set_transparent(self._location_bar, chrome)
-		set_transparent(self._status_line, chrome)
+		apply_chrome(self._location_bar, backgrounds, glass_alpha)
+		apply_chrome(self._status_line, backgrounds, glass_alpha)
+		apply_chrome(self._tab_bar, backgrounds, glass_alpha)
 	def set_status_message(self, text, timeout_secs=None):
 		self._status_line.set_status_message(text, timeout_secs)
 	def set_idle_status_message(self, text):
@@ -745,10 +746,7 @@ class MainWindow(QMainWindow):
 		self._backgrounds = backgrounds
 		self._apply_backgrounds()
 	def _apply_backgrounds(self):
-		set_transparent(
-			self._status_bar,
-			chrome_is_transparent(self._backgrounds, self._glass_alpha)
-		)
+		apply_chrome(self._status_bar, self._backgrounds, self._glass_alpha)
 		for index, pane in enumerate(self._panes):
 			pane.set_backgrounds(self._backgrounds, index, self._glass_alpha)
 		self.update()
@@ -814,10 +812,11 @@ class MainWindow(QMainWindow):
 			return
 		# Over QMainWindow's own fill but under its children, which
 		# is where a background belongs. The panes, the header and
-		# the status bar only let it through once set_transparent
-		# has switched their opaque backgrounds off.
+		# status bar let it through once their background flags are applied.
 		painter = QPainter(self)
 		if self._glass_alpha is not None:
+			paint_tab_bar_gaps(painter, self)
+			painter.setClipRegion(glass_free_region(self))
 			painter.fillRect(self.rect(), tinted(
 				self.palette().color(QPalette.Window), self._glass_alpha
 			))

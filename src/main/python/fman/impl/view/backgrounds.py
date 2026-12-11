@@ -8,9 +8,10 @@ them, scaling them, and keeping both so that scrolling a pane does not
 re-read and re-scale the same file on every repaint - the same reason
 IconProvider caches. See docs/THEMES.md.
 """
-from fman.impl.background import TILE, place
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QColor, QPixmap
+from fman.impl.background import TILE, chrome_is_transparent, place
+from PyQt5.QtCore import QPoint, Qt
+from PyQt5.QtGui import QColor, QPalette, QPixmap, QRegion
+from PyQt5.QtWidgets import QTabBar, QWidget
 
 # The dynamic property that switches a widget's opaque background off in
 # styles.qss. A Qt property selector rather than a local stylesheet:
@@ -18,6 +19,7 @@ from PyQt5.QtGui import QColor, QPixmap
 # stylesheet wholesale, so anything written there is erased on the next
 # zoom.
 TRANSPARENT_PROPERTY = 'fman_background'
+GLASS_PROPERTY = 'fman_glass'
 
 def set_transparent(widget, transparent):
 	"""
@@ -27,11 +29,46 @@ def set_transparent(widget, transparent):
 	with. Does nothing when the flag is already right, because polishing
 	restyles the widget and its children.
 	"""
-	if bool(widget.property(TRANSPARENT_PROPERTY)) == bool(transparent):
+	_set_flag(widget, TRANSPARENT_PROPERTY, transparent)
+
+def _set_flag(widget, name, on):
+	if bool(widget.property(name)) == bool(on):
 		return
-	widget.setProperty(TRANSPARENT_PROPERTY, bool(transparent))
+	widget.setProperty(name, bool(on))
 	widget.style().unpolish(widget)
 	widget.style().polish(widget)
+
+def apply_chrome(widget, backgrounds, glass_alpha):
+	"""Apply the background-image or glass styling state to chrome."""
+	# Avoid painting the palette underneath a translucent stylesheet color.
+	widget.setAttribute(Qt.WA_TranslucentBackground, glass_alpha is not None)
+	set_transparent(widget, chrome_is_transparent(backgrounds, glass_alpha))
+	_set_flag(widget, GLASS_PROPERTY, glass_alpha is not None)
+
+def glass_free_region(window):
+	"""Return the window area not covered by visible, glass-tinted chrome."""
+	region = QRegion(window.rect())
+	for child in _glass_chrome(window, QWidget):
+		# The bars paint their tint; leaving the window tint below would stack it.
+		region -= QRegion(child.rect()).translated(child.mapTo(window, QPoint(0, 0)))
+	return region
+
+def paint_tab_bar_gaps(painter, window):
+	"""Fill the empty end of glass tab rows with the bar's own glass color."""
+	# QTabBar does not paint its background under WA_TranslucentBackground, and
+	# painting it would stack under the tabs' own tint; so the window fills the gap.
+	for bar in _glass_chrome(window, QTabBar):
+		gap = QRegion(bar.rect())
+		for index in range(bar.count()):
+			gap -= QRegion(bar.tabRect(index))
+		painter.setClipRegion(gap.translated(bar.mapTo(window, QPoint(0, 0))))
+		painter.fillRect(window.rect(), bar.palette().color(QPalette.Window))
+
+def _glass_chrome(window, widget_class):
+	return [
+		child for child in window.findChildren(widget_class)
+		if child.property(GLASS_PROPERTY) and child.isVisible()
+	]
 
 def tinted(color, alpha):
 	"""

@@ -317,14 +317,26 @@ def _faded(color, opacity):
 	color.setAlphaF(color.alphaF() * opacity)
 	return color.name(QColor.HexArgb)
 
-def build_tokens(colors, font):
+GLASS_TOKENS = (
+	'header_bg', 'pane_bg', 'input_bg',
+	'statusbar_bg_top', 'statusbar_bg_bottom'
+)
+
+def build_tokens(colors, font, glass_alpha=None):
 	"""
 	The map Theme substitutes into styles.qss and every Theme.css: a theme's
 	colors plus the one token that is not one. The family is quoted here
 	rather than in the CSS so that a name with spaces cannot fall apart, and
-	so there is a single place that knows the token's name.
+	so there is a single place that knows the token's name. Glass takes its
+	alpha as a number because glass.py imports this module.
 	"""
-	return dict(colors, font_family='"%s"' % font)
+	tokens = dict(colors, font_family='"%s"' % font)
+	alpha = 1.0 if glass_alpha is None else glass_alpha
+	tokens.update({
+		'glass_' + name: _faded(colors[name], alpha)
+		for name in GLASS_TOKENS
+	})
+	return tokens
 
 # What Theme substitutes when nobody has said otherwise. Every $token in
 # styles.qss and the bundled Theme.css must appear here - test_themes.py

@@ -147,12 +147,13 @@ def focus_changes_pane(backgrounds, index):
 def chrome_is_transparent(backgrounds, glass_alpha=None):
 	"""
 	Whether the column headers, the location bars and the status bar
-	must stop painting their own backgrounds. Only a window image or
-	window glass (`glass_alpha` not None) runs behind them - a pane image
+	must stop painting their own backgrounds. A window image runs behind
+	them, while glass tints the chrome itself (see
+	view.backgrounds.apply_chrome) instead of clearing it. A pane image
 	stays inside its pane, so the strips keep their theme colors and the
 	file names above them stay readable.
 	"""
-	return glass_alpha is not None or bool(for_window(backgrounds))
+	return glass_alpha is None and bool(for_window(backgrounds))
 
 def place(image_w, image_h, rect_w, rect_h, fit, anchor):
 	"""

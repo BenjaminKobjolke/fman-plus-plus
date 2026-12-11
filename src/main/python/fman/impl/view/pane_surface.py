@@ -1,6 +1,7 @@
-from fman.impl.background import chrome_is_transparent, for_pane, \
-	focus_changes_pane, pane_is_transparent
-from fman.impl.view.backgrounds import PAINTER, set_transparent, tinted
+from fman.impl.background import for_pane, focus_changes_pane, \
+	pane_is_transparent
+from fman.impl.view.backgrounds import PAINTER, apply_chrome, set_transparent, \
+	tinted
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QPainter, QPalette
 
@@ -22,9 +23,7 @@ class PaneSurface:
 		)
 		header = self._header()
 		if header is not None:
-			set_transparent(
-				header, chrome_is_transparent(backgrounds, glass_alpha)
-			)
+			apply_chrome(header, backgrounds, glass_alpha)
 		self.viewport().update()
 
 	def set_loading(self, text):

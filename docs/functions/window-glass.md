@@ -14,8 +14,10 @@ across restarts.
 3. Pick one (Enter, or click). The window turns to glass right away.
 
 The strength is how much of the theme's own background colors stays over the
-blur: **Light** keeps 85 %, **Medium** 70 % and **Strong** 50 %. **Off** is
-the ordinary opaque window. The cursor row keeps its fill at every strength.
+blur: **Light** keeps 85 %, **Medium** 70 % and **Strong** 50 %. The tab row,
+path bar, column header and status bars use their own theme colors at the same
+strength as the file list. **Off** is the ordinary opaque window. The cursor
+row keeps its fill at every strength.
 
 **Theme default** drops your choice again, so the active theme decides — see
 [Themes](../THEMES.md#glass). No bundled theme turns glass on, so for them
