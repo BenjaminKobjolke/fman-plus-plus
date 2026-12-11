@@ -62,6 +62,7 @@ if "%1"=="18" (
 if "%1"=="15" set "SHOW_LOCATION_BARS=1"
 if "%1"=="27" set "SHOW_LOCATION_BARS=1"
 if "%1"=="35" set "SHOW_LOCATION_BARS=1"
+if "%1"=="53" set "SHOW_LOCATION_BARS=1"
 if defined SHOW_LOCATION_BARS (
 	REM A copied pane_location_bars_visible=false would make the first toggle show them.
 	powershell -NoProfile -Command "$p=$env:SETTINGS_FILE; if (Test-Path -LiteralPath $p) { $s=Get-Content -Raw -LiteralPath $p | ConvertFrom-Json; $null=$s.PSObject.Properties.Remove('pane_location_bars_visible'); [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false)) }"
@@ -236,6 +237,18 @@ REM Demo 53 colours three folders; the example files have none.
 if "%1"=="53" mkdir "%LEFT%\archive" 2>nul
 if "%1"=="53" mkdir "%LEFT%\projects" 2>nul
 if "%1"=="53" mkdir "%LEFT%\reports" 2>nul
+if "%1"=="53" (
+	mkdir "!LEFT!\projects\alpha"
+	if errorlevel 1 (
+		echo ERROR: cannot create the alpha folder for demo 53.
+		exit /b 1
+	)
+	mkdir "!LEFT!\projects\beta"
+	if errorlevel 1 (
+		echo ERROR: cannot create the beta folder for demo 53.
+		exit /b 1
+	)
+)
 REM Demo 26 needs enough files for End to put the selected row at the bottom,
 REM so the Properties window must be clamped up into the visible area.
 if "%1"=="26" powershell -NoProfile -Command "1..40 | ForEach-Object { Set-Content -LiteralPath (Join-Path $env:LEFT ('note-{0:D2}.txt' -f $_)) -Value 'Properties demo' }"

@@ -350,10 +350,17 @@ composing stale inputs.
   `autostart` (Go to Startup folder next to the start-with-Windows toggle), the
   pane after Go To `shell:startup`, and the alert for `shell:RecycleBinFolder`.
   Use it for screenshot checks of shell-folder destinations and `shell:` names.
-- **53 `visual-folder-colors`** — focused stills of the command palette filtered
-  to `folder colour` (Set and Clear folder colour), the colour picker, three
-  seeded folders coloured red, blue and purple with the cursor on a file, and the
-  same listing in Windows 11 Light. Use it for screenshot checks of folder colours.
+- **53 `visual-folder-colors`** — six focused stills: `folder-colors-palette`,
+  `folder-colors-picker`, `folder-colors-listing`,
+  `folder-colors-windows-11-light`, `find-by-color-result-selected` and
+  `find-by-color-parent-focused`. The demo colours seeded archive, projects and
+  reports folders red, blue and purple, then colours `projects/beta` green beside
+  uncoloured `projects/alpha`. The Find by colour result still shows beta
+  highlighted in the open results palette; after Return, the parent still shows
+  alpha and beta with beta focused and the location bar visible. Record it with
+  `cmd /c tools\demos_record.bat --demo 53 --stills-only --output <folder>`.
+  Use the last two stills to check that Find by colour selects the result in its
+  parent instead of opening the folder.
 - **54 `visual-window-background`** — in Dark and in Windows 11 Light, a
   still of an unpainted window of fman's own native class laid over the main
   window: the color Windows shows before fman paints, as while restoring from
@@ -926,10 +933,16 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    Startup folder next to the start-with-Windows toggle), the pane after Go To
    `shell:startup`, and the alert for `shell:RecycleBinFolder`. Use it for checks
    of shell-folder destinations and `shell:` names.
-   Demo 53, `visual-folder-colors`, runs Set folder colour on three folders that
-   `run_fman_demo.bat` seeds and captures the palette, the colour picker, the
-   coloured listing and the same listing in Windows 11 Light. Use it for checks
-   of folder colours.
+   Demo 53, `visual-folder-colors`, captures `folder-colors-palette`,
+   `folder-colors-picker`, `folder-colors-listing`,
+   `folder-colors-windows-11-light`, `find-by-color-result-selected` and
+   `find-by-color-parent-focused`. It colours the three top-level seeded folders
+   and `projects/beta`; uncoloured `projects/alpha` makes cursor placement
+   visible. The final stills show beta highlighted in the open Find by colour
+   results palette, then alpha and beta in their parent with beta focused and the
+   location bar visible. Record with `cmd /c tools\demos_record.bat --demo 53
+   --stills-only --output <folder>`. Use the final pair to check that accepting
+   the result selects its parent entry instead of opening it.
    Demo 54, `visual-window-background`, lays an unpainted window of fman's own
    class over the main window with the `ShowUnpaintedWindow` step and takes a
    still of it in Dark and Windows 11 Light. Windows paints it with the class

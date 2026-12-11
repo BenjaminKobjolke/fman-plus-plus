@@ -38,7 +38,8 @@ class FolderColorsDemoTest(unittest.TestCase):
 
 		demo = DEMOS[53]
 		self.assertEqual(demo.name, 'visual-folder-colors')
-		self.assertEqual(self._input_sequence(demo), [
+		sequence = self._input_sequence(demo)
+		self.assertEqual(sequence[:23], [
 			('PressKey', 'Ctrl+Shift+P', None, None),
 			('TypeText', None, 'folder colour', None),
 			('Screenshot', None, None, 'folder-colors-palette'),
@@ -59,6 +60,48 @@ class FolderColorsDemoTest(unittest.TestCase):
 			('Command', None, 'Windows 11 Light', None),
 			('Screenshot', None, None, 'folder-colors-windows-11-light'),
 		])
+		result_selected = sequence.index(
+			('Screenshot', None, None, 'find-by-color-result-selected')
+		)
+		parent_focused = sequence.index(
+			('Screenshot', None, None, 'find-by-color-parent-focused')
+		)
+		green_set = sequence.index(('Command', None, 'green', None))
+		find_by_color = sequence.index(('Command', None, 'Find by colour', None))
+		self.assertLess(green_set, find_by_color)
+		self.assertEqual(sequence[23:result_selected + 1], [
+			('PressKey', 'Home', None, None),
+			('PressKey', 'Down', None, None),
+			('PressKey', 'Return', None, None),
+			('PressKey', 'Home', None, None),
+			('PressKey', 'Down', None, None),
+			*_color_sequence('green'),
+			('PressKey', 'Ctrl+Up', None, None),
+			('PressKey', 'Ctrl+Shift+P', None, None),
+			('Command', None, 'Find by colour', None),
+			('Command', None, 'green', None),
+			('Screenshot', None, None, 'find-by-color-result-selected'),
+		])
+		self.assertEqual(
+			sequence[result_selected + 1:parent_focused],
+			[('PressKey', 'Return', None, None)],
+		)
+		self.assertEqual(
+			sequence[parent_focused - 1],
+			('PressKey', 'Return', None, None),
+		)
+
+	def test_demo_53_seeds_both_find_by_color_result_folders(self):
+		launcher = (
+			PROJECT_ROOT / 'tools' / 'create_media' / 'run_fman_demo.bat'
+		).read_text()
+		fixture_start = launcher.index('if "%1"=="53" (', launcher.index('REM Demo 53'))
+		fixture_end = launcher.index('\n)\nREM Demo 26', fixture_start)
+		fixture = launcher[fixture_start:fixture_end]
+		self.assertIn('mkdir "!LEFT!\\projects\\alpha"', fixture)
+		self.assertIn('mkdir "!LEFT!\\projects\\beta"', fixture)
+		self.assertEqual(fixture.count('if errorlevel 1 ('), 2)
+		self.assertIn('if "%1"=="53" set "SHOW_LOCATION_BARS=1"', launcher)
 
 	def test_demo_is_registered_as_stills_only(self):
 		config = json.loads(
