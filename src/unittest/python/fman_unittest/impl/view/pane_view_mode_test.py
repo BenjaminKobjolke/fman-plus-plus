@@ -86,6 +86,16 @@ class PaneViewModeTest(TestCase):
 		self.mode.set_thumbnails(True)
 		self.assertEqual(settings, self.mode.visible_view()._thumbnail_cache._settings)
 
+	def test_table_view_is_file_view_for_standard_modes(self):
+		self.assertIs(self.mode.table_view(), self.file_view)
+
+		self.mode.set_compact(True)
+		self.assertIs(self.mode.table_view(), self.file_view)
+
+		self.mode.set_compact(False)
+		self.mode.set_thumbnails(True)
+		self.assertIs(self.mode.table_view(), self.file_view)
+
 	def test_hide_and_restore_use_the_active_compact_view(self):
 		self.mode.set_compact(True)
 		compact_view = self.mode.visible_view()

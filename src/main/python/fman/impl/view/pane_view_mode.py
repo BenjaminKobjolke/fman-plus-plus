@@ -47,6 +47,12 @@ class PaneViewMode:
 		view = self.visible_view()
 		return view.active_view() if self.is_miller_columns() else view
 
+	def table_view(self):
+		"""Return the details table that holds the sort and column state."""
+		if self.is_miller_columns():
+			return self._alt_view.active_view()
+		return self._file_view
+
 	def miller_child_columns(self):
 		if self.is_miller_columns():
 			return self._alt_view.child_columns()

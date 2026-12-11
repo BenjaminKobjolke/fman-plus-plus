@@ -434,20 +434,20 @@ class DirectoryPaneWidget(QWidget):
 	def set_sort_column(self, column, ascending=True):
 		column_index = self.get_columns().index(column)
 		order = Qt.AscendingOrder if ascending else Qt.DescendingOrder
-		self._view_mode.active_file_view().sortByColumn(column_index, order)
+		self._view_mode.table_view().sortByColumn(column_index, order)
 	@run_in_main_thread
 	def get_sort_column(self):
-		header = self._view_mode.active_file_view().horizontalHeader()
+		header = self._view_mode.table_view().horizontalHeader()
 		column_index = header.sortIndicatorSection()
 		column = self.get_columns()[column_index]
 		ascending = header.sortIndicatorOrder() == Qt.AscendingOrder
 		return column, ascending
 	@run_in_main_thread
 	def get_column_widths(self):
-		return self._view_mode.active_file_view().get_dragged_widths()
+		return self._view_mode.table_view().get_dragged_widths()
 	@run_in_main_thread
 	def set_column_widths(self, column_widths):
-		view = self._view_mode.active_file_view()
+		view = self._view_mode.table_view()
 		view.set_dragged_widths(column_widths)
 		view.resizeColumnsToContents()
 	def _on_doubleclicked(self, index):
