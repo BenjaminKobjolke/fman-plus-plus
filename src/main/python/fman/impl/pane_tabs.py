@@ -44,6 +44,9 @@ class PaneTabs:
 	@property
 	def has_closed(self) -> bool:
 		return bool(self._closed)
+	@property
+	def last_closed(self) -> Optional[_ClosedTab]:
+		return self._closed[-1] if self._closed else None
 	def open_after_active(self, state: TabState) -> None:
 		self._active_index += 1
 		self._tabs.insert(self._active_index, state)

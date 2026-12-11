@@ -3,7 +3,10 @@
 from core import elevation
 from core.commands.deletion import confirm_trash, trash
 from core.commands import show_file_comment_error
-from core.undo_history import CopyRecord, MoveRecord, RenameRecord, TrashRecord, history
+from core.commands.tabs import ReopenClosedTab
+from core.undo_history import (
+	CopyRecord, MoveRecord, RenameRecord, TabCloseRecord, TrashRecord, history
+)
 from core.descript_ion import move_comments, restore_comments
 from core.recycle_bin import find_entry, restore_entry
 from fman import (
@@ -24,7 +27,7 @@ _TRASH_UNSUPPORTED = (
 
 class Undo(DirectoryPaneCommand):
 	def __call__(self):
-		record = history.pop()
+		record = _pop_actionable()
 		if record is None:
 			show_alert(_NOTHING_TO_UNDO)
 		elif isinstance(record, TrashRecord):
@@ -33,6 +36,11 @@ class Undo(DirectoryPaneCommand):
 			self._undo_moves(record)
 		elif isinstance(record, CopyRecord):
 			self._undo_copy(record)
+		elif isinstance(record, TabCloseRecord):
+			self._undo_tab_close(record)
+
+	def _undo_tab_close(self, record):
+		ReopenClosedTab(record.pane)()
 
 	def _undo_trash(self, record):
 		if PLATFORM != 'Windows':
@@ -92,6 +100,19 @@ class Undo(DirectoryPaneCommand):
 			trash(urls, undoable=False)
 		else:
 			history.record(record)
+
+
+def _pop_actionable():
+	# A loop, not recursion: the history is unbounded, so stale records can pile up.
+	record = history.pop()
+	while isinstance(record, TabCloseRecord) and not _is_reopenable(record):
+		record = history.pop()
+	return record
+
+
+def _is_reopenable(record):
+	# Ctrl+Shift+T may already have reopened this tab.
+	return record.pane._widget.get_tabs().last_closed is record.closed
 
 
 class _MoveBack(Task):

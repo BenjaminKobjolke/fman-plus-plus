@@ -1,6 +1,7 @@
 from core.commands.tabs import ActivateTab, CloseTab, NewTab, NextTab, \
 	OpenInNewTab, PreviousTab, ReopenClosedTab, RenameTab, ResetTabName
 from core.tests.commands import FakePane
+from core.undo_history import TabCloseRecord, history
 from fman.impl.pane_tabs import PaneTabs, TabState
 from unittest import TestCase
 from unittest.mock import patch
@@ -46,6 +47,23 @@ class _TabsPane(FakePane):
 		return self._widget.tabs
 
 class TabCommandsTest(TestCase):
+	def setUp(self):
+		history.clear()
+	def tearDown(self):
+		history.clear()
+	def test_close_records_closed_tab_for_undo(self):
+		pane = _TabsPane('file:///a')
+		pane.tabs.open_after_active(TabState('file:///b'))
+		pane.path = 'file:///b'
+		CloseTab(pane)()
+		record = history.pop()
+		self.assertIsInstance(record, TabCloseRecord)
+		self.assertEqual(('file:///b',), record.urls)
+		self.assertIs(pane, record.pane)
+		self.assertIs(pane.tabs.last_closed, record.closed)
+	def test_close_last_tab_does_not_record_undo(self):
+		CloseTab(_TabsPane('file:///a'))()
+		self.assertIsNone(history.pop())
 	def test_rename_tab_uses_prompt_and_index(self):
 		pane = _TabsPane('file:///a')
 		pane.tabs.open_after_active(TabState('file:///b'))

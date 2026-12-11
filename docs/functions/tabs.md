@@ -14,7 +14,8 @@ fman starts again.
 3. Press `Ctrl+W` to close the active tab, or middle-click any tab. The tab to
    the right becomes active, or the one to the left when the last tab closed.
 4. Press `Ctrl+Shift+T` to reopen the most recently closed tab at its old
-   position.
+   position. Press `Ctrl+Z` (Undo) to reopen a recently closed tab in the pane
+   it was closed in. If `Ctrl+Shift+T` already reopened it, Undo skips it.
 5. Double-click a tab or run **Rename tab** from the command palette. Enter
    an empty name to show the folder name again, or run **Reset tab name**.
 
@@ -32,7 +33,7 @@ The custom name stays on that tab while navigating between folders.
 | Close tab | `Ctrl+W` | The pane has more than one tab |
 | Next tab | `Ctrl+Tab` | The pane has more than one tab |
 | Previous tab | `Ctrl+Shift+Tab` | The pane has more than one tab |
-| Reopen closed tab | `Ctrl+Shift+T` | A tab was closed in this pane |
+| Reopen closed tab | `Ctrl+Shift+T`; `Ctrl+Z` (Undo) also reopens the latest close | A tab was closed in this pane |
 | Rename tab | — | Always |
 | Reset tab name | — | The active tab has a custom name |
 

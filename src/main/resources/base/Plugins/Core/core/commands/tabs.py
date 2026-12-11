@@ -11,6 +11,7 @@ from fman import DirectoryPaneCommand, show_prompt
 from fman.impl.pane_tabs import TabState
 from fman.impl.view.pane_tab_bar import tab_label
 from dataclasses import replace
+from core.undo_history import TabCloseRecord, history
 
 __all__ = [
 	'NewTab', 'OpenInNewTab', 'CloseTab', 'NextTab', 'PreviousTab',
@@ -68,6 +69,8 @@ class CloseTab(_TabCommand):
 		self._save_active()
 		if not tabs.close(tabs.active_index if index is None else index):
 			return
+		closed = tabs.last_closed
+		history.record(TabCloseRecord((closed.state.location,), self.pane, closed))
 		if closes_active:
 			self._load_active()
 		else:

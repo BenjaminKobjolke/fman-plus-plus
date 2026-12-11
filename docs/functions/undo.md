@@ -10,9 +10,11 @@ Press `Ctrl+Z` on Windows or Linux, or `Cmd+Z` on macOS. You can also find
 **Undo** in the command palette (`Ctrl+Shift+P`).
 
 Undo supports moving files to the trash, moving files between folders,
-renaming files and copying files. Undoing a copy asks before moving the copies
-to the trash. Undo skips files when their original location is occupied by a
-different file, and reports any failures.
+renaming files, copying files and closing tabs. Undoing a copy asks before
+moving the copies to the trash. Undoing a closed tab reopens it in the pane it
+was closed in. If it was already reopened with `Ctrl+Shift+T`, Undo skips it.
+Undo skips files when their original location is occupied by a different file,
+and reports any failures.
 
 Restoring files from the trash is supported on Windows. On macOS and Linux,
 Undo reports that trash restoration is unsupported; other supported operation
@@ -35,6 +37,8 @@ The words listed under *Keywords* are hidden search terms. See
 
 - `src/main/resources/base/Plugins/Core/core/commands/undo.py` — applies the
   newest saved operation and reports failures.
+- `src/main/resources/base/Plugins/Core/core/commands/tabs.py` — records closed
+  tabs and reopens them through Undo.
 - `src/main/resources/base/Plugins/Core/core/undo_history.py` — keeps the
   session-only operation history.
 - `src/main/resources/base/Plugins/Core/core/recycle_bin.py` — finds and

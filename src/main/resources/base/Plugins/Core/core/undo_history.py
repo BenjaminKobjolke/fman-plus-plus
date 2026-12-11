@@ -1,6 +1,11 @@
 """Keep successful, undoable file operations for the current fman session."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+	from fman import DirectoryPane
+	from fman.impl.pane_tabs import _ClosedTab
 
 
 @dataclass(frozen=True)
@@ -22,6 +27,13 @@ class CopyRecord:
 @dataclass(frozen=True)
 class MoveRecord:
 	urls: tuple
+
+
+@dataclass(frozen=True)
+class TabCloseRecord:
+	urls: tuple
+	pane: 'DirectoryPane' = field(compare=False)
+	closed: '_ClosedTab' = field(compare=False)
 
 
 class UndoHistory:

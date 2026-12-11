@@ -45,6 +45,19 @@ class PaneTabsTest(TestCase):
 		self.assertFalse(tabs.close(0))
 		self.assertEqual(['a'], _locations(tabs))
 		self.assertFalse(tabs.has_closed)
+	def test_last_closed_tracks_newest_entry_and_reopen(self):
+		tabs = _tabs('a', 'b', 'c')
+		self.assertIsNone(tabs.last_closed)
+		tabs.close(2)
+		previous = tabs.last_closed
+		tabs.close(1)
+		newest = tabs.last_closed
+		self.assertIsNot(previous, newest)
+		self.assertIs(newest, tabs.last_closed)
+		tabs.reopen()
+		self.assertIs(previous, tabs.last_closed)
+		tabs.reopen()
+		self.assertIsNone(tabs.last_closed)
 	def test_reopen_restores_most_recent_tab_at_old_position(self):
 		state = TabState('b', 'b/file.txt', ('b/file.txt',))
 		tabs = _tabs('a', 'x', 'c', active=1)

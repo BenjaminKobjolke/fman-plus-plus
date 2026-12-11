@@ -1,8 +1,13 @@
 from core.undo_history import CopyRecord, MoveRecord, RenameRecord, TrashRecord, history
+from core.commands.tabs import CloseTab, ReopenClosedTab
 from core.commands.undo import Undo
+from core.tests.commands.test_tabs import _TabsPane
 from fman import DirectoryPane, Task
+from fman.impl.pane_tabs import TabState
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
+
+import sys
 
 
 class UndoTest(TestCase):
@@ -22,6 +27,59 @@ class UndoTest(TestCase):
 		with patch('core.commands.undo.show_alert') as alert:
 			self._undo()()
 		alert.assert_called_once_with('Nothing to undo.')
+
+	def test_undo_close_reopens_tab_at_its_old_index_with_folder_state(self):
+		pane = _TabsPane('file:///a')
+		pane.tabs.open_after_active(TabState('file:///b'))
+		pane.tabs.open_after_active(TabState('file:///c'))
+		pane.tabs.activate(1)
+		pane.path = 'file:///b'
+		pane._url = 'file:///b/file.txt'
+		CloseTab(pane)()
+		Undo(self.pane)()
+		self.assertEqual(
+			['file:///a', 'file:///b', 'file:///c'], pane.tabs.to_settings()
+		)
+		self.assertEqual(1, pane.tabs.active_index)
+		self.assertEqual('file:///b', pane.path)
+		self.assertEqual('file:///b/file.txt', pane.get_file_under_cursor())
+
+	def test_undo_skips_tab_already_reopened_with_shortcut(self):
+		pane = _TabsPane('file:///a')
+		pane.tabs.open_after_active(TabState('file:///b'))
+		pane.path = 'file:///b'
+		history.record(RenameRecord((('file:///old', 'file:///new'),)))
+		CloseTab(pane)()
+		ReopenClosedTab(pane)()
+		with patch.object(Undo, '_undo_moves') as undo_moves:
+			Undo(self.pane)()
+		undo_moves.assert_called_once_with(
+			RenameRecord((('file:///old', 'file:///new'),))
+		)
+		self.assertEqual(['file:///a', 'file:///b'], pane.tabs.to_settings())
+
+	def test_undo_skips_more_stale_tab_closes_than_the_recursion_limit(self):
+		pane = _TabsPane('file:///a')
+		pane.tabs.open_after_active(TabState('file:///b'))
+		pane.path = 'file:///b'
+		for _ in range(sys.getrecursionlimit() + 1):
+			CloseTab(pane)()
+			ReopenClosedTab(pane)()
+		with patch('core.commands.undo.show_alert') as alert:
+			Undo(self.pane)()
+		alert.assert_called_once_with('Nothing to undo.')
+
+	def test_undo_tab_close_reopens_it_in_the_pane_it_was_closed_in(self):
+		other_pane = _TabsPane('file:///right/a')
+		other_pane.tabs.open_after_active(TabState('file:///right/b'))
+		other_pane.path = 'file:///right/b'
+		CloseTab(other_pane)()
+		Undo(self.pane)()
+		self.assertEqual(
+			['file:///right/a', 'file:///right/b'],
+			other_pane.tabs.to_settings()
+		)
+		self.pane.set_path.assert_not_called()
 
 	def test_trash_undo_is_not_supported_outside_windows(self):
 		with patch('core.commands.undo.PLATFORM', 'Linux'), \
