@@ -66,8 +66,42 @@ class ThumbnailViewTest(TestCase):
 		self.assertEqual(args[2], 0)
 
 	def test_key_filter_is_shared(self):
-		event = QKeyEvent(QKeyEvent.KeyPress, Qt.Key_Left, Qt.NoModifier)
+		event = QKeyEvent(QKeyEvent.KeyPress, Qt.Key_F5, Qt.NoModifier)
 		self.view.keyPressEvent(event)
+		self.file_view.key_press_event_filter.assert_called_once_with(event)
+
+	def test_left_and_right_move_between_items_without_filtering(self):
+		self.view.setCurrentIndex(self.model.index(0, 0))
+		self.file_view.key_press_event_filter.reset_mock()
+
+		right = QKeyEvent(QKeyEvent.KeyPress, Qt.Key_Right, Qt.NoModifier)
+		self.view.keyPressEvent(right)
+		self.assertEqual(self.view.currentIndex(), self.model.index(1, 0))
+
+		left = QKeyEvent(QKeyEvent.KeyPress, Qt.Key_Left, Qt.NoModifier)
+		self.view.keyPressEvent(left)
+		self.assertEqual(self.view.currentIndex(), self.model.index(0, 0))
+		self.file_view.key_press_event_filter.assert_not_called()
+
+	def test_shift_right_selects_the_current_item(self):
+		self.view.setCurrentIndex(self.model.index(0, 0))
+		event = QKeyEvent(
+			QKeyEvent.KeyPress, Qt.Key_Right, Qt.ShiftModifier
+		)
+
+		self.view.keyPressEvent(event)
+
+		self.assertTrue(
+			self.view.selectionModel().isSelected(self.model.index(0, 0))
+		)
+
+	def test_ctrl_left_reaches_key_filter(self):
+		event = QKeyEvent(
+			QKeyEvent.KeyPress, Qt.Key_Left, Qt.ControlModifier
+		)
+
+		self.view.keyPressEvent(event)
+
 		self.file_view.key_press_event_filter.assert_called_once_with(event)
 
 	def test_paint_requests_preview_urls_for_visible_rows(self):

@@ -84,6 +84,23 @@ class ThumbnailFileView(CompactFileView):
 	def set_grid_width(self, *_):
 		self._update_grid_size()
 
+	def keyPressEvent(self, event):
+		modifiers = event.modifiers()
+		if (
+			event.key() in (Qt.Key_Left, Qt.Key_Right)
+			and not modifiers & (
+				Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier
+			)
+		):
+			is_right = event.key() == Qt.Key_Right
+			self._move_cursor_in_direction(
+				self.MoveRight if is_right else self.MoveLeft,
+				1 if is_right else -1,
+				toggle_selection=bool(modifiers & Qt.ShiftModifier),
+			)
+			return
+		super().keyPressEvent(event)
+
 	def _thumbnail_ready(self, url):
 		model = self.model()
 		if model is None:
