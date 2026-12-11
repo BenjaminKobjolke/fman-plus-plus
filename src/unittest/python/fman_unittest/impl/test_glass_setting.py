@@ -8,8 +8,7 @@ from fman.impl.glass import GLASS_SETTING, LIGHT, MEDIUM, OFF, STRONG
 from fman.impl.theme_controller import ThemeController, _GLASS
 from fman.impl.themes import THEME_SETTING
 from fman.impl.widgets import MainWindow
-from fman.impl.window_glass import REASON_OLD_WINDOWS, \
-	REASON_TITLE_BAR_HIDDEN
+from fman.impl.window_glass import REASON_OLD_WINDOWS
 from fman_unittest.impl.test_fonts import _StubContext, _StubSettings
 from json import dump
 from os.path import join
@@ -64,13 +63,11 @@ class GlassSettingTest(TestCase):
 	def test_has_overrides_with_only_a_saved_glass(self):
 		self.assertFalse(self._controller(MEDIUM).has_overrides())
 		self.assertTrue(self._controller(MEDIUM, LIGHT).has_overrides())
-	def test_title_bar_hidden_is_a_reason(self):
+	def test_hidden_title_bar_is_not_a_reason(self):
 		controller = self._controller(None)
 		self._window.is_title_bar_visible.return_value = False
 		with patch(_UNSUPPORTED_REASON, return_value=None):
-			self.assertEqual(
-				REASON_TITLE_BAR_HIDDEN, controller.get_glass_unsupported_reason()
-			)
+			self.assertIsNone(controller.get_glass_unsupported_reason())
 	def test_windows_reason_comes_first(self):
 		controller = self._controller(None)
 		self._window.is_title_bar_visible.return_value = False

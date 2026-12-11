@@ -27,8 +27,7 @@ from fman.impl.themes import DEFAULT_FONT, DEFAULT_ICON_COLOR, \
 	load_opacity, load_theme, scale_icon_size
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.window_class_brush import set_window_class_background
-from fman.impl.window_glass import REASON_TITLE_BAR_HIDDEN, \
-	unsupported_reason
+from fman.impl.window_glass import unsupported_reason
 from PyQt5.QtGui import QColor, QFontDatabase
 
 class _ThemeProperty(
@@ -297,12 +296,9 @@ class ThemeController:
 	def get_glass_unsupported_reason(self):
 		"""
 		Why glass cannot show right now, as a message for the user, or None
-		if it can: this machine's reason first, then a hidden title bar.
+		if it can: this machine's reason.
 		"""
-		reason = unsupported_reason()
-		if reason is None and not self._ctxt.main_window.is_title_bar_visible():
-			return REASON_TITLE_BAR_HIDDEN
-		return reason
+		return unsupported_reason()
 
 	def _get_opacity(self, theme_name):
 		return self._get(_OPACITY, theme_name)

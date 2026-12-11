@@ -32,9 +32,10 @@ why when glass cannot work. Nothing changes then:
   10 is not supported.
 - **Windows "Transparency effects" are off** (Settings > Personalization >
   Colors). Switch them on, then run the command again.
-- **The title bar is hidden.** A frameless window gets no blur from Windows;
-  show it with **Toggle title bar** first. Hiding the title bar later drops
-  the glass and brings it back when the bar is shown again.
+
+On Windows, hiding the title bar keeps the native frame, so glass, resizing
+and snapping continue to work. On macOS and Linux, window glass is not
+supported.
 
 ## Commands
 

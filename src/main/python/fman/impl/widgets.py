@@ -1,4 +1,4 @@
-from fbs_runtime.platform import is_mac
+from fbs_runtime.platform import is_mac, is_windows
 from fman import OK
 from fman import translate
 from fman.localization_keys import COULD_NOT_READ, READY
@@ -30,6 +30,7 @@ from fman.impl.view.pane_view_mode import PaneViewMode
 from fman.impl.view.pane_tab_bar import install_tab_bar
 from fman.impl.window_glass import apply_backdrop, effective_opacity, \
 	glass_applies
+from fman.impl import hidden_caption
 from fman.url import as_human_readable, basename, splitscheme
 from PyQt5.QtCore import pyqtSignal, QTimer, Qt, QEvent, QSize, QPoint, \
 	QRect
@@ -664,6 +665,7 @@ class MainWindow(QMainWindow):
 		self._glass = OFF
 		self._opacity = 1.0
 		self._glass_alpha = None
+		self._caption_hidden = False
 		self._pane_status_mode = PaneStatusMode(True, True)
 		self._pane_status_bar_owner = None
 		self._pane_idle_status = {}
@@ -753,7 +755,7 @@ class MainWindow(QMainWindow):
 	@run_in_main_thread
 	def set_opacity(self, opacity):
 		# Remembered as asked: glass shows the window at 1.0, and switching
-		# glass off or hiding the title bar brings this value back.
+		# glass off brings this value back.
 		self._opacity = opacity
 		self.setWindowOpacity(self._effective_opacity())
 	def _effective_opacity(self):
@@ -797,6 +799,14 @@ class MainWindow(QMainWindow):
 		if self.testAttribute(Qt.WA_TranslucentBackground):
 			dark = self.palette().color(QPalette.Window).lightness() < 128
 			apply_backdrop(self, True, dark)
+	def nativeEvent(self, event_type, message):
+		if is_windows() and self._caption_hidden:
+			result = hidden_caption.handle_native_event(
+				int(self.winId()), message
+			)
+			if result is not None:
+				return True, result
+		return super().nativeEvent(event_type, message)
 	def _show_restored(self, geometry):
 		# After the native window was recreated, which forgets the frame
 		# position and - on Windows - the layered bit behind
@@ -1115,10 +1125,20 @@ class MainWindow(QMainWindow):
 		frame.moveCenter(screen.availableGeometry().center())
 		self.move(frame.topLeft())
 	def is_title_bar_visible(self):
+		if is_windows():
+			return not self._caption_hidden
 		return not self.windowFlags() & Qt.FramelessWindowHint
 	@run_in_main_thread
 	def set_title_bar_visible(self, visible):
 		if visible == self.is_title_bar_visible():
+			return
+		if is_windows():
+			self._caption_hidden = not visible
+			if self.testAttribute(Qt.WA_WState_Created):
+				hidden_caption.refresh_frame(int(self.winId()))
+			self._apply_glass()
+			if self.isVisible():
+				self.activateWindow()
 			return
 		# setWindowFlags recreates the native window, which hides it and
 		# forgets both the frame position and - on Windows - the layered bit
@@ -1164,6 +1184,8 @@ class MainWindow(QMainWindow):
 		self._help_menu.menuAction().setVisible(visible)
 	def showEvent(self, *args):
 		super().showEvent(*args)
+		if is_windows() and self._caption_hidden:
+			hidden_caption.refresh_frame(int(self.winId()))
 		self._apply_backdrop()
 		# singleShot after 50 ms (not 0) ensures that the window is already
 		# fully visible. Any alerts we show in response to .shown are then

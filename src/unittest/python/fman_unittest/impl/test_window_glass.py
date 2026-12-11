@@ -69,8 +69,11 @@ class GlassAppliesTest(TestCase):
 		with _Machine():
 			self.assertFalse(glass_applies(OFF, True))
 	def test_title_bar_hidden(self):
-		with _Machine():
+		with _Machine(windows=False):
 			self.assertFalse(glass_applies(MEDIUM, False))
+	def test_title_bar_hidden_on_windows(self):
+		with _Machine():
+			self.assertTrue(glass_applies(MEDIUM, False))
 	def test_unsupported(self):
 		with _Machine(transparency=0):
 			self.assertFalse(glass_applies(MEDIUM, True))
@@ -87,8 +90,11 @@ class EffectiveOpacityTest(TestCase):
 		with _Machine():
 			self.assertEqual(0.6, effective_opacity(OFF, 0.6, True))
 	def test_opacity_with_hidden_title_bar(self):
-		with _Machine():
+		with _Machine(windows=False):
 			self.assertEqual(0.6, effective_opacity(STRONG, 0.6, False))
+	def test_opacity_with_hidden_title_bar_on_windows(self):
+		with _Machine():
+			self.assertEqual(1.0, effective_opacity(STRONG, 0.6, False))
 	def test_opacity_when_unsupported(self):
 		with _Machine(build=MIN_BUILD - 1):
 			self.assertEqual(0.6, effective_opacity(STRONG, 0.6, True))

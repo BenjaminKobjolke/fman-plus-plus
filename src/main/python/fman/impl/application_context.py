@@ -393,10 +393,10 @@ class DevelopmentApplicationContext(ApplicationContext):
 			# stronger one: setWindowFlags on a visible window recreates the
 			# native one - see fman.impl.window_chrome.
 			self.window_chrome.apply(self._main_window)
-			# After the title bar above, which decides whether glass applies,
-			# and before show(): Qt reads the translucency and keeps the
-			# opacity until the native window is created, so the window never
-			# flashes opaque the way a post-show hook would make it. Glass
+			# After the title bar above, which affects glass on platforms that
+			# use a frameless window, and before show(): Qt reads translucency
+			# and keeps the opacity until the native window is created, so the
+			# window never flashes opaque the way a post-show hook would make it. Glass
 			# first, because the window shows the opacity as 1.0 under it.
 			self._main_window.set_glass(self.theme_controller.get_glass())
 			self._main_window.set_opacity(

@@ -125,7 +125,7 @@ class TitleBarWindowActivationTest(TestCase):
 		window.isVisible.return_value = True
 		window.geometry.return_value = QRect(0, 0, 640, 480)
 		window.frameGeometry.return_value = QRect(0, 0, 640, 480)
-		for name in ('_show_restored', '_effective_opacity'):
+		for name in ('_show_restored', '_effective_opacity', '_apply_glass'):
 			method = getattr(MainWindow, name)
 			getattr(window, name).side_effect = \
 				lambda *args, method=method: method(window, *args)

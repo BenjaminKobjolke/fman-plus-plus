@@ -23,9 +23,6 @@ REASON_OLD_WINDOWS = 'Window glass needs Windows 11, version 22H2 or later.'
 REASON_NO_TRANSPARENCY = \
 	'Window glass needs Windows "Transparency effects". Switch them on in ' \
 	'Settings > Personalization > Colors, then try again.'
-REASON_TITLE_BAR_HIDDEN = \
-	'Window glass needs the title bar. Show it with "Toggle title bar", ' \
-	'then try again.'
 
 _PERSONALIZE_KEY = \
 	r'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
@@ -52,10 +49,11 @@ def unsupported_reason():
 def glass_applies(level, title_bar_visible):
 	"""
 	Whether glass `level` is shown right now. The one place that decides it.
-	A hidden title bar makes the window frameless, which Windows draws as a
-	layered window - and a layered window gets no backdrop.
+	Windows can keep its native frame while the caption is hidden. Other
+	platforms still use a frameless window, where glass is unavailable.
 	"""
-	return level != OFF and title_bar_visible and unsupported_reason() is None
+	return level != OFF and (is_windows() or title_bar_visible) and \
+		unsupported_reason() is None
 
 def effective_opacity(level, opacity, title_bar_visible):
 	"""
