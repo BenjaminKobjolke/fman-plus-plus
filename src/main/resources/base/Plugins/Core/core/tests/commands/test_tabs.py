@@ -1,5 +1,5 @@
 from core.commands.tabs import ActivateTab, CloseTab, NewTab, NextTab, \
-	OpenInNewTab, PreviousTab, ReopenClosedTab
+	OpenInNewTab, PreviousTab, ReopenClosedTab, RenameTab, ResetTabName
 from core.tests.commands import FakePane
 from fman.impl.pane_tabs import PaneTabs, TabState
 from unittest import TestCase
@@ -46,15 +46,62 @@ class _TabsPane(FakePane):
 		return self._widget.tabs
 
 class TabCommandsTest(TestCase):
+	def test_rename_tab_uses_prompt_and_index(self):
+		pane = _TabsPane('file:///a')
+		pane.tabs.open_after_active(TabState('file:///b'))
+		with patch(
+			'core.commands.tabs.show_prompt', return_value=('Archive', True)
+		) as prompt:
+			RenameTab(pane)(index=1)
+		self.assertEqual('Archive', pane.tabs.tabs[1].name)
+		self.assertEqual(1, pane._widget.syncs)
+		prompt.assert_called_once_with(
+			'Tab name (leave empty to show the folder name):',
+			default='b', selection_start=0
+		)
+
+	def test_empty_rename_resets_and_cancel_keeps_name(self):
+		pane = _TabsPane('file:///a')
+		pane.tabs.rename(0, 'Work')
+		with patch('core.commands.tabs.show_prompt', return_value=('', True)):
+			RenameTab(pane)()
+		self.assertIsNone(pane.tabs.active.name)
+		pane.tabs.rename(0, 'Work')
+		with patch('core.commands.tabs.show_prompt', return_value=('Other', False)):
+			RenameTab(pane)()
+		self.assertEqual('Work', pane.tabs.active.name)
+
+	def test_reset_tab_name_visibility(self):
+		pane = _TabsPane('file:///a')
+		command = ResetTabName(pane)
+		self.assertFalse(command.is_visible())
+		pane.tabs.rename(0, 'Work')
+		self.assertTrue(command.is_visible())
+		command()
+		self.assertIsNone(pane.tabs.active.name)
+
+	def test_reopen_closed_tab_keeps_its_name(self):
+		pane = _TabsPane('file:///a')
+		pane.tabs.rename(0, 'Work')
+		pane.tabs.open_after_active(TabState('file:///b'))
+		pane.tabs.activate(0)
+		pane.path = 'file:///a'
+		CloseTab(pane)()
+		ReopenClosedTab(pane)()
+		self.assertEqual('Work', pane.tabs.active.name)
+
 	def test_new_tab_duplicates_the_folder_and_becomes_active(self):
 		pane = _TabsPane('file:///a', 'file:///a/x')
+		pane.tabs.rename(0, 'Work')
 		NewTab(pane)()
 		self.assertEqual(['file:///a', 'file:///a'], pane.tabs.to_settings())
+		self.assertEqual(['Work', None], [tab.name for tab in pane.tabs.tabs])
 		self.assertEqual(1, pane.tabs.active_index)
 		self.assertEqual('file:///a', pane.path)
 		self.assertEqual(1, pane._widget.syncs)
 	def test_switching_keeps_cursor_and_selection_per_tab(self):
 		pane = _TabsPane('file:///a', 'file:///a/x', ['file:///a/y'])
+		pane.tabs.rename(0, 'Work')
 		pane.tabs.open_after_active(TabState('file:///b'))
 		pane.tabs.activate(0)
 		NextTab(pane)()
@@ -63,6 +110,7 @@ class TabCommandsTest(TestCase):
 		pane._url = 'file:///b/z'
 		PreviousTab(pane)()
 		self.assertEqual('file:///a', pane.path)
+		self.assertEqual('Work', pane.tabs.active.name)
 		self.assertEqual('file:///a/x', pane.get_file_under_cursor())
 		self.assertEqual(['file:///a/y'], pane.selected)
 		NextTab(pane)()
@@ -94,9 +142,11 @@ class TabCommandsTest(TestCase):
 		self.assertEqual('file:///a/sub', pane.tabs.tabs[0].file_under_cursor)
 	def test_open_in_new_tab_on_a_file_opens_the_current_folder(self):
 		pane = _TabsPane('file:///a', 'file:///a/f.txt')
+		pane.tabs.rename(0, 'Work')
 		with patch('core.commands.tabs.is_dir_checked', return_value=False):
 			OpenInNewTab(pane)()
 		self.assertEqual(['file:///a', 'file:///a'], pane.tabs.to_settings())
+		self.assertEqual(['Work', None], [tab.name for tab in pane.tabs.tabs])
 		self.assertEqual('file:///a', pane.path)
 	def test_open_in_new_tab_stops_when_the_folder_cannot_be_read(self):
 		pane = _TabsPane('file:///a', 'file:///a/sub')

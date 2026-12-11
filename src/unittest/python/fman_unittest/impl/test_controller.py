@@ -153,7 +153,9 @@ class ControllerTabTest(TestCase):
 		)
 		self.pane_widget = MagicMock()
 		self.pane = MagicMock(spec=DirectoryPane)
-		self.pane.get_commands.return_value = {'activate_tab', 'close_tab'}
+		self.pane.get_commands.return_value = {
+			'activate_tab', 'close_tab', 'rename_tab'
+		}
 		self.controller._panes[self.pane_widget] = self.pane
 
 	def test_tab_click_activates_that_tab(self):
@@ -161,6 +163,11 @@ class ControllerTabTest(TestCase):
 
 		self.pane.run_command.assert_called_once_with(
 			'activate_tab', {'index': 2}
+		)
+	def test_tab_double_click_runs_rename_command(self):
+		self.controller.on_tab_double_clicked(self.pane_widget, 2)
+		self.pane.run_command.assert_called_once_with(
+			'rename_tab', {'index': 2}
 		)
 
 	def test_middle_click_closes_that_tab(self):

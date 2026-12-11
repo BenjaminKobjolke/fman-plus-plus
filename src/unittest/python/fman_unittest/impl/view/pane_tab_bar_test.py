@@ -93,6 +93,12 @@ class PaneTabBarTest(TestCase):
 		)
 		self.assertEqual('C:/Temp', self._path(1))
 		self.assertEqual(1, self.bar.currentIndex())
+	def test_custom_tab_name_overrides_folder_label(self):
+		self.tabs = PaneTabs(TabState('file://C:/Users', name='Work'))
+		self.tabs.open_after_active(TabState('file://C:/Temp'))
+		self.bar.sync(self.tabs)
+		self.assertEqual('Work', self.bar.tabText(0))
+		self.assertEqual('Temp', self.bar.tabText(1))
 
 	def test_sync_drops_tabs_that_were_closed(self):
 		self.tabs.open_after_active(TabState('file://C:/Temp'))
@@ -119,6 +125,13 @@ class PaneTabBarTest(TestCase):
 		self.assertEqual([0], clicks)
 		# The command switches tabs; the bar only follows the model.
 		self.assertEqual(1, self.bar.currentIndex())
+	def test_double_click_reports_tab(self):
+		clicks = self._show_two_tabs_and_record('tab_double_clicked')
+		pos = QPointF(self.bar.tabRect(0).center())
+		QApplication.sendEvent(self.bar, QMouseEvent(
+			QEvent.MouseButtonDblClick, pos, Qt.LeftButton, Qt.LeftButton, Qt.NoModifier
+		))
+		self.assertEqual([0], clicks)
 
 	def test_install_tab_bar_puts_bar_above_pane_content(self):
 		pane = QWidget()
@@ -140,9 +153,11 @@ class PaneTabBarTest(TestCase):
 
 		bar.tab_clicked.emit(1)
 		bar.tab_close_requested.emit(0)
+		bar.tab_double_clicked.emit(1)
 
 		self.assertEqual(
-			[('on_tab_clicked', pane, 1), ('on_tab_close_requested', pane, 0)],
+			[('on_tab_clicked', pane, 1), ('on_tab_close_requested', pane, 0),
+			 ('on_tab_double_clicked', pane, 1)],
 			controller.calls
 		)
 
@@ -175,3 +190,5 @@ class _RecordingController:
 
 	def on_tab_close_requested(self, pane_widget, index):
 		self.calls.append(('on_tab_close_requested', pane_widget, index))
+	def on_tab_double_clicked(self, pane_widget, index):
+		self.calls.append(('on_tab_double_clicked', pane_widget, index))

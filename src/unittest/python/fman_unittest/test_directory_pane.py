@@ -212,9 +212,9 @@ class PaneViewStateTest(TestCase):
 
 
 class PaneTabsApiTest(TestCase):
-	def test_get_tabs_returns_locations_and_active_index(self):
+	def test_get_tabs_returns_locations_names_and_active_index(self):
 		widget = Mock()
-		widget.get_tabs.return_value = PaneTabs(TabState('file:///one'))
+		widget.get_tabs.return_value = PaneTabs(TabState('file:///one', name='Work'))
 		widget.get_tabs.return_value.open_after_active(TabState('file:///two'))
 		widget.get_tabs.return_value.activate(1)
 		widget._mounted_widget = None
@@ -222,44 +222,42 @@ class PaneTabsApiTest(TestCase):
 		pane = DirectoryPane(None, widget, Mock())
 
 		self.assertEqual(
-			(['file:///one', 'file:///active'], 1), pane.get_tabs()
+			{'tabs': ['file:///one', 'file:///active'],
+			 'tab_names': ['Work', None], 'active_tab': 1}, pane.get_tabs()
 		)
 
-	def test_set_tabs_replaces_tabs_and_opens_active_location(self):
+	def test_set_tabs_restores_names_and_active_location(self):
 		widget = Mock()
+		widget._mounted_widget = None
+		widget.get_location.return_value = 'file:///current'
 		pane = DirectoryPane(None, widget, Mock())
 		pane.set_path = Mock()
 		callback = Mock()
 
-		pane.set_tabs(['file:///one', 'file:///two'], 1, callback)
+		pane.set_tabs({'tabs': ['file:///one', 'file:///two'],
+			'tab_names': ['Work', None], 'active_tab': 1}, callback)
 
 		tabs = widget.set_tabs.call_args.args[0]
 		self.assertIsInstance(tabs, PaneTabs)
 		self.assertEqual(['file:///one', 'file:///two'], tabs.to_settings())
+		self.assertEqual(['Work', None], [tab.name for tab in tabs.tabs])
 		self.assertEqual(1, tabs.active_index)
 		pane.set_path.assert_called_once_with('file:///two', callback)
 
-	def test_set_tabs_rejects_empty_locations(self):
-		pane = DirectoryPane(None, Mock(), Mock())
+	def test_set_tabs_malformed_settings_fall_back_to_current_folder(self):
+		widget = Mock()
+		widget._mounted_widget = None
+		widget.get_location.return_value = 'file:///current'
+		pane = DirectoryPane(None, widget, Mock())
+		pane.set_path = Mock()
 
-		with self.assertRaises(ValueError):
-			pane.set_tabs([], 0)
+		pane.set_tabs({'tabs': [], 'active_tab': 0})
 
-	def test_set_tabs_rejects_non_string_locations(self):
-		pane = DirectoryPane(None, Mock(), Mock())
+		tabs = widget.set_tabs.call_args.args[0]
+		self.assertEqual(['file:///current'], tabs.to_settings())
+		pane.set_path.assert_called_once_with('file:///current', None)
 
-		with self.assertRaises(ValueError):
-			pane.set_tabs(['file:///one', None], 0)
-
-	def test_set_tabs_rejects_out_of_range_active_index(self):
-		pane = DirectoryPane(None, Mock(), Mock())
-
-		with self.assertRaises(ValueError):
-			pane.set_tabs(['file:///one'], 1)
-
-	def test_set_tabs_rejects_boolean_active_index(self):
-		pane = DirectoryPane(None, Mock(), Mock())
-
-		with self.assertRaises(ValueError):
-			pane.set_tabs(['file:///one'], True)
+	def test_set_tabs_rejects_non_dict_settings(self):
+		with self.assertRaises(TypeError):
+			DirectoryPane(None, Mock(), Mock()).set_tabs([])
 

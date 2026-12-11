@@ -11,7 +11,8 @@ from .impl.portable import portable_data_directory
 from .impl.view.pane_mount import get_colors, mount_widget, unmount_widget
 from .impl.quicksearch_exit_keys import QuicksearchExit
 from .impl.pane_tabs import (
-	ACTIVE_TAB_KEY, TABS_KEY, PaneTabs, tab_settings
+	ACTIVE_TAB_KEY, TAB_NAMES_KEY, TABS_KEY, PaneTabs, tab_settings,
+	valid_tab_settings
 )
 from .impl.util.qt.thread import run_in_main_thread
 from contextlib import contextmanager
@@ -235,22 +236,25 @@ class DirectoryPane:
 		if method is not None:
 			return method()
 		return self._widget.get_location()
-	def get_tabs(self) -> tuple[list[str], int]:
-		settings = tab_settings(self._widget.get_tabs(), self.get_path())
-		return settings[TABS_KEY], settings[ACTIVE_TAB_KEY]
-	def set_tabs(
-		self, locations: list[str], active_index: int,
-		callback: Optional[Callable] = None
-	) -> None:
-		if not isinstance(locations, list) or not locations \
-				or not all(isinstance(location, str) for location in locations) \
-				or type(active_index) is not int \
-				or not 0 <= active_index < len(locations):
-			raise ValueError('Invalid pane tabs or active index')
-		self._widget.set_tabs(PaneTabs.from_settings(
-			locations, active_index, locations[active_index]
-		))
-		self.set_path(locations[active_index], callback)
+	@run_in_main_thread
+	def get_tabs(self) -> dict:
+		"""Return {'tabs', 'tab_names', 'active_tab'} for plugin layout storage."""
+		return tab_settings(self._widget.get_tabs(), self.get_path())
+	@run_in_main_thread
+	def set_tabs(self, settings: dict, callback: Optional[Callable] = None) -> None:
+		"""Restore the 'tabs', 'tab_names' and 'active_tab' from get_tabs()."""
+		if not isinstance(settings, dict):
+			raise TypeError('settings must be a dict')
+		locations = settings.get(TABS_KEY)
+		active_index = settings.get(ACTIVE_TAB_KEY)
+		active_url = self.get_path()
+		if valid_tab_settings(locations, active_index):
+			active_url = locations[active_index]
+		tabs = PaneTabs.from_settings(
+			locations, active_index, active_url, settings.get(TAB_NAMES_KEY)
+		)
+		self._widget.set_tabs(tabs)
+		self.set_path(active_url, callback)
 	# TODO: Rename to set_location(...)
 	def set_path(self, dir_url, callback=None, onerror=_set_path_onerror):
 		args = dir_url, '', True

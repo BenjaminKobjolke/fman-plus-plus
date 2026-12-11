@@ -2,8 +2,8 @@ from base64 import b64encode, b64decode
 from concurrent.futures import ThreadPoolExecutor
 from fman import links
 from fman.impl import incognito
-from fman.impl.pane_tabs import ACTIVE_TAB_KEY, PaneTabs, TABS_KEY, \
-	TabState, tab_settings
+from fman.impl.pane_tabs import ACTIVE_TAB_KEY, PaneTabs, TAB_NAMES_KEY, \
+	TABS_KEY, TabState, tab_settings
 from fman.impl.util.path import make_absolute
 from fman.impl.util.url import get_existing_pardir
 from fman.url import as_url, dirname, as_human_readable
@@ -109,7 +109,8 @@ class SessionManager:
 		# Set before loading, so the location change lands on the restored tabs.
 		pane._widget.set_tabs(PaneTabs.from_settings(
 			pane_info.get(TABS_KEY), pane_info.get(ACTIVE_TAB_KEY),
-			path if '://' in path else as_url(path)
+			path if '://' in path else as_url(path),
+			pane_info.get(TAB_NAMES_KEY)
 		))
 		miller_columns = pane_info.get('miller_columns')
 		if miller_columns and cmdline:

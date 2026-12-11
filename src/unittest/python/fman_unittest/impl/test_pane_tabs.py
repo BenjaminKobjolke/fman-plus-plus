@@ -1,4 +1,4 @@
-from fman.impl.pane_tabs import PaneTabs, TabState, CLOSED_TABS_LIMIT
+from fman.impl.pane_tabs import PaneTabs, TabState, CLOSED_TABS_LIMIT, tab_settings
 from unittest import TestCase
 
 def _tabs(*locations, active=0):
@@ -91,6 +91,19 @@ class PaneTabsTest(TestCase):
 		tabs = PaneTabs(TabState('a', 'a/f', ('a/f',)))
 		tabs.set_active_location('b')
 		self.assertEqual(TabState('b'), tabs.active)
+	def test_set_active_location_keeps_custom_name(self):
+		tabs = PaneTabs(TabState('a', name='Work'))
+		tabs.set_active_location('b')
+		self.assertEqual(TabState('b', name='Work'), tabs.active)
+	def test_rename_sets_and_resets_name(self):
+		tabs = PaneTabs(TabState('a'))
+		tabs.rename(0, '  Work  ')
+		self.assertEqual('Work', tabs.active.name)
+		tabs.rename(0, '')
+		self.assertIsNone(tabs.active.name)
+	def test_rename_checks_index(self):
+		with self.assertRaises(IndexError):
+			PaneTabs(TabState('a')).rename(1, 'Work')
 	def test_set_active_location_to_same_folder_keeps_state(self):
 		state = TabState('a', 'a/f', ('a/f',))
 		tabs = PaneTabs(state)
@@ -103,6 +116,24 @@ class PaneTabsTest(TestCase):
 		)
 		self.assertEqual(['a', 'b', 'c'], _locations(restored))
 		self.assertEqual(1, restored.active_index)
+	def test_tab_settings_round_trips_names(self):
+		tabs = _tabs('a', 'b', active=1)
+		tabs.rename(0, 'Work')
+		saved = tab_settings(tabs, 'b')
+		self.assertEqual(['Work', None], saved['tab_names'])
+		restored = PaneTabs.from_settings(
+			saved['tabs'], saved['active_tab'], 'b', saved['tab_names']
+		)
+		self.assertEqual(['Work', None], [tab.name for tab in restored.tabs])
+	def test_old_settings_restore_without_names(self):
+		restored = PaneTabs.from_settings(['a', 'b'], 1, 'b')
+		self.assertEqual([None, None], [tab.name for tab in restored.tabs])
+	def test_malformed_names_are_ignored(self):
+		for names in (['Work'], ['Work', 1], 'Work'):
+			with self.subTest(names=names):
+				restored = PaneTabs.from_settings(['a', 'b'], 1, 'b', names)
+				self.assertEqual(['a', 'b'], _locations(restored))
+				self.assertEqual([None, None], [tab.name for tab in restored.tabs])
 	def test_from_settings_puts_current_location_in_active_tab(self):
 		restored = PaneTabs.from_settings(['a', 'b'], 1, 'cmdline')
 		self.assertEqual(['a', 'cmdline'], _locations(restored))

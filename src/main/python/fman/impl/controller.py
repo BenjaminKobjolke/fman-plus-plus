@@ -51,6 +51,8 @@ class Controller:
 			pane.run_command(command)
 	def on_tab_clicked(self, pane_widget, index):
 		self._run_tab_command(pane_widget, 'activate_tab', index)
+	def on_tab_double_clicked(self, pane_widget, index):
+		self._run_tab_command(pane_widget, 'rename_tab', index)
 	def on_tab_close_requested(self, pane_widget, index):
 		self._run_tab_command(pane_widget, 'close_tab', index)
 	def _run_tab_command(self, pane_widget, command, index):

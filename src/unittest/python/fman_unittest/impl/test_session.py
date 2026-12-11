@@ -1,5 +1,5 @@
 from fman.impl import incognito
-from fman.impl.pane_tabs import ACTIVE_TAB_KEY, PaneTabs, TABS_KEY, \
+from fman.impl.pane_tabs import ACTIVE_TAB_KEY, PaneTabs, TAB_NAMES_KEY, TABS_KEY, \
 	TabState
 from fman.impl.session import SessionManager
 from unittest.mock import patch
@@ -24,7 +24,7 @@ class SessionManagerCloseTest(TestCase):
 			[{'location': 'file://C:/after', 'col_widths': [200], 'hidden': True,
 			  'compact_view': False, 'thumbnail_view': False,
 			  'miller_columns': None, 'miller_active_column': None,
-			  TABS_KEY: ['file://C:/after'], ACTIVE_TAB_KEY: 0}],
+			  TABS_KEY: ['file://C:/after'], TAB_NAMES_KEY: [None], ACTIVE_TAB_KEY: 0}],
 			self.settings['panes'])
 		self._assert_window_settings_saved()
 	def test_saves_compact_view_for_each_pane(self):
@@ -59,7 +59,8 @@ class SessionManagerCloseTest(TestCase):
 			[{'location': 'file://C:/snapshot', 'col_widths': [200], 'hidden': True,
 			  'compact_view': False, 'thumbnail_view': False,
 			  'miller_columns': None, 'miller_active_column': None,
-			  TABS_KEY: ['file://C:/snapshot'], ACTIVE_TAB_KEY: 0}],
+			  TABS_KEY: ['file://C:/snapshot'], TAB_NAMES_KEY: [None],
+			  ACTIVE_TAB_KEY: 0}],
 			self.settings['panes'])
 		self._assert_window_settings_saved()
 
@@ -100,6 +101,19 @@ class SessionManagerCloseTest(TestCase):
 		saved = self.settings['panes'][0]
 		self.assertEqual(['file://C:/after', 'file://C:/second'], saved[TABS_KEY])
 		self.assertEqual(0, saved[ACTIVE_TAB_KEY])
+		self.assertEqual([None, None], saved[TAB_NAMES_KEY])
+	def test_saves_and_restores_tab_names(self):
+		pane = self.window.get_panes()[0]
+		pane.tabs.rename(0, 'Work')
+		incognito.set_incognito(False)
+		self.manager.on_close(self.window)
+		settings = self.settings['panes'][0]
+		self.assertEqual(['Work'], settings[TAB_NAMES_KEY])
+		restored = _StartupPane()
+		settings.pop('col_widths')
+		with patch.object(self.manager, 'open_path_in_pane'):
+			self.manager._init_pane(restored, None, settings)
+		self.assertEqual('Work', restored._widget.tabs.active.name)
 
 	def test_incognito_saves_the_snapshot_tabs_not_the_live_ones(self):
 		self.window.get_panes()[0].tabs.open_after_active(
@@ -107,7 +121,8 @@ class SessionManagerCloseTest(TestCase):
 		)
 		incognito.remember_pane_states([incognito.PaneState(
 			'file://C:/snapshot', None,
-			{TABS_KEY: ['file://C:/one', 'file://C:/snapshot'], ACTIVE_TAB_KEY: 1}
+			{TABS_KEY: ['file://C:/one', 'file://C:/snapshot'],
+			 TAB_NAMES_KEY: [None, None], ACTIVE_TAB_KEY: 1}
 		)])
 		incognito.set_incognito(True)
 

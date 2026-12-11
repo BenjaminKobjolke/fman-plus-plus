@@ -2,7 +2,9 @@ from fman import DirectoryPane
 from fman.impl import incognito
 from fman.impl.application_context import DevelopmentApplicationContext
 from fman.impl.incognito import OFF_MESSAGE, ON_INCOGNITO_CHANGED, ON_MESSAGE
-from fman.impl.pane_tabs import ACTIVE_TAB_KEY, PaneTabs, TABS_KEY, TabState
+from fman.impl.pane_tabs import (
+	ACTIVE_TAB_KEY, PaneTabs, TAB_NAMES_KEY, TABS_KEY, TabState
+)
 from fman.impl.plugins.builtin import BuiltinPlugin
 from fman.impl.startup_status import StartupStatus
 from fman.impl.theme_controller import ThemeController
@@ -66,8 +68,9 @@ class ToggleIncognitoTest(TestCase):
 
 		command()
 		self.assertEqual(
-			[{TABS_KEY: ['file://C:/a', 'file://C:/a2'], ACTIVE_TAB_KEY: 0},
-			 {TABS_KEY: ['file://C:/b'], ACTIVE_TAB_KEY: 0}],
+			[{TABS_KEY: ['file://C:/a', 'file://C:/a2'],
+			  TAB_NAMES_KEY: [None, None], ACTIVE_TAB_KEY: 0},
+			 {TABS_KEY: ['file://C:/b'], TAB_NAMES_KEY: [None], ACTIVE_TAB_KEY: 0}],
 			[state.tabs for state in incognito.get_pane_states()])
 		left.set_path.assert_not_called()
 		right.set_path.assert_not_called()

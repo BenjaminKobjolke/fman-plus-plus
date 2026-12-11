@@ -48,13 +48,14 @@ class ScriptingActionsTest(TestCase):
 			'panes': [
 				{
 					'path': 'file:///right', 'cursor': None, 'selection': [],
-					'tabs': ['file:///right'], 'active_tab': 0,
+					'tabs': ['file:///right'], 'tab_names': [None], 'active_tab': 0,
 				},
 				{
 					'path': 'file:///left/folder',
 					'cursor': 'file:///left/a.txt',
 					'selection': ['file:///left/a.txt'],
 					'tabs': ['file:///left', 'file:///left/folder'],
+					'tab_names': [None, None],
 					'active_tab': 1,
 				},
 			],
