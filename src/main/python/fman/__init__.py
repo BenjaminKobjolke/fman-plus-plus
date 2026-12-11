@@ -44,6 +44,7 @@ __all__ = [
 	'get_language', 'get_languages', 'set_language',
 	'translate',
 	'get_window_opacity', 'set_window_opacity', 'set_background_image',
+	'get_background_blur', 'set_background_blur',
 	'get_window_glass', 'set_window_glass',
 	'get_window_glass_unsupported_reason',
 	'clipboard',
@@ -712,6 +713,18 @@ def set_background_image(
 	return _get_app_ctxt().theme_controller.set_background_image(
 		path, target, fit, opacity
 	)
+
+def get_background_blur() -> int:
+	"""The background image blur percentage: 0 (off) to 100 (strongest)."""
+	return _get_app_ctxt().theme_controller.get_background_blur()
+
+def set_background_blur(value: int | None) -> None:
+	"""
+	Applies a whole background blur percentage (0 - 100) and remembers it.
+	100 is the strongest blur. Pass None or 0 to turn it off. Raises
+	ValueError for any other value.
+	"""
+	return _get_app_ctxt().theme_controller.set_background_blur(value)
 
 def get_icon_sets():
 	"""

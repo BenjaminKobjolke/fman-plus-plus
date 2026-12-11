@@ -8,7 +8,7 @@ them, scaling them, and keeping both so that scrolling a pane does not
 re-read and re-scale the same file on every repaint - the same reason
 IconProvider caches. See docs/THEMES.md.
 """
-from fman.impl.background import TILE, chrome_is_transparent, place
+from fman.impl.background import TILE, blur_radius, chrome_is_transparent, place
 from PyQt5.QtCore import QPoint, Qt
 from PyQt5.QtGui import QColor, QPalette, QPixmap, QRegion
 from PyQt5.QtWidgets import QTabBar, QWidget
@@ -105,14 +105,18 @@ class BackgroundPainter:
 			pixmap = self._pixmap(background.path)
 			if pixmap.isNull():
 				continue
+			radius = blur_radius(background.blur)
 			painter.setOpacity(background.opacity)
 			if background.fit == TILE:
-				painter.drawTiledPixmap(rect, pixmap)
+				painter.drawTiledPixmap(rect, self._scaled_pixmap(
+					background.path, pixmap, pixmap.width(), pixmap.height(),
+					radius
+				))
 			else:
-				self._draw(painter, rect, background, pixmap)
+				self._draw(painter, rect, background, pixmap, radius)
 		painter.setOpacity(1.0)
 
-	def _draw(self, painter, rect, background, pixmap):
+	def _draw(self, painter, rect, background, pixmap, radius):
 		x, y, width, height = place(
 			pixmap.width(), pixmap.height(), rect.width(), rect.height(),
 			background.fit, background.anchor
@@ -121,7 +125,7 @@ class BackgroundPainter:
 			return
 		painter.drawPixmap(
 			rect.x() + x, rect.y() + y,
-			self._scaled_pixmap(background.path, pixmap, width, height)
+			self._scaled_pixmap(background.path, pixmap, width, height, radius)
 		)
 
 	def _pixmap(self, path):
@@ -134,20 +138,34 @@ class BackgroundPainter:
 			result = self._pixmaps[path] = QPixmap(path)
 			return result
 
-	def _scaled_pixmap(self, path, pixmap, width, height):
-		if (width, height) == (pixmap.width(), pixmap.height()):
+	def _scaled_pixmap(self, path, pixmap, width, height, radius):
+		if (width, height) == (pixmap.width(), pixmap.height()) and radius == 0:
 			return pixmap
 		cached = self._scaled.get(path)
-		if cached is not None and (cached.width(), cached.height()) == \
-				(width, height):
-			return cached
+		if cached is not None and cached[:3] == (width, height, radius):
+			return cached[3]
 		# Qt.IgnoreAspectRatio: place() already decided both dimensions,
 		# including the crop that "cover" means. Asking Qt to preserve
 		# the ratio here would silently undo that.
-		result = self._scaled[path] = pixmap.scaled(
+		result = pixmap.scaled(
 			width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
 		)
+		if radius > 0:
+			result = self._blur(result, radius)
+		self._scaled[path] = width, height, radius, result
 		return result
+
+	def _blur(self, pixmap, radius):
+		width, height = pixmap.width(), pixmap.height()
+		downscaled = pixmap.scaled(
+			max(1, width // radius), max(1, height // radius),
+			Qt.IgnoreAspectRatio, Qt.SmoothTransformation
+		)
+		# shortcut: downscale/upscale approximates a gaussian;
+		# switch to QGraphicsBlurEffect if banding shows.
+		return downscaled.scaled(
+			width, height, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
+		)
 
 # Shared by MainWindow and every FileListView. A module-level instance
 # rather than one per widget: the panes of a theme with one wallpaper

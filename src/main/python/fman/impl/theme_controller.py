@@ -10,8 +10,9 @@ and the Theme stylesheet engine. Split from themes.py so neither file has to
 be read to understand the other. See docs/THEMES.md.
 """
 from collections import namedtuple
-from fman.impl.background import BACKGROUND_IMAGE_SETTING, DEFAULT_FIT, \
-	DEFAULT_IMAGE_OPACITY, DEFAULT_TARGET, normalize_saved_background
+from fman.impl.background import BACKGROUND_BLUR_SETTING, \
+	BACKGROUND_IMAGE_SETTING, DEFAULT_FIT, DEFAULT_IMAGE_OPACITY, \
+	DEFAULT_TARGET, MAX_BLUR, normalize_blur, normalize_saved_background
 from fman.impl.glass import DEFAULT_GLASS, GLASS_SETTING, LEVELS, \
 	load_glass, normalize_glass, tint_alpha
 from fman.impl.model.icon_set import DEFAULT_ICON_SET, ICON_SET_SETTING, \
@@ -36,12 +37,11 @@ class _ThemeProperty(
 	namedtuple('_ThemeProperty', 'setting normalize load default')
 ):
 	"""
-	One of the seven things a theme carries that is not a color: its key in
+	One of the non-color properties resolved for a theme: its key in
 	%APPDATA%/fman/Local/Settings.json, the validator for the user's own
 	setting, the reader for the theme file, and what applies when neither
-	asks for anything. Bundled so ThemeController resolves all seven
-	through one chain instead of seven copies of it - adding an eighth is a
-	tuple, not another method.
+	asks for anything. Bundled so ThemeController resolves each property
+	through one chain instead of a separate copy of the precedence logic.
 	"""
 
 _OPACITY = _ThemeProperty(
@@ -65,6 +65,9 @@ _FONT = _ThemeProperty(
 # to it - the same "user beats theme" rule as the other six.
 _BACKGROUNDS = _ThemeProperty(
 	BACKGROUND_IMAGE_SETTING, normalize_saved_background, load_backgrounds, ()
+)
+_BACKGROUND_BLUR = _ThemeProperty(
+	BACKGROUND_BLUR_SETTING, normalize_blur, lambda name, dirs: None, 0
 )
 _GLASS = _ThemeProperty(GLASS_SETTING, normalize_glass, load_glass, DEFAULT_GLASS)
 
@@ -107,13 +110,13 @@ class ThemeController:
 
 	def has_overrides(self):
 		"""
-		Whether the user's own opacity, icons, font, background image or
-		glass hide what the active theme's file asks for.
+		Whether the user's own opacity, icons, font, background image,
+		background blur or glass hide what the active theme's file asks for.
 		"""
 		return any(
 			self._saved(prop) is not None for prop in (
 				_OPACITY, _ICON_SET, _ICON_SIZE, _ICON_COLOR, _FONT, _BACKGROUNDS,
-				_GLASS
+				_BACKGROUND_BLUR, _GLASS
 			)
 		)
 
@@ -127,7 +130,19 @@ class ThemeController:
 		What ApplicationContext hands the window at startup, so there is no
 		second place that knows how backgrounds are resolved.
 		"""
-		return self._get(_BACKGROUNDS, self.get_theme())
+		return self._get_backgrounds(self.get_theme())
+
+	def get_background_blur(self) -> int:
+		return self._get(_BACKGROUND_BLUR, self.get_theme())
+
+	def set_background_blur(self, value: int | None) -> None:
+		if value is not None and normalize_blur(value) is None:
+			raise ValueError(
+				'Background blur must be a whole percentage from 0 to %d, not %r'
+				% (MAX_BLUR, value)
+			)
+		self._save(_BACKGROUND_BLUR, None if value in (None, 0) else value)
+		self._apply(self._get_appearance(self.get_theme()))
 
 	def set_background_image(
 		self, path, target=DEFAULT_TARGET, fit=DEFAULT_FIT,
@@ -305,8 +320,15 @@ class ThemeController:
 	def _get_opacity(self, theme_name):
 		return self._get(_OPACITY, theme_name)
 
+	def _get_backgrounds(self, theme_name):
+		blur = self._get(_BACKGROUND_BLUR, theme_name)
+		return tuple(
+			background._replace(blur=blur)
+			for background in self._get(_BACKGROUNDS, theme_name)
+		)
+
 	def _get(self, prop, theme_name):
-		# One precedence chain for all seven non-color properties,
+		# One precedence chain for all non-color properties,
 		# parameterized by theme name so set_theme can ask it about a theme
 		# that is not the saved one yet: the user's own setting wins, then
 		# what the theme asks for, then fman's default.
@@ -338,7 +360,7 @@ class ThemeController:
 			self._get(_ICON_SIZE, theme_name),
 			self._get(_ICON_COLOR, theme_name),
 			self._get(_FONT, theme_name),
-			self._get(_BACKGROUNDS, theme_name),
+			self._get_backgrounds(theme_name),
 			self._get(_GLASS, theme_name)
 		)
 

@@ -4,7 +4,7 @@ the theme's `backgrounds`: the saved entry replaces the theme's images, stays
 across a theme switch, and an unusable or cleared one hands control back to
 the theme. Same stubs as test_fonts.FontPrecedenceTest.
 """
-from fman.impl.background import BACKGROUND_IMAGE_SETTING
+from fman.impl.background import BACKGROUND_BLUR_SETTING, BACKGROUND_IMAGE_SETTING
 from fman.impl.theme_controller import ThemeController, _BACKGROUNDS
 from fman.impl.themes import THEME_SETTING
 from fman_unittest.impl.test_fonts import _StubContext, _StubSettings
@@ -13,6 +13,7 @@ from os import remove
 from os.path import join
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 class BackgroundImageSettingTest(TestCase):
 
@@ -53,6 +54,31 @@ class BackgroundImageSettingTest(TestCase):
 					self._user_image, fit='fill'
 				)
 		self.assertNotIn(BACKGROUND_IMAGE_SETTING, self._settings)
+	def test_saved_blur_reaches_theme_backgrounds(self):
+		self._settings[BACKGROUND_BLUR_SETTING] = 30
+		self.assertEqual(
+			[30], [b.blur for b in self._controller.get_backgrounds()]
+		)
+		self.assertEqual(30, self._controller.get_background_blur())
+	def test_saved_blur_reaches_user_backgrounds(self):
+		self._save_user_image()
+		self._settings[BACKGROUND_BLUR_SETTING] = 70
+		self.assertEqual(
+			[70], [b.blur for b in self._controller.get_backgrounds()]
+		)
+	def test_bad_blur_raises_and_saves_nothing(self):
+		with self.assertRaises(ValueError):
+			self._controller.set_background_blur(True)
+		self.assertNotIn(BACKGROUND_BLUR_SETTING, self._settings)
+	def test_clearing_blur_removes_key_and_restores_zero(self):
+		with patch.object(self._controller, '_get_appearance'), \
+				patch.object(self._controller, '_apply'):
+			self._controller.set_background_blur(30)
+			self._controller.set_background_blur(None)
+			self._controller.set_background_blur(40)
+			self._controller.set_background_blur(0)
+		self.assertNotIn(BACKGROUND_BLUR_SETTING, self._settings)
+		self.assertEqual(0, self._controller.get_background_blur())
 	def _save_user_image(self):
 		self._settings[BACKGROUND_IMAGE_SETTING] = {
 			'image': self._user_image, 'target': 'pane.1', 'fit': 'contain',

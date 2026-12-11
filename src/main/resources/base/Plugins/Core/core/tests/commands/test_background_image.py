@@ -1,7 +1,8 @@
-from core.commands.background_image import FIT_ENTRIES, OPACITY_PRESETS, \
-	TARGET_ENTRIES, local_image_path
+from core.commands.background_image import BLUR_ENTRIES, FIT_ENTRIES, \
+	OPACITY_PRESETS, TARGET_ENTRIES, local_image_path
 from fman.impl.background import DEFAULT_FIT, DEFAULT_IMAGE_OPACITY, \
 	DEFAULT_TARGET
+from fman.impl.background import normalize_blur
 from fman.url import as_url
 from unittest import TestCase
 
@@ -41,3 +42,11 @@ class TargetEntriesTest(TestCase):
 			['window', 'pane', 'pane.active', 'pane.0', 'pane.1'],
 			[value for value, _ in TARGET_ENTRIES]
 		)
+
+class BlurEntriesTest(TestCase):
+	def test_offers_off_and_ten_percent_steps_through_one_hundred(self):
+		self.assertEqual((0, 'Off'), BLUR_ENTRIES[0])
+		self.assertEqual((100, '100%'), BLUR_ENTRIES[-1])
+		self.assertEqual(11, len(BLUR_ENTRIES))
+		for value, _ in BLUR_ENTRIES:
+			self.assertEqual(value, normalize_blur(value))

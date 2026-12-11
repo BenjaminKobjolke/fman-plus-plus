@@ -1,19 +1,19 @@
 """
 "Set background image" puts a picture behind the window or a pane without
 writing a theme file, "Clear background image" hands that choice back to the
-theme. The image, its target, fit and opacity are saved by
-fman.set_background_image and drawn by the same engine that draws a theme's
+theme, and "Set background blur" softens the image. These choices are saved
+by the fman background APIs and drawn by the same engine that draws a theme's
 `backgrounds` (fman.impl.background). See docs/functions/background-image.md.
 """
 from core.commands.theme import _matched_items
 from core.imageviewer import IMAGE_EXTENSIONS, is_image
 from fman import ApplicationCommand, DirectoryPaneCommand, \
-	set_background_image, show_file_open_dialog, show_quicksearch, \
-	show_status_message
+	get_background_blur, set_background_blur, set_background_image, \
+	show_file_open_dialog, show_quicksearch, show_status_message
 from fman.impl.background import ACTIVE_PANE, COVER, PANE, TILE, WINDOW
 from fman.url import as_human_readable, splitscheme
 
-__all__ = ['ClearBackgroundImage', 'SetBackgroundImage']
+__all__ = ['ClearBackgroundImage', 'SetBackgroundBlur', 'SetBackgroundImage']
 
 # The first entry of each list is the engine default and is preselected, so
 # three Enters give a wallpaper behind the whole window.
@@ -35,6 +35,9 @@ FIT_ENTRIES = (
 OPACITY_PRESETS = (1.0, 0.75, 0.5, 0.3, 0.15)
 OPACITY_ENTRIES = tuple(
 	(value, '%d%%' % round(value * 100)) for value in OPACITY_PRESETS
+)
+BLUR_ENTRIES = ((0, 'Off'),) + tuple(
+	(percent, '%d%%' % percent) for percent in range(10, 101, 10)
 )
 _FILE_SCHEME = 'file://'
 _DIALOG_TITLE = 'Choose a background image'
@@ -92,3 +95,19 @@ class ClearBackgroundImage(ApplicationCommand):
 
 	def __call__(self):
 		set_background_image(None)
+
+class SetBackgroundBlur(ApplicationCommand):
+
+	aliases = ('Set background blur',)
+
+	def __call__(self) -> None:
+		result = show_quicksearch(
+			lambda query: _matched_items(
+				BLUR_ENTRIES, get_background_blur(), query
+			),
+			title='Background blur'
+		)
+		if result is None:
+			return
+		value = result[1]
+		set_background_blur(None if value == 0 else value)

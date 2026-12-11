@@ -31,6 +31,7 @@ images, if it has any, come back.
 |---------------------------|--------------------------|----------------------|
 | `set_background_image`    | Set background image     | none (palette only)  |
 | `clear_background_image`  | Clear background image   | none (palette only)  |
+| `set_background_blur`     | Set background blur      | none (palette only)  |
 
 *Wallpaper*, *background* and *picture* find them too (hidden keywords, see
 [the command palette](../COMMAND_PALLETTE.md#hidden-search-keywords)).
@@ -68,3 +69,13 @@ images, if it has any, come back.
 	"opacity": 1.0
 }
 ```
+
+## Background blur
+
+Run **Set background blur** and choose **Off** or a strength from **10%**
+through **100%**. The setting is saved as a percentage in the
+`background_blur` key of `%APPDATA%/fman/Local/Settings.json`. The public API
+provides `fman.get_background_blur()` and
+`fman.set_background_blur(value)`, where `value` is a whole percentage from
+0 to 100; pass `None` or 0 to turn blur off. Blur applies to theme background
+images as well as your own image.

@@ -51,17 +51,34 @@ DEFAULT_IMAGE_OPACITY = 1.0
 # The user's own image in %APPDATA%/fman/Local/Settings.json: one entry in
 # the shape of a theme's "backgrounds" list, which replaces that list.
 BACKGROUND_IMAGE_SETTING = 'background_image'
+BACKGROUND_BLUR_SETTING = 'background_blur'
+MAX_BLUR = 100
+MAX_BLUR_RADIUS = 50
 
 class Background(
-	namedtuple('Background', ('path', 'target', 'fit', 'anchor', 'opacity'))
+	namedtuple(
+		'Background', ('path', 'target', 'fit', 'anchor', 'opacity', 'blur'),
+		defaults=(0,)
+	)
 ):
 	"""
 	One image a theme places, with everything needed to draw it: an
 	absolute path, the surface it belongs to, and how it is sized,
 	positioned and blended there. A value object rather than the raw
 	dict out of the theme file, so a missing key cannot read as None
-	somewhere far away from the file that omitted it.
+	somewhere far away from the file that omitted it. `blur` is a whole
+	percentage from zero (sharp) to MAX_BLUR (strongest).
 	"""
+
+def normalize_blur(value: object) -> int | None:
+	"""A whole background blur percentage from zero to MAX_BLUR, or None."""
+	if isinstance(value, bool) or not isinstance(value, int):
+		return None
+	return value if 0 <= value <= MAX_BLUR else None
+
+def blur_radius(percent: int) -> int:
+	"""Map a blur percentage to the painter's pixel radius."""
+	return round(percent * MAX_BLUR_RADIUS / MAX_BLUR)
 
 def normalize_backgrounds(value, theme_dir):
 	"""

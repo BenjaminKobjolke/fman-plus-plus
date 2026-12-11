@@ -50,7 +50,7 @@ EXPECTED = frozenset({
 	'InitThumbnailView',
 	'InitFileAgeShading', 'InitFileColoring', 'InitMixedSorting',
 	'SetFolderColor', 'ClearFolderColor',
-	'SetBackgroundImage', 'ClearBackgroundImage',
+	'SetBackgroundImage', 'SetBackgroundBlur', 'ClearBackgroundImage',
 	'NewThemeFromCurrent', 'EditTheme',
 	'InitPaneFontSize', 'InstallPlugin', 'InvertSelection', 'ListPlugins',
 	'LocationBarListener', 'Minimize', 'Move', 'MoveCursorDown',

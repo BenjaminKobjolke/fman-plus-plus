@@ -9,7 +9,8 @@ split as impl/model/icon_tint (pure) against impl/model/icon_provider
 """
 from fman.impl.background import ANCHORS, DEFAULT_ANCHOR, DEFAULT_FIT, \
 	DEFAULT_TARGET, FIT_MODES, Background, chrome_is_transparent, \
-	focus_changes_pane, for_pane, for_window, normalize_backgrounds, \
+	blur_radius, focus_changes_pane, for_pane, for_window, normalize_blur, \
+	normalize_backgrounds, \
 	normalize_saved_background, pane_is_transparent, pane_paints_glass, place
 from fman.impl.themes import load_backgrounds
 from os.path import join
@@ -17,6 +18,20 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 import json
+
+class BackgroundBlurTest(TestCase):
+
+	def test_normalize_blur(self):
+		for value in (0, 10, 100):
+			self.assertEqual(value, normalize_blur(value))
+		for value in (True, -1, 101, '5', 2.5):
+			self.assertIsNone(normalize_blur(value), repr(value))
+		self.assertIsNone(normalize_blur(None))
+
+	def test_blur_radius(self):
+		self.assertEqual(0, blur_radius(0))
+		self.assertEqual(5, blur_radius(10))
+		self.assertEqual(50, blur_radius(100))
 
 def _touch(dir_, name):
 	path = join(dir_, name)
