@@ -352,9 +352,12 @@ QTabBar#paneTabBar::tab {
 	color: $muted_fg;
 	background-color: $header_bg;
 	border: none;
-	border-right: 1px solid $pane_bg;
+	border-right: 1px solid $border;
 	padding: .3ex 1.5ex;
-	max-width: 20em;
+}
+
+QTabBar#paneTabBar::tab:last {
+	border-right: none;
 }
 
 QTabBar#paneTabBar::tab:selected {

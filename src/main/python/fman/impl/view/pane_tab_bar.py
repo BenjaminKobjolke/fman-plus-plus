@@ -5,7 +5,7 @@ bar never changes its current tab on its own. Hidden while there is one tab.
 """
 from fman.impl.pane_tabs import PaneTabs
 from fman.url import as_human_readable, basename
-from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtCore import QSize, Qt, pyqtSignal
 from PyQt5.QtWidgets import QTabBar, QWidget
 
 OBJECT_NAME = 'paneTabBar'
@@ -20,9 +20,21 @@ class PaneTabBar(QTabBar):
 		self.setObjectName(OBJECT_NAME)
 		self.setDocumentMode(True)
 		self.setExpanding(False)
+		# Qt elides tab names at the end when the row runs out of space.
+		self.setElideMode(Qt.ElideRight)
+		self.setUsesScrollButtons(False)
 		# Keys stay with the file list.
 		self.setFocusPolicy(Qt.NoFocus)
 		self.hide()
+	def tabSizeHint(self, index):
+		size = super().tabSizeHint(index)
+		natural = [
+			super(PaneTabBar, self).tabSizeHint(i).width()
+			for i in range(self.count())
+		]
+		if sum(natural) <= self.width():
+			return size
+		return QSize(_fit_widths(natural, self.width())[index], size.height())
 	def sync(self, tabs: PaneTabs) -> None:
 		while self.count() > tabs.count:
 			self.removeTab(self.count() - 1)
@@ -61,6 +73,21 @@ def install_tab_bar(pane: QWidget, controller) -> PaneTabBar:
 		lambda index: controller.on_tab_close_requested(pane, index)
 	)
 	return result
+
+def _fit_widths(natural: list[int], available: int) -> list[int]:
+	"""
+	Narrow tabs keep their natural width; the widest share what is left
+	equally, so only their titles get elided.
+	"""
+	remaining = available
+	cap = max(natural)
+	for done, width in enumerate(sorted(natural)):
+		share = remaining // (len(natural) - done)
+		if width > share:
+			cap = share
+			break
+		remaining -= width
+	return [min(width, cap) for width in natural]
 
 def _label(location: str) -> str:
 	# Roots like drives:// have no folder name.

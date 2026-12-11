@@ -1,7 +1,7 @@
 """Pane tab bar tests use a QApplication of their own."""
 
 from fman.impl.pane_tabs import PaneTabs, TabState
-from fman.impl.view.pane_tab_bar import PaneTabBar, install_tab_bar
+from fman.impl.view.pane_tab_bar import PaneTabBar, _fit_widths, install_tab_bar
 from PyQt5.QtCore import QEvent, QPointF, Qt
 from PyQt5.QtGui import QMouseEvent
 from PyQt5.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
@@ -29,6 +29,56 @@ class PaneTabBarTest(TestCase):
 		self.bar.sync(self.tabs)
 
 		self.assertFalse(self.bar.isHidden())
+
+	def test_titles_elide_at_the_end(self):
+		self.assertEqual(Qt.ElideRight, self.bar.elideMode())
+		self.assertFalse(self.bar.usesScrollButtons())
+
+	def test_tabs_shrink_to_a_narrow_bar(self):
+		self.tabs = PaneTabs(TabState('file://C:/some-long-folder-name'))
+		self.tabs.open_after_active(TabState('file://C:/another-long-folder-name'))
+		self.bar.sync(self.tabs)
+		self.bar.resize(150, self.bar.sizeHint().height())
+		self.bar.show()
+		self.app.processEvents()
+
+		self.assertLessEqual(self.bar.tabRect(1).right(), self.bar.width())
+
+	def test_narrow_bar_keeps_short_tab_whole(self):
+		self.tabs = PaneTabs(TabState('file://C:/a'))
+		self.tabs.open_after_active(TabState('file://C:/' + 'long-folder-name' * 5))
+		self.bar.sync(self.tabs)
+		self.bar.resize(200, self.bar.sizeHint().height())
+		self.bar.show()
+		self.app.processEvents()
+
+		self.assertGreaterEqual(
+			self.bar.tabRect(0).width(),
+			self.bar.fontMetrics().horizontalAdvance(self.bar.tabText(0))
+		)
+		# The long tab gets the space the short one does not need.
+		self.assertGreater(self.bar.tabRect(1).width(), self.bar.width() // 2)
+		self.assertLessEqual(self.bar.tabRect(1).right(), self.bar.width())
+
+	def test_fit_widths_shrinks_only_the_widest(self):
+		self.assertEqual([30, 85, 85], _fit_widths([30, 100, 200], 200))
+		self.assertEqual([30, 60], _fit_widths([30, 60], 200))
+		self.assertEqual([50, 50], _fit_widths([80, 90], 100))
+
+	def test_wide_bar_gives_tab_its_full_title(self):
+		self.tabs = PaneTabs(TabState('file://C:/some-long-folder-name'))
+		self.tabs.open_after_active(TabState('file://C:/another-long-folder-name'))
+		self.bar.sync(self.tabs)
+		self.bar.resize(1000, self.bar.sizeHint().height())
+		self.bar.show()
+		self.app.processEvents()
+
+		for index in range(self.bar.count()):
+			with self.subTest(index=index):
+				self.assertGreaterEqual(
+					self.bar.tabRect(index).width(),
+					self.bar.fontMetrics().horizontalAdvance(self.bar.tabText(index))
+				)
 
 	def test_labels_tooltips_and_current_index_follow_sync(self):
 		self.tabs.open_after_active(TabState('file://C:/Temp'))
