@@ -108,22 +108,36 @@ It starts the per-session `virtual-mtp-device` helper and exposes a phone named
 checkout, and its documented Windows requirements (including `uv` and
 usbip-win2) must be installed. The phone contains
 `Documents/Validation/sample.txt` with the text `fman virtual phone sample file`.
-The driver's input fence allows the `Virtual Phone` entry from the drive
-overview only for this opt-in session, then allows navigation within that
-phone's MTP tree; other portable devices remain outside the fence.
+The driver's input fence allows a double-click on `Virtual Phone` from the
+exact drive overview only for this opt-in session. Use either the bare name
+or the URL reported by `files` (`drives://Virtual Phone`). Navigation is then
+limited to that phone's MTP tree; other portable devices remain outside the
+fence. The overview's existing cursor commands and arrow keys remain limited
+to their documented allowlist.
 
-Copy the sample to the other pane and confirm the copied file with `files
---pane 1`:
+Copy the sample to the other pane and confirm the copied file with
+`files --pane 1`:
 
-```bat
-tools\fman_ui.bat launch --virtual-phone
-tools\fman_ui.bat command show_volumes
-tools\fman_ui.bat click --file "Virtual Phone" --pane 0 --double
-tools\fman_ui.bat click --file Documents --pane 0 --double
-tools\fman_ui.bat click --file Validation --pane 0 --double
-tools\fman_ui.bat drag-file --file sample.txt --pane 0 --to-pane 1 --copy
-tools\fman_ui.bat files --pane 1
-tools\fman_ui.bat close
+Use the returned `session_id` for every following command. Put the checks in a
+PowerShell `try` block and always close that session in `finally`, including
+when a click or copy fails:
+
+```powershell
+$launch = tools\fman_ui.bat launch --virtual-phone | ConvertFrom-Json
+$session = $launch.session_id
+try {
+  tools\fman_ui.bat command show_volumes --session $session
+  tools\fman_ui.bat click --file 'Virtual Phone' --pane 0 --double --session $session
+  # The equivalent exact URL form is:
+  # tools\fman_ui.bat click --file 'drives://Virtual Phone' --pane 0 --double --session $session
+  tools\fman_ui.bat click --file Documents --pane 0 --double --session $session
+  tools\fman_ui.bat click --file Validation --pane 0 --double --session $session
+  tools\fman_ui.bat drag-file --file sample.txt --pane 0 --to-pane 1 --copy --session $session
+  tools\fman_ui.bat files --pane 1 --session $session
+}
+finally {
+  tools\fman_ui.bat close --session $session
+}
 ```
 
 `close`, the session watchdog, and the next `launch` stop only the helper
@@ -138,8 +152,8 @@ has exited, is closed by a watchdog started with that session. The next
 `launch` also removes such old sessions. `close` is still required at the end
 of every check.
 
-Before `keys`, `type`, `click`, `drag`, `drop`, `drag-file`, `command` or
-`read-check`, the driver checks that
+Before `keys`, `type`, `click`, `drag`, `drop`, `drag-file`, `command`,
+`read-check` or `clipboard-check`, the driver checks that
 every pane's `state` path is inside this session's temporary folder or one of
 its fixture folders. It refuses the action if any pane is outside those roots;
 `null` paths count as outside. A standalone `keys Escape` is allowed so it can
@@ -150,9 +164,43 @@ close the folder tree and restore the pane. If another key is needed, use
 The exact drive overview path `drives://` has a limited input allowlist:
 `command move_cursor_up`, `move_cursor_down`, `move_cursor_home`,
 `move_cursor_end`, `show_explorer_properties` and `go_back`, plus `keys` using
-only `Up`, `Down`, `Home` or `End`. Other actions are refused. Drive paths such
-as `drives://C:` remain outside the fixtures and are always refused. Opening
-the overview with `command show_volumes` from a fixture is allowed.
+only `Up`, `Down`, `Home` or `End`. A double-click may also open the session's
+declared virtual phone by its bare name or exact drive-list URL. Other clicks
+are refused. Drive paths such as `drives://C:` remain outside the fixtures and
+are always refused. Opening the overview with `command show_volumes` from a
+fixture is allowed.
+
+## Check a copied pane path: `clipboard-check`
+
+After running fman's `copy_paths_to_clipboard` command in a disposable session,
+`clipboard-check --pane N` compares the clipboard's exact text with that pane's
+displayed path. It returns `pane`, `path`, `expected_text`, `matches`,
+`no_chosen_files` and `ok`. `ok` is true only when the text matches and the pane
+has no chosen files. A mismatch or chosen-file condition returns `ok: false`;
+the result never includes unrelated clipboard text. The check only reads the
+clipboard and must follow an actual copy action. `--forward-slashes` checks
+forward slashes for a profile configured to copy paths that way.
+
+This example opens the empty `folder` fixture and verifies both the copied path
+and the no-chosen-files condition in the result. Always close the session in
+`finally`, even if a command fails:
+
+```powershell
+$launch = tools\fman_ui.bat launch | ConvertFrom-Json
+$session = $launch.session_id
+try {
+  tools\fman_ui.bat click --file folder --pane 0 --double --session $session
+  tools\fman_ui.bat command copy_paths_to_clipboard --pane 0 --session $session
+  tools\fman_ui.bat clipboard-check --pane 0 --session $session
+}
+finally {
+  tools\fman_ui.bat close --session $session
+}
+```
+
+When Core's `copy_paths_with_forward_slashes` setting is enabled, add
+`--forward-slashes` to `clipboard-check`. The expected text is compared exactly,
+including whitespace and path separators.
 
 Before `command`, the driver also checks for an open dialog. It refuses a
 command while a prompt or message box is open and reports its type and text;

@@ -93,6 +93,12 @@ def parser():
 		help='how many leading bytes to return as text')
 	viewer = commands.add_parser('viewer')
 	viewer.add_argument('--pane', type=int, default=0)
+	clipboard_check = commands.add_parser(
+		'clipboard-check',
+		help='compare the clipboard with a fixture pane path without revealing it')
+	clipboard_check.add_argument('--pane', type=int, default=0)
+	clipboard_check.add_argument('--forward-slashes', action='store_true',
+		help='expect forward slashes instead of native path separators')
 	command = commands.add_parser('command')
 	command.add_argument('name')
 	command.add_argument('args_json', nargs='?', default='{}')

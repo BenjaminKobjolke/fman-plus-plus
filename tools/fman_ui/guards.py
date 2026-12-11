@@ -7,12 +7,12 @@ import re
 from pathlib import Path
 from typing import Mapping, Sequence
 
-from fixtures import VIRTUAL_PHONE_DEVICE_NAME
+from fixtures import VIRTUAL_PHONE_DEVICE_NAME, VIRTUAL_PHONE_MTP_ROOT
 
 FENCED_ACTIONS = frozenset((
 	'keys', 'key-down', 'key-up', 'type', 'click', 'drag', 'drop',
 	'drag-file', 'command',
-	'read-check',
+	'read-check', 'clipboard-check',
 ))
 PROGRESS_DIALOG_TYPE = 'QProgressDialog'
 NON_MODAL_DIALOG_TYPES = frozenset((PROGRESS_DIALOG_TYPE, 'Overlay'))
@@ -145,7 +145,7 @@ def check_inside_fixtures(state, roots, args=None, session=None):
 			raise RuntimeError('State response contains malformed pane %d.' % index)
 		path = pane.get('path')
 		if path == 'drives://' and args is not None and \
-			_overview_action_allowed(args, session):
+			_overview_action_allowed(args, session, index):
 			continue
 		if not is_inside(path, roots):
 			if path == 'drives://' and args is not None:
@@ -156,17 +156,36 @@ def check_inside_fixtures(state, roots, args=None, session=None):
 			raise RuntimeError(
 				'Pane %d path %r is outside the session fixtures.' % (index, path))
 
+	if getattr(args, 'action', None) == 'clipboard-check':
+		pane_index = getattr(args, 'pane', 0)
+		if not isinstance(pane_index, int) or isinstance(pane_index, bool) \
+			or pane_index < 0 or pane_index >= len(panes):
+			raise RuntimeError('Clipboard check pane index is out of range.')
+		target_path = panes[pane_index].get('path')
+		if target_path == 'drives://' or not is_inside(target_path, roots):
+			raise RuntimeError(
+				'Clipboard check requires a pane inside the session fixtures.')
 
-def _overview_action_allowed(args, session=None):
+
+def _overview_action_allowed(args, session=None, pane_index=None):
 	if args.action == 'command':
 		return getattr(args, 'name', None) in DRIVE_OVERVIEW_COMMANDS
 	if args.action == 'keys':
 		chords = getattr(args, 'chords', None)
 		return bool(chords) and all(key in DRIVE_OVERVIEW_KEYS for key in chords)
 	if args.action == 'click':
-		virtual_phone = (session or {}).get('virtual_phone', {})
-		return virtual_phone.get('device_name') == getattr(args, 'file', None) \
-			and args.file == VIRTUAL_PHONE_DEVICE_NAME
+		virtual_phone = (session or {}).get('virtual_phone')
+		if not isinstance(virtual_phone, dict):
+			return False
+		return pane_index == getattr(args, 'pane', 0) \
+			and getattr(args, 'double', False) \
+			and not getattr(args, 'right', False) \
+			and not getattr(args, 'middle', False) \
+			and virtual_phone.get('device_name') == VIRTUAL_PHONE_DEVICE_NAME \
+			and virtual_phone.get('mtp_root') == VIRTUAL_PHONE_MTP_ROOT \
+			and getattr(args, 'file', None) in (
+				VIRTUAL_PHONE_DEVICE_NAME,
+				'drives://' + VIRTUAL_PHONE_DEVICE_NAME)
 	return False
 
 

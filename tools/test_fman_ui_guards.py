@@ -151,12 +151,12 @@ class GuardsTest(TestCase):
 			}, roots)
 		guards.check_inside_fixtures(
 			{'panes': [{'path': 'drives://'}]}, roots,
-			SimpleNamespace(action='click', file='Virtual Phone'), session)
+			SimpleNamespace(action='click', file='Virtual Phone', double=True),
+			session)
 		with self.assertRaisesRegex(RuntimeError, 'Drive overview allows only'):
 			guards.check_inside_fixtures(
 				{'panes': [{'path': 'drives://'}]}, roots,
 				SimpleNamespace(action='click', file='Personal Phone'), session)
-
 	def test_fence_roots_include_declared_remote_paths(self):
 		session = {
 			'profile': '/session/profile', 'left': '/left', 'right': '/right',

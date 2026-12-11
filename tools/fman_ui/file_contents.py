@@ -64,7 +64,14 @@ def _archive_member(
 
 
 def resolve_file_url(state, pane_index, file_name):
-	base = pane_path(state, pane_index).rstrip('/') + '/'
+	base = pane_path(state, pane_index)
+	scheme, separator, path = base.partition('://')
+	if separator:
+		base = scheme + '://' + path.rstrip('/')
+		if path:
+			base += '/'
+	else:
+		base = base.rstrip('/') + '/'
 	if not urlsplit(file_name).scheme:
 		file_name = base + file_name
 	return pane_index, file_name

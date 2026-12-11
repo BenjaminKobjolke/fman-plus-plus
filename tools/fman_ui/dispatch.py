@@ -197,6 +197,9 @@ _HANDLERS = {
 	'close-native-windows': lambda call: call.api(
 		call.session, 'POST', '/v1/native-windows/close', {}),
 	'viewer': lambda call: call.get('/v1/viewer?pane=%d' % call.args.pane),
+	'clipboard-check': lambda call: call.get(
+		'/v1/clipboard-check?pane=%d&forward_slashes=%d' % (
+			call.args.pane, int(call.args.forward_slashes))),
 	'command': _command,
 	'keys': lambda call: call.post_and_settle(
 		'/v1/keys', {'keys': call.args.chords}),

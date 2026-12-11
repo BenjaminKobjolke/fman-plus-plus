@@ -17,6 +17,7 @@ import test_fman_ui_startup_prompts
 import test_fman_ui_restart
 import test_fman_ui_build_info
 import test_fman_ui_guards
+import test_fman_ui_guard_regressions
 import test_fman_ui_window_size
 import test_fman_ui_process_launch
 import test_fman_ui_installer
@@ -41,6 +42,15 @@ class FmanUiRootTest(TestCase):
 
 
 class FmanUiParserTest(TestCase):
+	def test_clipboard_check_options_and_session(self):
+		args = parser().parse_args(['clipboard-check', '--pane', '1',
+			'--forward-slashes', '--session', 'session-1'])
+		self.assertEqual(('clipboard-check', 1, True, 'session-1'),
+			(args.action, args.pane, args.forward_slashes, args.session))
+		defaults = parser().parse_args(['clipboard-check'])
+		self.assertEqual((0, False),
+			(defaults.pane, defaults.forward_slashes))
+
 	def test_accepts_hover_and_window(self):
 		hover = parser().parse_args(['hover', '--x', '1', '--y', '2'])
 		window = parser().parse_args([
@@ -170,6 +180,8 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_build_info.BuildInfoTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_guards.GuardsTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_guard_regressions.GuardRegressionTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_process_launch.ProcessLaunchTest))
 	tests.addTests(loader.loadTestsFromTestCase(
