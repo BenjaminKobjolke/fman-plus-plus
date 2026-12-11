@@ -14,6 +14,7 @@ from fman.impl.scripting.automation import (
 	AutomationActions, FileListHidden, UnknownFile, UnknownScreen, UnsafeDrag,
 	WindowSize,
 )
+from fman.impl.scripting.clipboard_check import ClipboardCheck
 from fman.impl.scripting.config import ScriptingApiConfig
 from fman.impl.scripting.external_drop import DropRequest, DropResult
 from fman.impl.scripting.pane_drag import PaneDragRequest
@@ -120,6 +121,7 @@ class ScriptingServerTest(TestCase):
 
 	def test_automation_routes_are_disabled_by_default(self):
 		for method, path, payload in (
+			('GET', '/v1/clipboard-check?pane=0&forward_slashes=0', None),
 			('GET', '/v1/files', None), ('GET', '/v1/screenshot', None),
 			('GET', '/v1/dialog', None), ('GET', '/v1/viewer', None),
 			('GET', '/v1/links', None), ('GET', '/v1/native-windows', None),
@@ -140,6 +142,67 @@ class ScriptingServerTest(TestCase):
 		):
 			with self.subTest(path=path):
 				self.assertEqual(403, self._request_error(method, path, payload))
+
+	def test_clipboard_check_route_serializes_result_and_validates_query(self):
+		config = replace(
+			ScriptingApiConfig.from_settings(_Settings({})), port=0,
+			automation=True,
+		)
+		actions = MagicMock(spec=AutomationActions)
+		def clipboard_result(pane, forward_slashes):
+			if pane < 0 or pane > 1:
+				raise InvalidPane('Pane index is out of range.')
+			return ClipboardCheck(
+				pane, 'file:///fixture', '/fixture', False, True, False)
+		actions.check_clipboard.side_effect = clipboard_result
+		server = ScriptingServer(config, self.TOKEN, self.actions, actions)
+		server.start()
+		try:
+			base_url = 'http://127.0.0.1:%s' % server.port
+			self.assertEqual({
+				'pane': 1, 'path': 'file:///fixture', 'expected_text': '/fixture',
+				'matches': False, 'no_chosen_files': True, 'ok': False,
+			}, self._request_at(base_url, 'GET',
+				'/v1/clipboard-check?pane=1&forward_slashes=0'))
+			self.assertEqual({'pane': 0, 'path': 'file:///fixture',
+				'expected_text': '/fixture', 'matches': False,
+				'no_chosen_files': True, 'ok': False},
+				self._request_at(base_url, 'GET', '/v1/clipboard-check'))
+			self._request_at(base_url, 'GET',
+				'/v1/clipboard-check?pane=1&forward_slashes=1')
+			self.assertEqual([
+				((1, False), {}), ((0, False), {}), ((1, True), {}),
+			], [(call.args, call.kwargs)
+				for call in actions.check_clipboard.call_args_list])
+			for query in (
+				'pane=nope', 'pane=1&pane=0', 'pane=-1', 'pane=9',
+				'forward_slashes=2',
+				'forward_slashes=0&forward_slashes=1',
+			):
+				with self.subTest(query=query):
+					self.assertEqual(400, self._request_error_at(
+						base_url, 'GET', '/v1/clipboard-check?' + query))
+			self.assertEqual(401, self._request_error_at(
+				base_url, 'GET', '/v1/clipboard-check', token=None))
+			self.assertEqual(403, self._request_error_at(
+				base_url, 'GET', '/v1/clipboard-check',
+				headers={'Origin': 'https://example.test'}))
+			self.assertEqual(4, actions.check_clipboard.call_count)
+		finally:
+			server.stop()
+
+	def test_disabled_clipboard_check_never_reads_the_clipboard(self):
+		actions = MagicMock(spec=AutomationActions)
+		server = ScriptingServer(self.server._config, self.TOKEN,
+			self.actions, actions)
+		server.start()
+		try:
+			base_url = 'http://127.0.0.1:%s' % server.port
+			self.assertEqual(403, self._request_error_at(
+				base_url, 'GET', '/v1/clipboard-check'))
+			actions.check_clipboard.assert_not_called()
+		finally:
+			server.stop()
 
 	def test_links_route_is_unavailable_without_link_capture(self):
 		config = replace(

@@ -13,6 +13,7 @@ from fman.impl.overlay import Overlay
 from fman.impl.quicksearch import Quicksearch
 from fman.impl.prompt_popup import Prompt
 from fman.impl.scripting.actions import get_pane
+from fman.impl.scripting.clipboard_check import ClipboardCheck, check_clipboard
 from fman.impl.scripting.native_readout import NativeReadout
 from fman.impl.scripting.dialog_details import (
 	prompt_font_sizes, quicksearch_details, rename_editor_details,
@@ -112,6 +113,12 @@ class AutomationActions:
 				asdict(state) if is_dataclass(state) else vars(state)
 			)
 		return result
+
+	@run_in_main_thread
+	def check_clipboard(self, pane_index: int,
+			forward_slashes: bool = False) -> ClipboardCheck:
+		pane = get_pane(self._plugin_support, self._main_window, pane_index)
+		return check_clipboard(pane, pane_index, forward_slashes)
 
 	@run_in_main_thread
 	def click_file(self, pane_index, file_url, button='left', double=False):

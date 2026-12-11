@@ -13,6 +13,7 @@ from PyQt5.QtCore import QPoint
 
 from fman.impl.scripting.config import (
 	AUTHORIZATION_HEADER,
+	CLIPBOARD_CHECK_PATH,
 	COMMAND_PATH,
 	COMMANDS_PATH,
 	CLICK_PATH,
@@ -57,6 +58,16 @@ def _pane_index(query):
 		return int(values[0])
 	except ValueError:
 		raise ValueError('pane must be an integer.') from None
+
+
+def _clipboard_check_query(query):
+	pane = _pane_index(query)
+	if pane < 0:
+		raise ValueError('pane must be at least 0.')
+	forward_slashes = query.get('forward_slashes', ['0'])
+	if len(forward_slashes) != 1 or forward_slashes[0] not in ('0', '1'):
+		raise ValueError('forward_slashes must be a single 0 or 1.')
+	return pane, forward_slashes[0] == '1'
 
 
 class ScriptingServer:
@@ -159,6 +170,18 @@ class ScriptingServer:
 						self._send_error(400, str(error) or 'pane must be an integer.')
 					else:
 						self._send_json(200, {'pane': pane, 'viewer': viewer})
+				elif path.path == CLIPBOARD_CHECK_PATH:
+					if not self._automation_enabled():
+						return
+					query = parse_qs(path.query, keep_blank_values=True)
+					try:
+						result = server._automation_actions.check_clipboard(
+							*_clipboard_check_query(query))
+					except (ValueError, InvalidPane) as error:
+						message = str(error) or 'Invalid clipboard check query.'
+						self._send_error(400, message)
+					else:
+						self._send_json(200, asdict(result))
 				else:
 					self._send_error(404, 'Unknown path.')
 

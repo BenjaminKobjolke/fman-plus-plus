@@ -59,6 +59,7 @@ or global hotkeys.
 | `GET /v1/dialog` | — | `{"dialog": {"type": "MessageBox", "title": "Confirm", "text": "Continue?", "buttons": ["&Yes", "&No"]}}` or `{"dialog": null}` |
 | `GET /v1/files?pane=0` | Pane index is active-first and defaults to `0` | `{"pane": 0, "files": ["<url>"]}` |
 | `GET /v1/viewer?pane=0` | Pane index is active-first and defaults to `0` | `{"pane": 0, "viewer": {"type": "PaneVideoView", "playback": {"loaded": true, "paused": false, "position": 2.5, "duration": 30.5}}}` or `{"pane": 0, "viewer": null}` |
+| `GET /v1/clipboard-check?pane=0&forward_slashes=0` | `pane` defaults to `0`; `forward_slashes` must be one `0` or `1` and defaults to `0` | `{"pane": 0, "path": "file:///fixture/folder", "expected_text": "C:\\fixture\\folder", "matches": true, "no_chosen_files": true, "ok": true}` |
 | `GET /v1/links` | — | `{"opened_urls": ["https://example.test/help"], "status_messages": [{"text": "Updated to v2. <a href=\"https://example.test/releases\">Changelog</a>", "links": ["https://example.test/releases"]}]}` |
 
 The click `button` may be `left`, `right` or `middle`; `double` defaults to `false`.
@@ -76,6 +77,17 @@ object. The Core video viewer reports `loaded`, `paused`, `position` in seconds,
 and `duration` in seconds; before playback loads, the last three values are
 `null`. A pane with no mounted viewer returns `viewer: null`. The route is
 automation-gated like the other desktop automation endpoints.
+
+`GET /v1/clipboard-check` reads the selected pane's displayed path and chosen
+files on Qt's GUI thread, then compares the path with clipboard text exactly.
+`forward_slashes=1` converts backslashes in the expected path before comparison;
+use it when Core's `copy_paths_with_forward_slashes` setting is enabled. The result
+contains `pane`, `path`, `expected_text`, `matches`, `no_chosen_files` and `ok`.
+`ok` is true only when the clipboard matches and the pane has no chosen files.
+The endpoint never returns actual clipboard text, including on mismatch, and
+does not change the clipboard. Invalid or repeated query values return 400, and
+the route requires the same authentication and automation gates as the other
+desktop automation endpoints. Call it only after an actual copy action.
 
 With automation enabled, fman records `http` and `https` URLs instead of opening
 them in a browser. `GET /v1/links` returns those recent URLs and recent status

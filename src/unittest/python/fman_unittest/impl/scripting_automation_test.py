@@ -18,6 +18,7 @@ from fman.impl.prompt_popup import Prompt
 from fman.impl.scripting.automation import (
 	AutomationActions, FileListHidden, UnknownFile, UnknownScreen, UnsafeDrag,
 )
+from fman.impl.scripting.clipboard_check import check_clipboard
 from fman.impl.scripting.actions import InvalidPane
 from fman.impl.util.qt.key_events import (
 	parse_chord, post_chord, post_text,
@@ -43,6 +44,54 @@ class ScriptingAutomationTest(TestCase):
 			 (QEvent.KeyPress, Qt.Key_X, 'x', int(Qt.NoModifier)),
 			 (QEvent.KeyRelease, Qt.Key_X, 'x', int(Qt.NoModifier))],
 			widget.events)
+
+	def test_clipboard_check_compares_actual_qt_text_without_mutating_it(self):
+		clipboard = self.app.clipboard()
+		saved = clipboard.mimeData()
+		self.addCleanup(clipboard.setMimeData, saved)
+		clipboard.setText(r'C:\fixture\folder')
+		pane = _ClipboardPane('file://C:/fixture/folder', [])
+		with patch('fman.impl.scripting.automation.get_pane', return_value=pane):
+			result = AutomationActions(None, None).check_clipboard(1)
+		self.assertEqual((1, 'file://C:/fixture/folder',
+			'C:\\fixture\\folder', True, True, True), (
+			result.pane, result.path, result.expected_text, result.matches,
+			result.no_chosen_files, result.ok))
+		self.assertEqual(r'C:\fixture\folder', clipboard.text())
+
+	def test_clipboard_check_never_returns_mismatched_clipboard_text(self):
+		clipboard = self.app.clipboard()
+		self.addCleanup(clipboard.setMimeData, clipboard.mimeData())
+		clipboard.setText('unrelated clipboard sentinel')
+		result = check_clipboard(_ClipboardPane('file:///fixture', []), 0)
+		self.assertFalse(result.matches)
+		self.assertNotIn('unrelated clipboard sentinel', repr(result))
+		clipboard.setText('')
+		self.assertFalse(check_clipboard(
+			_ClipboardPane('file:///fixture', []), 0).matches)
+
+	def test_clipboard_check_uses_effective_chosen_files_and_slash_option(self):
+		clipboard = self.app.clipboard()
+		self.addCleanup(clipboard.setMimeData, clipboard.mimeData())
+		pane = _ClipboardPane('file:///fixture/雪 folder', ['file:///fixture/item'])
+		clipboard.setText('')
+		result = check_clipboard(pane, 0, forward_slashes=True)
+		self.assertEqual('/fixture/雪 folder', result.expected_text)
+		self.assertFalse(result.no_chosen_files)
+		self.assertFalse(result.ok)
+
+	def test_clipboard_check_compares_non_file_urls_with_unicode_exactly(self):
+		path = 'mtp://Virtual%20Phone/folder 雪'
+		clipboard = self.app.clipboard()
+		self.addCleanup(clipboard.setMimeData, clipboard.mimeData())
+		clipboard.setText(path)
+		result = check_clipboard(_ClipboardPane(path, []), 0)
+		self.assertEqual(path, result.expected_text)
+		self.assertTrue(result.ok)
+
+	def test_clipboard_check_rejects_missing_pane_path(self):
+		with self.assertRaisesRegex(ValueError, 'pane path'):
+			check_clipboard(_ClipboardPane(None, []), 0)
 
 	def test_modifier_is_held_across_chords_until_released(self):
 		widget = _KeyCapture()
@@ -705,6 +754,18 @@ class _InvalidIndex:
 	@staticmethod
 	def isValid():
 		return False
+
+
+class _ClipboardPane:
+	def __init__(self, path, chosen_files):
+		self._path = path
+		self._chosen_files = chosen_files
+
+	def get_path(self):
+		return self._path
+
+	def get_chosen_files(self):
+		return self._chosen_files
 
 
 class _Widget:
