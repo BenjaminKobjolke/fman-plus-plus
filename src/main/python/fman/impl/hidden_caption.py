@@ -53,9 +53,12 @@ def hit_test(x, y, rect, border):
 	)
 
 
-def handle_native_event(hwnd, message):
+def handle_native_event(message):
 	"""Return the result for a hidden-caption message, or None to pass it on."""
 	native = native_message(message)
+	# From the message, not winId(): during CreateWindowEx Qt has no handle
+	# yet, and winId() would re-create the window and recurse.
+	hwnd = native.hWnd
 	if native.message == WM_NCCALCSIZE and native.wParam:
 		update_nccalcsize(native.lParam, is_maximized(hwnd), border_size(hwnd))
 		return 0

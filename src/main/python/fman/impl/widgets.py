@@ -801,9 +801,7 @@ class MainWindow(QMainWindow):
 			apply_backdrop(self, True, dark)
 	def nativeEvent(self, event_type, message):
 		if is_windows() and self._caption_hidden:
-			result = hidden_caption.handle_native_event(
-				int(self.winId()), message
-			)
+			result = hidden_caption.handle_native_event(message)
 			if result is not None:
 				return True, result
 		return super().nativeEvent(event_type, message)
