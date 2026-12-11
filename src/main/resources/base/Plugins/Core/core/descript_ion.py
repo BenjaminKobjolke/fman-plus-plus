@@ -31,6 +31,11 @@ def _parse_line(line: str):
 	return name, comment
 
 
+def name_on_line(line: str) -> Optional[str]:
+	parsed = _parse_line(line)
+	return None if parsed is None else parsed[0]
+
+
 def _format_line(name: str, comment: str) -> str:
 	formatted_name = '"%s"' % name if ' ' in name else name
 	multiline = '\n' in comment

@@ -7,6 +7,7 @@ from core.tests.commands import FakePane
 from fman import QuicksearchExit
 from fman.url import as_url
 from os.path import abspath, dirname, join
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -82,6 +83,29 @@ class _Stub:
 		return []
 
 class SearchFileContentsTest(TestCase):
+	def test_enter_on_descript_ion_hit_selects_commented_file(self):
+		with TemporaryDirectory() as folder:
+			hit_path = join(folder, 'descript.ion')
+			with open(hit_path, 'w', encoding='utf-8') as file:
+				file.write('other.txt other comment\n"my file.txt" todo comment')
+			hit = ContentHit(hit_path, 'descript.ion', 2, 'todo comment', [0, 1])
+			with patch(_MODULE + 'is_text_file', return_value=True), \
+					patch(_MODULE + 'show_text_viewer') as viewer:
+				pane, _ = self._run(('#todo', hit))
+		viewer.assert_not_called()
+		self.assertEqual([as_url(folder)], pane.set_path_calls)
+		self.assertEqual(as_url(join(folder, 'my file.txt')), pane.cursor)
+	def test_enter_on_unparsable_descript_ion_hit_opens_viewer(self):
+		with TemporaryDirectory() as folder:
+			hit_path = join(folder, 'descript.ion')
+			with open(hit_path, 'w', encoding='utf-8') as file:
+				file.write('line-without-space')
+			hit = ContentHit(hit_path, 'descript.ion', 1, 'line-without-space', [0])
+			with patch(_MODULE + 'is_text_file', return_value=True), \
+					patch(_MODULE + 'show_text_viewer') as viewer:
+				pane, _ = self._run(('#space', hit))
+		viewer.assert_called_once_with(pane, as_url(hit_path), line=1)
+		self.assertEqual([], pane.set_path_calls)
 	def test_enter_on_a_text_file_opens_the_viewer_at_the_line(self):
 		hit = _hit()
 		with patch(_MODULE + 'is_text_file', return_value=True), \

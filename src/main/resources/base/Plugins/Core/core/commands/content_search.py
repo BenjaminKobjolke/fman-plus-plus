@@ -5,11 +5,13 @@ which finds names: the input starts with `#`, typing `@` at its start
 switches to @, and deleting the marker switches to Go To (see
 core/palette_switch.py). The rows come from a ContentSearch that reads the
 files of the @ walk while the popup is open, so near hits show up first.
-Enter opens the text viewer at the hit's line.
+Enter opens the text viewer at the hit's line, or selects the commented file
+when a hit is in a descript.ion.
 """
 from core.commands.file_mention import excluded_folders, jump_to
 from core.commands.util import is_file_url
-from core.content_search import ContentSearch
+from core.content_search import ContentSearch, read_searchable
+from core.descript_ion import DESCRIPT_ION, name_on_line
 from core.file_mention_index import FileMentionIndex
 from core.palette_switch import CONTENT_PREFIX, CONTENT_SEARCH, GO_TO, \
 	content_query_exit, run_palette_switch, strip_content_prefix, \
@@ -65,12 +67,35 @@ class SearchFileContents(DirectoryPaneCommand):
 		if hit is not None:
 			self._open(hit)
 	def _open(self, hit):
+		name = _commented_name(hit)
+		if name is not None:
+			jump_to(
+				self.pane,
+				as_url(os.path.join(os.path.dirname(hit.path), name)),
+				False
+			)
+			return
 		hit_url = as_url(hit.path)
 		# The file may have changed since it was searched.
 		if is_text_file(hit.path):
 			show_text_viewer(self.pane, hit_url, line=hit.line_number)
 		else:
 			jump_to(self.pane, hit_url, False)
+
+def _commented_name(hit):
+	if os.path.basename(hit.path).lower() != DESCRIPT_ION:
+		return None
+	text = read_searchable(hit.path)
+	if text is None:
+		return None
+	line_index = hit.line_number - 1
+	lines = text.split('\n')
+	if line_index < 0 or line_index >= len(lines):
+		return None
+	line = lines[line_index]
+	if line.endswith('\r'):
+		line = line[:-1]
+	return name_on_line(line)
 
 def suggest_contents(hits):
 	"""Rows for ContentHit `hits`, titled `rel/path:line  text`."""

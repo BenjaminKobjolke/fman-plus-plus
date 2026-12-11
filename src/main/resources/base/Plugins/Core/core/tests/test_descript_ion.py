@@ -8,6 +8,17 @@ from unittest.mock import patch
 
 
 class CommentFileTest(TestCase):
+	def test_name_on_line_parses_plain_name(self):
+		self.assertEqual('a.txt', descript_ion.name_on_line('a.txt comment'))
+
+	def test_name_on_line_parses_quoted_name(self):
+		self.assertEqual(
+			'my file.txt', descript_ion.name_on_line('"my file.txt" comment')
+		)
+
+	def test_name_on_line_returns_none_for_unparsable_line(self):
+		self.assertIsNone(descript_ion.name_on_line('unparsable'))
+
 	def test_parses_entries_and_preserves_unrelated_lines(self):
 		comments = CommentFile(
 			'plain.txt one line\r\n"file name.txt" first\\nsecond\x04Â\r\n'
