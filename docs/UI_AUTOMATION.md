@@ -74,6 +74,8 @@ On Windows, `launch --shortcuts` adds `shortcut_local.lnk` (to the fixture's
 RFC 5737 documentation range and never answering) to the left fixture before
 fman starts, so both appear on first load. The offline shortcut is copied from
 `tools/fman_ui/fixture_files/` because writing it live takes about 42 seconds.
+Copying the committed template is normal launch behavior; regenerate it only
+when its target changes.
 Opening it leaves the input fence and is refused. This option is unavailable
 with `--left` or `--mapped-drive`; the launch result's `shortcuts` field
 contains `local`, `offline`, and `offline_target`.
@@ -89,7 +91,9 @@ tools\fman_ui.bat close --session <session id>
 
 Pass the `session_id` from the launch result on every command after `launch`.
 `files` should return promptly, and the screenshot shows the arrow overlay on
-both shortcut icons.
+both shortcut icons. This isolated listing, navigation and icon smoke check does
+not replace validation task #2920's check with a genuinely unavailable network
+folder and the newest fman release.
 
 For the Open with check, use `launch --mapped-drive`. The driver puts a known
 text file in the session folder, maps an unused drive letter to that fixture
