@@ -6,6 +6,7 @@
 		"position", "recenter"
 	],
 	"check_for_updates": ["update", "upgrade", "new version", "latest release", "github"],
+	"check_for_plugin_updates": ["plugin update", "upgrade plugins", "outdated plugins"],
 	"toggle_automatic_updates": ["auto update", "automatic update", "unattended update"],
 	"toggle_compact_view": ["compact view", "brief view", "detail view", "list view", "multi column", "view mode"],
 	"set_automatic_update_interval": ["update interval", "update frequency", "check frequency"],

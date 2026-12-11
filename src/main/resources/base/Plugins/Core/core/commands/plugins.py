@@ -10,9 +10,12 @@ from core.commands.pane_view import pane_font
 from core.font_size import effective_font_size
 from core.plugin_info_dialog import show_plugin_info
 from core.fman_api import FmanApiClient, FmanApiError
-from core.plugin_catalog import CatalogPlugin, search as search_catalog
+from core.plugin_catalog import search as search_catalog
 from core.plugin_hosts import HostSearch, configured_hosts
 from core.plugin_list import entry_for_installed
+from core.plugin_updates import (
+	check_installed, display_ref, installed_ref, latest_ref, offer_update
+)
 from core.plugin_sync import record_install, record_remove
 from core.quicksearch_matchers import contains_chars
 from core.plugin_installation import (
@@ -26,7 +29,6 @@ from fman import ApplicationCommand, DirectoryPaneCommand, \
 from fman.url import as_url
 from urllib.error import URLError
 
-import json
 import os
 import os.path
 
@@ -53,6 +55,7 @@ class InstallPlugin(ApplicationCommand):
 		self._catalog_client = None
 		self._catalog_results = {}
 		self._host_search = None
+		self._installed = {}
 	def __call__(self, github_repo=None):
 		if github_repo:
 			with StatusMessage('Fetching GitHub repo %s...' % github_repo):
@@ -68,16 +71,23 @@ class InstallPlugin(ApplicationCommand):
 							'Could not fetch available plugins: %s.' % e.reason
 						)
 						return
+			with StatusMessage('Checking installed plugins...'):
+				self._installed = {
+					status.name: status
+					for status in check_installed(_get_thirdparty_plugins())
+				}
 			repo = self._pick_repo()
 		if repo:
+			status = self._installed_status(repo, github_repo)
+			if status is not None:
+				offer_update(status, self.window)
+				return
 			with StatusMessage('Downloading %s...' % repo.name):
 				try:
-					ref = repo.get_latest_release()
+					ref = latest_ref(repo)
 				except LookupError:
-					if isinstance(repo, CatalogPlugin):
-						show_alert('Plugin %r has no released versions.' % repo.name)
-						return
-					ref = repo.get_latest_commit()
+					show_alert('Plugin %r has no released versions.' % repo.name)
+					return
 				zipball_contents = repo.download_zipball(ref)
 			plugin_dir = install_zip(repo.name, zipball_contents)
 			# Save some data in case we want to update the plugin later:
@@ -93,6 +103,17 @@ class InstallPlugin(ApplicationCommand):
 				if entry is not None:
 					record_install(entry)
 				show_alert('Plugin %r was successfully installed.' % repo.name)
+	def _installed_status(self, repo, github_repo):
+		if not github_repo:
+			return self._installed.get(repo.name)
+		plugin_dir = next((
+			path for path in _get_thirdparty_plugins()
+			if os.path.basename(os.path.normpath(path)) == repo.name
+		), None)
+		if plugin_dir is None:
+			return None
+		statuses = check_installed([plugin_dir])
+		return statuses[0] if statuses else None
 	def _pick_repo(self):
 		query = ''
 		while True:
@@ -109,41 +130,42 @@ class InstallPlugin(ApplicationCommand):
 					description or _fallback_description(repo), font_pts):
 				return repo
 	def _get_matching_repos(self, query):
-		installed_plugins = set(
-			os.path.basename(plugin_dir)
-			for plugin_dir in _get_thirdparty_plugins()
-		)
 		shown_names = set()
 		for repo in self._plugin_repos:
-			if repo.name in installed_plugins:
-				continue
-			match = _matches_query(repo.name, query)
-			if match is not None:
-				shown_names.add(repo.name)
-				hint = '%d ★' % repo.num_stars if repo.num_stars else ''
-				yield QuicksearchItem(
-					repo, repo.name, match, hint=hint,
-					description=repo.description
-				)
+			stars = '%d ★' % repo.num_stars if repo.num_stars else ''
+			yield from self._matching_item(repo, query, stars, shown_names)
 		for repo in self._get_host_repos(query):
-			if repo.name in installed_plugins or repo.name in shown_names:
-				continue
-			match = _matches_query(repo.name, query)
-			if match is not None:
-				shown_names.add(repo.name)
-				yield QuicksearchItem(
-					repo, repo.name, match, hint=repo.hint,
-					description=repo.description
+			if repo.name not in shown_names:
+				yield from self._matching_item(
+					repo, query, repo.hint, shown_names
 				)
 		for plugin in self._get_catalog_plugins(query):
-			if plugin.name in installed_plugins or plugin.name in shown_names:
-				continue
-			match = _matches_query(plugin.name, query)
-			if match is not None:
-				yield QuicksearchItem(
-					plugin, plugin.name, match, hint='fman catalog',
-					description=plugin.description
+			if plugin.name not in shown_names:
+				yield from self._matching_item(
+					plugin, query, 'fman catalog', shown_names
 				)
+		for name, status in self._installed.items():
+			if (name not in shown_names and status.repo is not None and
+					_matches_query(name, query) is not None):
+				match = _matches_query(name, query)
+				shown_names.add(name)
+				yield QuicksearchItem(
+					status.repo, name, match, hint=status.hint()
+				)
+	def _matching_item(self, repo, query, hint, shown_names):
+		match = _matches_query(repo.name, query)
+		if match is not None:
+			shown_names.add(repo.name)
+			yield QuicksearchItem(
+				repo, repo.name, match,
+				hint=self._versioned_hint(repo.name, hint),
+				description=repo.description
+			)
+	def _versioned_hint(self, name, hint):
+		status = self._installed.get(name)
+		if status is None:
+			return hint
+		return ' · '.join(part for part in (hint, status.hint()) if part)
 	def _get_host_repos(self, query):
 		if self._host_search is None:
 			self._host_search = HostSearch(configured_hosts())
@@ -227,15 +249,7 @@ class ListPlugins(DirectoryPaneCommand):
 			plugin_name = os.path.basename(plugin_dir)
 			match = _matches_query(plugin_name, query)
 			if match is not None:
-				plugin_json = os.path.join(plugin_dir, 'Plugin.json')
-				try:
-					with open(plugin_json, 'r') as f:
-						ref = json.load(f).get('ref', '')
-				except OSError:
-					ref = ''
-				is_sha = len(ref) == 40
-				if is_sha:
-					ref = ref[:8]
+				ref = display_ref(installed_ref(plugin_dir))
 				result.append(QuicksearchItem(
 					plugin_dir, plugin_name, highlight=match, hint=ref
 				))

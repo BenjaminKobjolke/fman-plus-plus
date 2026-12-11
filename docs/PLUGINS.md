@@ -28,15 +28,21 @@ a Python **package** (a subdirectory with `__init__.py`) — see
 
 ## The commands
 
-All four are in the [command palette](COMMAND_PALLETTE.md) (`Ctrl+Shift+P`),
+All six are in the [command palette](COMMAND_PALLETTE.md) (`Ctrl+Shift+P`),
 none has a default key binding:
 
 | Command | Does |
 |---------|------|
-| **Install plugin** | Lists GitHub repos tagged `fman` + `plugin`, downloads the latest release (or the latest commit if there is none) into `Plugins\Third-party\`, and loads it immediately. See [`docs/INSTALL_PLUGINS.md`](INSTALL_PLUGINS.md). |
+| **Install plugin** | Lists GitHub repos tagged `fman` + `plugin`, shows installed and latest refs for installed plugins, downloads a release into `Plugins\Third-party\`, and loads it immediately. Source installs require `plugin_install_from_source` in `Core Settings.json` (default `false`). See [`docs/INSTALL_PLUGINS.md`](INSTALL_PLUGINS.md). |
+| **Check for plugin updates** | Checks every installed third-party plugin, shows its installed and latest refs, and offers to update outdated plugins. |
+| **Toggle plugin update check on startup** | Toggles the silent startup check. The `check_plugin_updates_on_startup` setting in `Core Settings.json` defaults to `false`. |
 | **List plugins** | Fuzzy-search every installed plugin; picking one opens its directory in the pane. Third-party entries show the installed release tag or commit. |
 | **Remove plugin** | Unloads a third-party plugin and deletes its directory. Only third-party ones are offered — plugins under `User\` are yours to delete by hand. |
 | **Reload plugins** | Unloads and reloads every third-party and user plugin, in place. |
+
+Checking updates makes one release lookup request per installed third-party
+plugin. See [`docs/INSTALL_PLUGINS.md`](INSTALL_PLUGINS.md) for the update
+flow and settings.
 
 ## Reload plugins
 

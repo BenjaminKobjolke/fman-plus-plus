@@ -1,5 +1,6 @@
 from core.commands import plugins as plugins_module
 from core.github import GitHubRepo
+from core.plugin_updates import PluginVersionStatus, VersionState
 from unittest import TestCase
 from unittest.mock import Mock, patch
 from types import SimpleNamespace
@@ -64,6 +65,84 @@ class PickRepoTest(TestCase):
 		self.assertIn('Short summary', markdown)
 		self.assertIn('No description available', markdown)
 
+	def test_installed_plugin_found_by_search_shows_both_versions(self):
+		command = plugins_module.InstallPlugin(None)
+		command._plugin_repos = [self.repo]
+		command._installed = {'Plugin': _installed_status(self.repo)}
+		command._host_search = MockSearch(())
+		command._catalog_results[''] = ()
+
+		items = list(command._get_matching_repos(''))
+
+		self.assertEqual(1, len(items))
+		self.assertIn('installed v1 · latest v2', items[0].hint)
+
+	def test_installed_plugin_missing_from_search_is_appended(self):
+		repo = _repo('MissingFromSearch')
+		status = _installed_status(repo, 'MissingFromSearch')
+		command = plugins_module.InstallPlugin(None)
+		command._plugin_repos = []
+		command._installed = {'MissingFromSearch': status}
+		command._host_search = MockSearch(())
+		command._catalog_results['missing'] = ()
+
+		items = list(command._get_matching_repos('missing'))
+
+		self.assertEqual(['MissingFromSearch'], [item.title for item in items])
+		self.assertIn('installed v1 · latest v2', items[0].hint)
+
+	@patch('core.commands.plugins.show_alert')
+	@patch('core.commands.plugins.GitHubRepo.fetch')
+	@patch('core.commands.plugins.StatusMessage')
+	@patch('core.commands.plugins._get_thirdparty_plugins', return_value=[])
+	@patch('core.commands.plugins.install_zip', return_value='/plugins/Plugin')
+	@patch('core.commands.plugins.load_installed_plugin', return_value=False)
+	def test_plugin_without_release_does_not_fall_back_to_commit(
+			self, load_installed_plugin, install_zip, get_plugins,
+			status_message, fetch, show_alert):
+		repo = _repo()
+		repo.get_latest_release = Mock(
+			spec=['get_latest_release'], side_effect=LookupError
+		)
+		repo.get_latest_commit = Mock(
+			spec=['get_latest_commit'], return_value='v2'
+		)
+		repo.download_zipball = Mock(
+			spec=['download_zipball'], return_value=b'zip'
+		)
+		fetch.return_value = repo
+		command = plugins_module.InstallPlugin(None)
+
+		command(github_repo='someone/Plugin')
+
+		show_alert.assert_called_once_with(
+			"Plugin 'Plugin' has no released versions."
+		)
+		repo.get_latest_commit.assert_not_called()
+
+	@patch(
+		'core.commands.plugins._get_thirdparty_plugins',
+		return_value=['/plugins/Plugin']
+	)
+	@patch('core.commands.plugins.check_installed')
+	@patch('core.commands.plugins.offer_update', create=True)
+	@patch('core.commands.plugins.install_zip')
+	def test_picking_installed_plugin_offers_update_without_installing(
+			self, install_zip, offer_update, check_installed, _):
+		status = _installed_status(self.repo)
+		check_installed.return_value = (status,)
+		command = plugins_module.InstallPlugin(None)
+		command._plugin_repos = []
+		command._pick_repo = Mock(
+			spec=plugins_module.InstallPlugin._pick_repo, return_value=self.repo
+		)
+
+		command()
+
+		check_installed.assert_called_once_with(['/plugins/Plugin'])
+		offer_update.assert_called_once_with(status, command.window)
+		install_zip.assert_not_called()
+
 	@patch('core.commands.plugins._get_thirdparty_plugins', return_value=[])
 	def test_install_search_orders_hosts_and_deduplicates(self, _):
 		command = plugins_module.InstallPlugin(None)
@@ -89,8 +168,9 @@ class PickRepoTest(TestCase):
 	@patch('core.commands.plugins.record_installation')
 	@patch('core.commands.plugins.install_zip', return_value='/plugins/Host')
 	@patch('core.commands.plugins.StatusMessage')
+	@patch('core.commands.plugins.check_installed', return_value=())
 	def test_install_records_other_host_source_and_location(
-			self, status, install_zip, record_installation,
+			self, check_installed, status, install_zip, record_installation,
 			load_installed_plugin, show_alert):
 		repo = _host_repo('Host', 'GitLab · 3 ★', source='gitlab')
 		repo.get_latest_release = Mock(spec=['get_latest_release'],
@@ -123,3 +203,10 @@ class MockSearch:
 
 	def search(self, query):
 		return self.repos
+
+
+def _installed_status(repo, name='Plugin'):
+	return PluginVersionStatus(
+		name, '/plugins/' + name, 'v1', 'v2',
+		VersionState.UPDATE_AVAILABLE, repo
+	)

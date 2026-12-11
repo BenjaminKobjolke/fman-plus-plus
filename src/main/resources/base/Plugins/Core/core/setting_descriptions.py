@@ -13,6 +13,9 @@ from core.file_age import FILE_AGE_FULL_DAYS_SETTING, FILE_AGE_SCALE_SETTING, \
 from core.file_colors import FILE_COLOR_RULES_SETTING, FILE_COLORING_SETTING
 from core.folder_colors import FOLDER_COLORS_SETTING
 from core.plugin_hosts import PLUGIN_HOSTS_SETTING
+from core.plugin_updates import (
+	CHECK_ON_STARTUP_SETTING, INSTALL_FROM_SOURCE_SETTING
+)
 
 UNKNOWN_SETTING_DESCRIPTION = 'Not a known Core setting (hand edit or plugin).'
 
@@ -23,6 +26,7 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	AUTO_UPDATE_SETTING: 'Install new fman versions automatically.',
 	AUTO_UPDATE_INTERVAL_SETTING: 'Hours between automatic update checks.',
 	'check_locked_files': 'Check for files locked by other programs first.',
+	CHECK_ON_STARTUP_SETTING: 'Check for plugin updates when fman starts.',
 	CONFIRM_SETTING: 'Ask before opening a program named like a document.',
 	'confirm_copy': 'Ask before copying.',
 	'confirm_delete_permanently': 'Ask before deleting permanently.',
@@ -62,6 +66,8 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 		'Seconds between network folder refreshes.',
 	'os_icons_for_executables': 'Show the real icons of programs.',
 	'pane_font_size': 'Font size of the file panes.',
+	INSTALL_FROM_SOURCE_SETTING:
+		'Install the newest source commit when a plugin has no release.',
 	PLUGIN_HOSTS_SETTING: 'Extra sites to search for plugins.',
 	'queue_transfers': 'Run copies and moves one after the other.',
 	'refresh_ftp_folders': 'Refresh FTP folders on a timer.',

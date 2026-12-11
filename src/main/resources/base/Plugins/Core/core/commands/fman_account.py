@@ -148,11 +148,7 @@ class SyncPlugins(ApplicationCommand):
 
 		installed_now, selected_names = self._install_selected(client, plan)
 		removed_now = self._remove_confirmed(plan.to_remove, installed_dirs)
-		for entry in plan.to_install:
-			if selected_names is not None and entry.name not in selected_names:
-				state.ignored[entry.name] = entry.version
-			elif entry.name in installed_now:
-				state.ignored.pop(entry.name, None)
+		_record_install_choices(state, plan, installed_now, selected_names)
 		# Keep local names marked as synced when a removal was declined so the
 		# next sync asks again instead of uploading the plugin back to the list.
 		state.synced_names = set(server) | (set(installed) - removed_now)
@@ -216,6 +212,15 @@ class PluginSyncOnStartup(DirectoryPaneListener):
 		_STARTUP_SYNC_STARTED = True
 		run_application_command('sync_plugins', {'silent': True})
 		run_application_command('sync_settings', {'silent': True})
+		run_application_command('check_for_plugin_updates', {'silent': True})
+
+
+def _record_install_choices(state, plan, installed_now, selected_names):
+	for entry in plan.to_install:
+		if selected_names is not None and entry.name not in selected_names:
+			state.ignored[entry.name] = entry.version
+		elif entry.name in installed_now:
+			state.ignored.pop(entry.name, None)
 
 
 def _entry_for_installed(plugin_dir):

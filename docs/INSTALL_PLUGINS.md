@@ -40,22 +40,23 @@ Implementation: `core/commands/plugins.py` (`InstallPlugin`),
 2. **Pick** — the results are shown together in a quicksearch picker. GitHub
    results show the repo description and star count (`123 ★`); GitLab and
    Forgejo results show their host and star count; catalog results show their
-   description and the *fman catalog* source. Already-installed
-   plugins are filtered out, matched by directory name in
-   `Plugins\Third-party\`. See
+   description and the *fman catalog* source. Installed plugins remain in the
+   results and show `installed <ref> · latest <ref>`; when refs differ, the
+   row also says `update available`. See
    [Ordering](#ordering) for the sort.
 
 3. **Review** — after a selection, fman loads `description.md` from the
    repository's default branch and renders it with Markdown formatting. If the file is missing, the request fails or the
    user is offline, the screen shows the plugin name, its short repository summary
    when available and *No description available.* Back (or Escape) returns to
-   the picker with the search text kept; Install continues the normal install.
+   the picker with the search text kept; Install continues with installation
+   or offers an update when the plugin is already installed.
    This screen is only part of the picker flow. Passing `github_repo` directly
    still installs without it.
 4. **Resolve a ref** — fman asks for the repo's *latest release* tag. If the
-   repo has never published a release (HTTP 404), it falls back to the SHA of
-   the newest commit on the default branch. So an unreleased plugin still
-   installs; it is just pinned to a commit.
+   repo has never published a release (HTTP 404), installation stops by
+   default. Set `plugin_install_from_source` to `true` in `Core Settings.json`
+   to allow installing the newest commit on the default branch instead.
 
 5. **Download** — GitHub, GitLab and Forgejo plugins use the archive for that
    ref. Catalog plugins use the release selected from the catalog; fman checks the downloaded ZIP
@@ -187,8 +188,24 @@ never-pushed group. To rank by stars first instead, swap the two fields in the
 - fman sends no identifying data with these requests — no token, no user id,
   nothing in the URL but the query. GitHub sees your IP and the default user
   agent.
-- Nothing is contacted until you run the command. fman does not poll GitHub in
-  the background, and there is no update check for installed plugins.
+- Opening *Install plugin* or running *Check for plugin updates* makes one
+  release lookup request per installed third-party plugin. The check command
+  can also run silently at startup when `check_plugin_updates_on_startup` is
+  enabled; it is off by default. Otherwise fman does not poll in the
+  background.
+
+### Plugin update settings
+
+Both settings live in `Core Settings.json` and default to `false`:
+
+- `plugin_install_from_source` allows installation from the newest commit
+  when a repository has no published release.
+- `check_plugin_updates_on_startup` enables the silent update check at startup.
+
+Run *Toggle plugin update check on startup* from the command palette to change
+the second setting while fman is running. Run *Check for plugin updates* to
+compare all installed third-party plugins with their latest release. It shows
+both the installed and server refs, then offers to update outdated plugins.
 
 ### How the request is made
 
@@ -223,11 +240,13 @@ After a successful copy, fman merges two keys into the plugin's
 { "url": "https://api.github.com/repos/mherrmann/ArrowNavigation", "ref": "v1.0.2" }
 ```
 
-`ref` is a release tag, or a 40-character commit SHA when the plugin had no
-release. *List plugins* reads it back and shows it as the hint next to each
-third-party plugin, abbreviating a SHA to its first 8 characters. `url` is
-recorded for a future update feature — there is currently no *Update plugin*
-command; updating means *Remove plugin*, then *Install plugin* again.
+`ref` is normally a release tag. It is a 40-character commit SHA only when
+`plugin_install_from_source` is enabled and the plugin had no release. *List
+plugins* reads it back and shows it as the hint next to each third-party
+plugin, abbreviating a SHA to its first 8 characters. *Install plugin* shows
+installed and latest refs together and offers an update when they differ.
+*Check for plugin updates* checks all installed third-party plugins and can
+apply their latest releases without removing them first.
 
 ## Loading without a restart
 
@@ -245,8 +264,7 @@ disk, so remove the directory (or use *Remove plugin*) before retrying.
 | Symptom | Cause |
 |---------|-------|
 | *Could not fetch available plugins: `<reason>`.* | Network, DNS or TLS failure during the search. Only the picker path catches this; passing `github_repo` explicitly lets the error propagate. |
-| Nothing in the picker | No repo carries both the `fman` and `plugin` topics without being archived, or every one of them is already installed. |
-| *Plugin X seems to already be installed.* | `Plugins\Third-party\<name>` exists. Remove it first. |
+| Nothing in the picker | No repo carries both the `fman` and `plugin` topics without being archived, or no installed/repository name matches the search. |
 | HTTP 403 | GitHub rate limit — wait, or install by `github_repo` to spend fewer requests. |
 
 ## Catalog plugins and account sync

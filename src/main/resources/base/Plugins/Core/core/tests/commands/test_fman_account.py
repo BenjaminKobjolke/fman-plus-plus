@@ -201,6 +201,7 @@ class AccountCommandsTest(TestCase):
 			[
 				(("sync_plugins", {'silent': True}),),
 				(("sync_settings", {'silent': True}),),
+				(("check_for_plugin_updates", {'silent': True}),),
 			]
 		)
 		commands._STARTUP_SYNC_STARTED = False

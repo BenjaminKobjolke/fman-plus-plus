@@ -23,6 +23,7 @@ import inspect
 
 EXPECTED = frozenset({
 	'About', 'AddPane', 'ArchiveOpenListener', 'CenterWindow', 'ChangeLanguage',
+	'CheckForPluginUpdates',
 	'CheckForUpdates', 'SetAutomaticUpdateInterval', 'PluginSyncOnStartup',
 	'CloseMountedViewOnLeave',
 	'ClearHiddenAttribute',
@@ -88,7 +89,7 @@ EXPECTED = frozenset({
 	'ToggleReadOnlyReplaceQuestion', 'ToggleTransferQueue',
 	'ToggleLocalFolderRefresh', 'ToggleNetworkFolderRefresh',
 	'ToggleFtpFolderRefresh', 'ToggleOverwriteDetails', 'DeselectGroup',
-	'ToggleAutomaticUpdates',
+	'ToggleAutomaticUpdates', 'ToggleCheckPluginUpdatesOnStartup',
 	'ToggleCopyPathsWithForwardSlashes',
 	'ToggleCopyConfirmation', 'ToggleDeletePermanentlyConfirmation',
 	'ToggleMoveConfirmation', 'ToggleMoveToTrashConfirmation',
