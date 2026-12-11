@@ -6,6 +6,15 @@ from file_contents import DEFAULT_PREVIEW_BYTES
 from window_size import MIN_HEIGHT, MIN_WIDTH
 
 
+def _bounded_int(minimum: int):
+	def parse(text: str) -> int:
+		value = int(text)
+		if value < minimum:
+			raise argparse.ArgumentTypeError('must be at least %d' % minimum)
+		return value
+	return parse
+
+
 def parser():
 	parser = argparse.ArgumentParser(prog='fman_ui')
 	commands = parser.add_subparsers(dest='action', required=True)
@@ -94,6 +103,19 @@ def parser():
 	keys = commands.add_parser('keys')
 	keys.add_argument('chords', nargs='+')
 	keys.add_argument('--settle', type=int, default=500)
+	frames = commands.add_parser(
+		'frames', help='capture screen frames while performing one UI step')
+	step = frames.add_mutually_exclusive_group(required=True)
+	step.add_argument('--keys', nargs='+', metavar='CHORD')
+	step.add_argument('--restore', action='store_true')
+	frames.add_argument('--duration', type=_bounded_int(1), default=1500,
+		metavar='MS')
+	frames.add_argument('--interval', type=_bounded_int(0), default=0,
+		metavar='MS')
+	frames.add_argument('--max-frames', type=_bounded_int(1), default=120)
+	frames.add_argument('--save-dir')
+	frames.add_argument('--minimized-wait', type=_bounded_int(0), default=500,
+		metavar='MS')
 	for name in ('key-down', 'key-up'):
 		modifier = commands.add_parser(name)
 		modifier.add_argument('modifier')

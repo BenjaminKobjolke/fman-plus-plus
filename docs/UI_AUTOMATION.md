@@ -799,6 +799,87 @@ The two `Down` presses extend the range; `Up` backtracks while Shift is still
 held. Releasing Shift ends the gesture; the final three commands demonstrate
 a separate gesture after the release.
 
+### Frame bursts: restore flashes and list flicker
+
+`frames` captures the fman window from the Windows desktop while one UI step
+runs. Use it for a restore or a navigation sequence; each command reports
+brightness measurements for every captured frame and can save the frames as
+PNG files:
+
+```bat
+tools\fman_ui.bat launch --large 20000 --test-editor
+tools\fman_ui.bat frames --restore --interval 16 --save-dir tmp\fman-frames\restore --session <session id>
+tools\fman_ui.bat frames --keys Backspace Enter --interval 16 --save-dir tmp\fman-frames\large --session <session id>
+```
+
+Pass the `session_id` returned by `launch` to each later command. `--restore`
+minimizes fman through its scripting command, waits 500 ms by default, then
+posts the Windows restore message. `--keys` sends the listed chords once
+through the automation API. `--duration` defaults to 1500 ms, `--max-frames`
+to 120, and `--interval` to 0 (capture as fast as possible). An interval such
+as 16 ms spreads frames across the full duration on machines where a minimized
+window can otherwise reach the frame limit early. `--minimized-wait` changes
+the restore delay. Omit `--save-dir` to return measurements without writing
+images.
+
+Each frame reports its index, mean brightness from 0 to 255, brightness spread
+(standard deviation), absolute mean-brightness change from the previous frame,
+and the saved path when present. The summary includes frame count, elapsed time,
+achieved frames per second, the brightest frame and its mean, the frame with
+the largest change and its delta, and `covered`. `covered: true` means another
+process owns the window at its centre point. The driver temporarily makes
+fman's window topmost during the capture so unrelated windows do not obscure
+it.
+
+A bright outlier against a dark steady frame is evidence of a restore flash.
+A low-spread frame can indicate that a list was briefly empty; inspect the
+saved frames for an empty pane or a cursor that jumped to row 1. Brightness
+cannot identify a row cursor by itself. Screen capture uses Windows GDI from
+the driver process: fman's screenshot endpoint uses Qt's `grab()`, which does
+not include the Windows class brush behind an undrawn window. Capture also
+runs outside fman's GUI thread so it does not block the repaint being measured.
+
+To reproduce the unfixed white restore fill in a normal test session, start
+with the test editor and read the theme's current `main_window_bg` and
+`button_bg` values. Set `window_bg` to white and pin those two painted
+background colors to their existing dark values:
+
+```bat
+tools\fman_ui.bat command edit_theme --settle 2000 --session <session id>
+tools\fman_ui.bat editor-file --set colors.window_bg=#ffffff --set colors.main_window_bg=#444444 --set colors.button_bg=#292929 --session <session id>
+tools\fman_ui.bat screenshot tmp\fman-frames\painted-window.png --session <session id>
+tools\fman_ui.bat frames --restore --interval 16 --save-dir tmp\fman-frames\white-brush-1 --session <session id>
+```
+
+Replace `#444444` and `#292929` with the values read from the active theme.
+The screenshot should still show the painted fman interface in dark colors.
+Commit `d14dbea3` sets the Windows class brush from `window_bg`; without that
+fix, Windows uses the default white brush while the window is restoring. A
+white `window_bg` therefore recreates that fill, while the two pinned colors
+keep the Qt-painted interface dark. Repeat the white-brush restore three
+times, then remove the overrides and repeat with the dark brush:
+
+```bat
+tools\fman_ui.bat frames --restore --interval 16 --save-dir tmp\fman-frames\white-brush-2 --session <session id>
+tools\fman_ui.bat frames --restore --interval 16 --save-dir tmp\fman-frames\white-brush-3 --session <session id>
+tools\fman_ui.bat editor-file --remove colors.window_bg --remove colors.main_window_bg --remove colors.button_bg --session <session id>
+tools\fman_ui.bat frames --restore --interval 16 --save-dir tmp\fman-frames\dark-brush-1 --session <session id>
+tools\fman_ui.bat frames --restore --interval 16 --save-dir tmp\fman-frames\dark-brush-2 --session <session id>
+tools\fman_ui.bat frames --restore --interval 16 --save-dir tmp\fman-frames\dark-brush-3 --session <session id>
+tools\fman_ui.bat close --session <session id>
+```
+
+On the current Windows build, the fixed dark restore averaged 21.0 fps and the
+large-folder `Backspace Enter` capture averaged 15.7 fps. The white-brush runs
+captured 22.6, 21.3 and 21.1 fps. One of three contained a bright flash frame:
+its mean was 239.5, 194.3 points above that run's median of 45.2. The other
+two runs did not catch a bright outlier. The dark-brush runs captured 21.3,
+21.1 and 21.1 fps and showed no comparable outlier; their brightest frames
+were at most 9.3 points above their run medians. Thus the capture rate caught
+the white-brush flash in some, but not all, runs. A run without a bright frame
+does not prove that no flash occurred, so the #2957 judgment remains partly
+human.
+
 ```bat
 tools\fman_ui.bat launch
 tools\fman_ui.bat launch --left C:\scratch\left --right C:\scratch\right

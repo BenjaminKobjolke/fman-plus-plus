@@ -10,6 +10,7 @@ from urllib.error import URLError
 
 from editor_file import run_editor_file
 from file_contents import pane_path, resolve_file_url, run_file_contents
+from frame_burst import run_frames
 from guards import fence_roots, guard_drop_sources, guard_input, is_inside
 from fixtures import (
 	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_CONTENT, MAPPED_DRIVE_FILE,
@@ -199,6 +200,8 @@ _HANDLERS = {
 	'command': _command,
 	'keys': lambda call: call.post_and_settle(
 		'/v1/keys', {'keys': call.args.chords}),
+	'frames': lambda call: run_frames(
+		call.args, call.session, call.api),
 	'key-down': lambda call: call.post_and_settle(
 		'/v1/keys', {'key_down': call.args.modifier}),
 	'key-up': lambda call: call.post_and_settle(

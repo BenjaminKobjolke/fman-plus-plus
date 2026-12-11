@@ -26,7 +26,7 @@ import test_fman_ui_driver
 import test_fman_ui_driver_actions
 import test_fman_ui_session_select
 import test_fman_ui_test_editor
-import test_fman_ui_file_contents
+import test_fman_ui_frames
 import test_fman_ui_theme_reload
 from parser import parser
 import fman_ui
@@ -182,6 +182,10 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_window_size.WindowSizeTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_session_select.SessionSelectTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_frames.FrameCaptureTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_frames.FrameBurstTest))
 	for case in (
 			test_fman_ui_test_editor.TestEditorSettingTest,
 			test_fman_ui_test_editor.TestEditorRecordTest,
