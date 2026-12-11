@@ -22,6 +22,26 @@ DRIVE_OVERVIEW_COMMANDS = frozenset((
 	'move_cursor_end', 'show_explorer_properties', 'go_back',
 ))
 DRIVE_OVERVIEW_KEYS = frozenset(('Up', 'Down', 'Home', 'End'))
+_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+
+
+def regular_file_inside(
+	path: Path | str, root: Path | str, owner: str,
+) -> Path:
+	requested = Path(path)
+	try:
+		file_stat = requested.lstat()
+		resolved = requested.resolve(strict=True)
+		root = Path(root).resolve(strict=True)
+	except OSError as error:
+		raise ValueError('%s accepts only existing files in %s: %s' % (
+			owner, root, error)) from error
+	if requested.is_symlink() or getattr(
+			file_stat, 'st_file_attributes', 0) & _FILE_ATTRIBUTE_REPARSE_POINT:
+		raise ValueError('%s refuses linked files.' % owner)
+	if not resolved.is_file() or not resolved.is_relative_to(root):
+		raise ValueError('%s accepts only regular files in %s.' % (owner, root))
+	return resolved
 
 
 def fence_roots(session):

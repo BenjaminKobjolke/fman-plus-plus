@@ -2,6 +2,7 @@
 
 import argparse
 
+from file_contents import DEFAULT_PREVIEW_BYTES
 from window_size import MIN_HEIGHT, MIN_WIDTH
 
 
@@ -74,6 +75,13 @@ def parser():
 		help="write the same file instead of an atomic replace")
 	editor_file.add_argument('--settle', type=int, default=5000,
 		help="longest wait in ms for fman's theme reload message after a save")
+	file_contents = commands.add_parser('file-contents',
+		help='read and hash a file inside the automation session')
+	file_contents.add_argument('file', help='absolute path, or a file name in '
+		'the --pane folder; must be inside the session folder')
+	file_contents.add_argument('--pane', type=int, default=0)
+	file_contents.add_argument('--bytes', type=int, default=DEFAULT_PREVIEW_BYTES,
+		help='how many leading bytes to return as text')
 	viewer = commands.add_parser('viewer')
 	viewer.add_argument('--pane', type=int, default=0)
 	command = commands.add_parser('command')

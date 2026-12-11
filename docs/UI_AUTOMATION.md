@@ -415,6 +415,50 @@ session's `profile` folder and refuse symbolic links and other reparse points,
 so nothing outside the temporary session is read or written. `editor-file`
 fails with a clear error when nothing was opened with the test editor yet.
 
+## Read a file: `file-contents`
+
+`file-contents <file>` reads and hashes a file. `<file>` can be an absolute
+path or a name in the folder shown in `--pane` (default pane 0). `--bytes`
+sets the number of leading bytes returned as UTF-8 text (default 4096); invalid
+sequences are replaced, and `truncated` says whether the file was longer.
+The result has `{path, size, sha256, text, truncated, archive_member}`. The
+size and SHA-256 cover the whole file even when the text preview is shorter.
+
+Reads are limited to regular files under the temporary session folder. The
+command refuses symbolic links and other reparse points, and refuses files in
+caller-provided `--left` or `--right` folders. If the session has an
+`archive.zip` and a non-directory member has the same basename, `archive_member`
+contains its name, size, SHA-256 and whether both values match. It is `null`
+when there is no such member. For a small fixture member named
+`file_NNNNN.txt`, the expected text is `archive fixture N` followed by a
+newline, where `N` is the number in the filename. Hashing `large_file.bin`
+reads its 4 GiB contents twice and takes a while.
+
+## Example: copy several files out of an archive (validation task #2779)
+
+This example checks two root-level archive files after copying them into the
+right pane:
+
+```bat
+tools\fman_ui.bat launch --archive 6
+tools\fman_ui.bat click --file archive.zip --double --pane 0
+tools\fman_ui.bat files --pane 0
+tools\fman_ui.bat click --file file_00000.txt --pane 0
+tools\fman_ui.bat keys Ins Ins
+tools\fman_ui.bat keys F5
+tools\fman_ui.bat dialog
+tools\fman_ui.bat keys Return
+tools\fman_ui.bat files --pane 1
+tools\fman_ui.bat file-contents --pane 1 file_00000.txt
+tools\fman_ui.bat file-contents --pane 1 file_00005.txt
+tools\fman_ui.bat close
+```
+
+Pass the `session_id` returned by `launch` with `--session` on every later
+command. The two `file-contents` results should point into pane 1's session
+folder and show text `archive fixture 0\n` and `archive fixture 5\n`, each
+with size 18 bytes and `archive_member.matches: true`.
+
 ## Example: change theme colors (validation task #2935)
 
 Edit theme writes a copy of the current theme to the profile's `Themes` folder
@@ -477,7 +521,7 @@ The tickets watcher's validation agent finds this driver through the
 paths must stay real files inside
 the checkout or the watcher ignores the key. Agents may use `--large`, `--deep`,
 `--archive`, `--network-share`, `--mapped-drive`, `read-check`,
-`--core-settings`, `--test-editor`, `editor-file`, `--drop-plugin`, `drop`,
+`--core-settings`, `--test-editor`, `editor-file`, `file-contents`, `--drop-plugin`, `drop`,
 `drag-file` and `restart` to
 check settings across a restart; these options stay inside the temporary fixture
 and profile. Agents may use the `installer` actions for the Windows installer

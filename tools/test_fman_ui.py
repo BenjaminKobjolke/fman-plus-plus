@@ -26,6 +26,7 @@ import test_fman_ui_driver
 import test_fman_ui_driver_actions
 import test_fman_ui_session_select
 import test_fman_ui_test_editor
+import test_fman_ui_file_contents
 import test_fman_ui_theme_reload
 from parser import parser
 import fman_ui

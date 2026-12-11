@@ -13,9 +13,9 @@ import sys
 import tempfile
 
 from fixtures import TEST_EDITOR_RECEIPT
+from guards import regular_file_inside
 
 _IS_WINDOWS = os.name == 'nt'
-_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
 
 
 def editor_python() -> str:
@@ -54,21 +54,8 @@ def with_test_editor(
 
 
 def profile_file(path: Path | str, session_root: Path | str) -> Path:
-	requested = Path(path)
-	try:
-		file_stat = requested.lstat()
-		resolved = requested.resolve(strict=True)
-		profile = (Path(session_root) / 'profile').resolve(strict=True)
-	except OSError as error:
-		raise ValueError('The test editor accepts only existing files in '
-			'the session profile: %s' % error) from error
-	if requested.is_symlink() or getattr(
-			file_stat, 'st_file_attributes', 0) & _FILE_ATTRIBUTE_REPARSE_POINT:
-		raise ValueError('The test editor refuses linked files.')
-	if not resolved.is_file() or not resolved.is_relative_to(profile):
-		raise ValueError('The test editor accepts only regular files in the '
-			'session profile.')
-	return resolved
+	return regular_file_inside(
+		path, Path(session_root) / 'profile', 'The test editor')
 
 
 def write_json_atomic(path: Path, data: object) -> None:

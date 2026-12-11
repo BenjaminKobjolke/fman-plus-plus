@@ -7,9 +7,9 @@ import os
 from pathlib import Path
 import time
 from urllib.error import URLError
-from urllib.parse import urlsplit
 
 from editor_file import run_editor_file
+from file_contents import pane_path, resolve_file_url, run_file_contents
 from guards import fence_roots, guard_drop_sources, guard_input, is_inside
 from fixtures import (
 	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_CONTENT, MAPPED_DRIVE_FILE,
@@ -84,7 +84,7 @@ def _running_command(call, error):
 def _click(call):
 	args = call.args
 	if args.file is not None:
-		pane_index, file_url = _resolve_file_url(
+		pane_index, file_url = resolve_file_url(
 			call.state, args.pane, args.file)
 		payload = {'pane': pane_index, 'file': file_url}
 	elif args.y is None:
@@ -127,14 +127,14 @@ def _drop(call):
 def _drag_file(call):
 	args, state = call.args, call.state
 	source_pane = args.pane
-	_pane_path(state, args.to_pane)
+	pane_path(state, args.to_pane)
 	files = [
-		_resolve_file_url(state, source_pane, file_name)[1]
+		resolve_file_url(state, source_pane, file_name)[1]
 		for file_name in args.file
 	]
 	onto = None
 	if args.onto is not None:
-		onto = _resolve_file_url(state, args.to_pane, args.onto)[1]
+		onto = resolve_file_url(state, args.to_pane, args.onto)[1]
 	return call.post_and_settle('/v1/drag-files', {
 		'source_pane': source_pane,
 		'files': files,
@@ -185,6 +185,8 @@ _HANDLERS = {
 	'read-check': lambda call: _read_check(call.session, call.state, call.api),
 	'editor-file': lambda call: run_editor_file(
 		call.args, call.session, call.api),
+	'file-contents': lambda call: run_file_contents(
+		call.args, call.session, lambda: call.get('/v1/state')),
 	'state': lambda call: call.get('/v1/state'),
 	'commands': lambda call: call.get('/v1/commands'),
 	'files': lambda call: call.get('/v1/files?pane=%d' % call.args.pane),
@@ -252,16 +254,3 @@ def _read_check(session, state, api):
 					'content': receipt['content']}
 		time.sleep(.1)
 	raise RuntimeError('The Open with test app did not confirm the mapped fixture.')
-
-
-def _resolve_file_url(state, pane_index, file_name):
-	base = _pane_path(state, pane_index).rstrip('/') + '/'
-	if not urlsplit(file_name).scheme:
-		file_name = base + file_name
-	return pane_index, file_name
-
-
-def _pane_path(state, pane_index):
-	if pane_index < 0 or pane_index >= len(state['panes']):
-		raise RuntimeError('Pane index is out of range.')
-	return state['panes'][pane_index]['path']
