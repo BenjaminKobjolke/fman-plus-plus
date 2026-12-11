@@ -27,6 +27,7 @@ from fman import DirectoryPaneCommand, DirectoryPaneListener, NO, YES, \
 	submit_task
 from fman.fs import makedirs
 from fman.url import as_human_readable, join, splitscheme
+from fman.impl.transfer_summary import STATUS_TIMEOUT, TransferSummary, TransferVerb
 # os.path.basename, not fman.url's: this is what core/commands/__init__.py
 # used before this module existed (its later `from os.path import basename`
 # shadowed the URL one for the whole file).
@@ -82,16 +83,26 @@ class _TreeCommand(DirectoryPaneCommand):
 			else:
 				self._run(files, dest_dir, dest_name, transfers)
 	def _run(self, files, dest_dir, dest_name, transfers):
+		self._transfer_summary = self._new_transfer_summary(files, dest_dir)
 		# Check destination state when this operation reaches the queue head.
 		destinations_that_existed = {
 			dest_url for _, dest_url in transfers
 			if fman.fs.exists(dest_url)
 		}
 		operation = None
-		if not self._call_elevated(files, dest_dir, dest_name):
+		elevated = self._call_elevated(files, dest_dir, dest_name)
+		if elevated and self._transfer_summary:
+			self._transfer_summary.mark_incomplete()
+		if not elevated:
 			if not fman.fs.exists(dest_dir):
 				makedirs(dest_dir, exist_ok=True)
 			operation = self._call(files, dest_dir, dest_name)
+		if self._transfer_summary:
+			if operation is None:
+				self._transfer_summary.mark_incomplete()
+			message = self._transfer_summary.finish()
+			if message:
+				fman.show_status_message(message, timeout_secs=STATUS_TIMEOUT)
 		if operation is not None:
 			transfers = tuple(
 				(src, operation.renamed_dests.get(dest, dest))
@@ -113,6 +124,8 @@ class _TreeCommand(DirectoryPaneCommand):
 		)
 	def _record_operation(self, transfers, destinations_that_existed):
 		pass
+	def _new_transfer_summary(self, files, dest_dir):
+		return None
 	def _call(self, files, dest_dir, dest_name=None):
 		raise NotImplementedError()
 	def _call_elevated(self, files, dest_dir, dest_name):
@@ -237,13 +250,26 @@ def _split(url):
 
 class Copy(_TreeCommand):
 	_confirm_setting = CONFIRM_COPY
+	_archive_schemes = {'zip://', '7z://', 'tar://', 'rar://', 'ctar://'}
+
+	def _new_transfer_summary(self, files, dest_dir):
+		dest_scheme = splitscheme(dest_dir)[0]
+		source_schemes = {splitscheme(file_)[0] for file_ in files}
+		verb = (
+			TransferVerb.EXTRACT
+			if dest_scheme == 'file://' and source_schemes and
+			source_schemes <= self._archive_schemes
+			else TransferVerb.COPY
+		)
+		return TransferSummary(verb)
 
 	def _call(self, files, dest_dir, dest_name=None):
 		on_file_done = self._deselect if \
 			self._files_from_selection and deselect_after_transfer_enabled() \
 			else None
 		operation = CopyFiles(
-			files, dest_dir, dest_name, on_file_done=on_file_done
+			files, dest_dir, dest_name, on_file_done=on_file_done,
+			summary=getattr(self, '_transfer_summary', None)
 		)
 		submit_task(operation)
 		return operation
@@ -264,8 +290,14 @@ class Copy(_TreeCommand):
 class Move(_TreeCommand):
 	_confirm_setting = CONFIRM_MOVE
 
+	def _new_transfer_summary(self, files, dest_dir):
+		return TransferSummary(TransferVerb.MOVE)
+
 	def _call(self, files, dest_dir, dest_name=None):
-		operation = MoveFiles(files, dest_dir, dest_name)
+		operation = MoveFiles(
+			files, dest_dir, dest_name,
+			summary=getattr(self, '_transfer_summary', None)
+		)
 		submit_task(operation)
 		return operation
 	def _call_elevated(self, files, dest_dir, dest_name):

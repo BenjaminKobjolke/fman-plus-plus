@@ -2,10 +2,9 @@
 
 import ntpath
 import os
-from time import monotonic
-
 import fman
 from fman.url import as_url
+from fman.impl.transfer_summary import STATUS_TIMEOUT, TransferSummary, TransferVerb
 
 from . import logs, planner, windows
 from .jobs import Plan, exit_description
@@ -13,18 +12,30 @@ from .paths import native_path
 
 
 TRANSFER_TIMEOUT = 24 * 60 * 60
-STATUS_TIMEOUT = 8
 
 
 class Transfer(fman.Task):
 	def __init__(self, title: str, plan: Plan, log_path: str | None,
-			executable: str) -> None:
+			executable: str, summary: TransferSummary | None = None) -> None:
 		super().__init__(title, size=max(1, len(plan.jobs)), fn=self._perform)
 		self.plan = plan
 		self.log_path = log_path
 		self.executable = executable
+		self._summary = summary
+		self._add_selected_sources()
 		self.summary = ''
-		self._last_text = 0.0
+		self._last_text = -1.0
+		self._result_codes: list[int] = []
+
+	def _add_selected_sources(self) -> None:
+		if self._summary is None:
+			return
+		seen = set()
+		for job in self.plan.jobs:
+			for entry in job.entries:
+				if entry.path not in seen:
+					self._summary.add_selection(entry.path, entry.is_dir)
+					seen.add(entry.path)
 
 	def _sync_comments(self) -> None:
 		pairs = []
@@ -50,19 +61,24 @@ class Transfer(fman.Task):
 
 	def _check(self) -> None:
 		self.check_canceled()
-		now = monotonic()
-		if now - self._last_text >= 1:
+		elapsed = self._summary.elapsed_seconds
+		if elapsed - self._last_text >= 1:
 			verb = 'Moving' if self.plan.move else 'Copying'
-			elapsed = int(now - self._started)
+			seconds = int(elapsed)
 			self.set_text('%s with Robocopy — %02d:%02d:%02d elapsed' % (
-				verb, elapsed // 3600, elapsed // 60 % 60, elapsed % 60))
-			self._last_text = now
+				verb, seconds // 3600, seconds // 60 % 60, seconds % 60))
+			self._last_text = elapsed
 
 	def _perform(self) -> None:
-		self._started = monotonic()
-		self._last_text = 0
+		if self._summary is None:
+			self._summary = TransferSummary(
+				TransferVerb.MOVE if self.plan.move else TransferVerb.COPY
+			)
+			self._add_selected_sources()
+		self._last_text = -1.0
 		transfer_log = None
 		results: list[str] = []
+		failed = False
 		try:
 			transfer_log = (
 				logs.TransferLog(self.log_path, str(self))
@@ -79,21 +95,34 @@ class Transfer(fman.Task):
 					check=self._check, timeout=TRANSFER_TIMEOUT,
 				)
 				results.append(exit_description(code))
+				self._result_codes.append(code)
 				self.set_progress(index)
 				if code >= 8:
+					failed = True
 					details = output[-1500:].strip()
 					message = '%s failed. %s' % (str(self), exit_description(code))
 					if details:
 						message += '\n\n' + details
 					self.show_alert(message)
 					break
-			self._sync_comments()
+			present = unknown = 0
+			if self.plan.move:
+				present, unknown, _examples = planner.remaining(
+					(entry for job in self.plan.jobs for entry in job.entries),
+					self.check_canceled,
+				)
+			self._summary.freeze()
 			self.summary = '%s: %s' % (
 				'Robocopy move' if self.plan.move else 'Robocopy copy',
 				'; '.join(results) if results else 'No work was needed',
 			)
-			fman.show_status_message(self.summary, timeout_secs=STATUS_TIMEOUT)
+			self._sync_comments()
+			fman.show_status_message(
+				self._status_message(failed, present, unknown),
+				timeout_secs=STATUS_TIMEOUT,
+			)
 		except fman.Task.Canceled:
+			self._summary.freeze()
 			self._sync_comments()
 			present, unknown, examples = planner.remaining(
 				(entry for job in self.plan.jobs for entry in job.entries), lambda: None
@@ -125,4 +154,31 @@ class Transfer(fman.Task):
 						transfer_log.prune(self.plan.settings.log_retention_count)
 					except OSError as error:
 						self.show_alert('Could not prune Robocopy logs: %s' % error)
+
+	def _status_message(self, failed: bool, present: int, unknown: int) -> str:
+		verb = 'move' if self.plan.move else 'copy'
+		elapsed = self._summary.elapsed_seconds
+		if failed:
+			return 'Robocopy %s stopped with errors for %s in %.1f s' % (
+				verb, self._summary.selection_text, elapsed
+			)
+		if any(code & 4 for code in self._result_codes):
+			return 'Robocopy %s finished with mismatches for %s in %.1f s' % (
+				verb, self._summary.selection_text, elapsed
+			)
+		if present or unknown:
+			return (
+				'Robocopy move finished with %d selected source items '
+				'still present%s in %.1f s'
+			) % (
+				present,
+				' or unchecked' if unknown else '',
+				elapsed,
+			)
+		if not any(code & 1 for code in self._result_codes):
+			gerund = 'moving' if self.plan.move else 'copying'
+			return 'No files needed %s in %.1f s' % (gerund, elapsed)
+		return 'Robocopy %s completed for %s in %.1f s' % (
+			verb, self._summary.selection_text, elapsed
+		)
 

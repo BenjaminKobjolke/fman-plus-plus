@@ -29,7 +29,7 @@ class FileTreeOperation(FileTreeGathering, Task):
 
 	def __init__(
 		self, descr_verb, files, dest_dir, dest_name=None, fs=fman.fs,
-		on_file_done=None
+		on_file_done=None, summary=None
 	):
 		if dest_name and len(files) > 1:
 			raise ValueError(
@@ -66,6 +66,7 @@ class FileTreeOperation(FileTreeGathering, Task):
 		)
 		self._skipped_errors = SkippedErrors()
 		self._failed_transfers = FailedTransfers()
+		self._summary = summary
 	def _transfer(self, src, dest):
 		raise NotImplementedError()
 	def _failure_text(self, task, error):
@@ -116,8 +117,19 @@ class FileTreeOperation(FileTreeGathering, Task):
 				self._gather_aborted or self._gather_canceled or
 				self._gather_exception or self._dialog.was_canceled()
 			):
-				self._retry_failed()
+				if not self._retry_failed() and self._summary:
+					self._summary.mark_incomplete()
+		except BaseException:
+			if self._summary:
+				self._summary.mark_incomplete()
+			raise
 		finally:
+			if self._summary and (
+				self._gather_aborted or self._gather_canceled or
+				self._gather_exception or self._ended_early or
+				self._dialog.was_canceled()
+			):
+				self._summary.mark_incomplete()
 			text = self._skipped_errors.report(self.get_title())
 			if text:
 				self.show_alert(text, OK, OK)
@@ -151,6 +163,7 @@ class FileTreeOperation(FileTreeGathering, Task):
 	# called.
 	def _retry_failed(self):
 		failures = self._failed_transfers.take()
+		unresolved = False
 		while failures:
 			# Qt can omit the Yes label when this retry prompt is shown again.
 			answer = self.show_alert(
@@ -159,7 +172,8 @@ class FileTreeOperation(FileTreeGathering, Task):
 				button_texts={YES: 'Yes', NO: 'No'}
 			)
 			if not answer & YES:
-				return
+				unresolved = True
+				break
 			for task, _failure in failures:
 				self.check_canceled()
 				progress = _RetryProgressDialog(self._dialog)
@@ -172,6 +186,7 @@ class FileTreeOperation(FileTreeGathering, Task):
 				else:
 					self._on_task_done(task)
 			failures = self._failed_transfers.take()
+		return not unresolved and not failures
 	def _run_one(self, worker, task, is_last):
 		# When the transfers end early, the walk must stop too: the other
 		# workers wait for its end of the queue.
@@ -236,6 +251,8 @@ class MoveFiles(FileTreeOperation):
 	def _on_task_done(self, task):
 		self._rollback.record(task)
 	def _run_rollback(self):
+		if self._summary:
+			self._summary.mark_incomplete()
 		self.set_text('Moving files back...')
 		failed_urls = self._rollback.run(self._fs)
 		if failed_urls:

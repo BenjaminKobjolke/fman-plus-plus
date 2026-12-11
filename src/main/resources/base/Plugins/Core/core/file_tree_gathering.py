@@ -64,17 +64,26 @@ class FileTreeGathering:
 	def _gather_item(self, src, is_last, samefile_renames):
 		dest = self._get_dest_url(src)
 		if src in samefile_renames:
+			if self._summary:
+				try:
+					self._summary.add_selection(src, self._fs.is_dir(src))
+				except OSError:
+					self._summary.mark_incomplete()
 			self._enqueue(self._prepare_transfer(src, dest))
 			return True
 		try:
 			is_dir = self._fs.is_dir(src)
 		except OSError as e:
+			if self._summary:
+				self._summary.mark_incomplete()
 			error_message = 'Could not %s %s' % \
 							(self._descr_verb, as_human_readable(src))
 			if self._handle_exception(error_message, is_last, e):
 				self._completion.mark_incomplete()
 				return True
 			return False
+		if self._summary:
+			self._summary.add_selection(src, is_dir)
 		if is_dir:
 			if self._fs.exists(dest):
 				return self._merge_directory(src)
@@ -85,6 +94,8 @@ class FileTreeGathering:
 				return False
 			if dest is None:
 				self._completion.mark_incomplete()
+				if self._summary:
+					self._summary.mark_incomplete()
 				return True
 			if self._batch_transfers:
 				self._pending_transfers.append((
@@ -100,6 +111,8 @@ class FileTreeGathering:
 			try:
 				src_is_dir = self._fs.is_dir(file_url)
 			except OSError:
+				if self._summary:
+					self._summary.mark_incomplete()
 				src_is_dir = False
 			dst = self._get_dest_url(file_url)
 			known = self._taken_in_listing(dst, names)
@@ -119,6 +132,8 @@ class FileTreeGathering:
 					return False
 				if dst is None:
 					self._completion.mark_incomplete()
+					if self._summary:
+						self._summary.mark_incomplete()
 					continue
 				self._enqueue(self._prepare_transfer(file_url, dst))
 		if self._does_postprocess_directory():
@@ -272,6 +287,8 @@ class FileTreeGathering:
 				items.append(item)
 		return items
 	def _handle_exception(self, message, is_last, exc):
+		if self._summary:
+			self._summary.mark_incomplete()
 		with self._alert_lock:
 			return self._ask_continue(message, is_last, exc)
 	def _ask_continue(self, message, is_last, exc):

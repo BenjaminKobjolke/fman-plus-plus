@@ -8,6 +8,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from fman.url import as_url
+from fman.impl.transfer_summary import TransferSummary, TransferVerb
 
 from robocopy_plugin.jobs import Job, Plan, Source
 from robocopy_plugin.settings import Settings
@@ -137,6 +138,39 @@ class TransferTest(TestCase):
 		set_progress.assert_called_with(1)
 		show_alert.assert_not_called()
 		self.assertIn('Robocopy copy', status.call_args.args[0])
+		self.assertIn('completed for 1 selected file', status.call_args.args[0])
+		status.assert_called_once()
+
+	def test_status_distinguishes_noop_mismatch_and_failure(self):
+		transfer = Transfer('Copy with robocopy', self._plan(), None, 'robocopy.exe')
+		transfer._summary = TransferSummary(TransferVerb.COPY, clock=lambda: 0.0)
+		transfer._summary.add_selection('one', False)
+		transfer._summary.freeze()
+		transfer._result_codes = [0]
+		self.assertEqual(
+			'No files needed copying in 0.0 s',
+			transfer._status_message(False, 0, 0),
+		)
+		transfer._result_codes = [5]
+		self.assertIn('finished with mismatches', transfer._status_message(False, 0, 0))
+		self.assertIn('stopped with errors', transfer._status_message(True, 0, 0))
+
+	def test_status_qualifies_partial_move_and_never_claims_copied_total(self):
+		plan = self._plan_for_paths(
+			r'C:\src', r'C:\dst',
+			(Source(r'C:\src\folder', 'folder', True, (1, 2, 3)),), True
+		)
+		transfer = Transfer('Move with robocopy', plan, None, 'robocopy.exe')
+		transfer._summary = TransferSummary(TransferVerb.MOVE, clock=lambda: 0.0)
+		transfer._summary.add_selection('folder', True)
+		transfer._summary.freeze()
+		transfer._result_codes = [1]
+		self.assertIn('source items still present', transfer._status_message(False, 1, 0))
+		self.assertIn('1 selected folder', transfer._status_message(False, 0, 0))
+		transfer._result_codes = [0]
+		self.assertEqual(
+			'No files needed moving in 0.0 s', transfer._status_message(False, 0, 0)
+		)
 
 	@patch('robocopy_plugin.transfer.windows.run', return_value=(1, 'copied'))
 	@patch('robocopy_plugin.transfer.planner.recheck')

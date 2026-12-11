@@ -5,6 +5,7 @@ from core.tests import StubUI
 from core.util import filenotfounderror
 from fman import OK, YES, NO, PLATFORM
 from fman.url import join, as_human_readable, as_url
+from fman.impl.transfer_summary import TransferSummary
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -352,6 +353,43 @@ class QueuedTransferTest(TestCase):
 				), patch('core.commands.transfer.run_queued'):
 					command(files=[self._SRC], dest_dir='file:///dest')
 				command._confirm_tree_operation.assert_called_once()
+
+	def test_copy_summary_starts_when_queued_work_reaches_the_head(self):
+		command = Copy(Mock())
+		command._confirm_tree_operation = Mock(
+			return_value=('file:///dest', None)
+		)
+		command._call_elevated = Mock(return_value=False)
+		command._record_operation = Mock()
+		queued = []
+		now = [0.0]
+		def perform(files, dest_dir, dest_name):
+			command._transfer_summary.add_selection(files[0], False)
+			now[0] += 1.0
+			return Mock(renamed_dests={})
+		command._call = Mock(side_effect=perform)
+		with (
+			patch('core.commands.transfer.TransferSummary',
+				side_effect=lambda verb: TransferSummary(
+					verb, clock=lambda: now[0]
+				)),
+			patch('core.commands.transfer.run_queued',
+				side_effect=lambda _title, callback: queued.append(callback)),
+			patch('core.commands.transfer.fman.fs.exists', return_value=True),
+			patch('core.commands.transfer.fman.show_status_message') as status,
+		):
+			command(files=[self._SRC], dest_dir='file:///dest')
+			now[0] = 50.0
+			queued[0]()
+
+		status.assert_called_once_with('Copied 1 file in 1.0 s', timeout_secs=8)
+
+	def test_copy_from_archive_uses_extracted_label(self):
+		summary = Copy(Mock())._new_transfer_summary(
+			['zip:///archive.zip/one.txt'], 'file:///destination'
+		)
+		summary.add_selection('zip:///archive.zip/one.txt', False)
+		self.assertEqual('Extracted 1 file in 0.0 s', summary.finish())
 
 	def test_symlink_keeps_prompt_when_confirmation_is_disabled(self):
 		command = Symlink(Mock())

@@ -6,6 +6,7 @@ import os
 import fman
 from fman import DirectoryPaneCommand, PLATFORM
 from fman.url import as_human_readable
+from fman.impl.transfer_summary import TransferSummary, TransferVerb
 
 from . import logs, planner, windows
 from .settings import Settings
@@ -69,6 +70,9 @@ def _invoke(action: str, command: DirectoryPaneCommand) -> None:
 		queue_title = '%s to %s' % (title, destination)
 
 		def run_transfer():
+			summary = TransferSummary(
+				TransferVerb.MOVE if action == 'move' else TransferVerb.COPY
+			)
 			settings = Settings.load(fman.load_json(_SETTINGS_NAME, {}))
 			executable = windows.executable()
 			log_path = (
@@ -79,7 +83,7 @@ def _invoke(action: str, command: DirectoryPaneCommand) -> None:
 				pane.get_path(), selected, destination, executable, settings,
 				move=action == 'move', log=log_path)
 			planner.probe(executable, settings)
-			transfer = Transfer(title, plan, log_path, executable)
+			transfer = Transfer(title, plan, log_path, executable, summary)
 			fman.submit_task(transfer)
 			_refresh(command)
 

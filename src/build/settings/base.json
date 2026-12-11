@@ -56,7 +56,8 @@
 		"xml.dom",
 		"xml.dom.minidom",
 		"psutil",
-		"fman.impl.update_countdown"
+		"fman.impl.update_countdown",
+		"fman.impl.transfer_summary"
 	],
 	"extra_pyinstaller_args": [
 		"--additional-hooks-dir",

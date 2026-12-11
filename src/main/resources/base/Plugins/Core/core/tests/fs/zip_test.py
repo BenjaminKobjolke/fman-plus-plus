@@ -2,6 +2,9 @@ from errno import ENOENT
 from core.fs import archive_password
 from core.fs.zip import ZipFileSystem, SevenZipFileSystem, SEVEN_ZIP_BINARY
 from core.fs.move_by_copy import MoveByCopy
+from core.fileoperations import CopyFiles
+from core.tests.mock_progress_dialog import MockProgressDialog
+from fman.impl.transfer_summary import TransferSummary, TransferVerb
 import core.fs.zip as zip_module
 from core.tests import StubFS
 from datetime import date, datetime
@@ -924,6 +927,7 @@ class ZipFileSystemTest(TestCase):
 		super().setUp()
 		archive_password.clear()
 		fman_fs = StubFS()
+		self._fman_fs = fman_fs
 		self._fs = ZipFileSystem(fman_fs, {'.zip'})
 		fman_fs.add_child(self._fs)
 		self._tmp_dir = TemporaryDirectory()
@@ -940,6 +944,29 @@ class ZipFileSystemTest(TestCase):
 			'ZipFileTest/Directory/Subdirectory/file 3.txt'
 		)
 		self.maxDiff = None
+	def test_core_copy_reports_single_archive_extraction(self):
+		self._assert_core_archive_copy(
+			('one.txt',), 'Extracted 1 file in '
+		)
+	def test_core_copy_reports_batched_archive_extraction(self):
+		self._assert_core_archive_copy(
+			('one.txt', 'two.txt'), 'Extracted 2 files in '
+		)
+	def _assert_core_archive_copy(self, paths, expected_prefix):
+		with TemporaryDirectory() as destination:
+			archive = os.path.join(destination, 'transfer.zip')
+			with ZipFile(archive, 'w') as archive_file:
+				for path in ('one.txt', 'two.txt'):
+					archive_file.writestr(path, path)
+			sources = [self._archive_url(archive, path, '.zip') for path in paths]
+			summary = TransferSummary(TransferVerb.EXTRACT)
+			operation = CopyFiles(
+				sources, as_url(destination), fs=self._fman_fs, summary=summary
+			)
+			operation._dialog = MockProgressDialog(self)
+			operation()
+			operation._dialog.verify_expected_dialogs_were_shown()
+		self.assertTrue(summary.finish().startswith(expected_prefix))
 	def tearDown(self):
 		archive_password.clear()
 		self._tmp_dir.cleanup()
