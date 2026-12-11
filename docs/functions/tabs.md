@@ -37,6 +37,7 @@ macOS `Ctrl` is `Cmd`. None of the commands work in the file viewer.
 
 ## Notes
 
+- Plugins can read and set tabs with `pane.get_tabs()` and `pane.set_tabs()`.
 - A pane's last tab cannot be closed, so the pane never loses its folder.
 - Each pane remembers its last 10 closed tabs for the current session only.
   Removing a whole pane does not add its tabs to that list.

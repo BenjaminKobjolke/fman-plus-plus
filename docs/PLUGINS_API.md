@@ -261,6 +261,11 @@ pane; `[75, 25]` sets a 75/25 split and `[1, 1, 1]` sets three equal panes.
 It raises `ValueError` when the list has the wrong number of values or contains
 an invalid size. Hidden panes are reported as 0 by the getter.
 
+`pane.get_tabs()` returns `(locations, active_index)`, where `locations` are
+the tab URLs. `pane.set_tabs(locations, active_index, callback=None)` replaces
+the pane's tabs and opens the active tab without clearing anything else. It
+raises `ValueError` when the locations or active index are invalid.
+
 ### Editing a file name in place
 
 `pane.edit_name(file_url, selection_start=0, selection_end=None, callback=None)`

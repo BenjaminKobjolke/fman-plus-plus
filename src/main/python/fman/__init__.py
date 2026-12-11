@@ -10,6 +10,9 @@ from .localization import translate
 from .impl.portable import portable_data_directory
 from .impl.view.pane_mount import get_colors, mount_widget, unmount_widget
 from .impl.quicksearch_exit_keys import QuicksearchExit
+from .impl.pane_tabs import (
+	ACTIVE_TAB_KEY, TABS_KEY, PaneTabs, tab_settings
+)
 from .impl.util.qt.thread import run_in_main_thread
 from contextlib import contextmanager
 from numbers import Real
@@ -232,6 +235,22 @@ class DirectoryPane:
 		if method is not None:
 			return method()
 		return self._widget.get_location()
+	def get_tabs(self) -> tuple[list[str], int]:
+		settings = tab_settings(self._widget.get_tabs(), self.get_path())
+		return settings[TABS_KEY], settings[ACTIVE_TAB_KEY]
+	def set_tabs(
+		self, locations: list[str], active_index: int,
+		callback: Optional[Callable] = None
+	) -> None:
+		if not isinstance(locations, list) or not locations \
+				or not all(isinstance(location, str) for location in locations) \
+				or type(active_index) is not int \
+				or not 0 <= active_index < len(locations):
+			raise ValueError('Invalid pane tabs or active index')
+		self._widget.set_tabs(PaneTabs.from_settings(
+			locations, active_index, locations[active_index]
+		))
+		self.set_path(locations[active_index], callback)
 	# TODO: Rename to set_location(...)
 	def set_path(self, dir_url, callback=None, onerror=_set_path_onerror):
 		args = dir_url, '', True

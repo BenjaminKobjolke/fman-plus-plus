@@ -1,4 +1,5 @@
 from fman import DirectoryPane, DirectoryPaneCommand, DirectoryPaneListener
+from fman.impl.pane_tabs import PaneTabs, TabState
 from PyQt5.QtWidgets import QApplication
 from unittest import TestCase
 from unittest.mock import Mock
@@ -208,4 +209,57 @@ class PaneViewStateTest(TestCase):
 
 		self.assertFalse(pane.is_compact_view())
 		self.assertTrue(pane.is_thumbnail_view())
+
+
+class PaneTabsApiTest(TestCase):
+	def test_get_tabs_returns_locations_and_active_index(self):
+		widget = Mock()
+		widget.get_tabs.return_value = PaneTabs(TabState('file:///one'))
+		widget.get_tabs.return_value.open_after_active(TabState('file:///two'))
+		widget.get_tabs.return_value.activate(1)
+		widget._mounted_widget = None
+		widget.get_location.return_value = 'file:///active'
+		pane = DirectoryPane(None, widget, Mock())
+
+		self.assertEqual(
+			(['file:///one', 'file:///active'], 1), pane.get_tabs()
+		)
+
+	def test_set_tabs_replaces_tabs_and_opens_active_location(self):
+		widget = Mock()
+		pane = DirectoryPane(None, widget, Mock())
+		pane.set_path = Mock()
+		callback = Mock()
+
+		pane.set_tabs(['file:///one', 'file:///two'], 1, callback)
+
+		tabs = widget.set_tabs.call_args.args[0]
+		self.assertIsInstance(tabs, PaneTabs)
+		self.assertEqual(['file:///one', 'file:///two'], tabs.to_settings())
+		self.assertEqual(1, tabs.active_index)
+		pane.set_path.assert_called_once_with('file:///two', callback)
+
+	def test_set_tabs_rejects_empty_locations(self):
+		pane = DirectoryPane(None, Mock(), Mock())
+
+		with self.assertRaises(ValueError):
+			pane.set_tabs([], 0)
+
+	def test_set_tabs_rejects_non_string_locations(self):
+		pane = DirectoryPane(None, Mock(), Mock())
+
+		with self.assertRaises(ValueError):
+			pane.set_tabs(['file:///one', None], 0)
+
+	def test_set_tabs_rejects_out_of_range_active_index(self):
+		pane = DirectoryPane(None, Mock(), Mock())
+
+		with self.assertRaises(ValueError):
+			pane.set_tabs(['file:///one'], 1)
+
+	def test_set_tabs_rejects_boolean_active_index(self):
+		pane = DirectoryPane(None, Mock(), Mock())
+
+		with self.assertRaises(ValueError):
+			pane.set_tabs(['file:///one'], True)
 
