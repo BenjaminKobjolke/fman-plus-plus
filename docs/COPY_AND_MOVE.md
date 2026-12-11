@@ -41,6 +41,15 @@ Copy and Move take their destination snapshot for Undo only when their turn
 starts. This keeps a destination created by an earlier queued transfer from
 being recorded as a new file by the next transfer.
 
+After a complete Copy or Move, the status bar reports the number of selected
+top-level entries and the elapsed time, for example **“Copied 1,002 files in
+1.3 s”** or **“Moved 3 folders in 0.4 s”**. A selected folder counts once,
+regardless of how many items it contains. The timer starts when the transfer
+reaches the head of the queue, after the destination prompt, and the message
+stays visible for eight seconds. Skipped, canceled, failed, or rolled-back
+transfers do not show a success message. Shell-elevated transfers keep their
+existing notifications because fman cannot verify their final outcome.
+
 ## Two threads: gathering and transferring
 
 Copying a folder means walking the tree first: which files are there, does the

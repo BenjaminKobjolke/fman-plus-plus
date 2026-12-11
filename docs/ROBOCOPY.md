@@ -33,6 +33,15 @@ files and a partially moved selection. There is no staging, rollback, undo, or
 content verification. Move checks selected roots afterward and reports what
 remains.
 
+After the native jobs finish, the status bar reports selected-entry wording
+and elapsed time, for example **“Robocopy copy completed for 1,002 selected
+files in 1.3 s”**. A folder selection is counted once, and the count does not
+claim how many files Robocopy physically rewrote. If no files needed copying,
+the message says **“No files needed copying in 1.3 s”**. Mismatches, failures,
+and move sources that remain use qualified messages. Timing starts when the
+queued callback begins, before settings and job preparation, and the final
+message remains visible for eight seconds.
+
 The plug-in copies data, attributes, and timestamps. Selected source links and
 junctions are refused; nested source links are excluded. Destination junctions
 can redirect writes, and overwriting a hard-linked destination can change its

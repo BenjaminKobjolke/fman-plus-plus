@@ -81,6 +81,14 @@ prompt again and retry in a fresh temporary directory; canceling stops the
 7-Zip process and removes temporary files. Archive selections that cannot use
 this local-destination path continue through the existing single-item hooks.
 
+Copying archive entries to a regular folder uses the same Core completion
+message as other copies, labeled **“Extracted”** (for example,
+**“Extracted 1,002 files in 1.1 s”**). The count is the selected top-level
+entries, so a selected folder counts once. The timer includes extraction,
+password retries, and final destination moves, but excludes queue wait and the
+initial destination prompt. Canceled or incomplete extraction does not show a
+success message; nested archive tasks do not publish their own messages.
+
 ## Moving across an archive boundary
 
 Moves between an archive and a regular folder, and between two archives, copy
