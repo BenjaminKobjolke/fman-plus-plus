@@ -67,6 +67,30 @@ Launch fails with the UNC path when Windows cannot reach the loopback admin
 share, such as when admin shares are disabled. This option is available on
 Windows only.
 
+### Shortcut fixtures (validation task #2920)
+
+On Windows, `launch --shortcuts` adds `shortcut_local.lnk` (to the fixture's
+`folder`) and `shortcut_offline.lnk` (to `\\192.0.2.1\offline\folder`, in the
+RFC 5737 documentation range and never answering) to the left fixture before
+fman starts, so both appear on first load. The offline shortcut is copied from
+`tools/fman_ui/fixture_files/` because writing it live takes about 42 seconds.
+Opening it leaves the input fence and is refused. This option is unavailable
+with `--left` or `--mapped-drive`; the launch result's `shortcuts` field
+contains `local`, `offline`, and `offline_target`.
+
+```bat
+tools\fman_ui.bat launch --shortcuts
+tools\fman_ui.bat files --pane 0 --session <session id>
+tools\fman_ui.bat keys End --session <session id>
+tools\fman_ui.bat keys Home --session <session id>
+tools\fman_ui.bat screenshot <ticket>\attach\validation\fman-shortcuts.png --session <session id>
+tools\fman_ui.bat close --session <session id>
+```
+
+Pass the `session_id` from the launch result on every command after `launch`.
+`files` should return promptly, and the screenshot shows the arrow overlay on
+both shortcut icons.
+
 For the Open with check, use `launch --mapped-drive`. The driver puts a known
 text file in the session folder, maps an unused drive letter to that fixture
 directory, and configures a small reader app only in the isolated fman profile.
@@ -520,7 +544,7 @@ The tickets watcher's validation agent finds this driver through the
 `tools/fman_ui.bat` on Windows; `tools/fman_ui.sh` is the macOS command. Both
 paths must stay real files inside
 the checkout or the watcher ignores the key. Agents may use `--large`, `--deep`,
-`--archive`, `--network-share`, `--mapped-drive`, `read-check`,
+`--archive`, `--network-share`, `--shortcuts`, `--mapped-drive`, `read-check`,
 `--core-settings`, `--test-editor`, `editor-file`, `file-contents`, `--drop-plugin`, `drop`,
 `drag-file` and `restart` to
 check settings across a restart; these options stay inside the temporary fixture
@@ -761,8 +785,9 @@ its active tab as `active_tab`, the same values fman saves for the next start.
 
 Before saving a screenshot, the driver reads the PNG's actual dimensions. If
 either dimension is below the current minimum, it resizes the window and
-captures once more. The minimum is 1280×768 unless a smaller window size was
-requested with `window`. `screenshot --screen` captures the entire display and
+captures once more. It creates missing parent folders of the PNG path. The
+minimum is 1280×768 unless a smaller window size was requested with `window`.
+`screenshot --screen` captures the entire display and
 skips the resize retry. A second undersized window image fails without writing the file, with a message
 such as `Screenshot is 1000x700, below the 1280x768 minimum; the usable screen
 area is 1000x700.` Successful screenshot results include `width` and `height`.

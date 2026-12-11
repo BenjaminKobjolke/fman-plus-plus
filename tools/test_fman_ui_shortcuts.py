@@ -17,18 +17,27 @@ from shortcut_fixtures import (
 @skipUnless(os.name == 'nt', 'folder shortcuts are a Windows fixture')
 class ShortcutFixturesTest(TestCase):
 	def test_make_shortcut_fixtures_writes_both_shortcuts_into_left(self):
-		left = Path('left')
-		with patch.object(shortcut_fixtures, '_write_shortcut') as write:
-			fixtures = make_shortcut_fixtures(left)
-		self.assertEqual([
-			call(left / LOCAL_SHORTCUT, left / 'folder'),
-			call(left / OFFLINE_SHORTCUT, OFFLINE_TARGET),
-		], write.call_args_list)
-		self.assertEqual({
-			'local': str(left / LOCAL_SHORTCUT),
-			'offline': str(left / OFFLINE_SHORTCUT),
-			'offline_target': OFFLINE_TARGET,
-		}, fixtures.to_dict())
+		with TemporaryDirectory() as temp:
+			left = Path(temp)
+			with patch.object(shortcut_fixtures, '_write_shortcut') as write:
+				fixtures = make_shortcut_fixtures(left)
+			self.assertEqual(
+				[call(left / LOCAL_SHORTCUT, left / 'folder')], write.call_args_list)
+			self.assertEqual(
+				shortcut_fixtures.OFFLINE_TEMPLATE.read_bytes(),
+				fixtures.offline.read_bytes(),
+			)
+			self.assertEqual({
+				'local': str(left / LOCAL_SHORTCUT),
+				'offline': str(left / OFFLINE_SHORTCUT),
+				'offline_target': OFFLINE_TARGET,
+			}, fixtures.to_dict())
+
+	def test_offline_template_targets_the_unreachable_share(self):
+		from win32com.client import Dispatch
+		template = Dispatch('WScript.Shell').CreateShortcut(
+			str(shortcut_fixtures.OFFLINE_TEMPLATE))
+		self.assertEqual(OFFLINE_TARGET, template.TargetPath)
 
 	def test_write_shortcut_round_trips_a_local_target(self):
 		# Only the local target: writing the offline one may touch the network.
