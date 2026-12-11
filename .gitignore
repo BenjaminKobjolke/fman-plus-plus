@@ -115,6 +115,8 @@ media/demos/visual-shell-folders/
 media/demos/visual-folder-colors/
 # Window-background stills - recorded on demand for the screenshot check
 media/demos/visual-window-background/
+# Window-glass warning stills - recorded on demand for the screenshot check
+media/demos/visual-window-glass-transparency/
 # Initial combined-capture output from the demo timing check
 media/demos/delete-progress/
 tmp
