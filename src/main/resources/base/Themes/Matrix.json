@@ -32,7 +32,9 @@
 		"popup_selected_bg": "#00381a",
 		"statusbar_bg_bottom": "#00120a",
 		"statusbar_bg_top": "#001a06",
-		"window_bg": "#000a03"
+		"window_bg": "#000a03",
+		"file_icon_fg": "#00b62e",
+		"folder_icon_fg": "#00ff41"
 	},
 	"opacity": 0.92,
 	"backgrounds": [

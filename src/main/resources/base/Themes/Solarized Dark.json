@@ -27,7 +27,9 @@
 		"popup_selected_bg": "#0e5666",
 		"statusbar_bg_bottom": "#002b36",
 		"statusbar_bg_top": "#073642",
-		"window_bg": "#00212b"
+		"window_bg": "#00212b",
+		"file_icon_fg": "#93a1a1",
+		"folder_icon_fg": "#d33682"
 	},
 	"font": "Public Sans"
 }

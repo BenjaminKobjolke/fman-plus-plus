@@ -103,26 +103,31 @@ Two consequences, neither of which you are likely to notice, but both real:
   no headroom left above it, so raising `MAX_ICON_SIZE` would mean raising
   `TINT_RENDER_SIZE` (`icon_tint.py`) with it.
 
-Untinted icons have neither limit — leaving *Set icon color* on **Theme
-default** keeps the pure-SVG path.
+Untinted icons have neither limit. Bundled themes tint icon-set icons using
+`file_icon_fg` and `folder_icon_fg`; leaving *Set icon color* on **Theme
+default** keeps those separate theme colors. An explicit theme or user
+`icon_color` overrides them.
 
-## A theme can carry all three
+## A theme can choose icon-set colors
 
 Icons are a [theme](THEMES.md) property. Beside `colors`, a theme file may
-name an icon set, a size and a color, exactly the way it may carry an
-[opacity](THEMES.md#opacity):
+name an icon set, a size and a single overriding `icon_color`. Normally,
+`file_icon_fg` and `folder_icon_fg` under `colors` choose separate colors:
 
 ```json
 {
-	"colors": { "pane_bg": "#2e3440" },
+	"colors": {
+		"pane_bg": "#2e3440",
+		"file_icon_fg": "#d8dee9",
+		"folder_icon_fg": "#88c0d0"
+	},
 	"icons": "Material",
-	"icon_size": 20,
-	"icon_color": "#88c0d0"
+	"icon_size": 20
 }
 ```
 
-`Matrix.json` is the bundled example: it asks for `Material` in green, which
-is why it is the one theme whose icons match the rest of it.
+`Matrix.json` is the bundled example of `icon_color`: it asks for all icons
+to be green, overriding the separate file and folder colors.
 
 **Your own choice wins over the theme's**, and survives a theme switch — the
 same precedence opacity uses:
@@ -130,13 +135,15 @@ same precedence opacity uses:
 | | |
 |---|---|
 | 1. | Your setting, if you have one (`Settings.json`: `icon_set`, `icon_size`, `icon_color`) |
-| 2. | What the active theme asks for |
-| 3. | `System`, Qt's own 16px, and the icons' own colors |
+| 2. | The active theme's `icon_color`, when set |
+| 3. | Theme `file_icon_fg` / `folder_icon_fg`, or file-color rules for matched files |
+| 4. | `System`, Qt's own 16px, and the icons' own colors |
 
 Picking **System** in *Select icon set*, or **Theme default** in *Set icon
 size* or *Set icon color*, drops your override so the theme decides again.
 Leaving a key out of a theme means "don't touch it", so switching theme
-always sets all three — back to the defaults included.
+always sets the icon set, size and color behavior — back to the defaults
+included.
 
 An unusable value is ignored like any other typo, and costs you only that
 one thing: a size that is not a whole number or is outside 12–64, an `icons`

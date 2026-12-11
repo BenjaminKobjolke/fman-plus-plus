@@ -4,11 +4,13 @@ from fman.impl.model.overlay_compose import compose_overlay
 from fman.impl.model.table import invalidate_icons
 from fman.impl.util import filenotfounderror
 from fman.url import splitscheme
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from PyQt5.QtCore import QFileInfo
 from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QFileIconProvider
+from typing import Optional
 
 import logging
 import sys
@@ -33,10 +35,18 @@ _EXECUTABLE_SUFFIXES = ('.exe', '.lnk')
 # set can say more about it, so these never go through one.
 _SELF_DEPICTING_SUFFIXES = ('.ico',)
 
+@dataclass(frozen=True)
+class ThemeIconColors:
+	"""Theme's default tint for icon-set file and folder icons."""
+
+	file_color: str
+	folder_color: str
+
 class IconProvider:
 	def __init__(
 		self, qt_icon_provider, fs, cache_dir, icon_set=None, icon_color=None,
-		overlay_source=None
+		overlay_source=None,
+		theme_icon_colors: Optional[ThemeIconColors] = None
 	):
 		self._qt_icon_provider = qt_icon_provider
 		self._fs = fs
@@ -48,6 +58,7 @@ class IconProvider:
 		}
 		self._icon_set = icon_set
 		self._icon_color = icon_color
+		self._theme_icon_colors = theme_icon_colors
 		self._icon_set_cache = {}
 		self._overlay_source = overlay_source
 		self._overlay_cache = {}
@@ -56,14 +67,17 @@ class IconProvider:
 		# happens while fman is running. The cache is keyed by file path,
 		# and two sets give the same path different icons - drop it.
 		self._icon_set = icon_set
-		self._icon_set_cache = {}
-		self._overlay_cache = {}
-		invalidate_icons()
+		self._clear_icon_caches()
 	def set_icon_color(self, icon_color):
 		# Same story as set_icon_set, and the same cache: one path tinted two
 		# colors is two icons, so the color cannot be left out of the key by
 		# keeping stale entries around.
 		self._icon_color = icon_color
+		self._clear_icon_caches()
+	def set_theme_icon_colors(self, colors: ThemeIconColors) -> None:
+		self._theme_icon_colors = colors
+		self._clear_icon_caches()
+	def _clear_icon_caches(self):
 		self._icon_set_cache = {}
 		self._overlay_cache = {}
 		invalidate_icons()
@@ -108,17 +122,22 @@ class IconProvider:
 		icon_file = self._icon_set.icon_file(name.name, is_dir)
 		if icon_file is None:
 			return None
-		if icon_file not in self._icon_set_cache:
-			self._icon_set_cache[icon_file] = \
-				_load_icon(icon_file, self._icon_color)
-		icon = self._icon_set_cache[icon_file]
+		color = self._icon_color
+		if color is None and self._theme_icon_colors is not None:
+			color = self._theme_icon_colors.folder_color if is_dir else \
+				self._theme_icon_colors.file_color
+		# A set may draw folders and files with the same image, tinted apart.
+		icon_key = (icon_file, color)
+		if icon_key not in self._icon_set_cache:
+			self._icon_set_cache[icon_key] = _load_icon(icon_file, color)
+		icon = self._icon_set_cache[icon_key]
 		if not self._should_apply_overlay(url, path):
 			return icon
 		try:
 			overlay_index = self._overlay_source.overlay_index(path)
 			if not overlay_index:
 				return icon
-			cache_key = (icon_file, overlay_index)
+			cache_key = (icon_key, overlay_index)
 			if cache_key not in self._overlay_cache:
 				overlay = self._overlay_source.pixmap(overlay_index)
 				if overlay is None:

@@ -1,5 +1,6 @@
 from fman import PLATFORM
-from fman.impl.model.icon_provider import IconProvider, overlay_icons_enabled
+from fman.impl.model.icon_provider import IconProvider, ThemeIconColors, \
+	overlay_icons_enabled
 from fman.impl.model.table import Row
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -154,6 +155,47 @@ class IconSetTest(TestCase):
 		self._get_icon(_TXT)
 		self._provider.set_icon_color(None)
 		self.assertEqual('svg:text', self._get_icon(_TXT))
+	def test_theme_colors_tint_folders_and_files_separately(self):
+		self._provider.set_theme_icon_colors(
+			ThemeIconColors(file_color='#123456', folder_color='#abcdef')
+		)
+		self.assertEqual('svg:text@#123456', self._get_icon(_TXT))
+		self.assertEqual('svg:folder@#abcdef', self._get_icon(_DIR))
+	def test_explicit_icon_color_overrides_theme_colors(self):
+		self._provider.set_theme_icon_colors(
+			ThemeIconColors(file_color='#123456', folder_color='#abcdef')
+		)
+		self._provider.set_icon_color('#00ff41')
+		self.assertEqual('svg:text@#00ff41', self._get_icon(_TXT))
+		self.assertEqual('svg:folder@#00ff41', self._get_icon(_DIR))
+	def test_constructor_accepts_theme_icon_colors(self):
+		provider = IconProvider(
+			_StubQtIconProvider(), _StubFileSystem(), self._cache_dir.name,
+			_StubIconSet('svg'),
+			theme_icon_colors=ThemeIconColors(
+				file_color='#123456', folder_color='#abcdef'
+			)
+		)
+		self.assertEqual('svg:text@#123456', provider.get_icon(_TXT))
+		self.assertEqual('svg:folder@#abcdef', provider.get_icon(_DIR))
+	def test_changing_theme_icon_colors_drops_the_cache(self):
+		self._provider.set_theme_icon_colors(
+			ThemeIconColors(file_color='#123456', folder_color='#abcdef')
+		)
+		self.assertEqual('svg:text@#123456', self._get_icon(_TXT))
+		self._provider.set_theme_icon_colors(
+			ThemeIconColors(file_color='#654321', folder_color='#fedcba')
+		)
+		self.assertEqual('svg:text@#654321', self._get_icon(_TXT))
+	def test_shared_icon_file_keeps_folder_and_file_tints_apart(self):
+		# A set may draw a folder and a file with the same image; the first
+		# one loaded must not lend its tint to the other.
+		self._provider.set_icon_set(_SharedIconSet())
+		self._provider.set_theme_icon_colors(
+			ThemeIconColors(file_color='#123456', folder_color='#abcdef')
+		)
+		self.assertEqual('shared@#abcdef', self._get_icon(_DIR))
+		self.assertEqual('shared@#123456', self._get_icon(_TXT))
 	def test_switching_set_marks_existing_rows_stale(self):
 		before = _row()
 		self._provider.set_icon_set(_StubIconSet('other'))
@@ -229,6 +271,24 @@ class IconSetOverlayTest(TestCase):
 
 		self.assertEqual(('svg:text', 'overlay:2'), first)
 		self.assertEqual(('svg:text', 'overlay:3'), second)
+
+	def test_composed_icon_keeps_folder_and_file_tints_apart(self):
+		self._provider.set_icon_set(_SharedIconSet())
+		self._provider.set_theme_icon_colors(
+			ThemeIconColors(file_color='#123456', folder_color='#abcdef')
+		)
+		with patch(
+			'fman.impl.model.icon_provider.overlay_icons_enabled',
+			return_value=True
+		), patch(
+			'fman.impl.model.icon_provider.compose_overlay',
+			side_effect=lambda icon, overlay: (icon, overlay)
+		):
+			folder = self._provider.get_icon(_DIR)
+			file = self._provider.get_icon(_TXT)
+
+		self.assertEqual(('shared@#abcdef', 'overlay:2'), folder)
+		self.assertEqual(('shared@#123456', 'overlay:2'), file)
 
 	def test_disabled_overlays_do_not_query_the_shell(self):
 		with patch(
@@ -334,6 +394,12 @@ class _StubIconSet:
 		if suffix == 'none':
 			return None
 		return self._prefix + ':' + {'txt': 'text'}.get(suffix, suffix)
+
+class _SharedIconSet:
+	"""Draws folders and files with the same image file."""
+
+	def icon_file(self, file_name, is_dir):
+		return 'shared'
 
 class _StubOverlaySource:
 	def __init__(self):

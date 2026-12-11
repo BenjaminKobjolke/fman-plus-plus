@@ -11,7 +11,7 @@ from fman.impl.hang_log import HangLog
 from fman.impl.metrics import Metrics, NullBackend, ApiBackend, \
 	AsynchronousMetrics, LoggingBackend
 from fman.impl.model.icon_provider import GnomeFileIconProvider, \
-	GnomeNotAvailable, IconProvider
+	GnomeNotAvailable, IconProvider, ThemeIconColors
 from fman.impl.model.shell_icons import ShellIconProvider
 from fman.impl.model.icon_set import load_icon_set
 from fman.impl.nonexistent_shortcut_handler import NonexistentShortcutHandler
@@ -44,7 +44,8 @@ from fman.impl.theme_watcher import ThemeWatcher
 from fman.impl.glass import tint_alpha
 from fman.impl.language import LanguageSettings
 from fman.impl.window_chrome import WindowChrome
-from fman.impl.themes import DEFAULT_THEME, THEME_SETTING, \
+from fman.impl.themes import DEFAULT_THEME, FILE_ICON_FG, FOLDER_ICON_FG, \
+	THEME_SETTING, \
 	build_main_window_palette, build_palette, \
 	build_progress_bar_palette, build_tokens, list_themes, load_theme
 from fman.impl.onboarding import TourController
@@ -554,7 +555,11 @@ class DevelopmentApplicationContext(ApplicationContext):
 		return IconProvider(
 			qt_icon_provider, fs, icons_dir,
 			load_icon_set(self.theme_controller.get_icon_set(), self.icon_dirs),
-			self.theme_controller.get_icon_color(), overlay_source=overlay_source
+			self.theme_controller.get_icon_color(), overlay_source=overlay_source,
+			theme_icon_colors=ThemeIconColors(
+				file_color=self.theme_colors[FILE_ICON_FG],
+				folder_color=self.theme_colors[FOLDER_ICON_FG]
+			)
 		)
 	@cached_property
 	def config(self):

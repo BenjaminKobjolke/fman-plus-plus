@@ -27,7 +27,9 @@
 		"popup_selected_bg": "#4d5680",
 		"statusbar_bg_bottom": "#3a3d4d",
 		"statusbar_bg_top": "#44475a",
-		"window_bg": "#282a36"
+		"window_bg": "#282a36",
+		"file_icon_fg": "#b9bcd0",
+		"folder_icon_fg": "#bd93f9"
 	},
 	"font": "JetBrains Mono"
 }

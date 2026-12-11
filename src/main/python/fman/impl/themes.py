@@ -102,6 +102,8 @@ FILE_IMAGE_FG = 'file_image_fg'
 FILE_ARCHIVE_FG = 'file_archive_fg'
 FILE_MEDIA_FG = 'file_media_fg'
 FILE_PROGRAM_FG = 'file_program_fg'
+FILE_ICON_FG = 'file_icon_fg'
+FOLDER_ICON_FG = 'folder_icon_fg'
 FILE_COLOR_TOKENS = (
 	FILE_IMAGE_FG, FILE_ARCHIVE_FG, FILE_MEDIA_FG, FILE_PROGRAM_FG
 )
@@ -136,8 +138,8 @@ _BACKGROUNDS_KEY = 'backgrounds'
 
 # Every color fman draws, with the values it used before themes existed.
 # A token appears here iff it is referenced from styles.qss, Theme.css, one
-# of the build_*palette functions below, Core's default file color rules or
-# Core's folder colors or Core's disguised-program warning -
+# of the build_*palette functions below, the icon provider, Core's default
+# file color rules or Core's folder colors or Core's disguised-program warning -
 # test_themes.py enforces both directions, so a hex literal cannot creep
 # back into the stylesheets.
 DEFAULT_COLORS = {
@@ -148,6 +150,8 @@ DEFAULT_COLORS = {
 	'pane_inactive_bg': '#272822',
 	'pane_fg': '#75715e',
 	'pane_fg_dir': 'white',
+	FILE_ICON_FG: '#75715e',
+	FOLDER_ICON_FG: 'white',
 	# Folder tree connector lines.
 	'pane_tree_line': '#75715e',
 	'pane_hidden_fg': '#9975715e',
@@ -233,6 +237,8 @@ def substitute(text, colors):
 # leave the text viewer (which samples QPalette.Base) on the old background.
 FALLBACKS = {
 	'pane_fg_dir': 'bright_fg',
+	FILE_ICON_FG: 'pane_fg',
+	FOLDER_ICON_FG: 'pane_fg_dir',
 	'readonly_fg': 'muted_fg',
 	'input_border': 'header_bg',
 	'statusbar_bg_bottom': 'statusbar_bg_top',

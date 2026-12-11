@@ -27,7 +27,9 @@
 		"popup_selected_bg": "#4c566a",
 		"statusbar_bg_bottom": "#3b4252",
 		"statusbar_bg_top": "#434c5e",
-		"window_bg": "#2e3440"
+		"window_bg": "#2e3440",
+		"file_icon_fg": "#d8dee9",
+		"folder_icon_fg": "#88c0d0"
 	},
 	"font": "IBM Plex Sans"
 }

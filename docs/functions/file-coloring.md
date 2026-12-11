@@ -30,6 +30,13 @@ Patterns use case-insensitive filename matching and support shell-style wildcard
 
 The file color replaces the ordinary text color. Hidden files remain faded, and file-age shading remains layered over the color. Selected files and the row under the cursor keep their usual colors. See [File coloring in the plugin API](../PLUGINS_API.md#file-coloring) to color files from a plugin.
 
+When an icon set is active, its icons follow the same coloring choice. With
+file coloring on, files matched by a rule use that rule's category color;
+unmatched files and folders use the active theme's `file_icon_fg` and
+`folder_icon_fg`. With file coloring off, all icon-set files and folders use
+those theme icon colors. The separate **Set icon color** choice overrides
+both. System icons are provided by the operating system and are not tinted.
+
 To color a single folder by hand instead of by extension, see [Folder colors](folder-colors.md).
 
 ## Disguised programs

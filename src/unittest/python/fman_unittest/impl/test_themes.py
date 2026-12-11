@@ -5,7 +5,8 @@ from fman.impl.model.icon_set import list_icon_sets
 from fman_unittest.impl.test_fonts import bundled_font_families
 from fman.impl.themes import DEFAULT_COLORS, DEFAULT_FONT, \
 	DEFAULT_ICON_SIZE_PX, DEFAULT_THEME, DEFAULT_TOKENS, FALLBACKS, \
-	FILE_COLOR_TOKENS, FILE_DISGUISED_FG, FOLDER_COLOR_TOKENS, \
+	FILE_COLOR_TOKENS, FILE_DISGUISED_FG, FILE_ICON_FG, \
+	FOLDER_COLOR_TOKENS, FOLDER_ICON_FG, \
 	MAX_ICON_SIZE, MIN_ICON_SIZE, MIN_OPACITY, \
 	build_main_window_palette, \
 	build_palette, build_progress_bar_palette, build_tokens, \
@@ -76,6 +77,12 @@ class ResolveColorsTest(TestCase):
 	def test_tree_line_color_follows_pane_foreground(self):
 		result = resolve_colors({'colors': {'pane_fg': '#abcdef'}})
 		self.assertEqual('#abcdef', result['pane_tree_line'])
+	def test_icon_colors_fall_back_to_pane_foregrounds(self):
+		result = resolve_colors({'colors': {
+			'pane_fg': '#abcdef', 'pane_fg_dir': '#123456'
+		}})
+		self.assertEqual('#abcdef', result[FILE_ICON_FG])
+		self.assertEqual('#123456', result[FOLDER_ICON_FG])
 	def test_explicit_tree_line_color_wins(self):
 		result = resolve_colors({'colors': {
 			'pane_fg': '#abcdef', 'pane_tree_line': '#123456'
@@ -168,6 +175,7 @@ class TemplatesTest(TestCase):
 		used.update(_PALETTE_TOKENS)
 		used.update(FILE_COLOR_TOKENS)
 		used.update(FOLDER_COLOR_TOKENS)
+		used.update((FILE_ICON_FG, FOLDER_ICON_FG))
 		used.add(FILE_DISGUISED_FG)
 		self.assertEqual(set(), set(DEFAULT_COLORS) - used)
 	def test_substitution_leaves_no_placeholder(self):

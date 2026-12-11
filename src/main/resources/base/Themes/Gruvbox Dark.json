@@ -27,7 +27,9 @@
 		"popup_selected_bg": "#504945",
 		"statusbar_bg_bottom": "#3c3836",
 		"statusbar_bg_top": "#504945",
-		"window_bg": "#1d2021"
+		"window_bg": "#1d2021",
+		"file_icon_fg": "#bdae93",
+		"folder_icon_fg": "#fb4934"
 	},
 	"font": "Fira Code"
 }

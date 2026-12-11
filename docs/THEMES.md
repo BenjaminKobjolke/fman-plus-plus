@@ -48,6 +48,7 @@ leave another behind:
 | `src/main/resources/base/styles.qss` | File list, header, selection, inputs, status bar, overlays, quicksearch popup | `$token` placeholders, substituted by `Theme` (`impl/theme.py`) |
 | `Plugins/Core/Theme.css` | Quicksearch **item** text: title, highlight, hint, description, item dividers, location-bar divider | same substitution — `Theme.load` substitutes every CSS file it loads |
 | `QPalette` | Roles Qt draws itself: window chrome, tooltips, buttons, the pane focus rectangle, the "Loading…" text; also what the text viewer samples | `build_palette` & co. in `impl/themes.py` |
+| Icon provider | Icons from the selected icon set | Theme icon colors and Core's file-color rules |
 
 `ApplicationContext` reads the saved theme name before any plugin loads
 (`%APPDATA%/fman/Local/Settings.json`, key `theme`) because the `QPalette`
@@ -176,8 +177,15 @@ them; they only appear when Core's file coloring is enabled:
 | `file_archive_fg` | Monokai archive color (`#fd971f`); shown only with file coloring on |
 | `file_media_fg` | Monokai audio/video color (`#ae81ff`); shown only with file coloring on |
 | `file_program_fg` | Monokai program color (`#a6e22e`); shown only with file coloring on |
+| `file_icon_fg` | `pane_fg`: icon-set icons for files without a matching file-color rule |
+| `folder_icon_fg` | `pane_fg_dir`: icon-set icons for folders |
 | `file_disguised_fg` | Warning color for programs named like documents (`#ff5555`); shown while `flag_disguised_programs` is on, also with file coloring off. See [Disguised programs](functions/file-coloring.md#disguised-programs) |
 | `folder_red_fg`, `folder_orange_fg`, `folder_yellow_fg`, `folder_green_fg`, `folder_blue_fg`, `folder_purple_fg` | Monokai-like folder colors (`#ff5555`, `#fd971f`, `#e6db74`, `#a6e22e`, `#66d9ef`, `#ae81ff`) for **Set folder colour**; see [Folder colors](functions/folder-colors.md) |
+
+Icon-set icons use `folder_icon_fg` for folders and `file_icon_fg` for files.
+Themes without these tokens inherit from `pane_fg_dir` and `pane_fg` respectively.
+When file coloring is enabled, a file with a matching rule uses its category
+color instead. An explicit `icon_color` takes precedence over both tokens.
 
 Hidden file text uses `pane_hidden_fg`; hidden directory text uses
 `pane_hidden_fg_dir`. For example, set either token under `colors` to choose

@@ -28,6 +28,8 @@
 		"popup_selected_bg": "#b3d4f5",
 		"statusbar_bg_bottom": "#dedede",
 		"statusbar_bg_top": "#e8e8e8",
-		"window_bg": "#f3f3f3"
+		"window_bg": "#f3f3f3",
+		"file_icon_fg": "#3c3c3c",
+		"folder_icon_fg": "#c5261a"
 	}
 }

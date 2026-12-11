@@ -16,9 +16,11 @@ from fman.impl.glass import DEFAULT_GLASS, GLASS_SETTING, LEVELS, \
 	load_glass, normalize_glass, tint_alpha
 from fman.impl.model.icon_set import DEFAULT_ICON_SET, ICON_SET_SETTING, \
 	list_icon_sets, load_icon_set
+from fman.impl.model.icon_provider import ThemeIconColors
 from fman.impl.themes import DEFAULT_FONT, DEFAULT_ICON_COLOR, \
 	DEFAULT_ICON_SIZE, DEFAULT_OPACITY, DEFAULT_THEME, FONT_SETTING, \
-	ICON_COLOR_SETTING, ICON_SIZE_SETTING, MAX_ICON_SIZE, MIN_ICON_SIZE, \
+	FILE_ICON_FG, FOLDER_ICON_FG, ICON_COLOR_SETTING, ICON_SIZE_SETTING, \
+	MAX_ICON_SIZE, MIN_ICON_SIZE, \
 	MIN_OPACITY, OPACITY_SETTING, THEME_SETTING, _normalize_font, \
 	_normalize_icon_color, _normalize_icon_set_name, _normalize_icon_size, \
 	_normalize_opacity, build_main_window_palette, build_palette, \
@@ -397,6 +399,10 @@ class ThemeController:
 		# through Theme - not even the color, which is painted onto them
 		# rather than substituted into QSS. Panes still hold icons made under
 		# the old set and color; the Core plugin's SelectTheme reloads them.
+		self._ctxt.icon_provider.set_theme_icon_colors(ThemeIconColors(
+			file_color=colors[FILE_ICON_FG],
+			folder_color=colors[FOLDER_ICON_FG]
+		))
 		self._ctxt.icon_provider.set_icon_color(appearance.icon_color)
 		self._ctxt.icon_provider.set_icon_set(appearance.icon_set)
 		# Through _apply_icon_size, not set_file_list_icon_size directly: the

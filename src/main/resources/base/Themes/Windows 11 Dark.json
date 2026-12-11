@@ -31,6 +31,8 @@
 		"popup_item_fg": "#ffffff",
 		"popup_selected_bg": "#4a4a4a",
 		"statusbar_bg_top": "#202020",
-		"window_bg": "#202020"
+		"window_bg": "#202020",
+		"file_icon_fg": "#ffffff",
+		"folder_icon_fg": "#60cdff"
 	}
 }
