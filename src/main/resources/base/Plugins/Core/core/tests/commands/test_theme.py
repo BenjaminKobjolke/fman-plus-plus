@@ -3,10 +3,14 @@ from core.commands.theme import CURRENT_HINT, GLASS_PRESETS, \
 	OPACITY_PRESETS, THEME_DEFAULT_LABEL, ResetFont, SelectFont, \
 	SelectIconSet, SelectTheme, SetIconColor, SetIconSize, SetWindowGlass, \
 	SetWindowOpacity, get_font_items, get_glass_items, \
-	get_icon_color_items, get_icon_set_items, get_icon_size_items, \
-	get_opacity_items, get_theme_items
+	TRANSPARENCY_SETTINGS_URL, get_icon_color_items, get_icon_set_items, \
+	get_icon_size_items, get_opacity_items, get_theme_items
 from fman.impl.glass import LIGHT, MEDIUM, OFF, STRONG
+from fman import OK, YES
+from fman.impl.window_glass import REASON_NO_TRANSPARENCY, REASON_OLD_WINDOWS
+from PyQt5.QtCore import QUrl
 from unittest import TestCase
+from unittest.mock import patch
 
 _NAMES = ['Dracula', 'Monokai', 'Nord']
 _ICON_SETS = ['Material', 'System']
@@ -243,3 +247,37 @@ class GetGlassItemsTest(TestCase):
 class SetWindowGlassTest(TestCase):
 	def test_has_expected_aliases(self):
 		self.assertIn('Set window glass', SetWindowGlass.aliases)
+
+	def test_no_transparency_yes_opens_settings(self):
+		with patch(
+			'core.commands.theme.get_window_glass_unsupported_reason',
+			return_value=REASON_NO_TRANSPARENCY
+		), patch('core.commands.theme.show_alert', return_value=YES) as alert, \
+				patch('core.commands.theme.QDesktopServices') as desktop_services:
+			SetWindowGlass(None)()
+		alert.assert_called_once_with(
+			REASON_NO_TRANSPARENCY, OK | YES, YES,
+			button_texts={YES: 'Open settings'}
+		)
+		desktop_services.openUrl.assert_called_once_with(
+			QUrl(TRANSPARENCY_SETTINGS_URL)
+		)
+
+	def test_no_transparency_ok_keeps_settings_closed(self):
+		with patch(
+			'core.commands.theme.get_window_glass_unsupported_reason',
+			return_value=REASON_NO_TRANSPARENCY
+		), patch('core.commands.theme.show_alert', return_value=OK), \
+				patch('core.commands.theme.QDesktopServices') as desktop_services:
+			SetWindowGlass(None)()
+		desktop_services.openUrl.assert_not_called()
+
+	def test_other_unsupported_reason_keeps_plain_alert(self):
+		with patch(
+			'core.commands.theme.get_window_glass_unsupported_reason',
+			return_value=REASON_OLD_WINDOWS
+		), patch('core.commands.theme.show_alert') as alert, \
+				patch('core.commands.theme.QDesktopServices') as desktop_services:
+			SetWindowGlass(None)()
+		alert.assert_called_once_with(REASON_OLD_WINDOWS)
+		desktop_services.openUrl.assert_not_called()

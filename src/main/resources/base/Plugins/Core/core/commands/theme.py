@@ -15,12 +15,15 @@ from core.panes import reload_panes
 from core.quicksearch_matchers import contains_chars, \
 	contains_chars_after_separator, matched_in_order
 from fman import ApplicationCommand, QuicksearchItem, get_font, \
-	get_fonts, get_icon_color, get_icon_set, get_icon_sets, \
+	get_fonts, get_icon_color, get_icon_set, get_icon_sets, OK, YES, \
 	get_icon_size, get_theme, get_themes, get_window_glass, \
 	get_window_glass_unsupported_reason, get_window_opacity, set_font, \
 	set_icon_color, set_icon_set, set_icon_size, set_theme, \
 	set_window_glass, set_window_opacity, show_alert, show_quicksearch
 from fman.impl.glass import LIGHT, MEDIUM, OFF, STRONG
+from fman.impl.window_glass import REASON_NO_TRANSPARENCY
+from PyQt5.QtCore import QUrl
+from PyQt5.QtGui import QDesktopServices
 
 __all__ = [
 	'ResetFont', 'SelectFont', 'SelectIconSet', 'SelectTheme',
@@ -46,6 +49,8 @@ OPACITY_UNDER_GLASS_MESSAGE = (
 	'Window glass is on, so the window stays fully opaque. The opacity '
 	'you picked applies once "Set window glass" is off.'
 )
+# The Windows Personalization > Colors page contains the transparency switch.
+TRANSPARENCY_SETTINGS_URL = 'ms-settings:colors'
 # And for the icon color. Any color Qt understands works through the
 # set_icon_color API; these are the ones worth clicking, named because a hex
 # code is not something to pick from a list. Order is the list's order.
@@ -258,7 +263,14 @@ class SetWindowGlass(ApplicationCommand):
 		# hears why instead of picking a level that silently does nothing.
 		reason = get_window_glass_unsupported_reason()
 		if reason is not None:
-			show_alert(reason)
+			if reason == REASON_NO_TRANSPARENCY:
+				if show_alert(
+					reason, OK | YES, YES,
+					button_texts={YES: 'Open settings'}
+				) & YES:
+					QDesktopServices.openUrl(QUrl(TRANSPARENCY_SETTINGS_URL))
+			else:
+				show_alert(reason)
 			return
 		_pick(
 			_glass_entries(), get_window_glass(), get_glass_items,
