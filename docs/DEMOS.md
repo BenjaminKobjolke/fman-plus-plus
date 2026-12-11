@@ -41,6 +41,8 @@ over a socket so the tool can capture the window. The wiring:
   for multiword Go To suggestions, active ZIP extraction progress, saving
   settings after a shipped nested default is added, and the Core plugin-info
   dialog with short and long descriptions.
+- `src/main/python/fman/impl/demo_scripts_window_glass.py` — focused stills of
+  the real window-glass transparency warning in Dark and Windows 11 Light.
 - `src/main/python/fman/impl/demo_terminal_windows.py` — tracks, raises and closes
   console windows opened by the terminal demo.
 - `src/main/python/fman/impl/demo_scripts_column_toggle.py` — plugin column
@@ -359,6 +361,15 @@ composing stale inputs.
   Plus `window-background-dark-painted`, Qt's Dark rendering to compare against.
   Both swatches are white without the window class brush fix (#19799). Use it
   for screenshot checks of the native window background.
+- **55 `visual-window-glass-transparency`** — shows the real Set window glass
+  warning in Dark and Windows 11 Light, then captures the panes after selecting
+  OK. Its four Qt stills are `window-glass-transparency-dark`,
+  `window-glass-dismissed-dark`, `window-glass-transparency-light` and
+  `window-glass-dismissed-light`. A demo-only fixture temporarily supplies the
+  transparency-off condition while the production command and alert run; it
+  does not change Windows settings or the registry. Use these stills to judge
+  the warning text and visible buttons. Actual Windows Settings navigation is
+  covered separately by #19919.
 - **15 `listing`** — stills of both panes without and with file age shading on
   backdated scratch files. It also takes `listing-file-colors` and
   `listing-file-colors-with-age` with **Toggle file coloring** on, then turns
@@ -552,7 +563,7 @@ matching: 38; for ZIP extraction progress: 39; for a settings save after a
 shipped default gains a key: 40; for an unsupported plugin command: 42; for
 mapped-drive **Open with...** behavior: 43; for shell folders and `shell:`
 names in Go To: 52; for folder colours: 53; for the native window background
-shown before fman paints: 54).
+shown before fman paints: 54; for the window-glass transparency warning: 55).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |
@@ -924,6 +935,12 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    still of it in Dark and Windows 11 Light. Windows paints it with the class
    brush only, so the stills show the color of the restore gap; both are white
    without the #19799 fix. Use it for checks of the native window background.
+   Demo 55, `visual-window-glass-transparency`, invokes the production Set
+   window glass command with a demo-only transparency-off condition and captures
+   the real alert in Dark and Windows 11 Light, followed by each OK dismissal.
+   Use its four Qt screenshots to judge whether the warning and both buttons are
+   readable and unclipped. The condition is simulated; actual Windows Settings
+   navigation is covered separately by #19919.
    Demo 48, `visual-plugin-info-dialog`, uses nonblocking Core dialogs and
    `ScreenStill` captures for a short README description and a long one. The
    short still checks content fit and pane font sizing; the long still checks

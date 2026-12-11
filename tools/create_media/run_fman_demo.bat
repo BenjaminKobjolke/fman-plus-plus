@@ -139,6 +139,15 @@ if "%1"=="16" xcopy /e /i /q /y "%CD%\tools\create_media\DemoAccount" "%FMAN_DAT
 REM Demo 42 installs one Mac-only command to capture its Windows warning.
 if "%1"=="42" xcopy /e /i /q /y "%CD%\tools\create_media\DemoUnsupportedCommand" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoUnsupportedCommand\" >nul
 
+REM Demo 55 installs only the command that temporarily supplies the glass-warning condition.
+if "%1"=="55" (
+	xcopy /e /i /q /y "%CD%\tools\create_media\DemoWindowGlass" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoWindowGlass\" >nul
+	if errorlevel 1 (
+		echo ERROR: cannot install the DemoWindowGlass fixture for demo 55.
+		exit /b 1
+	)
+)
+
 REM Demo 1 reads the committed examples. The tour chapters (id 3+) create,
 REM rename, move and pack files, so they get a fresh scratch copy of both
 REM example folders on the left and an empty folder on the right.
