@@ -1,12 +1,15 @@
 """Run a validated Robocopy plan while reporting progress and partial results."""
 
+import ntpath
 import os
 from time import monotonic
 
 import fman
+from fman.url import as_url
 
 from . import logs, planner, windows
 from .jobs import Plan, exit_description
+from .paths import native_path
 
 
 TRANSFER_TIMEOUT = 24 * 60 * 60
@@ -22,6 +25,28 @@ class Transfer(fman.Task):
 		self.executable = executable
 		self.summary = ''
 		self._last_text = 0.0
+
+	def _sync_comments(self) -> None:
+		pairs = []
+		for job in self.plan.jobs:
+			for entry in job.entries:
+				destination = ntpath.join(self.plan.destination, entry.name)
+				if not os.path.lexists(native_path(destination)):
+					continue
+				if self.plan.move and os.path.lexists(native_path(entry.path)):
+					continue
+				pairs.append((as_url(entry.path), as_url(destination)))
+		if not pairs:
+			return
+		# Import lazily because the Robocopy tests run without Core on sys.path.
+		from core.descript_ion import copy_comments, move_comments
+		try:
+			if self.plan.move:
+				move_comments(pairs)
+			else:
+				copy_comments(pairs)
+		except OSError as error:
+			self.show_alert('Could not update file comments: %s' % error)
 
 	def _check(self) -> None:
 		self.check_canceled()
@@ -62,12 +87,14 @@ class Transfer(fman.Task):
 						message += '\n\n' + details
 					self.show_alert(message)
 					break
+			self._sync_comments()
 			self.summary = '%s: %s' % (
 				'Robocopy move' if self.plan.move else 'Robocopy copy',
 				'; '.join(results) if results else 'No work was needed',
 			)
 			fman.show_status_message(self.summary, timeout_secs=STATUS_TIMEOUT)
 		except fman.Task.Canceled:
+			self._sync_comments()
 			present, unknown, examples = planner.remaining(
 				(entry for job in self.plan.jobs for entry in job.entries), lambda: None
 			)

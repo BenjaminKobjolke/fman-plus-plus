@@ -1,7 +1,13 @@
 """Tests for Robocopy progress and completion reporting."""
 
+import os
+import sys
+from tempfile import TemporaryDirectory
+from types import ModuleType
 from unittest import TestCase
 from unittest.mock import Mock, patch
+
+from fman.url import as_url
 
 from robocopy_plugin.jobs import Job, Plan, Source
 from robocopy_plugin.settings import Settings
@@ -14,6 +20,108 @@ class TransferTest(TestCase):
 		job = Job(r'C:\src', r'C:\dst', (entry,), ('file.txt',))
 		return Plan(
 			r'C:\src', r'C:\dst', (1, 2, 3), (job,), settings or Settings(), move
+		)
+
+	def _plan_for_paths(self, source, destination, entries, move=False):
+		names = tuple(entry.name for entry in entries)
+		job = Job(source, destination, tuple(entries), names)
+		return Plan(
+			source, destination, (1, 2, 3), (job,), Settings(), move
+		)
+
+	def _core_stub(self, helper):
+		core = ModuleType('core')
+		descript_ion = ModuleType('core.descript_ion')
+		descript_ion.copy_comments = helper
+		descript_ion.move_comments = helper
+		core.descript_ion = descript_ion
+		return {'core': core, 'core.descript_ion': descript_ion}
+
+	def test_move_syncs_only_arrived_items_whose_sources_are_gone(self):
+		with TemporaryDirectory() as root:
+			source = os.path.join(root, 'source')
+			destination = os.path.join(root, 'destination')
+			os.makedirs(source)
+			os.makedirs(destination)
+			arrived = Source(
+				os.path.join(source, 'arrived.txt'), 'arrived.txt', False, (1, 2, 3)
+			)
+			still_present = Source(
+				os.path.join(source, 'still.txt'), 'still.txt', False, (1, 2, 3)
+			)
+			with open(os.path.join(destination, arrived.name), 'w'):
+				pass
+			with open(os.path.join(destination, still_present.name), 'w'):
+				pass
+			with open(still_present.path, 'w'):
+				pass
+			transfer = Transfer(
+				'Move with robocopy',
+				self._plan_for_paths(
+					source, destination, (arrived, still_present), True
+				),
+				None, 'robocopy.exe'
+			)
+			move_comments = Mock()
+			with patch.dict(sys.modules, self._core_stub(move_comments)):
+				transfer._sync_comments()
+
+		move_comments.assert_called_once_with([(
+			as_url(arrived.path), as_url(os.path.join(destination, arrived.name))
+		)])
+
+	def test_copy_syncs_only_items_present_at_destination(self):
+		with TemporaryDirectory() as root:
+			source = os.path.join(root, 'source')
+			destination = os.path.join(root, 'destination')
+			os.makedirs(source)
+			os.makedirs(destination)
+			copied = Source(
+				os.path.join(source, 'copied.txt'), 'copied.txt', False, (1, 2, 3)
+			)
+			missing = Source(
+				os.path.join(source, 'missing.txt'), 'missing.txt', False, (1, 2, 3)
+			)
+			with open(copied.path, 'w'):
+				pass
+			with open(os.path.join(destination, copied.name), 'w'):
+				pass
+			transfer = Transfer(
+				'Copy with robocopy',
+				self._plan_for_paths(source, destination, (copied, missing)),
+				None, 'robocopy.exe'
+			)
+			copy_comments = Mock()
+			with patch.dict(sys.modules, self._core_stub(copy_comments)):
+				transfer._sync_comments()
+
+		copy_comments.assert_called_once_with([(
+			as_url(copied.path), as_url(os.path.join(destination, copied.name))
+		)])
+
+	def test_comment_sync_error_is_shown_without_escaping(self):
+		with TemporaryDirectory() as root:
+			source = os.path.join(root, 'source')
+			destination = os.path.join(root, 'destination')
+			os.makedirs(source)
+			os.makedirs(destination)
+			entry = Source(
+				os.path.join(source, 'file.txt'), 'file.txt', False, (1, 2, 3)
+			)
+			with open(os.path.join(destination, entry.name), 'w'):
+				pass
+			transfer = Transfer(
+				'Copy with robocopy',
+				self._plan_for_paths(source, destination, (entry,)),
+				None, 'robocopy.exe'
+			)
+			copy_comments = Mock(side_effect=OSError('read only'))
+			with patch.dict(sys.modules, self._core_stub(copy_comments)), \
+					patch.object(transfer, 'show_alert') as show_alert:
+				transfer._sync_comments()
+
+		show_alert.assert_called_once_with(
+			'Could not update file comments: read only'
 		)
 
 	@patch('robocopy_plugin.transfer.windows.run', return_value=(1, 'copied'))
