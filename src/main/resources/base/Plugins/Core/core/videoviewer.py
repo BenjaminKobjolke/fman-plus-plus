@@ -27,7 +27,7 @@ the download's multi-second duration (see core/libmpv.py). Only the actual
 Qt widget construction (_open_video_view) marshals onto the main thread.
 """
 from core.key_bindings import dispatch_bindable_command, VIEWER_KEY_BINDINGS_FILE
-from core.libmpv import ensure_libmpv_on_path
+from core.libmpv import LibmpvDownloadDeclined, ensure_libmpv_on_path
 from core.settings import get_setting, save_setting, SETTINGS_FILE
 from core.textviewer_pane import begin_new_view, mount_view, \
 	close_view as close_text_viewer
@@ -287,6 +287,8 @@ def show_video_viewer(pane, url, focus_view=True):
 	if sys.platform == 'win32':
 		try:
 			ensure_libmpv_on_path()
+		except LibmpvDownloadDeclined:
+			return
 		except Exception as e:
 			show_alert('Cannot play video - failed to get libmpv: %s' % e)
 			return

@@ -1,4 +1,5 @@
 from core.tests.viewer_stubs import FakeSettings
+from core.libmpv import LibmpvDownloadDeclined
 from core.videoviewer import (
 	VIDEO_EXTENSIONS, PaneVideoView, VideoPlaybackState, format_time,
 	get_saved_mute, get_saved_volume, is_video, save_mute, save_volume,
@@ -84,6 +85,18 @@ class VolumeAndMutePersistenceTest(TestCase):
 		self.assertIs(True, get_saved_mute())
 
 class ShowVideoViewerTest(TestCase):
+	def test_declined_libmpv_download_aborts_silently(self):
+		with patch('core.videoviewer.sys.platform', 'win32'), \
+				patch(
+					'core.videoviewer.ensure_libmpv_on_path',
+					side_effect=LibmpvDownloadDeclined(),
+				), \
+				patch('core.videoviewer.show_alert') as alert, \
+				patch('core.videoviewer._open_video_view') as open_view:
+			show_video_viewer(None, 'file:///a/b/c.mp4')
+		alert.assert_not_called()
+		open_view.assert_not_called()
+
 	def test_missing_mpv_module_shows_alert(self):
 		# sys.modules[name] = None makes `import name` raise ImportError. That
 		# reproduces the frozen build, where the Core plugin ships as resource

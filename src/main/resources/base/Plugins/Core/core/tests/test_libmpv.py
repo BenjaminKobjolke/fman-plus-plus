@@ -1,9 +1,10 @@
 from core.libmpv import (
 	LIBMPV_ASSET, LIBMPV_DLL_NAME, LIBMPV_RELEASE_TAG, LIBMPV_URL,
-	_DownloadLibmpv, cache_dir, ensure_libmpv_on_path,
+	_DownloadLibmpv, LibmpvDownloadDeclined, cache_dir,
+	ensure_libmpv_on_path,
 )
 import core.libmpv
-from fman import DATA_DIRECTORY, links
+from fman import DATA_DIRECTORY, NO, YES, links
 from os.path import join
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
@@ -76,10 +77,12 @@ class EnsureLibmpvOnPathTest(TestCase):
 			open(join(tmp, LIBMPV_DLL_NAME), 'w').close()
 			with patch('core.libmpv.sys.platform', 'win32'), \
 					patch('core.libmpv.cache_dir', return_value=tmp), \
-					patch('core.libmpv.submit_task') as submit:
+					patch('core.libmpv.submit_task') as submit, \
+					patch('core.libmpv.show_alert') as alert:
 				ensure_libmpv_on_path()
 				ensure_libmpv_on_path()
 			submit.assert_not_called()
+			alert.assert_not_called()
 			path_entries = os.environ['PATH'].split(os.pathsep)
 			self.assertEqual(1, path_entries.count(tmp))
 
@@ -91,9 +94,11 @@ class EnsureLibmpvOnPathTest(TestCase):
 					patch('core.libmpv.cache_dir', return_value=tmp), \
 					patch(
 						'core.libmpv.submit_task', side_effect=fake_submit,
-					) as submit:
+					) as submit, \
+					patch('core.libmpv.show_alert', return_value=YES) as alert:
 				ensure_libmpv_on_path()
 			submit.assert_called_once()
+			alert.assert_called_once()
 			self.assertIn(tmp, os.environ['PATH'].split(os.pathsep))
 
 	def test_failed_or_canceled_download_raises_and_does_not_touch_path(self):
@@ -105,8 +110,21 @@ class EnsureLibmpvOnPathTest(TestCase):
 		with tempfile.TemporaryDirectory() as tmp:
 			with patch('core.libmpv.sys.platform', 'win32'), \
 					patch('core.libmpv.cache_dir', return_value=tmp), \
-					patch('core.libmpv.submit_task'):
+					patch('core.libmpv.submit_task'), \
+					patch('core.libmpv.show_alert', return_value=YES):
 				self.assertRaises(RuntimeError, ensure_libmpv_on_path)
+			self.assertEqual(self._original_path, os.environ['PATH'])
+
+	def test_declined_download_raises_and_skips_download(self):
+		with tempfile.TemporaryDirectory() as tmp:
+			with patch('core.libmpv.sys.platform', 'win32'), \
+					patch('core.libmpv.cache_dir', return_value=tmp), \
+					patch('core.libmpv.submit_task') as submit, \
+					patch('core.libmpv.show_alert', return_value=NO):
+				self.assertRaises(
+					LibmpvDownloadDeclined, ensure_libmpv_on_path,
+				)
+			submit.assert_not_called()
 			self.assertEqual(self._original_path, os.environ['PATH'])
 
 class DownloadLibmpvTest(TestCase):

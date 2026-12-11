@@ -27,7 +27,7 @@ PaneCommandRegistry._run_outside_main_thread), so calling this from there
 keeps the Qt event loop free during the download instead of freezing the
 whole app for its multi-second duration.
 """
-from fman import DATA_DIRECTORY, Task, links, submit_task
+from fman import DATA_DIRECTORY, NO, Task, YES, links, show_alert, submit_task
 from os.path import join
 from subprocess import run
 
@@ -45,9 +45,16 @@ LIBMPV_URL = 'https://github.com/%s/releases/download/%s/%s' % (
 LIBMPV_SHA256 = \
 	'1b76d39ac5e653b07e047674836e0b699d7eca4c842f3fa7677cacc9a3e17b8b'
 LIBMPV_DLL_NAME = 'libmpv-2.dll'
+DOWNLOAD_CONFIRM = (
+	'The video player needs a one-time download of libmpv '
+	'(about 28 MB) from GitHub. Download it now?'
+)
 HOMEBREW_LIBRARY_DIR = '/opt/homebrew/lib'
 DYLD_DEFAULT_FALLBACK_LIBRARY_PATH = '~/lib:/usr/local/lib:/lib:/usr/lib'
 DYLD_LIBRARY_PATH_SEPARATOR = ':'
+
+class LibmpvDownloadDeclined(Exception):
+	"""The user chose Cancel; callers should abort silently."""
 
 def cache_dir():
 	return join(DATA_DIRECTORY, 'Local', 'libmpv')
@@ -55,10 +62,10 @@ def cache_dir():
 def ensure_libmpv_on_path():
 	"""
 	Blocks (on the calling background thread - see module docstring) until
-	libmpv-2.dll is cached, downloading it with a real progress dialog if
-	needed. Raises if the download/verification/extraction fails, or if the
-	user cancels the dialog - callers must not proceed to import mpv or open
-	the video view in that case.
+	libmpv-2.dll is cached, asking first and downloading it with a real
+	progress dialog if needed. Raises LibmpvDownloadDeclined if the user
+	chooses Cancel, or another exception if downloading, verification or
+	extraction fails.
 	"""
 	if sys.platform == 'darwin':
 		fallback_path = os.environ.get(
@@ -74,6 +81,11 @@ def ensure_libmpv_on_path():
 		return
 	dll_path = join(cache_dir(), LIBMPV_DLL_NAME)
 	if not os.path.isfile(dll_path):
+		if not show_alert(
+			DOWNLOAD_CONFIRM, YES | NO, YES,
+			button_texts={YES: 'Download', NO: 'Cancel'}
+		) & YES:
+			raise LibmpvDownloadDeclined()
 		submit_task(_DownloadLibmpv())
 		if not os.path.isfile(dll_path):
 			raise RuntimeError('libmpv download did not complete')

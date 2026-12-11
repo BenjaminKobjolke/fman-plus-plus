@@ -116,7 +116,10 @@ without depending on whatever codecs happen to be installed on the OS.
   `mpv-1.dll` on Windows; `libmpv.so`/`.dylib` elsewhere) discoverable at
   runtime. This is separate from the `python-mpv` pip package (in
   `pyproject.toml`), which is just the Python binding.
-  - **Windows: auto-downloaded on first use, no manual setup.**
+  - **Windows: asks before the one-time download.** The first video asks
+    whether to download libmpv (about 28 MB) from GitHub; choosing Cancel
+    aborts opening the video without showing an alert. After downloading,
+    the cached library is reused and fman does not ask again.
     `core/libmpv.py::ensure_libmpv_on_path()` checks
     `DATA_DIRECTORY/Local/libmpv/libmpv-2.dll`; if missing, it downloads a
     **pinned** LGPLv2.1+ build re-hosted as a pre-release asset in the
