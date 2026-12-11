@@ -3,12 +3,13 @@
 from fman.impl.text_input_popup import TextInputPrompt
 from fman.impl.frameless_dialog import text_width_floor
 from fman.impl.widgets import MainWindow
+from fman.impl.in_window_dialog import exec_in_window
 from fman.localization import translate
 from fman.localization_keys import (
 	PROMPT_CANCEL, PROMPT_OK, QUICKSEARCH_KEY_ENTER,
 	QUICKSEARCH_KEY_SHIFT_ENTER, TEXT_INPUT_NEW_LINE, TEXT_INPUT_SAVE,
 )
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import (
 	QApplication, QDialog, QDialogButtonBox, QLabel, QPlainTextEdit, QWidget,
@@ -80,6 +81,20 @@ class TextInputPromptTest(TestCase):
 		self.assertEqual(
 			text_width_floor(self.dialog),
 			self.dialog.findChild(QPlainTextEdit, 'text').minimumWidth()
+		)
+
+	def test_embedded_dialog_focus_reaches_editor(self):
+		self.parent.resize(900, 700)
+		self.parent.show()
+		self.app.processEvents()
+		focused = []
+		QTimer.singleShot(0, lambda: (
+			focused.append(self.dialog.focusWidget()), self.dialog.accept()
+		))
+		exec_in_window(self.dialog, self.parent)
+		self.assertIs(
+			self.dialog.findChild(QPlainTextEdit, 'text'),
+			focused[0],
 		)
 
 	def test_main_window_api_returns_text_on_accept_and_none_on_cancel(self):

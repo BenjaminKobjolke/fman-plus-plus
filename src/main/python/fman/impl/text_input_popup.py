@@ -36,6 +36,7 @@ class TextInputPrompt(QDialog):
 			layout.addWidget(self._detail)
 		self._text = _TextEditor(self)
 		self._text.setObjectName('text')
+		self.setFocusProxy(self._text)
 		self._text.setPlainText(str(default))
 		self._text.setMinimumWidth(text_width_floor(self))
 		self._text.selectAll()

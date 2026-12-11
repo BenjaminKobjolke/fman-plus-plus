@@ -1,6 +1,8 @@
 """Read-only text and font-size readouts for fman's in-window dialogs."""
 
-from PyQt5.QtWidgets import QAbstractItemView, QLabel, QLineEdit
+from PyQt5.QtWidgets import (
+	QAbstractItemView, QDialogButtonBox, QLabel, QLineEdit, QPlainTextEdit,
+)
 
 
 def _point_size(widget):
@@ -33,6 +35,29 @@ def prompt_font_sizes(prompt):
 		'title': _point_size(prompt.findChild(QLabel, 'header')),
 		'value': _point_size(prompt.focusProxy()),
 		'detail': _point_size(prompt.findChild(QLabel, 'detail')),
+	}
+
+
+def text_input_details(dialog):
+	header = dialog.findChild(QLabel, 'header')
+	detail = dialog.findChild(QLabel, 'detail')
+	footer = dialog.findChild(QLabel, 'footer')
+	editor = dialog.findChild(QPlainTextEdit, 'text')
+	labels = [label.text() for label in (detail, footer)
+		if label is not None and label.isVisible()]
+	buttons = dialog.findChild(QDialogButtonBox, 'buttons')
+	return {
+		'type': type(dialog).__name__,
+		'title': dialog.windowTitle(),
+		'text': '\n'.join(labels),
+		'value': dialog.textValue(),
+		'buttons': [button.text() for button in buttons.buttons()],
+		'font_sizes': {
+			'title': _point_size(header),
+			'value': _point_size(editor),
+			'detail': _point_size(detail),
+			'footer': _point_size(footer),
+		},
 	}
 
 

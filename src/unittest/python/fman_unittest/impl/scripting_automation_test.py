@@ -4,7 +4,7 @@ from unittest import TestCase
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from PyQt5.QtCore import QEvent, QPoint, Qt
+from PyQt5.QtCore import QEvent, QPoint, Qt, QTimer
 from PyQt5.QtGui import QColor, QImage, QStandardItem, QStandardItemModel
 from PyQt5.QtWidgets import (
 	QApplication, QDialog, QDialogButtonBox, QHeaderView, QLabel, QLineEdit,
@@ -15,6 +15,8 @@ from PyQt5.QtWidgets import (
 from fman.impl.overlay import Overlay
 from fman.impl.quicksearch import Quicksearch
 from fman.impl.prompt_popup import Prompt
+from fman.impl.text_input_popup import TextInputPrompt
+from fman.impl.in_window_dialog import exec_in_window
 from fman.impl.scripting.automation import (
 	AutomationActions, FileListHidden, UnknownFile, UnknownScreen, UnsafeDrag,
 )
@@ -24,6 +26,8 @@ from fman.impl.util.qt.key_events import (
 	parse_chord, post_chord, post_text,
 )
 from fman.impl.widgets import MessageBox
+from fman.localization import translate
+from fman.localization_keys import PROMPT_CANCEL, PROMPT_OK
 
 
 class ScriptingAutomationTest(TestCase):
@@ -333,6 +337,93 @@ class ScriptingAutomationTest(TestCase):
 		self.assertEqual(
 			{'title': 18.0, 'value': 16.0, 'footer': 14.0},
 			result['font_sizes'])
+
+	def test_embedded_text_input_accepts_automation_text_and_reports_value(self):
+		results = self._run_embedded_text_input('', 'validation comment 2987')
+		self.assertEqual('', results['before']['value'])
+		self.assertEqual('validation comment 2987', results['after']['value'])
+		self.assertEqual('validation comment 2987', results['value'])
+		self.assertEqual(QDialog.Accepted, results['result'])
+
+	def test_embedded_text_input_replaces_selection_with_unicode_and_newline(self):
+		results = self._run_embedded_text_input(
+			'old comment', '雪 café', second_line='second line')
+		self.assertEqual('old comment', results['before']['value'])
+		self.assertEqual('雪 café', results['after']['value'])
+		self.assertEqual('雪 café\nsecond line', results['final']['value'])
+		self.assertEqual('雪 café\nsecond line', results['value'])
+		self.assertEqual(QDialog.Accepted, results['result'])
+
+	def test_embedded_text_input_readout_includes_title_text_and_buttons(self):
+		window = _DialogWindow()
+		window.resize(900, 700)
+		window.show()
+		self.addCleanup(window.close)
+		dialog = TextInputPrompt(window, 'Comment\nFor visible.txt', '')
+		window.dialog = dialog
+		self.addCleanup(dialog.close)
+		results = {}
+		detail = dialog.findChild(QLabel, 'detail')
+		footer = dialog.findChild(QLabel, 'footer')
+		actions = AutomationActions(window, None)
+		def inspect_and_cancel():
+			results.update(actions.get_dialog())
+			actions.send_keys(['Escape'])
+		QTimer.singleShot(0, inspect_and_cancel)
+		exec_in_window(dialog, window)
+		self.assertEqual('TextInputPrompt', results['type'])
+		self.assertEqual('Comment\nFor visible.txt', results['title'])
+		self.assertEqual(detail.text() + '\n' + footer.text(), results['text'])
+		self.assertEqual('', results['value'])
+		self.assertEqual([
+			translate(PROMPT_OK), translate(PROMPT_CANCEL),
+		], results['buttons'])
+		self.assertEqual(
+			{'title', 'value', 'detail', 'footer'}, results['font_sizes'].keys())
+		self.assertEqual(QDialog.Rejected, dialog.result())
+
+	def _run_embedded_text_input(self, default, entered, second_line=None):
+		window = _DialogWindow()
+		window.resize(900, 700)
+		window.show()
+		self.addCleanup(window.close)
+		dialog = TextInputPrompt(window, 'Comment for visible.txt', default)
+		window.dialog = dialog
+		self.addCleanup(dialog.close)
+		actions = AutomationActions(window, None)
+		results = {}
+
+		def inspect_final():
+			self.app.processEvents()
+			results['final'] = actions.get_dialog()
+			results['value'] = dialog.textValue()
+			actions.send_keys(['Return'])
+
+		def type_second_line():
+			self.app.processEvents()
+			actions.send_keys(['Shift+Return'])
+			actions.type_text(second_line)
+			QTimer.singleShot(0, inspect_final)
+
+		def inspect_entered():
+			self.app.processEvents()
+			results['after'] = actions.get_dialog()
+			if second_line is not None:
+				QTimer.singleShot(0, type_second_line)
+			else:
+				results['final'] = results['after']
+				results['value'] = dialog.textValue()
+				actions.send_keys(['Return'])
+
+		def type_first_line():
+			results['before'] = actions.get_dialog()
+			actions.type_text(entered)
+			QTimer.singleShot(0, inspect_entered)
+
+		QTimer.singleShot(0, type_first_line)
+		exec_in_window(dialog, window)
+		results['result'] = dialog.result()
+		return results
 
 	def test_get_dialog_reports_no_font_size_for_hidden_quicksearch_header(self):
 		parent = QWidget()
@@ -821,6 +912,11 @@ class _WindowWithDialog(_Window):
 		self._dialog = dialog
 	def get_open_dialog(self):
 		return self._dialog
+
+
+class _DialogWindow(QWidget):
+	def get_open_dialog(self):
+		return getattr(self, 'dialog', None)
 
 
 def _make_prompt(parent, message, default='', password=False):

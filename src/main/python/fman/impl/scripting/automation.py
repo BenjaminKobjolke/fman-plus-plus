@@ -12,11 +12,13 @@ from PyQt5.QtWidgets import (
 from fman.impl.overlay import Overlay
 from fman.impl.quicksearch import Quicksearch
 from fman.impl.prompt_popup import Prompt
+from fman.impl.text_input_popup import TextInputPrompt
 from fman.impl.scripting.actions import get_pane
 from fman.impl.scripting.clipboard_check import ClipboardCheck, check_clipboard
 from fman.impl.scripting.native_readout import NativeReadout
 from fman.impl.scripting.dialog_details import (
 	prompt_font_sizes, quicksearch_details, rename_editor_details,
+	text_input_details,
 )
 from fman.impl.scripting.external_drop import drop_files as send_drop
 from fman.impl.scripting.window_capture import grab_with_progress_dialogs
@@ -328,6 +330,8 @@ class AutomationActions:
 				).buttons()],
 				'font_sizes': prompt_font_sizes(dialog),
 			}
+		if isinstance(dialog, TextInputPrompt):
+			return text_input_details(dialog)
 		if isinstance(dialog, Quicksearch):
 			return quicksearch_details(dialog)
 		if not isinstance(dialog, QMessageBox):

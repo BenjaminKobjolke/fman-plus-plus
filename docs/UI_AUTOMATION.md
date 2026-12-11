@@ -242,6 +242,57 @@ Screenshots of video viewer areas are black.
 With automation enabled, the isolated instance records web links instead of
 opening a browser.
 
+## Example: enter and confirm a file comment
+
+Use the isolated fixture's `visible.txt` to confirm that typing reaches the
+comment editor and that the saved value is returned when the editor is reopened.
+The dialog readout's `value` is the current plain text; `ok: true` from typing
+alone does not confirm that the text arrived or was saved. The same flow replaces
+an existing comment, adds a second line with `Shift+Return`, and checks that
+Escape leaves the previously saved comment intact.
+
+Run the whole check in PowerShell so the session id from `launch` is passed to
+every later command and the session is closed in `finally`, including on failure:
+
+```powershell
+$launch = tools\fman_ui.bat launch | ConvertFrom-Json
+$session = $launch.session_id
+try {
+  tools\fman_ui.bat click --file visible.txt --pane 0 --session $session
+  tools\fman_ui.bat command edit_comment --pane 0 --session $session
+  tools\fman_ui.bat type "validation comment 2987" --session $session
+  $current = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+  if ($current.value -cne 'validation comment 2987') { throw 'Comment text was not entered.' }
+  tools\fman_ui.bat keys Return --session $session
+
+  tools\fman_ui.bat command edit_comment --pane 0 --session $session
+  $saved = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+  if ($saved.value -cne 'validation comment 2987') { throw 'Saved comment did not match.' }
+  tools\fman_ui.bat keys Escape --session $session
+
+  tools\fman_ui.bat command edit_comment --pane 0 --session $session
+  tools\fman_ui.bat type "replacement ☃" --session $session
+  tools\fman_ui.bat keys Shift+Return --session $session
+  tools\fman_ui.bat type "second line" --session $session
+  tools\fman_ui.bat keys Return --session $session
+  tools\fman_ui.bat command edit_comment --pane 0 --session $session
+  $saved = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+  if ($saved.value -cne "replacement ☃`nsecond line") { throw 'Multiline comment did not match.' }
+  tools\fman_ui.bat keys Escape --session $session
+
+  tools\fman_ui.bat command edit_comment --pane 0 --session $session
+  tools\fman_ui.bat type "unsaved change" --session $session
+  tools\fman_ui.bat keys Escape --session $session
+  tools\fman_ui.bat command edit_comment --pane 0 --session $session
+  $saved = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+  if ($saved.value -cne "replacement ☃`nsecond line") { throw 'Escape changed the saved comment.' }
+  tools\fman_ui.bat keys Escape --session $session
+}
+finally {
+  tools\fman_ui.bat close --session $session
+}
+```
+
 ## Fixtures for file-age shading, large folders and archives
 
 The files in `ages` receive modification times relative to the launch time, so
