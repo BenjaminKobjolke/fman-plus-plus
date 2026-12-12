@@ -69,6 +69,9 @@ class PluginInstallationTest(TestCase):
 				plugin_installation, '_get_plugins', return_value=['one', 'two']
 		), \
 				patch.object(
+					plugin_installation, 'review_plugin_bindings', return_value=True
+				), \
+				patch.object(
 					plugin_installation, 'load_plugin', return_value=True
 			) as load, \
 				patch.object(plugin_installation, 'unload_plugin') as unload:
@@ -77,6 +80,19 @@ class PluginInstallationTest(TestCase):
 		self.assertEqual(
 			[('one',), ('two',)], [call.args for call in load.call_args_list]
 		)
+
+	def test_load_installed_plugin_cancel_removes_plugin_without_loading(self):
+		window = type('Window', (), {'get_panes': lambda self: []})()
+		with patch.object(
+				plugin_installation, 'review_plugin_bindings', return_value=False
+		), \
+				patch.object(plugin_installation, 'remove_plugin_dir') as remove, \
+				patch.object(plugin_installation, 'load_plugin') as load:
+			self.assertFalse(
+				plugin_installation.load_installed_plugin('plugin', window)
+			)
+		remove.assert_called_once_with('plugin')
+		load.assert_not_called()
 
 	def test_remove_plugin_dir_unloads_and_deletes(self):
 		with patch.object(plugin_installation, 'unload_plugin') as unload, \

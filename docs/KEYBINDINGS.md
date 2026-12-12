@@ -49,6 +49,21 @@ To add your own binding, edit (or create) your user
 doesn't need to repeat anything from the Core files, only what you're adding
 or overriding.
 
+## Plugin shortcuts
+
+Before a newly installed plugin loads, fman checks whether its key bindings
+would change shortcuts that currently run another command. The checklist shows
+the shortcut, its current command and the plugin's command. Leave a row checked
+to let the plugin take over that shortcut; untick it to keep the current
+command. Cancel removes the newly installed plugin without loading it. Plugin
+updates keep these choices.
+
+Shortcuts you refuse are pinned to their current commands at the top of your
+user `Key Bindings (<OS>).json`. If a pinned command belongs to another
+third-party plugin and that plugin is later removed, fman reports "Command does
+not exist" at startup for that binding; remove the pin from your user file to
+clear the error.
+
 ## Editing bindings from the palette
 
 You don't have to touch the file at all. Open the command palette

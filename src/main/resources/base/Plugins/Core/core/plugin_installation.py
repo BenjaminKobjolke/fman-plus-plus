@@ -4,6 +4,7 @@ from fman import DATA_DIRECTORY, load_plugin, unload_plugin
 from fman.fs import copy, delete, exists, is_dir, iterdir
 from fman.url import as_url, join
 from core.util import listdir_absolute
+from core.plugin_binding_conflicts import review_plugin_bindings
 from tempfile import TemporaryDirectory
 
 import json
@@ -56,6 +57,9 @@ def record_installation(plugin_dir: str, repo_url: str, ref: str,
 
 def load_installed_plugin(plugin_dir: str, window) -> bool:
 	"""Load in the configured order while preserving visible pane paths."""
+	if not review_plugin_bindings(plugin_dir):
+		remove_plugin_dir(plugin_dir)
+		return False
 	plugins = _get_plugins()
 	plugin_index = plugins.index(plugin_dir)
 	to_unload = plugins[plugin_index + 1:]
