@@ -1,16 +1,50 @@
 """Checklist dialog for shortcut changes requested by a plugin."""
+from typing import TYPE_CHECKING
+
+from PyQt5 import sip
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
 	QApplication, QDialog, QDialogButtonBox, QLabel, QListWidget,
-	QListWidgetItem, QVBoxLayout,
+	QListWidgetItem, QVBoxLayout, QWidget,
 )
+
+from fman.impl.util.qt.thread import run_in_main_thread
+
+if TYPE_CHECKING:
+	from core.plugin_binding_conflicts import BindingConflict
+
+
+@run_in_main_thread
+def show_plugin_binding_conflict_dialog(
+		plugin_name: str,
+		conflicts: list['BindingConflict'],
+	) -> list['BindingConflict'] | None:
+	"""Present the checklist on Qt's thread and return accepted choices."""
+	dialog = None
+	try:
+		dialog = PluginBindingConflictDialog(plugin_name, conflicts)
+		if dialog.exec_() != QDialog.Accepted:
+			return None
+		return dialog.refused_conflicts()
+	finally:
+		if dialog is not None and (
+				not isinstance(dialog, QDialog) or not sip.isdeleted(dialog)):
+			dialog.deleteLater()
 
 
 class PluginBindingConflictDialog(QDialog):
-	def __init__(self, plugin_name, conflicts, parent=None):
+	def __init__(
+			self,
+			plugin_name: str,
+			conflicts: list['BindingConflict'],
+			parent: QWidget | None = None,
+		) -> None:
 		super().__init__(parent or QApplication.activeWindow())
 		self.setWindowTitle('Plugin %s changes shortcuts' % plugin_name)
 		layout = QVBoxLayout(self)
+		layout.addWidget(QLabel(
+			'Plugin %s wants to change these shortcuts:' % plugin_name, self
+		))
 		layout.addWidget(QLabel(
 			'Unticked shortcuts keep their current command:', self
 		))
@@ -36,7 +70,7 @@ class PluginBindingConflictDialog(QDialog):
 		buttons.rejected.connect(self.reject)
 		layout.addWidget(buttons)
 
-	def refused_conflicts(self):
+	def refused_conflicts(self) -> list['BindingConflict']:
 		return [
 			self._list.item(index).data(Qt.UserRole)
 			for index in range(self._list.count())

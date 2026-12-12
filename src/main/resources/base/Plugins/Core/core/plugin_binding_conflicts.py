@@ -5,10 +5,11 @@ the command already assigned to a shortcut without changing plugin files.
 """
 from dataclasses import dataclass
 from core.key_bindings import KEY_BINDINGS_FILE, command_for_shortcut, parse_bindings
-from core.plugin_binding_conflict_dialog import PluginBindingConflictDialog
+from core.plugin_binding_conflict_dialog import (
+	show_plugin_binding_conflict_dialog,
+)
 from core.user_bindings import load_user_bindings, save_user_bindings
 from fman import PLATFORM, load_json
-from PyQt5.QtWidgets import QDialog
 
 import json
 import os
@@ -78,8 +79,10 @@ def review_plugin_bindings(plugin_dir: str) -> bool:
 	if not conflicts:
 		return True
 
-	dialog = PluginBindingConflictDialog(os.path.basename(plugin_dir), conflicts)
-	if dialog.exec_() != QDialog.Accepted:
+	refused = show_plugin_binding_conflict_dialog(
+		os.path.basename(plugin_dir), conflicts
+	)
+	if refused is None:
 		return False
-	keep_current(dialog.refused_conflicts())
+	keep_current(refused)
 	return True

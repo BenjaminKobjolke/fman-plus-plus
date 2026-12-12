@@ -117,31 +117,48 @@ class PluginBindingConflictsTest(TestCase):
 		with patch.object(
 				plugin_binding_conflicts, 'find_conflicts', return_value=[]
 		), patch.object(
-				plugin_binding_conflicts, 'PluginBindingConflictDialog'
-		) as dialog:
+				plugin_binding_conflicts, 'show_plugin_binding_conflict_dialog'
+		) as show_dialog:
 			self.assertTrue(plugin_binding_conflicts.review_plugin_bindings('/plugin'))
-		dialog.assert_not_called()
+		show_dialog.assert_not_called()
 
 	def test_review_cancel_returns_false(self):
 		with patch.object(
 				plugin_binding_conflicts, 'find_conflicts', return_value=[_conflict()]
 		), patch.object(
-				plugin_binding_conflicts, 'PluginBindingConflictDialog'
-		) as dialog:
-			dialog.return_value.exec_.return_value = 0
+				plugin_binding_conflicts,
+				'show_plugin_binding_conflict_dialog', return_value=None
+		) as show_dialog:
 			self.assertFalse(plugin_binding_conflicts.review_plugin_bindings('/plugin'))
+		show_dialog.assert_called_once_with('plugin', [_conflict()])
 
-	def test_review_ok_keeps_unticked_conflicts(self):
+	def test_review_accept_keeps_unticked_conflicts(self):
 		refused = [_conflict()]
 		with patch.object(
 				plugin_binding_conflicts, 'find_conflicts', return_value=refused
 		), patch.object(
-				plugin_binding_conflicts, 'PluginBindingConflictDialog'
-		) as dialog, patch.object(plugin_binding_conflicts, 'keep_current') as keep:
-			dialog.return_value.exec_.return_value = 1
-			dialog.return_value.refused_conflicts.return_value = refused
+				plugin_binding_conflicts,
+				'show_plugin_binding_conflict_dialog', return_value=refused
+		) as show_dialog, patch.object(
+				plugin_binding_conflicts, 'keep_current'
+		) as keep:
 			self.assertTrue(plugin_binding_conflicts.review_plugin_bindings('/plugin'))
+		show_dialog.assert_called_once_with('plugin', refused)
 		keep.assert_called_once_with(refused)
+
+	def test_review_accepting_every_conflict_is_not_cancellation(self):
+		conflicts = [_conflict()]
+		with patch.object(
+				plugin_binding_conflicts, 'find_conflicts', return_value=conflicts
+		), patch.object(
+				plugin_binding_conflicts,
+				'show_plugin_binding_conflict_dialog', return_value=[]
+		) as show_dialog, patch.object(
+				plugin_binding_conflicts, 'keep_current'
+		) as keep:
+			self.assertTrue(plugin_binding_conflicts.review_plugin_bindings('/plugin'))
+		show_dialog.assert_called_once_with('plugin', conflicts)
+		keep.assert_called_once_with([])
 
 	def assert_conflicts(self, expected, current, plugin):
 		with _plugin({'keys': ['Space'], 'command': plugin}) as plugin_dir:
