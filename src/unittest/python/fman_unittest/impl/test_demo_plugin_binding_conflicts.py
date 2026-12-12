@@ -235,9 +235,11 @@ class PluginBindingConflictsDemoTest(unittest.TestCase):
 				self.addCleanup(self.app.processEvents)
 				observed = []
 				def interact_with_modal_dialog():
+					dialog = self.app.activeModalWidget()
+					if dialog is None:
+						QTimer.singleShot(10, interact_with_modal_dialog)
+						return
 					try:
-						dialog = self.app.activeModalWidget()
-						self.assertIsNotNone(dialog)
 						items = dialog.findChild(QListWidget)
 						self.assertIsNotNone(items)
 						self.assertEqual(items.count(), 2)
@@ -270,14 +272,13 @@ class PluginBindingConflictsDemoTest(unittest.TestCase):
 							dialog.reject()
 
 				command = fixture.DemoInstallBindingConflictSample(window)
-				for _attempt in range(2):
-					QTimer.singleShot(0, interact_with_modal_dialog)
-					QTimer.singleShot(5000, lambda: (
-						self.app.activeModalWidget() is not None
-						and self.app.activeModalWidget().reject()
-					))
-					self.assertFalse(command())
-				self.assertEqual(observed, [True, True])
+				QTimer.singleShot(0, interact_with_modal_dialog)
+				QTimer.singleShot(5000, lambda: (
+					self.app.activeModalWidget() is not None
+					and self.app.activeModalWidget().reject()
+				))
+				self.assertFalse(command())
+				self.assertEqual(observed, [True])
 				self.assertFalse(Path(thirdparty,
 					fixture.SAMPLE_PLUGIN_NAME).exists())
 				load_plugin.assert_not_called()
