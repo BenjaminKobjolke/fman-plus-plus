@@ -149,6 +149,18 @@ if "%1"=="55" (
 	)
 )
 
+REM Demo 56 seeds only its installer command; its sample plugin is extracted after startup.
+if "%1"=="56" (
+	set "FMAN_DEMO_ID=56"
+	set "FMAN_DEMO_REPO_ROOT=%CD%"
+	set "FMAN_DEMO_PROFILE=%FMAN_DATA_DIRECTORY%"
+	xcopy /e /i /q /y "%CD%\tools\create_media\DemoBindingConflicts" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoBindingConflicts\" >nul
+	if errorlevel 1 (
+		echo ERROR: cannot install the DemoBindingConflicts fixture for demo 56.
+		exit /b 1
+	)
+)
+
 REM Demo 1 reads the committed examples. The tour chapters (id 3+) create,
 REM rename, move and pack files, so they get a fresh scratch copy of both
 REM example folders on the left and an empty folder on the right.

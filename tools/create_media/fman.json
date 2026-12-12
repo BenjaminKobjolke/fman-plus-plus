@@ -135,6 +135,8 @@
     {"id": 54, "name": "visual-window-background", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 55, "name": "visual-window-glass-transparency", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 56, "name": "visual-plugin-binding-conflicts", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

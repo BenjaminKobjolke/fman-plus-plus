@@ -1,0 +1,4 @@
+[
+	{"keys": ["Space"], "command": "binding_conflict_sample_action"},
+	{"keys": ["F1"], "command": "binding_conflict_sample_help"}
+]

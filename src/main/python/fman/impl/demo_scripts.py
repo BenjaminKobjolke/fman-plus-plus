@@ -45,6 +45,8 @@ from fman.impl.demo_scripts_visual_validation import VISUAL_VALIDATION_CLIPS
 from fman.impl.demo_scripts_folder_colors import FOLDER_COLOR_CLIPS
 from fman.impl.demo_scripts_window_background import WINDOW_BACKGROUND_CLIPS
 from fman.impl.demo_scripts_window_glass import WINDOW_GLASS_CLIPS
+from fman.impl.demo_scripts_plugin_binding_conflicts import \
+	PLUGIN_BINDING_CONFLICT_CLIPS
 
 # Every recording starts opaque: a translucent window blends the desktop into
 # the text and makes the clips hard to read on the website.
@@ -206,6 +208,7 @@ DEMOS.update(FOLDER_COLOR_CLIPS)
 # before Qt draws, which Qt's own stills never show.
 DEMOS.update(WINDOW_BACKGROUND_CLIPS)
 DEMOS.update(WINDOW_GLASS_CLIPS)
+DEMOS.update(PLUGIN_BINDING_CONFLICT_CLIPS)
 
 def build_themes_script(names):
 	"""The themes demo for the installed themes `names`, one still each.

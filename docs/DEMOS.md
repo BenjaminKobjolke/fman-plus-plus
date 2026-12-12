@@ -128,6 +128,21 @@ created, the launcher stops with an error instead of recording empty panes.
 Some ids get extra seeding on top of that shared copy, because their feature
 cannot be shown without it:
 
+- Demo 56 (`visual-plugin-binding-conflicts`) seeds only a demo command. That
+  command builds a ZIP from the committed `BindingConflictSample` files and
+  installs it through Core's real extraction and shortcut review flow inside
+  `%TEMP%\fman-demo-profile`; the sample is never present during startup plugin
+  scanning. This is different from demo 48, which only shows plugin information.
+  Record it with `cmd /c tools\demos_record.bat --demo 56 --stills-only
+  --output tickets\20010\visual\captured`.
+  Its Qt stills are `plugin-binding-conflicts-checked-dark`,
+  `plugin-binding-conflicts-space-unticked-dark`,
+  `plugin-binding-conflicts-cancelled-dark`, and the corresponding three
+  `-light` stills. They establish the visible checklist content, independent
+  check states, and dismissal. They do not establish persistence, accepted
+  installation, or runtime shortcut dispatch; those belong to #20037 and source
+  task #3022.
+
 | id | extra |
 |----|-------|
 | 8 | `projects\alpha`, `projects\beta` and `reports` in the left folder, plus a 5-entry `Visited Paths.json` in the demo profile — see [Chapter 8 records a suggestion list](#chapter-8-records-a-suggestion-list---check-it) |
