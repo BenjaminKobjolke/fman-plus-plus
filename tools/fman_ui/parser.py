@@ -86,6 +86,8 @@ def parser():
 		help="show local plugin description fixtures in Install plugin")
 	launch.add_argument('--plugin-update-fixtures', action='store_true',
 		help="install disposable local plugins for update checks")
+	launch.add_argument('--binding-conflict-plugin', action='store_true',
+		help="install the isolated shortcut-conflict driver fixture")
 	launch.add_argument('--test-editor', action='store_true',
 		help=("configure a stand-in text editor that records the file "
 			"fman opens (for Edit theme); edit it with editor-file"))

@@ -1979,3 +1979,225 @@ tools\fman_ui.bat screenshot %TEMP%\fman-location-bars-after-restart.png
 tools\fman_ui.bat state
 tools\fman_ui.bat close
 ```
+
+## Example: check plugin shortcut conflict choices (validation task #3022)
+
+Each scenario needs a fresh session. Refused shortcut choices are saved in that
+profile and suppress a later conflict warning. The fixture is opt-in and its
+support command installs the candidate through Core's normal review dialog.
+The launch result's `binding_conflict_fixture` object includes the candidate
+directory, platform-specific binding file, action and installation command,
+and the expected status marker. Use the actual returned session id on every
+driver call. The examples below use `ConvertFrom-Json` and `Invoke-FmanDriver`
+as small PowerShell helpers; each `try/finally` closes any created session.
+
+```powershell
+function Invoke-FmanDriver([string[]] $Arguments) {
+    $result = & tools\fman_ui.bat @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "fman UI driver failed: $Arguments" }
+    return ($result | ConvertFrom-Json)
+}
+function Start-ConflictSession([bool] $OptIn) {
+    $arguments = @('launch')
+    if ($OptIn) { $arguments += '--binding-conflict-plugin' }
+    return Invoke-FmanDriver $arguments
+}
+function Has-Command($Result, [string] $Name) {
+    return ($Result.application -contains $Name) -or ($Result.pane -contains $Name)
+}
+function Wait-ForCommand([string] $Id, [string] $Name) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do { Start-Sleep -Milliseconds 100; $commands = Invoke-FmanDriver @('commands', '--session', $Id) }
+    while (-not (Has-Command $commands $Name) -and [DateTime]::UtcNow -lt $deadline)
+    if (-not (Has-Command $commands $Name)) { throw "Command $Name did not register within 10 seconds." }
+}
+```
+
+Control: a plain session has neither fixture command registered. The example
+also checks that the staged support directory is absent.
+
+```powershell
+$session = $null
+try {
+    $session = Start-ConflictSession $false
+    $id = $session.session_id
+    $commands = Invoke-FmanDriver @('commands', '--session', $id)
+    if ((Has-Command $commands 'ui_install_binding_conflict_fixture') -or
+        (Has-Command $commands 'ui_binding_conflict_action')) {
+        throw 'Plain launch unexpectedly registered shortcut-conflict commands.'
+    }
+    if (Test-Path -LiteralPath (Join-Path $session.profile 'Plugins/User/Binding Conflict Test Support')) {
+        throw 'Plain launch unexpectedly staged the support plugin.'
+    }
+} finally {
+    if ($null -ne $session) { Invoke-FmanDriver @('close', '--session', $session.session_id) }
+}
+```
+
+Warning: launch a fresh opted-in session and invoke the support command after
+startup. A modal command response may say `running: true`; poll `dialog` until
+the real checklist appears or fail after the bounded wait. The single checked
+Space row must show both command names and the explanatory text and buttons.
+
+```powershell
+$session = $null
+try {
+    $session = Start-ConflictSession $true
+    $id = $session.session_id
+    $fixture = $session.binding_conflict_fixture
+    Invoke-FmanDriver @('command', $fixture.installation_command, '--session', $id)
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        Start-Sleep -Milliseconds 100
+        $dialog = Invoke-FmanDriver @('dialog', '--session', $id)
+    } while ($dialog.type -ne 'PluginBindingConflictDialog' -and [DateTime]::UtcNow -lt $deadline)
+    if ($dialog.type -ne 'PluginBindingConflictDialog') { throw 'Conflict dialog did not appear within 10 seconds.' }
+    if ($dialog.items.Count -ne 1 -or -not $dialog.items[0].checked -or
+        $dialog.items[0].text -notmatch 'Space: toggle_selection → ui_binding_conflict_action' -or
+        $dialog.text -notmatch 'Unticked shortcuts keep their current command:' -or
+        $dialog.buttons -notcontains 'OK' -or $dialog.buttons -notcontains 'Cancel') {
+        throw 'Conflict dialog did not expose the expected checklist.'
+    }
+} finally {
+    if ($null -ne $session) { Invoke-FmanDriver @('close', '--session', $session.session_id) }
+}
+```
+
+Refuse: in a new profile, focus the checklist, untick Space with Home and
+Space, confirm the changed readout, then accept. Inspect an existing binding
+file with `file-contents`; use `Test-Path` for an absent file. Verify Space is
+pinned to `toggle_selection`, then use `visible.txt`, Space and `state` to show
+selection changes without the fixture action marker. Restart and repeat both
+observations to confirm persistence.
+
+```powershell
+$session = $null
+try {
+    $session = Start-ConflictSession $true
+    $id = $session.session_id; $fixture = $session.binding_conflict_fixture
+    Invoke-FmanDriver @('command', $fixture.installation_command, '--session', $id)
+    Invoke-FmanDriver @('keys', 'Home', 'Space', '--session', $id)
+    $dialog = Invoke-FmanDriver @('dialog', '--session', $id)
+    if ($dialog.items[0].checked) { throw 'Space did not become unticked.' }
+    Invoke-FmanDriver @('keys', 'Return', '--session', $id)
+    Wait-ForCommand $id $fixture.action_command
+    if (Test-Path -LiteralPath $fixture.binding_file) {
+        $bindings = Invoke-FmanDriver @('file-contents', $fixture.binding_file, '--session', $id)
+        if ($bindings.text -notmatch '"keys"\s*:\s*\[\s*"Space"\s*\].*"command"\s*:\s*"toggle_selection"') { throw 'Space refusal pin is missing.' }
+    } else { throw 'Expected user binding file was not created.' }
+    Invoke-FmanDriver @('click', '--file', 'visible.txt', '--session', $id)
+    $before = Invoke-FmanDriver @('state', '--session', $id)
+    Invoke-FmanDriver @('keys', 'Space', '--session', $id)
+    $after = Invoke-FmanDriver @('state', '--session', $id)
+    if ((ConvertTo-Json $before.panes[0].selection -Compress) -eq (ConvertTo-Json $after.panes[0].selection -Compress)) { throw 'Pinned Space did not change selection.' }
+    $links = Invoke-FmanDriver @('links', '--session', $id)
+    if ($links.status_messages.text -match [regex]::Escape($fixture.status_marker)) { throw 'Refused Space ran the fixture action.' }
+    Invoke-FmanDriver @('restart', '--session', $id)
+    $bindings = Invoke-FmanDriver @('file-contents', $fixture.binding_file, '--session', $id)
+    if ($bindings.text -notmatch '"keys"\s*:\s*\[\s*"Space"\s*\].*"command"\s*:\s*"toggle_selection"') { throw 'Space pin did not persist across restart.' }
+    $before = Invoke-FmanDriver @('state', '--session', $id)
+    Invoke-FmanDriver @('keys', 'Space', '--session', $id)
+    $after = Invoke-FmanDriver @('state', '--session', $id)
+    if ((ConvertTo-Json $before.panes[0].selection -Compress) -eq (ConvertTo-Json $after.panes[0].selection -Compress)) { throw 'Pinned Space stopped changing selection after restart.' }
+    $links = Invoke-FmanDriver @('links', '--session', $id)
+    if ($links.status_messages.text -match [regex]::Escape($fixture.status_marker)) { throw 'Refused Space ran the fixture action after restart.' }
+} finally {
+    if ($null -ne $session) { Invoke-FmanDriver @('close', '--session', $session.session_id) }
+}
+```
+
+Accept: use a new profile, keep Space checked and accept. Confirm the candidate
+directory and action command exist. With `visible.txt` focused, Space must
+show the fixture status marker while leaving pane selection unchanged; no
+refusal pin should exist. Restart and repeat the action check.
+
+```powershell
+$session = $null
+try {
+    $session = Start-ConflictSession $true
+    $id = $session.session_id; $fixture = $session.binding_conflict_fixture
+    Invoke-FmanDriver @('command', $fixture.installation_command, '--session', $id)
+    Invoke-FmanDriver @('keys', 'Return', '--session', $id)
+    Wait-ForCommand $id $fixture.action_command
+    if (-not (Test-Path -LiteralPath $fixture.candidate_directory)) { throw 'Accepted candidate directory is absent.' }
+    if (Test-Path -LiteralPath $fixture.binding_file) { throw 'Accepting Space unexpectedly created a refusal pin.' }
+    Invoke-FmanDriver @('click', '--file', 'visible.txt', '--session', $id)
+    $before = Invoke-FmanDriver @('state', '--session', $id)
+    Invoke-FmanDriver @('keys', 'Space', '--session', $id)
+    $links = Invoke-FmanDriver @('links', '--session', $id)
+    $after = Invoke-FmanDriver @('state', '--session', $id)
+    if (-not ($links.status_messages.text -match [regex]::Escape($fixture.status_marker))) { throw 'Fixture status marker was not reported.' }
+    if ((ConvertTo-Json $before.panes[0].selection -Compress) -ne (ConvertTo-Json $after.panes[0].selection -Compress)) { throw 'Accepted Space changed selection.' }
+    Invoke-FmanDriver @('restart', '--session', $id)
+    $before = Invoke-FmanDriver @('state', '--session', $id)
+    Invoke-FmanDriver @('keys', 'Space', '--session', $id)
+    $links = Invoke-FmanDriver @('links', '--session', $id)
+    $after = Invoke-FmanDriver @('state', '--session', $id)
+    if (-not ($links.status_messages.text -match [regex]::Escape($fixture.status_marker))) { throw 'Fixture action did not persist across restart.' }
+    if ((ConvertTo-Json $before.panes[0].selection -Compress) -ne (ConvertTo-Json $after.panes[0].selection -Compress)) { throw 'Accepted Space changed selection after restart.' }
+} finally {
+    if ($null -ne $session) { Invoke-FmanDriver @('close', '--session', $session.session_id) }
+}
+```
+
+Cancel: in another clean profile, capture whether the candidate directory and
+binding file exist, open the real warning, untick Space and press Escape.
+Confirm Core removed the extracted directory, the action is absent, the
+binding file is unchanged, and Space still changes selection. Invoke the
+installer again to verify no stale candidate prevents installation, cancel
+again, then close. Use bounded polling for dialog appearance, dismissal and
+command registration; throw on each timeout. Session-derived paths and
+`Test-Path -LiteralPath` keep filesystem checks scoped to the fixture profile.
+These are future agent-check instructions; implementing the fixture does not
+resolve validation task #3022 through the tickets API.
+
+```powershell
+$session = $null
+try {
+    $session = Start-ConflictSession $true
+    $id = $session.session_id; $fixture = $session.binding_conflict_fixture
+    $hadCandidate = Test-Path -LiteralPath $fixture.candidate_directory
+    $hadBindings = Test-Path -LiteralPath $fixture.binding_file
+    if ($hadCandidate) { throw 'Fresh profile already contains the candidate directory.' }
+    $beforeBindings = if ($hadBindings) { (Invoke-FmanDriver @('file-contents', $fixture.binding_file, '--session', $id)).text } else { $null }
+    Invoke-FmanDriver @('command', $fixture.installation_command, '--session', $id)
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do { Start-Sleep -Milliseconds 100; $dialog = Invoke-FmanDriver @('dialog', '--session', $id) }
+    while ($dialog.type -ne 'PluginBindingConflictDialog' -and [DateTime]::UtcNow -lt $deadline)
+    if ($dialog.type -ne 'PluginBindingConflictDialog') { throw 'Conflict dialog did not appear within 10 seconds.' }
+    if (-not (Test-Path -LiteralPath $fixture.candidate_directory)) { throw 'Candidate was not extracted before review.' }
+    Invoke-FmanDriver @('keys', 'Home', 'Space', '--session', $id)
+    Invoke-FmanDriver @('keys', 'Escape', '--session', $id)
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do { Start-Sleep -Milliseconds 100; $dialog = Invoke-FmanDriver @('dialog', '--session', $id) }
+    while ($dialog.type -eq 'PluginBindingConflictDialog' -and [DateTime]::UtcNow -lt $deadline)
+    if ($dialog.type -eq 'PluginBindingConflictDialog') { throw 'Cancelled dialog did not close within 10 seconds.' }
+    if (Test-Path -LiteralPath $fixture.candidate_directory) { throw 'Cancel left the candidate directory behind.' }
+    $commands = Invoke-FmanDriver @('commands', '--session', $id)
+    if (Has-Command $commands $fixture.action_command) { throw 'Cancelled candidate command is still registered.' }
+    $hasBindings = Test-Path -LiteralPath $fixture.binding_file
+    if ($hadBindings -ne $hasBindings) { throw 'Cancel changed the binding file existence.' }
+    if ($hadBindings) {
+        $afterBindings = (Invoke-FmanDriver @('file-contents', $fixture.binding_file, '--session', $id)).text
+        if ($beforeBindings -ne $afterBindings) { throw 'Cancel changed user bindings.' }
+    }
+    Invoke-FmanDriver @('click', '--file', 'visible.txt', '--session', $id)
+    $before = Invoke-FmanDriver @('state', '--session', $id)
+    Invoke-FmanDriver @('keys', 'Space', '--session', $id)
+    $after = Invoke-FmanDriver @('state', '--session', $id)
+    if ((ConvertTo-Json $before.panes[0].selection -Compress) -eq (ConvertTo-Json $after.panes[0].selection -Compress)) { throw 'Space stopped changing selection after cancellation.' }
+    Invoke-FmanDriver @('command', $fixture.installation_command, '--session', $id)
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do { Start-Sleep -Milliseconds 100; $dialog = Invoke-FmanDriver @('dialog', '--session', $id) }
+    while ($dialog.type -ne 'PluginBindingConflictDialog' -and [DateTime]::UtcNow -lt $deadline)
+    if ($dialog.type -ne 'PluginBindingConflictDialog') { throw 'Second conflict dialog did not appear; cancellation may have left stale state.' }
+    Invoke-FmanDriver @('keys', 'Escape', '--session', $id)
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do { Start-Sleep -Milliseconds 100; $dialog = Invoke-FmanDriver @('dialog', '--session', $id) }
+    while ($dialog.type -eq 'PluginBindingConflictDialog' -and [DateTime]::UtcNow -lt $deadline)
+    if ($dialog.type -eq 'PluginBindingConflictDialog') { throw 'Second cancelled dialog did not close within 10 seconds.' }
+    if (Test-Path -LiteralPath $fixture.candidate_directory) { throw 'Second cancel left a candidate directory behind.' }
+} finally {
+    if ($null -ne $session) { Invoke-FmanDriver @('close', '--session', $session.session_id) }
+}
+```

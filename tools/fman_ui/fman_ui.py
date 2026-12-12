@@ -27,6 +27,9 @@ from launch_setup import (
 	fman_environment, validate_launch_args, write_launch_settings,
 )
 from plugin_update_fixtures import seed_plugin_update_fixtures
+from binding_conflict_fixture import (
+	prepare_fixture as prepare_binding_conflict_fixture,
+)
 from mapped_drive import map_drive
 from network_share import make_network_share
 from shortcut_fixtures import make_shortcut_fixtures
@@ -161,6 +164,10 @@ def _install_launch_extras(args, session, session_root, now):
 		favorites_plugin_dir = install_favorites_plugin(
 			profile, REPOSITORY_ROOT)
 		session['favorites_plugin_dir'] = str(favorites_plugin_dir)
+	if getattr(args, 'binding_conflict_plugin', False):
+		fixture = prepare_binding_conflict_fixture(
+			profile, REPOSITORY_ROOT)
+		session['binding_conflict_fixture'] = fixture.metadata()
 	if getattr(args, 'network_share', False):
 		fixture = make_network_share(session_root, now)
 		session['network_share'] = fixture.url

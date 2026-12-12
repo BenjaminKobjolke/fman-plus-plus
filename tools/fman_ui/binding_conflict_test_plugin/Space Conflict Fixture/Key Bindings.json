@@ -1,0 +1,6 @@
+[
+	{
+		"keys": ["Space"],
+		"command": "ui_binding_conflict_action"
+	}
+]

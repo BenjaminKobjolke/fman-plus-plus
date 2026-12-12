@@ -3,10 +3,16 @@
 from dataclasses import asdict
 
 from PyQt5.QtWidgets import (
-	QAbstractItemView, QDialogButtonBox, QLabel, QLineEdit, QPlainTextEdit,
+	QAbstractItemView, QDialogButtonBox, QLabel, QLineEdit, QListWidget,
+	QMessageBox, QPlainTextEdit, QProgressDialog, QPushButton,
 )
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QTextDocument
 
+from fman.impl.prompt_popup import Prompt
+from fman.impl.quicksearch import Quicksearch
 from fman.impl.scripting.quicksearch_readout import quicksearch_list_readout
+from fman.impl.text_input_popup import TextInputPrompt
 
 
 def _point_size(widget):
@@ -68,6 +74,32 @@ def text_input_details(dialog):
 	}
 
 
+def checklist_details(dialog):
+	"""Read a visible checkable list without depending on its owning plugin."""
+	checklist = next((widget for widget in dialog.findChildren(QListWidget)
+		if widget.isVisible() and any(
+			widget.item(row).flags() & Qt.ItemIsUserCheckable
+			for row in range(widget.count()))), None)
+	if checklist is None:
+		return None
+	labels = [label.text() for label in dialog.findChildren(QLabel)
+		if label.isVisible() and label.text()]
+	button_box = dialog.findChild(QDialogButtonBox)
+	return {
+		'type': type(dialog).__name__,
+		'title': dialog.windowTitle(),
+		'text': '\n'.join(labels),
+		'buttons': [button.text() for button in button_box.buttons()]
+			if button_box else [],
+		'items': [{
+			'text': checklist.item(row).text(),
+			'checked': checklist.item(row).checkState() == Qt.Checked,
+			'current': checklist.currentRow() == row,
+		} for row in range(checklist.count())
+			if checklist.item(row).flags() & Qt.ItemIsUserCheckable],
+	}
+
+
 def rename_editor_details(window):
 	for view in window.findChildren(QAbstractItemView):
 		if view.state() != QAbstractItemView.EditingState:
@@ -85,3 +117,60 @@ def rename_editor_details(window):
 			'font_sizes': {'value': _point_size(editor)},
 		}
 	return None
+
+
+def overlay_details(overlay):
+	document = QTextDocument()
+	document.setHtml(overlay.label.text())
+	return {
+		'type': 'Overlay',
+		'title': '',
+		'text': document.toPlainText(),
+		'buttons': [button.text().replace('&', '') for button in
+			overlay.findChildren(QPushButton)],
+	}
+
+
+def dialog_details(dialog):
+	if isinstance(dialog, QProgressDialog):
+		return {
+			'type': type(dialog).__name__,
+			'title': dialog.windowTitle(),
+			'text': dialog.labelText(),
+			'buttons': [],
+			'progress': {
+				'value': dialog.value(),
+				'maximum': dialog.maximum(),
+			},
+		}
+	if isinstance(dialog, Prompt):
+		return {
+			'type': type(dialog).__name__,
+			'title': dialog.windowTitle(),
+			'text': dialog.labelText(),
+			'value': None if dialog.is_password() else dialog.textValue(),
+			'buttons': [button.text() for button in dialog.findChild(
+				QDialogButtonBox, 'buttons'
+			).buttons()],
+			'font_sizes': prompt_font_sizes(dialog),
+		}
+	if isinstance(dialog, TextInputPrompt):
+		return text_input_details(dialog)
+	if isinstance(dialog, Quicksearch):
+		return quicksearch_details(dialog)
+	checklist = checklist_details(dialog)
+	if checklist is not None:
+		return checklist
+	if not isinstance(dialog, QMessageBox):
+		return {
+			'type': type(dialog).__name__,
+			'title': dialog.windowTitle(),
+			'text': '',
+			'buttons': [],
+		}
+	return {
+		'type': type(dialog).__name__,
+		'title': dialog.windowTitle(),
+		'text': dialog.text(),
+		'buttons': [button.text() for button in dialog.buttons()],
+	}

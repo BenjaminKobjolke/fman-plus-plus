@@ -14,6 +14,7 @@ import test_fman_ui_network_share
 import test_fman_ui_shortcuts
 import test_fman_ui_launch
 import test_fman_ui_plugin_updates
+import test_fman_ui_binding_conflicts
 import test_fman_ui_startup_prompts
 import test_fman_ui_restart
 import test_fman_ui_build_info
@@ -193,6 +194,8 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_launch.FmanUiLaunchTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_plugin_updates.PluginUpdateFixturesTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_binding_conflicts.BindingConflictFixtureTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_startup_prompts.StartupPromptsTest))
 	tests.addTests(loader.loadTestsFromTestCase(

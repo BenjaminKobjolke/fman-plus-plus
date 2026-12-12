@@ -3,23 +3,19 @@
 from dataclasses import asdict, dataclass, is_dataclass
 
 from PyQt5.QtCore import QBuffer, QIODevice, QPoint, QPointF, Qt, QEvent
-from PyQt5.QtGui import QContextMenuEvent, QHelpEvent, QMouseEvent, QTextDocument
+from PyQt5.QtGui import QContextMenuEvent, QHelpEvent, QMouseEvent
 from PyQt5.QtWidgets import (
-	QAbstractItemView, QApplication, QDialogButtonBox, QHeaderView,
-	QMenu, QMessageBox, QProgressDialog, QPushButton, QToolTip,
+	QAbstractItemView, QApplication, QHeaderView, QMenu, QProgressDialog,
+	QToolTip,
 )
 
 from fman.impl.overlay import Overlay
-from fman.impl.quicksearch import Quicksearch
-from fman.impl.prompt_popup import Prompt
-from fman.impl.text_input_popup import TextInputPrompt
 from fman.impl.scripting.actions import get_pane
 from fman.impl.scripting.clipboard_check import ClipboardCheck, check_clipboard
 from fman.impl.scripting.native_readout import NativeReadout
 from fman.impl.status_message_state import StatusMessageSnapshot
 from fman.impl.scripting.dialog_details import (
-	prompt_font_sizes, quicksearch_details, rename_editor_details,
-	text_input_details,
+	dialog_details, overlay_details, rename_editor_details,
 )
 from fman.impl.scripting.external_drop import drop_files as send_drop
 from fman.impl.scripting.window_capture import grab_with_progress_dialogs
@@ -302,56 +298,10 @@ class AutomationActions:
 			dialog = next((widget for widget in
 				self._main_window.findChildren(Overlay) if widget.isVisible()), None)
 			if dialog is not None:
-				document = QTextDocument()
-				document.setHtml(dialog.label.text())
-				return {
-					'type': 'Overlay',
-					'title': '',
-					'text': document.toPlainText(),
-					'buttons': [button.text().replace('&', '') for button in
-						dialog.findChildren(QPushButton)],
-				}
+				return overlay_details(dialog)
 		if dialog is None:
 			return rename_editor_details(self._main_window)
-		if isinstance(dialog, QProgressDialog):
-			return {
-				'type': type(dialog).__name__,
-				'title': dialog.windowTitle(),
-				'text': dialog.labelText(),
-				'buttons': [],
-				'progress': {
-					'value': dialog.value(),
-					'maximum': dialog.maximum(),
-				},
-			}
-		if isinstance(dialog, Prompt):
-			return {
-				'type': type(dialog).__name__,
-				'title': dialog.windowTitle(),
-				'text': dialog.labelText(),
-				'value': None if dialog.is_password() else dialog.textValue(),
-				'buttons': [button.text() for button in dialog.findChild(
-					QDialogButtonBox, 'buttons'
-				).buttons()],
-				'font_sizes': prompt_font_sizes(dialog),
-			}
-		if isinstance(dialog, TextInputPrompt):
-			return text_input_details(dialog)
-		if isinstance(dialog, Quicksearch):
-			return quicksearch_details(dialog)
-		if not isinstance(dialog, QMessageBox):
-			return {
-				'type': type(dialog).__name__,
-				'title': dialog.windowTitle(),
-				'text': '',
-				'buttons': [],
-			}
-		return {
-			'type': type(dialog).__name__,
-			'title': dialog.windowTitle(),
-			'text': dialog.text(),
-			'buttons': [button.text() for button in dialog.buttons()],
-		}
+		return dialog_details(dialog)
 
 	def _window_target(self):
 		return QApplication.activeModalWidget() \

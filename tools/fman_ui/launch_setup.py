@@ -27,6 +27,7 @@ def fman_environment(session):
 	environment.pop('FMAN_UI_PLUGIN_INFO_CATALOG', None)
 	environment.pop('FMAN_UI_PLUGIN_UPDATE_FIXTURES', None)
 	environment.pop('FMAN_UI_PLUGIN_UPDATE_MANIFEST', None)
+	environment.pop('FMAN_UI_BINDING_CONFLICT_PROFILE', None)
 	if session.get('plugin_info_fixtures'):
 		environment['FMAN_UI_PLUGIN_INFO_FIXTURES'] = '1'
 		environment['FMAN_UI_PLUGIN_INFO_CATALOG'] = json.dumps(
@@ -35,6 +36,9 @@ def fman_environment(session):
 		environment['FMAN_UI_PLUGIN_UPDATE_FIXTURES'] = '1'
 		environment['FMAN_UI_PLUGIN_UPDATE_MANIFEST'] = session[
 			'plugin_update_fixture_manifest']
+	if session.get('binding_conflict_fixture'):
+		environment['FMAN_UI_BINDING_CONFLICT_PROFILE'] = str(
+			Path(session['profile']).resolve())
 	environment['PYTHONPATH'] = str(
 		Path(__file__).resolve().parents[2] / 'src' / 'main' / 'python'
 	)
