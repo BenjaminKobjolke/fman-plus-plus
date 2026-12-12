@@ -26,6 +26,8 @@ class FmanUiRestartTest(TestCase):
 			'session_id': 'test', 'pid': 10, 'start_time': 1.0,
 			'fman_pid': 11, 'fman_start_time': 2.0, 'profile': str(profile),
 			'left': str(root / 'left'), 'right': str(root / 'right'), 'port': 123,
+			'favorites_plugin_dir': str(
+				profile / 'Plugins' / 'User' / 'FMAN-Favorites'),
 			'token_path': str(local / 'token'),
 		}
 		(root / session_reaper.SESSION_FILE).write_text(json.dumps(session))
@@ -52,6 +54,8 @@ class FmanUiRestartTest(TestCase):
 			api.assert_called_once_with(session, 'POST', '/v1/command', {
 				'name': 'quit', 'args': {}, 'pane': 0})
 			self.assertEqual(str(root / 'profile'), start.call_args.args[0]['profile'])
+			self.assertEqual(session['favorites_plugin_dir'],
+				start.call_args.args[0]['favorites_plugin_dir'])
 			self.assertEqual(
 				[session['left'], session['right']],
 				[start.call_args.args[0]['left'], start.call_args.args[0]['right']])

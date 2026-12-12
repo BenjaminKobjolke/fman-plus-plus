@@ -124,6 +124,12 @@ class FmanUiParserTest(TestCase):
 		self.assertFalse(parser().parse_args(
 			['launch']).platform_test_plugin)
 
+	def test_accepts_favorites_plugin(self):
+		self.assertTrue(parser().parse_args(
+			['launch', '--favorites-plugin']).favorites_plugin)
+		self.assertFalse(parser().parse_args(
+			['launch']).favorites_plugin)
+
 	def test_accepts_plugin_info_fixtures(self):
 		self.assertTrue(parser().parse_args(
 			['launch', '--plugin-info-fixtures']).plugin_info_fixtures)

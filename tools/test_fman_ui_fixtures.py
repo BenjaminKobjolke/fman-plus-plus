@@ -255,6 +255,38 @@ class FixturesTest(TestCase):
 				(installed / 'platform_test_plugin' / '__init__.py').read_text(
 					encoding='utf-8'))
 
+	def test_install_favorites_plugin_copies_committed_fixture(self):
+		with TemporaryDirectory() as temp:
+			repo = Path(__file__).resolve().parents[1]
+			source = repo / fixtures.FAVORITES_PLUGIN_TEMPLATE
+			source_files = {
+				path.relative_to(source): path.read_bytes()
+				for path in source.rglob('*') if path.is_file()
+			}
+			profile = Path(temp) / 'profile'
+			installed = fixtures.install_favorites_plugin(profile, repo)
+			self.assertEqual(profile / 'Plugins' / 'User' /
+				fixtures.FAVORITES_PLUGIN_FOLDER,
+				installed)
+			self.assertIn(Path('README.md'), source_files)
+			self.assertIn(Path(fixtures.FAVORITES_PLUGIN_PACKAGE) / '__init__.py',
+				source_files)
+			self.assertEqual(source_files, {
+				path.relative_to(installed): path.read_bytes()
+				for path in installed.rglob('*') if path.is_file()
+			})
+			self.assertEqual(source_files, {
+				path.relative_to(source): path.read_bytes()
+				for path in source.rglob('*') if path.is_file()
+			})
+
+	def test_install_favorites_plugin_reports_missing_template(self):
+		with TemporaryDirectory() as temp:
+			with self.assertRaisesRegex(
+				FileNotFoundError, 'Favorites test plugin template does not exist'):
+				fixtures.install_favorites_plugin(
+					Path(temp) / 'profile', Path(temp) / 'repo')
+
 	def test_hide_sets_windows_hidden_attribute(self):
 		with TemporaryDirectory() as temp:
 			path = Path(temp) / 'hidden.txt'

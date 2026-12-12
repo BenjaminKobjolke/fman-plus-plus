@@ -1193,6 +1193,69 @@ tools\fman_ui.bat links
 tools\fman_ui.bat close
 ```
 
+### Example: check plugin command details and folder navigation
+
+`launch --favorites-plugin` installs a disposable plugin under the session's
+isolated `Plugins/User/FMAN-Favorites` folder. Its `Go To Favorite` command is
+a test double: it only displays a status message and does not implement or read
+real Favorites data. The launch result reports its exact filesystem path as
+`favorites_plugin_dir`; restart preserves both the path and installed fixture,
+and close removes them with the rest of the session.
+
+This installed plugin fixture is distinct from `--plugin-info-fixtures`, which
+only supplies local descriptions to the Install plugin catalog and registers
+no command.
+
+Use the retained session id for every subsequent driver command. Check the
+`commands` output for `go_to_favorite`, open the command palette with
+`Ctrl+Shift+P`, select `Go To Favorite`, and press `Shift+Return` to inspect its
+More actions menu. Read `dialog` after each menu or details transition and use
+the controls it reports to choose `Info`, then `Open plugin directory`. The Info
+entry should be `Info: Plugin command - FMAN-Favorites`; its details should
+show `Command: go_to_favorite`, `Source: Plugin - FMAN-Favorites`, and the exact
+`favorites_plugin_dir` path from the launch result. After opening the plugin
+directory, `state` should show the originating pane at that folder's file URL.
+Restart the same session and confirm `go_to_favorite` remains available.
+
+```powershell
+$launch = tools\fman_ui.bat launch --favorites-plugin | ConvertFrom-Json
+$session = $launch.session_id
+$expectedPluginUrl = [Uri]::new(
+  ((Resolve-Path $launch.favorites_plugin_dir).Path +
+    [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
+try {
+  tools\fman_ui.bat commands --session $session
+  tools\fman_ui.bat keys Ctrl+Shift+P --session $session
+  tools\fman_ui.bat type 'Go To Favorite' --session $session
+  tools\fman_ui.bat dialog --session $session
+  tools\fman_ui.bat keys Shift+Return --session $session
+  tools\fman_ui.bat dialog --session $session
+  tools\fman_ui.bat type Info --session $session
+  tools\fman_ui.bat keys Return --session $session
+  tools\fman_ui.bat dialog --session $session
+
+  # The Info dialog shows the source and offers OK and Open plugin directory.
+  # Inspect dialog controls before moving focus to the second button.
+  tools\fman_ui.bat keys Tab --session $session
+  tools\fman_ui.bat dialog --session $session
+  tools\fman_ui.bat keys Return --session $session
+  $state = tools\fman_ui.bat state --session $session | ConvertFrom-Json
+  if ($state.panes[0].path -ne $expectedPluginUrl -and
+      $state.panes[1].path -ne $expectedPluginUrl) {
+    throw "Neither pane opened the fixture folder: $($state.panes | ConvertTo-Json -Compress)"
+  }
+  tools\fman_ui.bat restart --session $session
+  tools\fman_ui.bat commands --session $session
+}
+finally {
+  tools\fman_ui.bat close --session $session
+}
+```
+
+The expected source label is `Plugin - FMAN-Favorites`. The test double only
+checks command-source details and navigation; it does not validate real
+Favorites behavior.
+
 `hover --x N --y N` moves over the widget at those window coordinates and
 returns its type and visible tooltip. The mouse move remains in place so the
 next screenshot can show a hover highlight. `window --width N --height N`

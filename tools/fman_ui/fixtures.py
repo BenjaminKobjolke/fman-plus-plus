@@ -46,6 +46,11 @@ APPS_SETTINGS_PATH = ('Plugins', 'User', 'Settings', 'Apps.json')
 PLATFORM_TEST_PLUGIN_TEMPLATE = Path(
 	'tools/fman_ui/platform_test_plugin/Platform Test Plugin'
 )
+FAVORITES_PLUGIN_FOLDER = 'FMAN-Favorites'
+FAVORITES_PLUGIN_PACKAGE = 'fman_ui_favorites_fixture'
+FAVORITES_PLUGIN_TEMPLATE = Path(
+	'tools/fman_ui/favorites_test_plugin'
+) / FAVORITES_PLUGIN_FOLDER
 VIDEO_SOURCE = Path('examples/left_pane/dummy.mp4')
 AGE_FIXTURE_DAYS = (
 	('age_0d_fresh.txt', 0.1, False),
@@ -133,6 +138,16 @@ def install_platform_test_plugin(profile: Path, repo_root: Path) -> Path:
 		raise FileNotFoundError(
 			'Platform test plugin template does not exist: %s' % source)
 	destination = Path(profile) / 'Plugins' / 'User' / 'Platform Test Plugin'
+	shutil.copytree(source, destination)
+	return destination
+
+
+def install_favorites_plugin(profile: Path, repo_root: Path) -> Path:
+	source = Path(repo_root) / FAVORITES_PLUGIN_TEMPLATE
+	if not source.is_dir():
+		raise FileNotFoundError(
+			'Favorites test plugin template does not exist: %s' % source)
+	destination = Path(profile) / 'Plugins' / 'User' / FAVORITES_PLUGIN_FOLDER
 	shutil.copytree(source, destination)
 	return destination
 

@@ -56,6 +56,8 @@ def parser():
 		help="install the test plugin that claims external file drops")
 	launch.add_argument('--platform-test-plugin', action='store_true',
 		help="install a test command restricted to Linux")
+	launch.add_argument('--favorites-plugin', action='store_true',
+		help="install the disposable FMAN-Favorites command fixture")
 	launch.add_argument('--plugin-info-fixtures', action='store_true',
 		help="show local plugin description fixtures in Install plugin")
 	launch.add_argument('--test-editor', action='store_true',

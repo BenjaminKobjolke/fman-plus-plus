@@ -11,6 +11,8 @@ from unittest.mock import call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+from fixtures import FAVORITES_PLUGIN_PACKAGE
+import session_reaper
 
 
 class FmanUiLaunchTest(TestCase):
@@ -73,11 +75,77 @@ class FmanUiLaunchTest(TestCase):
 			install.assert_not_called()
 			self.assertNotIn('platform_test_plugin', session)
 
+	def test_launch_saves_favorites_fixture_directory_before_startup(self):
+		with TemporaryDirectory() as temp:
+			def start_fman(session, _session_root):
+				plugin_dir = Path(session['favorites_plugin_dir'])
+				self.assertTrue((plugin_dir / FAVORITES_PLUGIN_PACKAGE /
+					'__init__.py').is_file())
+				self.assertEqual(str(plugin_dir), session['favorites_plugin_dir'])
+			with patch.object(fman_ui, '_start_fman', side_effect=start_fman):
+				session = self._launch(temp, favorites_plugin=True)
+			stored = json.loads((Path(session['profile']).parent /
+				'session.json').read_text(encoding='utf-8'))
+			self.assertEqual(session['favorites_plugin_dir'],
+				stored['favorites_plugin_dir'])
+			self.assertEqual('FMAN-Favorites',
+				Path(session['favorites_plugin_dir']).name)
+
+	def test_launch_does_not_install_favorites_fixture_by_default(self):
+		with TemporaryDirectory() as temp, \
+			patch.object(fman_ui, 'install_favorites_plugin') as install:
+			session = self._launch(temp)
+		install.assert_not_called()
+		self.assertNotIn('favorites_plugin_dir', session)
+
+	def test_favorites_fixture_uses_a_separate_directory_per_session(self):
+		with TemporaryDirectory() as temp:
+			first = self._launch(temp, favorites_plugin=True)
+			second = self._launch(temp, favorites_plugin=True)
+			self.assertNotEqual(first['favorites_plugin_dir'],
+				second['favorites_plugin_dir'])
+			self.assertTrue(Path(first['favorites_plugin_dir']).is_dir())
+			self.assertTrue(Path(second['favorites_plugin_dir']).is_dir())
+
+	def test_failed_favorites_plugin_startup_removes_session_fixture(self):
+		with TemporaryDirectory() as temp:
+			unrelated = Path(temp) / 'unrelated-profile'
+			unrelated.mkdir()
+			sentinel = unrelated / 'keep.txt'
+			sentinel.write_text('keep', encoding='utf-8')
+			template = (Path(fman_ui.__file__).resolve().parents[2] /
+				'tools' / 'fman_ui' / 'favorites_test_plugin' /
+				'FMAN-Favorites')
+			def fail_start(session, _session_root):
+				self.assertTrue(Path(session['favorites_plugin_dir']).is_dir())
+				raise RuntimeError('startup failed')
+			with patch.object(fman_ui, '_start_fman', side_effect=fail_start):
+				with self.assertRaisesRegex(RuntimeError, 'startup failed'):
+					self._launch(temp, favorites_plugin=True)
+			self.assertEqual([], list((Path(temp) / 'fman-ui').glob('*/')))
+			self.assertEqual('keep', sentinel.read_text(encoding='utf-8'))
+			self.assertTrue((template / 'README.md').is_file())
+
+	def test_close_removes_favorites_fixture_but_leaves_unrelated_files(self):
+		with TemporaryDirectory() as temp:
+			unrelated = Path(temp) / 'unrelated.txt'
+			unrelated.write_text('keep', encoding='utf-8')
+			session = self._launch(temp, favorites_plugin=True)
+			plugin_dir = Path(session['favorites_plugin_dir'])
+			self.assertTrue(plugin_dir.is_dir())
+			with patch.object(fman_ui, '_read_current', return_value=session), \
+				patch.object(fman_ui, '_clear_current'), \
+				patch.object(session_reaper, 'cleanup_session', return_value=0):
+				fman_ui._run(SimpleNamespace(action='close'))
+			self.assertFalse(plugin_dir.exists())
+			self.assertEqual('keep', unrelated.read_text(encoding='utf-8'))
+
 	def _launch(self, temp, *, large=0, deep=0, archive=0,
 			archive_large_file=False,
 			core_settings=None, left=None,
 			previous_version=None, first_start=False, demo=None,
-		network_share=False, platform_test_plugin=False, shortcuts=False):
+		network_share=False, platform_test_plugin=False, shortcuts=False,
+		favorites_plugin=False):
 		patches = (
 			patch.dict(os.environ, {'TEMP': temp}),
 			patch.object(fman_ui, '_reserve_port', return_value=45678),
@@ -108,7 +176,8 @@ class FmanUiLaunchTest(TestCase):
 				core_settings=core_settings,
 				previous_version=previous_version, first_start=first_start,
 				demo=demo, network_share=network_share,
-				platform_test_plugin=platform_test_plugin, shortcuts=shortcuts))
+				platform_test_plugin=platform_test_plugin, shortcuts=shortcuts,
+				favorites_plugin=favorites_plugin))
 			self.popen_calls = popen.call_args_list
 			self.api_calls = api.call_args_list
 			return session

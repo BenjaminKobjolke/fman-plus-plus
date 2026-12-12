@@ -23,6 +23,7 @@ from fixtures import (
 	copy_video_fixture, make_archive_fixture, make_deep_folder, make_fixture,
 	make_large_folder,
 	install_drop_plugin, install_platform_test_plugin, make_drop_source,
+	install_favorites_plugin,
 	make_mapped_drive_fixture, make_virtual_phone_fixture,
 	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_FILE, VIRTUAL_PHONE_DEVICE_NAME,
 	VIRTUAL_PHONE_MTP_ROOT,
@@ -294,6 +295,7 @@ def _launch(args):
 	(archive_large_file, core_settings, previous_version, first_start, demo,
 		drop_plugin, platform_test_plugin, plugin_info_fixtures, mapped_drive,
 		virtual_phone) = _validate_launch_args(args)
+	favorites_plugin = getattr(args, 'favorites_plugin', False)
 	now = time.time()
 	root = _root()
 	root.mkdir(parents=True, exist_ok=True)
@@ -363,6 +365,10 @@ def _launch(args):
 			install_platform_test_plugin(
 				profile, Path(__file__).resolve().parents[2])
 			session['platform_test_plugin'] = True
+		if favorites_plugin:
+			favorites_plugin_dir = install_favorites_plugin(
+				profile, Path(__file__).resolve().parents[2])
+			session['favorites_plugin_dir'] = str(favorites_plugin_dir)
 		if getattr(args, 'network_share', False):
 			fixture = make_network_share(session_root, now)
 			session['network_share'] = fixture.url
