@@ -20,6 +20,9 @@ class PluginBindingConflictDialogTest(TestCase):
 
 		self.assertEqual(Qt.Checked, dialog._list.item(0).checkState())
 		self.assertEqual(Qt.Checked, dialog._list.item(1).checkState())
+		self.assertGreaterEqual(
+			dialog._list.width(), dialog._list.sizeHintForColumn(0) + 88,
+		)
 		self.assertEqual(
 			'Space: toggle_selection → plugin_action',
 			dialog._list.item(0).text(),

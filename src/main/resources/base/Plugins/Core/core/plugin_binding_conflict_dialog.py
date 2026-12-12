@@ -24,6 +24,10 @@ class PluginBindingConflictDialog(QDialog):
 			item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
 			item.setCheckState(Qt.Checked)
 			item.setData(Qt.UserRole, conflict)
+		self._list.setMinimumWidth(
+			max(self._list.sizeHintForColumn(index)
+				for index in range(self._list.count())) + 88
+		)
 		layout.addWidget(self._list)
 		buttons = QDialogButtonBox(
 			QDialogButtonBox.Ok | QDialogButtonBox.Cancel, parent=self
