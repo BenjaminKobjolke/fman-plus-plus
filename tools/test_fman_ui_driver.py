@@ -234,8 +234,10 @@ class FmanUiTest(TestCase):
 
 	def test_command_timeout_reports_an_open_dialog(self):
 		dialog = {
-			'type': 'MessageBox', 'title': 'Confirm', 'text': 'Continue?',
-			'buttons': ['&Yes', '&No'],
+			'type': 'Quicksearch', 'title': '', 'text': '', 'value': 'blue',
+			'buttons': [], 'items': [
+				{'title': 'blue', 'hint': '', 'description': 'Blue folder'},
+			], 'current_index': 0,
 		}
 		args = SimpleNamespace(
 			action='command', name='move_to_trash', args_json='{}',
@@ -269,13 +271,6 @@ class FmanUiTest(TestCase):
 				]):
 				with self.assertRaisesRegex(TimeoutError, 'timed out'):
 					fman_ui._run(args)
-
-	def test_dialog_subcommand_reads_the_active_dialog(self):
-		args = fman_ui._parser().parse_args(['dialog'])
-		with patch.object(fman_ui, '_read_current', return_value={}), \
-			patch.object(fman_ui, '_api', return_value={'dialog': None}) as api:
-			self.assertEqual({'dialog': None}, fman_ui._run(args))
-		api.assert_called_once_with({}, 'GET', '/v1/dialog')
 
 	def test_parser_exposes_opt_in_mapped_drive_and_read_check(self):
 		launch = fman_ui._parser().parse_args(['launch', '--mapped-drive'])
@@ -403,21 +398,6 @@ class FmanUiTest(TestCase):
 		unmap.assert_called_once()
 		self.assertEqual('Z:', unmap.call_args.args[0]['mapped_drive']['letter'])
 		self.assertFalse(map_drive.call_args.args[0].exists())
-
-	def test_viewer_subcommand_reads_the_selected_pane(self):
-		args = fman_ui._parser().parse_args(['viewer', '--pane', '1'])
-		with patch.object(fman_ui, '_read_current', return_value={}), \
-			patch.object(fman_ui, '_api', return_value={'viewer': None}) as api:
-			self.assertEqual({'viewer': None}, fman_ui._run(args))
-		api.assert_called_once_with({}, 'GET', '/v1/viewer?pane=1')
-
-	def test_links_subcommand_reads_captured_urls_without_a_pane_fence(self):
-		args = fman_ui._parser().parse_args(['links'])
-		result = {'opened_urls': [], 'status_messages': []}
-		with patch.object(fman_ui, '_read_current', return_value={}), \
-			patch.object(fman_ui, '_api', return_value=result) as api:
-			self.assertEqual(result, fman_ui._run(args))
-		api.assert_called_once_with({}, 'GET', '/v1/links')
 
 	def test_native_windows_commands_are_read_only_and_unfenced(self):
 		for command, method, path, payload, result in (

@@ -1,8 +1,12 @@
 """Read-only text and font-size readouts for fman's in-window dialogs."""
 
+from dataclasses import asdict
+
 from PyQt5.QtWidgets import (
 	QAbstractItemView, QDialogButtonBox, QLabel, QLineEdit, QPlainTextEdit,
 )
+
+from fman.impl.scripting.quicksearch_readout import quicksearch_list_readout
 
 
 def _point_size(widget):
@@ -16,7 +20,7 @@ def quicksearch_details(dialog):
 	header = dialog.findChild(QLabel, 'header')
 	footer = dialog.findChild(QLabel, 'footer')
 	query = dialog.focusProxy()
-	return {
+	result = {
 		'type': type(dialog).__name__,
 		'title': header.text() if header and header.isVisible() else '',
 		'text': footer.text() if footer else '',
@@ -28,6 +32,9 @@ def quicksearch_details(dialog):
 			'footer': _point_size(footer),
 		},
 	}
+	list_readout = asdict(quicksearch_list_readout(dialog))
+	list_readout['items'] = list(list_readout['items'])
+	return {**result, **list_readout}
 
 
 def prompt_font_sizes(prompt):

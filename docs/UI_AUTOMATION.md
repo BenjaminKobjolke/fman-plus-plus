@@ -1334,12 +1334,109 @@ tools\fman_ui.bat close
 
 The `dialog` command reports the in-window palette and prompts, including their
 visible text and `font_sizes`. Quicksearch readouts use `title`, `value`, and
-`footer`; prompts use `title`, `value`, and `detail`. Missing or hidden labels
-have a `null` font size. A screenshot shows the main window with that dialog
-over it (separate modal dialogs and popups are still captured on their own).
+`footer`, plus `items` and `current_index`. Each item contains its `title`,
+`hint`, and `description`; `current_index` is the zero-based highlighted row,
+or `null` when no row is highlighted. `items` contains every row in the current
+filtered model, including rows reached by scrolling, not only rows currently in
+the viewport. Opaque item values are not included. Prompts use `title`,
+`value`, and `detail`. Missing or hidden labels have a `null` font size. A
+screenshot shows the main window with that dialog over it (separate modal
+dialogs and popups are still captured on their own).
 The fixture's hidden attribute is set when `launch` creates it; the `attrib`
 line shows how to reset it if a check toggled it. Run `close` even when the
 check fails so the process and temporary session are removed.
+
+## Example: set a folder colour and find the folder (validation task #3001)
+
+The picker rows show the available folder colours. Check `current_index` and
+the row at that index before confirming a choice. `Find by colour` then shows
+matching folder paths; its final cursor target is the folder in its parent, so
+the pane path, cursor, and explicit `selection` are separate pieces of state.
+
+The command call may return `running: true` with the open dialog when the
+command is waiting for a picker response. Poll `dialog` for a bounded time
+while the picker or navigation settles. This example uses a disposable default
+session and always closes that exact session, even when a check fails:
+
+```powershell
+$launch = tools\fman_ui.bat launch | ConvertFrom-Json
+$session = $launch.session_id
+$rootUrl = $launch.panes[0].path.TrimEnd('/')
+$folderUrl = "$rootUrl/folder"
+
+function Wait-Quicksearch {
+  for ($attempt = 0; $attempt -lt 20; $attempt++) {
+    $readout = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+    if ($readout.dialog -and $readout.dialog.type -eq 'Quicksearch') {
+      return $readout.dialog
+    }
+    Start-Sleep -Milliseconds 100
+  }
+  throw 'Quicksearch did not appear within two seconds.'
+}
+
+function Confirm-BlueChoice {
+  $readout = Wait-Quicksearch
+  if ($readout.items.Count -ne 1 -or $readout.current_index -eq $null -or
+      $readout.items[$readout.current_index].title -ne 'blue') {
+    throw "Blue is not the highlighted choice: $($readout | ConvertTo-Json -Compress)"
+  }
+  tools\fman_ui.bat keys Return --session $session
+}
+
+try {
+  tools\fman_ui.bat click --file folder --pane 0 --session $session
+  $start = tools\fman_ui.bat command set_folder_color --pane 0 --session $session |
+    ConvertFrom-Json
+  if (-not $start.running) { throw 'Set folder colour did not wait for its picker.' }
+  $choices = Wait-Quicksearch
+  if ($choices.current_index -eq $null -or
+      -not ($choices.items.title -contains 'blue')) {
+    throw 'The folder colour choices are not readable.'
+  }
+  tools\fman_ui.bat type blue --session $session
+  Confirm-BlueChoice
+
+  tools\fman_ui.bat click --file visible.txt --pane 0 --session $session
+  $start = tools\fman_ui.bat command find_by_color --pane 0 --session $session |
+    ConvertFrom-Json
+  if (-not $start.running) { throw 'Find by colour did not wait for its picker.' }
+  $choices = Wait-Quicksearch
+  tools\fman_ui.bat type blue --session $session
+  Confirm-BlueChoice
+
+  $results = Wait-Quicksearch
+  if ($results.current_index -eq $null -or
+      $results.items[$results.current_index].title -ne 'folder') {
+    throw "The folder result is not highlighted: $($results | ConvertTo-Json -Compress)"
+  }
+  tools\fman_ui.bat keys Return --session $session
+
+  $state = $null
+  for ($attempt = 0; $attempt -lt 20; $attempt++) {
+    $state = tools\fman_ui.bat state --session $session | ConvertFrom-Json
+    if ($state.panes[0].path -eq $rootUrl -and
+        $state.panes[0].cursor -eq $folderUrl) { break }
+    Start-Sleep -Milliseconds 100
+  }
+  if ($state.panes[0].path -ne $rootUrl -or
+      $state.panes[0].cursor -ne $folderUrl) {
+    throw "Unexpected parent path or folder cursor: $($state.panes[0] | ConvertTo-Json -Compress)"
+  }
+  [pscustomobject]@{
+    path = $state.panes[0].path
+    cursor = $state.panes[0].cursor
+    selection = $state.panes[0].selection
+  }
+}
+finally {
+  tools\fman_ui.bat close --session $session
+}
+```
+
+The final check expects the active pane path to equal the launch root and its
+cursor to equal the fixture folder URL. It reports `selection` separately;
+the cursor target does not need to appear in the explicit multi-selection list.
 
 Rename is not a prompt: F2 and Shift+F6 edit the selected name inline. While
 that editor is open, `dialog` reports `type: "RenameEditor"` and the edited

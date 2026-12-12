@@ -25,6 +25,7 @@ import test_fman_ui_installer_session
 import test_fman_ui_recycle_cleanup
 import test_fman_ui_driver
 import test_fman_ui_driver_actions
+import test_fman_ui_readouts
 import test_fman_ui_session_select
 import test_fman_ui_test_editor
 import test_fman_ui_frames
@@ -160,6 +161,8 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_driver.FmanUiTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_driver_actions.FmanUiActionTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_readouts.FmanUiReadoutTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_recycle_cleanup.RecycleCleanupTest))
 	tests.addTests(loader.loadTestsFromTestCase(
