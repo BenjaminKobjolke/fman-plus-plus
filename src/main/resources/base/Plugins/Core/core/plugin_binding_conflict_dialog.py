@@ -39,7 +39,11 @@ class PluginBindingConflictDialog(QDialog):
 			conflicts: list['BindingConflict'],
 			parent: QWidget | None = None,
 		) -> None:
-		super().__init__(parent or QApplication.activeWindow())
+		if parent is None:
+			parent = QApplication.activeWindow()
+			while isinstance(parent, QDialog):
+				parent = parent.parentWidget()
+		super().__init__(parent)
 		self.setWindowTitle('Plugin %s changes shortcuts' % plugin_name)
 		layout = QVBoxLayout(self)
 		layout.addWidget(QLabel(

@@ -6,7 +6,7 @@ from core import plugin_binding_conflicts, plugin_installation, user_bindings
 from importlib.util import module_from_spec, spec_from_file_location
 from fman.impl.scripting.automation import AutomationActions
 from core.key_bindings import KEY_BINDINGS_FILE
-from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtCore import QEvent, Qt, QTimer
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication
 from pathlib import Path
@@ -50,12 +50,15 @@ class BindingConflictUiFixtureTest(TestCase):
 		self.addCleanup(os.environ.pop, binding_conflict_support.PROFILE_MARKER, None)
 		return binding_conflict_support.UiInstallBindingConflictFixture(object())
 
+	def _close_dialog(self, dialog):
+		dialog.close()
+		dialog.deleteLater()
+		self.app.sendPostedEvents(None, QEvent.DeferredDelete)
+
 	def test_readout_reports_visible_copy_buttons_and_actual_item_state(self):
 		dialog = PluginBindingConflictDialog('Fixture', [BindingConflict(
 			'Space', 'toggle_selection', 'ui_binding_conflict_action')])
-		self.addCleanup(dialog.deleteLater)
-		# Left open, it becomes the parent of the next test's dialog and deletes it.
-		self.addCleanup(dialog.close)
+		self.addCleanup(self._close_dialog, dialog)
 		dialog.show()
 		self.app.processEvents()
 		window = type('Window', (), {
