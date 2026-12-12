@@ -556,6 +556,29 @@ finally {
 }
 ```
 
+### Recording demo 57
+
+`tools/create_media/run_fman_demo.bat` clears inherited plugin-update fixture
+controls for every recording. For demo 57 only, it runs
+`tools/create_media/seed_plugin_update_demo.py` after wiping the throwaway
+profile's plugin tree. The seeder refuses any profile except
+`%TEMP%\fman-demo-profile`, recreates the two fixed plugin directories and
+local release archives from `tools/fman_ui/plugin_update_fixtures.py`, enables
+the local scripting API needed by Core's fixture provider, and turns startup
+update checks off. It widens the command palette only in the isolated recording
+profile so the fixture names and version hints fit together. Core receives the
+fixture mode and manifest path only in demo 57's launched process; the normal
+desktop driver keeps its own session-scoped fixture lifecycle.
+
+The demo captures the real Install plugin picker and Check for plugin updates
+prompt in Dark and Windows 11 Light. The outdated plugin is installed at
+`v1.0.0` with `v2.0.0` latest; the current plugin is installed and latest at
+`v2.0.0`. It declines both prompts, so recording never installs an update.
+Rerunning the seeder restores these initial versions. The output is
+`<output>\demos\visual-plugin-updates\` with the four named PNG stills listed
+in [DEMOS.md](DEMOS.md). They show presentation only: live plugin hosts,
+accepting an update and persistence across a restart are outside this capture.
+
 For startup announcements, use another fresh session. Toggle startup checking
 on, restart, and poll `dialog` for up to 10 seconds for the expected update
 prompt. Do not treat an immediate empty `startup_prompts.dialog` as a pass:

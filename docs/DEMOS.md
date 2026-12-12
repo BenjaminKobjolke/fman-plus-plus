@@ -153,6 +153,25 @@ cannot be shown without it:
   establish presentation and dismissal only; they do not establish persistence,
   accepted installation, or runtime shortcut dispatch. Those belong to #20037
   and source task #3022.
+- Demo 57 (`visual-plugin-updates`) seeds the same disposable catalog plugins
+  used by the desktop UI driver into the throwaway recording profile. It captures
+  the real Install plugin picker and Check for plugin updates prompt in Dark and
+  Windows 11 Light. The outdated fixture starts installed at `v1.0.0` with
+  `v2.0.0` latest; the current fixture is installed and latest at `v2.0.0`.
+  Core's local catalog and release archives are enabled only for this demo, and
+  startup update checking stays off. The palette is widened in the isolated
+  profile so the fixture names and version hints fit together. Each prompt is
+  declined, and rerunning the seeder restores the initial fixture versions.
+  Record with
+  `cmd /c tools\demos_record.bat --demo 57 --stills-only --output <folder>`;
+  the PNGs are written to
+  `<folder>\demos\visual-plugin-updates\` as
+  `plugin-update-picker-dark`, `plugin-update-prompt-dark`,
+  `plugin-update-picker-light` and `plugin-update-prompt-light`.
+  This focused demo differs from demo 48, which shows plugin descriptions, and
+  demo 56, which reviews key-binding conflicts. These images judge visible
+  names, version hints, update markers and confirmation controls; they do not
+  establish live-host availability, accepted updates or restart persistence.
 
 | id | extra |
 |----|-------|
@@ -984,6 +1003,10 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    `ScreenStill` captures for a short README description and a long one. The
    short still checks content fit and pane font sizing; the long still checks
    the 80% window cap and scrolling.
+   Demo 57, `visual-plugin-updates`, captures the fixture-backed Install plugin
+   picker and update confirmation in Dark and Windows 11 Light. It uses local
+   Core catalog fixtures and leaves the update declined. The images assess
+   visible labels and prompts, not live-host availability or restart behavior.
    Demo 49, `visual-set-text-editor`, opens Set text editor from the command
    palette and captures the available choices in a still before one is selected.
    A palette command whose flow needs seeded data or several dialogs gets a

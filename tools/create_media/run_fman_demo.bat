@@ -9,6 +9,8 @@ REM (that venv has neither fbs_runtime nor PyQt5). Drop it and run fman's own
 REM .venv (tools\find_build_python.bat). Override with FMAN_PYTHON.
 REM Args from the tool: %1=demo id  %2=port  %3=width  %4=height
 setlocal enabledelayedexpansion
+set "FMAN_UI_PLUGIN_UPDATE_FIXTURES="
+set "FMAN_UI_PLUGIN_UPDATE_MANIFEST="
 if defined VIRTUAL_ENV call set "PATH=%%PATH:%VIRTUAL_ENV%\Scripts;=%%"
 set "VIRTUAL_ENV="
 call "%~dp0..\find_build_python.bat"
@@ -51,6 +53,13 @@ REM without any plugin or key binding. The window_opacity in it is ignored:
 REM demo mode pins DEMO_OPACITY so every chapter records at a known value.
 if exist "%APPDATA%\fman\Local\Settings.json" (
 	copy /y "%APPDATA%\fman\Local\Settings.json" "%FMAN_DATA_DIRECTORY%\Local\" >nul
+)
+if "%1"=="57" (
+	set "FMAN_DEMO_ID=57"
+	"%FMAN_PYTHON%" "%CD%\tools\create_media\seed_plugin_update_demo.py" "%FMAN_DATA_DIRECTORY%"
+	if errorlevel 1 exit /b 1
+	set "FMAN_UI_PLUGIN_UPDATE_FIXTURES=1"
+	set "FMAN_UI_PLUGIN_UPDATE_MANIFEST=%FMAN_DATA_DIRECTORY%\Local\PluginUpdateFixtures\manifest.json"
 )
 set "SETTINGS_FILE=%FMAN_DATA_DIRECTORY%\Local\Settings.json"
 set "SHOW_LOCATION_BARS="
