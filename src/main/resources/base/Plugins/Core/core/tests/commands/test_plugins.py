@@ -5,6 +5,10 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
+import json
+import os
+from tempfile import TemporaryDirectory
+
 
 def _repo(name='Plugin'):
 	return GitHubRepo({
@@ -188,6 +192,73 @@ class PickRepoTest(TestCase):
 			'/plugins/Host', 'https://gitlab.example/team/Host', 'v1',
 			source='gitlab'
 		)
+
+	def test_fixture_install_search_skips_github_and_configured_hosts(self):
+		with TemporaryDirectory() as profile:
+			local = os.path.join(profile, 'Local')
+			os.makedirs(local)
+			with open(os.path.join(local, 'Settings.json'), 'w',
+					encoding='utf-8') as file:
+				json.dump({'scripting_api': {
+					'enabled': True, 'automation': True}}, file)
+			fixture_dir = os.path.join(local, 'PluginUpdateFixtures')
+			releases_dir = os.path.join(fixture_dir, 'releases')
+			os.makedirs(releases_dir)
+			manifest = os.path.join(fixture_dir, 'manifest.json')
+			fixtures = (
+				('FmanOutdatedPluginFixture', 'v1.0.0', 'v2.0.0',
+					('v2.0.0', 'v3.0.0')),
+				('FmanCurrentPluginFixture', 'v2.0.0', 'v2.0.0', ('v2.0.0',)),
+			)
+			entries = []
+			for name, installed, latest, versions in fixtures:
+				entry_releases = []
+				for version in versions:
+					archive = '%s-%s.zip' % (name, version)
+					with open(os.path.join(releases_dir, archive), 'wb') as file:
+						file.write(b'zip')
+					entry_releases.append({
+						'version': version, 'archive': 'releases/' + archive,
+					})
+				entries.append({
+					'name': name,
+					'location': 'https://github.com/fman-plugins/' + name,
+					'installed_version': installed, 'latest_version': latest,
+					'short_description': 'Short', 'long_description': 'Long',
+					'releases': entry_releases,
+				})
+			with open(manifest, 'w', encoding='utf-8') as file:
+				json.dump({'plugins': entries}, file)
+			thirdparty = os.path.join(
+				profile, 'Plugins', 'Third-party', 'FmanOutdatedPluginFixture')
+			os.makedirs(thirdparty)
+			with open(os.path.join(thirdparty, 'Plugin.json'), 'w',
+					encoding='utf-8') as file:
+				json.dump({'source': 'catalog', 'location':
+					'https://github.com/fman-plugins/FmanOutdatedPluginFixture',
+					'ref': 'v1.0.0'}, file)
+			environment = {
+				'FMAN_DATA_DIRECTORY': profile,
+				'FMAN_UI_PLUGIN_UPDATE_FIXTURES': '1',
+				'FMAN_UI_PLUGIN_UPDATE_MANIFEST': manifest,
+			}
+			with patch.dict(os.environ, environment, clear=True), \
+				patch.object(plugins_module, 'find_repos',
+					side_effect=AssertionError('GitHub discovery used')), \
+				patch.object(plugins_module, 'configured_hosts',
+					side_effect=AssertionError('host discovery used')), \
+				patch.object(plugins_module, '_get_thirdparty_plugins',
+					return_value=[thirdparty]), \
+				patch.object(plugins_module, 'check_installed', return_value=()), \
+				patch.object(plugins_module, 'show_quicksearch') as quicksearch:
+				quicksearch.return_value = None
+				command = plugins_module.InstallPlugin(None)
+				command()
+				items = list(quicksearch.call_args.args[0](''))
+		self.assertEqual([
+			'FmanOutdatedPluginFixture', 'FmanCurrentPluginFixture',
+		],
+			[item.title for item in items])
 
 
 def _host_repo(name, hint, source='forgejo'):

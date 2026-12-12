@@ -102,27 +102,14 @@ class ScriptingDialogTest(TestCase):
 			result['font_sizes'])
 
 	def test_get_dialog_reports_quicksearch_rows_and_highlight_without_accepting(self):
-		parent = QWidget()
-		parent.resize(900, 700)
-		parent.show()
-		self.addCleanup(parent.close)
 		items = [
 			QuicksearchItem(object(), title='Blue 雪', hint='B',
 				description='Café folder'),
 			QuicksearchItem(object(), title='Green', hint='G',
 				description='Other folder'),
 		]
-		dialog = Quicksearch(
-			parent, _StubApp(), _QUICKSEARCH_CSS, lambda _query: items)
-		self.addCleanup(dialog.close)
-		dialog.show()
-		self.app.processEvents()
-		actions = AutomationActions(_WindowWithDialog(dialog), None)
-		with patch(
-			'fman.impl.scripting.automation.QApplication.activeModalWidget',
-			return_value=None,
-		):
-			result = actions.get_dialog()
+		dialog = self._show_quicksearch(lambda _query: items)
+		result = self._read_dialog(dialog)
 		self.assertEqual('', result['title'])
 		self.assertEqual('', result['text'])
 		self.assertEqual('', result['value'])
@@ -138,34 +125,53 @@ class ScriptingDialogTest(TestCase):
 
 		QTest.keyClick(dialog._query, Qt.Key_Down)
 		self.app.processEvents()
-		with patch(
-			'fman.impl.scripting.automation.QApplication.activeModalWidget',
-			return_value=None,
-		):
-			self.assertEqual(1, actions.get_dialog()['current_index'])
+		self.assertEqual(1, self._read_dialog(dialog)['current_index'])
 
-	def test_get_dialog_reports_filtered_quicksearch_rows_and_no_matches(self):
+	def _show_quicksearch(self, get_items):
 		parent = QWidget()
 		parent.resize(900, 700)
 		parent.show()
 		self.addCleanup(parent.close)
-		items = [
-			QuicksearchItem('blue', title='Blue folder'),
-			QuicksearchItem('red', title='Red folder'),
-		]
-		dialog = Quicksearch(parent, _StubApp(), _QUICKSEARCH_CSS,
-			lambda query: [
-				item for item in items if query.lower() in item.title.lower()])
+		dialog = Quicksearch(parent, _StubApp(), _QUICKSEARCH_CSS, get_items)
 		self.addCleanup(dialog.close)
 		dialog.show()
 		self.app.processEvents()
-		dialog._query.setText('blue')
-		self.app.processEvents()
+		return dialog
+
+	def _read_dialog(self, dialog):
 		with patch(
 			'fman.impl.scripting.automation.QApplication.activeModalWidget',
 			return_value=None,
 		):
-			result = AutomationActions(_WindowWithDialog(dialog), None).get_dialog()
+			return AutomationActions(_WindowWithDialog(dialog), None).get_dialog()
+
+	def test_get_dialog_reports_plugin_update_versions_in_existing_row_hints(self):
+		items = [
+			QuicksearchItem(object(), title='FmanOutdatedPluginFixture',
+				hint='v1.0.0 → v2.0.0 · Update available'),
+			QuicksearchItem(object(), title='FmanCurrentPluginFixture',
+				hint='v2.0.0 · Up to date'),
+		]
+		dialog = self._show_quicksearch(lambda _query: items)
+		result = self._read_dialog(dialog)
+		self.assertEqual([
+			{'title': 'FmanOutdatedPluginFixture',
+				'hint': 'v1.0.0 → v2.0.0 · Update available', 'description': ''},
+			{'title': 'FmanCurrentPluginFixture',
+				'hint': 'v2.0.0 · Up to date', 'description': ''},
+		], result['items'])
+		self.assertEqual(0, result['current_index'])
+
+	def test_get_dialog_reports_filtered_quicksearch_rows_and_no_matches(self):
+		items = [
+			QuicksearchItem('blue', title='Blue folder'),
+			QuicksearchItem('red', title='Red folder'),
+		]
+		dialog = self._show_quicksearch(lambda query: [
+			item for item in items if query.lower() in item.title.lower()])
+		dialog._query.setText('blue')
+		self.app.processEvents()
+		result = self._read_dialog(dialog)
 		self.assertEqual('blue', result['value'])
 		self.assertEqual([{
 			'title': 'Blue folder', 'hint': '', 'description': '',
@@ -174,42 +180,22 @@ class ScriptingDialogTest(TestCase):
 
 		dialog._query.setText('missing')
 		self.app.processEvents()
-		with patch(
-			'fman.impl.scripting.automation.QApplication.activeModalWidget',
-			return_value=None,
-		):
-			result = AutomationActions(_WindowWithDialog(dialog), None).get_dialog()
+		result = self._read_dialog(dialog)
 		self.assertEqual([], result['items'])
 		self.assertIsNone(result['current_index'])
 
 	def test_get_dialog_reports_rows_with_an_invalid_or_absent_highlight(self):
-		parent = QWidget()
-		parent.resize(900, 700)
-		parent.show()
-		self.addCleanup(parent.close)
 		items = [QuicksearchItem(str(index), title=str(index))
 			for index in range(10)]
-		dialog = Quicksearch(
-			parent, _StubApp(), _QUICKSEARCH_CSS, lambda _query: items)
-		self.addCleanup(dialog.close)
-		dialog.show()
-		self.app.processEvents()
+		dialog = self._show_quicksearch(lambda _query: items)
 		view = dialog.findChild(QListView)
 		view.setMaximumHeight(1)
 		view.setCurrentIndex(view.model().index(100, 0))
-		with patch(
-			'fman.impl.scripting.automation.QApplication.activeModalWidget',
-			return_value=None,
-		):
-			result = AutomationActions(_WindowWithDialog(dialog), None).get_dialog()
+		result = self._read_dialog(dialog)
 		self.assertEqual(10, len(result['items']))
 		self.assertIsNone(result['current_index'])
 		view.setCurrentIndex(view.model().index(-1, 0))
-		with patch(
-			'fman.impl.scripting.automation.QApplication.activeModalWidget',
-			return_value=None,
-		):
-			result = AutomationActions(_WindowWithDialog(dialog), None).get_dialog()
+		result = self._read_dialog(dialog)
 		self.assertEqual(10, len(result['items']))
 		self.assertIsNone(result['current_index'])
 

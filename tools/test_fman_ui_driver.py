@@ -10,39 +10,11 @@ from urllib.error import URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
-import fixtures
 import session_reaper
 import test_fman_ui_process_launch
 
 
 class FmanUiTest(TestCase):
-	def test_close_resolves_partial_launch_and_failed_launch_clears_current(self):
-		with TemporaryDirectory() as temp:
-			root = Path(temp) / 'fman-ui'
-			current = root / 'current.json'
-			args = fman_ui._parser().parse_args(['launch'])
-			def fail_after_close(session, session_root):
-				active = json.loads(current.read_text(encoding='utf-8'))
-				self.assertEqual(session['session_id'], active['session_id'])
-				self.assertEqual(session_root, Path(active['profile']).parent)
-				fman_ui._run(SimpleNamespace(action='close'))
-				raise RuntimeError('startup failed')
-			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
-				patch.object(fman_ui, '_reserve_port', return_value=12345), \
-				patch.object(fman_ui, '_start_fman', side_effect=fail_after_close), \
-				patch.object(
-					fman_ui, 'close_session', return_value=0
-				) as close_session, \
-				patch.object(fman_ui.subprocess, 'run') as run:
-				with self.assertRaisesRegex(RuntimeError, 'startup failed'):
-					fman_ui._launch(args)
-			close_session.assert_called_once()
-			taskkill_calls = [call.args[0] for call in run.call_args_list
-				if call.args and call.args[0][0] == 'taskkill']
-			self.assertEqual([], taskkill_calls)
-			self.assertFalse(current.exists())
-
 	def _write_session(self, temp):
 		root = Path(temp) / 'fman-ui'
 		left = root / 'left'
@@ -58,82 +30,6 @@ class FmanUiTest(TestCase):
 		root.mkdir(exist_ok=True)
 		(root / 'current.json').write_text(json.dumps(session))
 		return session
-
-	def test_close_reports_the_number_of_removed_recycle_bin_entries(self):
-		with TemporaryDirectory() as temp:
-			session_root = Path(temp) / 'session'
-			profile = session_root / 'profile'
-			profile.mkdir(parents=True)
-			current_path = Path(temp) / 'current.json'
-			current_path.write_text('{}', encoding='utf-8')
-			session = {'profile': str(profile), 'pid': 123}
-			with patch.object(fman_ui, '_read_current', return_value=session), \
-				patch.object(fman_ui, '_current_path', return_value=current_path), \
-				patch.object(fman_ui, 'close_session', return_value=2) as close_session:
-				result = fman_ui._run(SimpleNamespace(action='close'))
-			close_session.assert_called_once_with(session_root)
-		self.assertEqual(
-			{'ok': True, 'recycle_bin_entries_removed': 2}, result)
-		self.assertFalse(session_root.exists())
-		self.assertFalse(current_path.exists())
-
-	def test_close_cleans_session_even_when_recycle_cleanup_fails(self):
-		self._assert_close_cleans_files(removed_entries=0)
-
-	def _assert_close_cleans_files(self, removed_entries):
-		with TemporaryDirectory() as temp:
-			session_root = Path(temp) / 'session'
-			profile = session_root / 'profile'
-			profile.mkdir(parents=True)
-			current_path = Path(temp) / 'current.json'
-			current_path.write_text('{}', encoding='utf-8')
-			session = {'profile': str(profile), 'pid': 123}
-			with patch.object(fman_ui, '_read_current', return_value=session), \
-				patch.object(fman_ui, '_current_path', return_value=current_path), \
-				patch.object(fman_ui, 'close_session',
-					return_value=removed_entries):
-				result = fman_ui._run(SimpleNamespace(action='close'))
-		self.assertEqual({
-			'ok': True,
-			'recycle_bin_entries_removed': removed_entries,
-		}, result)
-		self.assertFalse(session_root.exists())
-		self.assertFalse(current_path.exists())
-
-	def test_close_named_session_keeps_another_sessions_current(self):
-		with TemporaryDirectory() as temp:
-			root = Path(temp) / 'fman-ui'
-			own_id, other_id = 'a' * 32, 'b' * 32
-			profile = root / own_id / 'profile'
-			profile.mkdir(parents=True)
-			session = {'session_id': own_id, 'profile': str(profile)}
-			(root / own_id / session_reaper.SESSION_FILE).write_text(
-				json.dumps(session), encoding='utf-8')
-			current = root / 'current.json'
-			other = json.dumps({'session_id': other_id})
-			current.write_text(other, encoding='utf-8')
-			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'close_session', return_value=0) as close:
-				self.assertEqual(0, fman_ui.main(['close', '--session', own_id]))
-			close.assert_called_once_with(root / own_id)
-			self.assertEqual(other, current.read_text(encoding='utf-8'))
-
-	def test_close_old_format_session_falls_back_to_taskkill(self):
-		with TemporaryDirectory() as temp:
-			current_path = Path(temp) / 'current.json'
-			current_path.write_text('{}', encoding='utf-8')
-			session = {'profile': str(Path(temp) / 'session' / 'profile'), 'pid': 123}
-			with patch.object(fman_ui, '_read_current', return_value=session), \
-				patch.object(fman_ui, '_current_path', return_value=current_path), \
-				patch.object(fman_ui, 'close_session') as close_session, \
-				patch.object(fman_ui.subprocess, 'run') as run:
-				fman_ui._run(SimpleNamespace(action='close'))
-			close_session.assert_called_once_with(Path(session['profile']).parent)
-			run.assert_called_once_with(
-				['taskkill', '/PID', '123', '/T', '/F'], check=False,
-				stdout=fman_ui.subprocess.DEVNULL,
-				stderr=fman_ui.subprocess.DEVNULL)
-			self.assertFalse(current_path.exists())
 
 	def test_driver_command_touches_session_file_before_api_call(self):
 		with TemporaryDirectory() as temp:
@@ -256,6 +152,31 @@ class FmanUiTest(TestCase):
 		self.assertEqual('/v1/dialog', api.call_args.args[2])
 		self.assertEqual(4, api.call_count)
 
+	def test_install_plugin_timeout_returns_readable_quicksearch_rows(self):
+		dialog = {
+			'type': 'Quicksearch', 'title': '', 'text': '', 'value': '',
+			'buttons': [], 'items': [
+				{'title': 'FmanOutdatedPluginFixture',
+					'hint': 'v1.0.0 → v2.0.0 · Update available',
+					'description': 'A disposable plugin with a pending update.'},
+			], 'current_index': 0,
+		}
+		args = SimpleNamespace(
+			action='command', name='install_plugin', args_json='{}',
+			pane=0, settle=500,
+		)
+		with TemporaryDirectory() as temp:
+			session = self._write_session(temp)
+			state = {'panes': [{'path': Path(session['left']).as_uri()}]}
+			with patch.object(fman_ui, '_read_current', return_value=session), \
+				patch.object(fman_ui, '_api', side_effect=[
+					state, {'dialog': None},
+					TimeoutError('timed out'), {'dialog': dialog},
+				]) as api:
+				self.assertEqual(
+					{'running': True, 'dialog': dialog}, fman_ui._run(args))
+		self.assertEqual('/v1/dialog', api.call_args.args[2])
+
 	def test_command_timeout_without_a_dialog_keeps_the_timeout_error(self):
 		args = SimpleNamespace(
 			action='command', name='move_to_trash', args_json='{}',
@@ -271,133 +192,6 @@ class FmanUiTest(TestCase):
 				]):
 				with self.assertRaisesRegex(TimeoutError, 'timed out'):
 					fman_ui._run(args)
-
-	def test_parser_exposes_opt_in_mapped_drive_and_read_check(self):
-		launch = fman_ui._parser().parse_args(['launch', '--mapped-drive'])
-		self.assertTrue(launch.mapped_drive)
-		self.assertTrue(fman_ui._parser().parse_args(
-			['launch', '--virtual-phone']).virtual_phone)
-		self.assertEqual('read-check',
-			fman_ui._parser().parse_args(['read-check']).action)
-
-	def test_virtual_phone_launch_starts_helper_and_saves_instance_metadata(self):
-		with TemporaryDirectory() as temp:
-			root = Path(temp) / 'fman-ui'
-			current = root / 'current.json'
-			args = fman_ui._parser().parse_args(['launch', '--virtual-phone'])
-			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
-				patch.object(fman_ui, '_reserve_port', return_value=12345), \
-				patch.object(fman_ui.subprocess, 'run') as run, \
-				patch.object(fman_ui, '_start_fman', return_value={'ok': True}), \
-				patch.object(fman_ui, 'detached_popen'), \
-				patch.object(fman_ui, '_current_path', return_value=current):
-				session = fman_ui._launch(args)
-			self.assertEqual(session['session_id'],
-				session['virtual_phone']['session_id'])
-			self.assertTrue(Path(
-				session['virtual_phone']['storage']).is_dir())
-			helper_calls = [call.args[0] for call in run.call_args_list
-				if call.args[0][:2] == ['cmd', '/c']]
-			self.assertEqual(['cmd', '/c', 'start.bat', session['session_id'],
-				session['virtual_phone']['storage']],
-				[Path(arg).name if index == 2 else arg
-					for index, arg in enumerate(helper_calls[0])])
-			self.assertEqual(session,
-				json.loads(current.read_text(encoding='utf-8')))
-
-	def test_virtual_phone_launch_failure_stops_helper_before_removing_storage(self):
-		with TemporaryDirectory() as temp:
-			root = Path(temp) / 'fman-ui'
-			args = fman_ui._parser().parse_args(['launch', '--virtual-phone'])
-			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
-				patch.object(fman_ui, '_reserve_port', return_value=12345), \
-				patch.object(fman_ui.subprocess, 'run') as run, \
-				patch.object(fman_ui, '_start_fman',
-					side_effect=RuntimeError('fman launch failed')), \
-				patch.object(fman_ui, 'detached_popen'):
-				with self.assertRaisesRegex(RuntimeError, 'fman launch failed'):
-					fman_ui._launch(args)
-		helper_calls = [call.args[0] for call in run.call_args_list
-			if call.args[0][:2] == ['cmd', '/c']]
-		self.assertEqual(['start.bat', 'stop.bat'],
-			[Path(args[2]).name for args in helper_calls])
-		self.assertEqual(helper_calls[0][3], helper_calls[1][3])
-		self.assertFalse(root.exists())
-
-	def test_virtual_phone_cleanup_failure_reports_both_errors_and_keeps_storage(self):
-		with TemporaryDirectory() as temp:
-			root = Path(temp) / 'fman-ui'
-			args = fman_ui._parser().parse_args(['launch', '--virtual-phone'])
-			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
-				patch.object(fman_ui, '_reserve_port', return_value=12345), \
-				patch.object(fman_ui.subprocess, 'run'), \
-				patch.object(fman_ui, 'stop_virtual_phone',
-					side_effect=RuntimeError('phone cleanup failed')), \
-				patch.object(fman_ui, '_start_fman',
-					side_effect=RuntimeError('fman launch failed')), \
-				patch.object(fman_ui, 'detached_popen'):
-				with self.assertRaisesRegex(RuntimeError,
-					'fman launch failed; phone cleanup failed'):
-					fman_ui._launch(args)
-			self.assertTrue(root.exists())
-			session = json.loads(next(root.glob('*/session.json')).read_text(
-				encoding='utf-8'))
-			self.assertEqual('phone cleanup failed',
-				session['virtual_phone_cleanup_error'])
-
-	def test_read_check_opens_the_mapped_fixture_and_verifies_receipt(self):
-		with TemporaryDirectory() as temp:
-			root = Path(temp) / 'session'
-			profile = root / 'profile'
-			profile.mkdir(parents=True)
-			session = {
-				'profile': str(profile), 'left': 'Z:\\', 'right': str(root / 'right'),
-				'mapped_drive_root': 'Z:\\',
-				'mapped_drive_file': 'Z:\\mapped_drive.txt',
-			}
-			def api(_session, method, path, payload=None):
-				if path == '/v1/state':
-					return {'panes': [{'path': 'file:///Z:/'}]}
-				if path == '/v1/dialog':
-					return {'dialog': None}
-				if path == '/v1/command':
-					(root / fixtures.MAPPED_DRIVE_RECEIPT).write_text(json.dumps({
-						'file': fixtures.MAPPED_DRIVE_FILE,
-						'path': session['mapped_drive_file'],
-						'content': fixtures.MAPPED_DRIVE_CONTENT,
-					}), encoding='utf-8')
-				return {'ok': True}
-			args = SimpleNamespace(action='read-check')
-			with patch.object(fman_ui, '_read_current', return_value=session), \
-				patch.object(fman_ui, '_api', side_effect=api):
-				result = fman_ui._run(args)
-		self.assertEqual({
-			'ok': True,
-			'file': fixtures.MAPPED_DRIVE_FILE,
-			'content': fixtures.MAPPED_DRIVE_CONTENT,
-		}, result)
-
-	def test_mapped_drive_launch_failure_removes_its_mapping(self):
-		with TemporaryDirectory() as temp:
-			root = Path(temp) / 'fman-ui'
-			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui.os, 'name', 'nt'), \
-				patch.object(fman_ui, 'map_drive', return_value=SimpleNamespace(
-					letter='Z:', path=root / 'session' / 'mapped_drive'
-				)) as map_drive, \
-				patch.object(fman_ui, '_start_fman',
-					side_effect=RuntimeError('launch failed')), \
-				patch.object(fman_ui, 'unmap_session_drive') as unmap:
-				args = fman_ui._parser().parse_args(['launch', '--mapped-drive'])
-				with self.assertRaisesRegex(RuntimeError, 'launch failed'):
-					fman_ui._launch(args)
-		self.assertEqual(1, map_drive.call_count)
-		unmap.assert_called_once()
-		self.assertEqual('Z:', unmap.call_args.args[0]['mapped_drive']['letter'])
-		self.assertFalse(map_drive.call_args.args[0].exists())
 
 	def test_native_windows_commands_are_read_only_and_unfenced(self):
 		for command, method, path, payload, result in (

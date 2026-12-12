@@ -13,6 +13,7 @@ import test_fman_ui_fixtures
 import test_fman_ui_network_share
 import test_fman_ui_shortcuts
 import test_fman_ui_launch
+import test_fman_ui_plugin_updates
 import test_fman_ui_startup_prompts
 import test_fman_ui_restart
 import test_fman_ui_build_info
@@ -25,6 +26,8 @@ import test_fman_ui_installer_session
 import test_fman_ui_recycle_cleanup
 import test_fman_ui_driver
 import test_fman_ui_driver_actions
+import test_fman_ui_driver_close
+import test_fman_ui_driver_devices
 import test_fman_ui_readouts
 import test_fman_ui_status_check
 import test_fman_ui_session_select
@@ -169,6 +172,10 @@ def load_tests(loader, tests, pattern):
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_driver_actions.FmanUiActionTest))
 	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_driver_close.FmanUiCloseTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_driver_devices.FmanUiDeviceTest))
+	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_readouts.FmanUiReadoutTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_status_check.StatusCheckTest))
@@ -184,6 +191,8 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_shortcuts.ShortcutFixturesTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_launch.FmanUiLaunchTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_plugin_updates.PluginUpdateFixturesTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_startup_prompts.StartupPromptsTest))
 	tests.addTests(loader.loadTestsFromTestCase(

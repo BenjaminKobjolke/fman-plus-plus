@@ -4,14 +4,11 @@ import functools
 import json
 import os
 from pathlib import Path
-import shutil
-import socket
 import subprocess
 import sys
 import tempfile
 import time
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.error import URLError
 import uuid
 
 from build_info import describe_build
@@ -20,30 +17,29 @@ from process_launch import detached_popen, describe_refused, log_tail
 from restart import restart_session
 from test_editor import with_test_editor
 from fixtures import (
-	copy_video_fixture, make_archive_fixture, make_deep_folder, make_fixture,
-	make_large_folder,
-	install_drop_plugin, install_platform_test_plugin, make_drop_source,
-	install_favorites_plugin,
+	copy_video_fixture, install_drop_plugin, install_favorites_plugin,
+	install_platform_test_plugin, make_archive_fixture, make_deep_folder,
+	make_drop_source, make_fixture, make_large_folder,
 	make_mapped_drive_fixture, make_virtual_phone_fixture,
-	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_FILE, VIRTUAL_PHONE_DEVICE_NAME,
-	VIRTUAL_PHONE_MTP_ROOT,
-	APPS_SETTINGS_PATH,
-	parse_core_settings,
-	validate_archive_count, validate_deep_count, validate_large_count,
-	write_core_settings,
 )
-from plugin_info_catalog import plugin_info_catalog
-from mapped_drive import map_drive, unmap_session_drive
+from launch_setup import (
+	add_optional_session_data, cleanup_failed_launch, configure_mapped_drive,
+	fman_environment, validate_launch_args, write_launch_settings,
+)
+from plugin_update_fixtures import seed_plugin_update_fixtures
+from mapped_drive import map_drive
 from network_share import make_network_share
 from shortcut_fixtures import make_shortcut_fixtures
 from dispatch import dispatch
 from session_select import CURRENT_FILE, clear_current, select_session
 from session_reaper import (
 	SESSION_FILE, close_session, fman_process_identity, kill_process,
-	process_start_time, reap_stale, start_virtual_phone, stop_virtual_phone,
+	process_start_time, reap_stale, start_virtual_phone,
 )
+from session_api import api as _api, reserve_port as _reserve_port
 from startup_prompts import read_startup_prompts
 from installer_session import run_installer
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 WINDOW_SIZE = {'width': 1280, 'height': 800}
 
 
@@ -71,32 +67,6 @@ def _clear_current(session):
 	clear_current(_current_path(), session)
 
 
-def _api(session, method, path, payload=None):
-	token = Path(session['token_path']).read_text(encoding='utf-8').strip()
-	data = None if payload is None else json.dumps(payload).encode('utf-8')
-	request = Request(
-		'http://127.0.0.1:%d%s' % (session['port'], path), data=data,
-		headers={'Authorization': 'Bearer ' + token}, method=method,
-	)
-	try:
-		with urlopen(request, timeout=3) as response:
-			if response.headers.get_content_type() == 'image/png':
-				return response.read()
-			return json.loads(response.read().decode('utf-8'))
-	except HTTPError as error:
-		try:
-			message = json.loads(error.read().decode('utf-8')).get('error')
-		except (ValueError, AttributeError):
-			message = str(error)
-		raise RuntimeError(message or str(error)) from error
-
-
-def _reserve_port():
-	with socket.socket() as listener:
-		listener.bind(('127.0.0.1', 0))
-		return listener.getsockname()[1]
-
-
 def _wait_for_state(session, process, log_path):
 	deadline = time.monotonic() + 60
 	while time.monotonic() < deadline:
@@ -119,18 +89,7 @@ def _wait_for_state(session, process, log_path):
 
 
 def _start_fman(session, session_root, open_launch_folders=True):
-	profile = session['profile']
-	environment = os.environ.copy()
-	environment['FMAN_DATA_DIRECTORY'] = profile
-	environment.pop('FMAN_UI_PLUGIN_INFO_FIXTURES', None)
-	environment.pop('FMAN_UI_PLUGIN_INFO_CATALOG', None)
-	if session.get('plugin_info_fixtures'):
-		environment['FMAN_UI_PLUGIN_INFO_FIXTURES'] = '1'
-		environment['FMAN_UI_PLUGIN_INFO_CATALOG'] = json.dumps(
-			plugin_info_catalog())
-	environment['PYTHONPATH'] = str(
-		Path(__file__).resolve().parents[2] / 'src' / 'main' / 'python'
-	)
+	environment = fman_environment(session)
 	main = Path(environment['PYTHONPATH']) / 'fman' / 'main.py'
 	log_path = Path(session_root) / 'fman.log'
 	with log_path.open('ab') as log:
@@ -141,7 +100,7 @@ def _start_fman(session, session_root, open_launch_folders=True):
 			command.extend(['--automation-demo', str(session['demo'])])
 		process = detached_popen(
 			command,
-			cwd=str(Path(__file__).resolve().parents[2]), env=environment,
+			cwd=str(REPOSITORY_ROOT), env=environment,
 			stdout=log, stderr=subprocess.STDOUT,
 		)
 	session.pop('fman_pid', None)
@@ -163,41 +122,6 @@ def _start_fman(session, session_root, open_launch_folders=True):
 	return state
 
 
-def _validate_launch_args(args):
-	validate_large_count(args.large)
-	validate_deep_count(args.deep)
-	validate_archive_count(args.archive)
-	archive_large_file = getattr(args, 'archive_large_file', False)
-	core_settings = parse_core_settings(args.core_settings)
-	previous_version = getattr(args, 'previous_version', None)
-	first_start = getattr(args, 'first_start', False)
-	demo = getattr(args, 'demo', None)
-	drop_plugin = getattr(args, 'drop_plugin', False)
-	platform_test_plugin = getattr(args, 'platform_test_plugin', False)
-	plugin_info_fixtures = getattr(args, 'plugin_info_fixtures', False)
-	mapped_drive = getattr(args, 'mapped_drive', False)
-	virtual_phone = getattr(args, 'virtual_phone', False)
-	if virtual_phone and os.name != 'nt':
-		raise ValueError('--virtual-phone is supported on Windows only.')
-	if mapped_drive and os.name != 'nt':
-		raise ValueError('--mapped-drive is supported on Windows only.')
-	if mapped_drive and (args.left or args.right):
-		raise ValueError('--mapped-drive cannot be combined with --left or --right.')
-	shortcuts = getattr(args, 'shortcuts', False)
-	if shortcuts and os.name != 'nt':
-		raise ValueError('--shortcuts is supported on Windows only.')
-	if shortcuts and (args.left or mapped_drive):
-		raise ValueError(
-			'--shortcuts cannot be combined with --left or --mapped-drive.')
-	if first_start and previous_version is not None:
-		raise ValueError('--first-start cannot be used with --previous-version.')
-	if previous_version is not None and not previous_version.strip():
-		raise ValueError('previous version must not be empty.')
-	return (archive_large_file, core_settings, previous_version, first_start,
-		demo, drop_plugin, platform_test_plugin, plugin_info_fixtures,
-		mapped_drive, virtual_phone)
-
-
 def _make_launch_fixtures(args, session_root, now, mapped_drive, virtual_phone,
 		archive_large_file):
 	left = Path(args.left).resolve() if args.left else session_root / 'left'
@@ -211,7 +135,7 @@ def _make_launch_fixtures(args, session_root, now, mapped_drive, virtual_phone,
 		left = mapped_fixture.parent
 	elif not args.left:
 		make_fixture(left, now)
-		copy_video_fixture(left, Path(__file__).resolve().parents[2])
+		copy_video_fixture(left, REPOSITORY_ROOT)
 	if not args.right:
 		make_fixture(right, now)
 	if not args.left:
@@ -225,77 +149,31 @@ def _make_launch_fixtures(args, session_root, now, mapped_drive, virtual_phone,
 	return left, right, mapped_fixture, virtual_phone_storage, deep, archive
 
 
-def _write_launch_settings(profile, port, core_settings, first_start, demo,
-		previous_version):
-	local = profile / 'Local'
-	local.mkdir(parents=True, exist_ok=True)
-	settings = {'single_instance': False, 'scripting_api': {
-		'enabled': True, 'automation': True, 'port': port,
-		'command_access': 'all', 'allowed_hosts': [],
-	}}
-	if not first_start and demo is None:
-		settings.update({'error_reports': False, 'usage_metrics': False})
-	settings_path = local / 'Settings.json'
-	settings_path.write_text(json.dumps(settings, indent=2), encoding='utf-8')
-	if not first_start:
-		# A non-empty session file suppresses first-run onboarding and starts with
-		# two deterministic panes, one for each supplied or generated fixture.
-		session_settings = {'panes': [{}, {}]}
-		if previous_version is not None:
-			session_settings['fman_version'] = previous_version
-		(local / 'Session.json').write_text(
-			json.dumps(session_settings, indent=2), encoding='utf-8')
-	token_path = local / 'ScriptingApiToken.txt'
-	token_path.write_text(uuid.uuid4().hex, encoding='utf-8')
-	write_core_settings(profile, core_settings)
-	return token_path
-
-
-def _add_optional_session_data(session, virtual_phone_storage, session_id,
-		deep, archive, demo, plugin_info_fixtures):
-	if deep is not None:
-		session['deep'] = str(deep)
-	if archive is not None:
-		session['archive'] = str(archive)
-	if demo is not None:
-		session['demo'] = demo
-	if plugin_info_fixtures:
-		session['plugin_info_fixtures'] = True
-	if virtual_phone_storage is not None:
-		session['virtual_phone'] = {
-			'session_id': session_id,
-			'storage': str(virtual_phone_storage),
-			'device_name': VIRTUAL_PHONE_DEVICE_NAME,
-			'mtp_root': VIRTUAL_PHONE_MTP_ROOT,
-		}
-
-
-def _cleanup_failed_launch(session, session_root):
-	_clear_current(session)
-	try:
-		unmap_session_drive(session)
-	except OSError:
-		pass
-	if 'virtual_phone' in session:
-		stop_error_message = None
-		try:
-			stop_virtual_phone(session['virtual_phone'])
-		except RuntimeError as stop_error:
-			stop_error_message = str(stop_error)
-			session['virtual_phone_cleanup_error'] = stop_error_message
-		(session_root / SESSION_FILE).write_text(
-			json.dumps(session, indent=2), encoding='utf-8')
-		if 'virtual_phone_cleanup_error' in session:
-			return stop_error_message
-	shutil.rmtree(session_root, ignore_errors=True)
-	return None
+def _install_launch_extras(args, session, session_root, now):
+	profile = Path(session['profile'])
+	if getattr(args, 'drop_plugin', False):
+		install_drop_plugin(profile, REPOSITORY_ROOT)
+		session['drop_plugin'] = True
+	if getattr(args, 'platform_test_plugin', False):
+		install_platform_test_plugin(profile, REPOSITORY_ROOT)
+		session['platform_test_plugin'] = True
+	if getattr(args, 'favorites_plugin', False):
+		favorites_plugin_dir = install_favorites_plugin(
+			profile, REPOSITORY_ROOT)
+		session['favorites_plugin_dir'] = str(favorites_plugin_dir)
+	if getattr(args, 'network_share', False):
+		fixture = make_network_share(session_root, now)
+		session['network_share'] = fixture.url
+		session['network_share_unc'] = fixture.unc
+	if getattr(args, 'shortcuts', False):
+		session['shortcuts'] = make_shortcut_fixtures(
+			Path(session['left'])).to_dict()
 
 
 def _launch(args):
 	(archive_large_file, core_settings, previous_version, first_start, demo,
-		drop_plugin, platform_test_plugin, plugin_info_fixtures, mapped_drive,
-		virtual_phone) = _validate_launch_args(args)
-	favorites_plugin = getattr(args, 'favorites_plugin', False)
+		plugin_info_fixtures, plugin_update_fixtures, mapped_drive,
+		virtual_phone) = validate_launch_args(args)
 	now = time.time()
 	root = _root()
 	root.mkdir(parents=True, exist_ok=True)
@@ -311,7 +189,7 @@ def _launch(args):
 			args, session_root, now, mapped_drive, virtual_phone,
 			archive_large_file)
 	port = _reserve_port()
-	token_path = _write_launch_settings(
+	token_path = write_launch_settings(
 		profile, port, core_settings, first_start, demo, previous_version)
 	drop_source = make_drop_source(session_root)
 	session = {
@@ -320,66 +198,32 @@ def _launch(args):
 		'left': str(left), 'right': str(right),
 		'drop_source': str(drop_source),
 		'build': describe_build(
-			Path(__file__).resolve().parents[2],
-			os.environ.get('FMAN_PYTHON', sys.executable),
+			REPOSITORY_ROOT, os.environ.get('FMAN_PYTHON', sys.executable),
 		).to_dict(),
 	}
-	_add_optional_session_data(
+	add_optional_session_data(
 		session, virtual_phone_storage, session_id, deep, archive, demo,
-		plugin_info_fixtures)
+		plugin_info_fixtures, plugin_update_fixtures)
 	if test_editor:
 		session['test_editor'] = True
 	try:
+		if plugin_update_fixtures:
+			manifest = seed_plugin_update_fixtures(profile)
+			session['plugin_update_fixture_manifest'] = str(manifest)
 		if virtual_phone_storage is not None:
 			(session_root / SESSION_FILE).write_text(
 				json.dumps(session, indent=2), encoding='utf-8')
-		if virtual_phone_storage is not None:
 			start_virtual_phone(session_id, virtual_phone_storage)
 		if mapped_fixture is not None:
 			mapping = map_drive(mapped_fixture.parent)
-			drive_root = mapping.letter + '\\'
-			drive_file = drive_root + MAPPED_DRIVE_FILE
-			session.update({
-				'left': drive_root,
-				'mapped_drive': {
-					'letter': mapping.letter, 'path': str(mapping.path),
-				},
-				'mapped_drive_root': drive_root,
-				'mapped_drive_file': drive_file,
-			})
-			app_command = subprocess.list2cmdline([
-				os.environ.get('FMAN_PYTHON', sys.executable),
-				str(Path(__file__).with_name('open_with_test_app.py')),
-				'--expected-file', drive_file,
-				'--session-root', str(session_root), '{file}',
-			])
-			apps_path = profile.joinpath(*APPS_SETTINGS_PATH)
-			apps_path.parent.mkdir(parents=True, exist_ok=True)
-			apps_path.write_text(json.dumps({
-				MAPPED_DRIVE_APP_NAME: app_command,
-			}, indent=2), encoding='utf-8')
-		if drop_plugin:
-			install_drop_plugin(profile, Path(__file__).resolve().parents[2])
-			session['drop_plugin'] = True
-		if platform_test_plugin:
-			install_platform_test_plugin(
-				profile, Path(__file__).resolve().parents[2])
-			session['platform_test_plugin'] = True
-		if favorites_plugin:
-			favorites_plugin_dir = install_favorites_plugin(
-				profile, Path(__file__).resolve().parents[2])
-			session['favorites_plugin_dir'] = str(favorites_plugin_dir)
-		if getattr(args, 'network_share', False):
-			fixture = make_network_share(session_root, now)
-			session['network_share'] = fixture.url
-			session['network_share_unc'] = fixture.unc
-		if getattr(args, 'shortcuts', False):
-			session['shortcuts'] = make_shortcut_fixtures(left).to_dict()
+			configure_mapped_drive(session, mapping, session_root)
+		_install_launch_extras(args, session, session_root, now)
 		_write_session(session, session_root)
 		_start_fman(session, session_root)
 		_write_session(session, session_root)
 	except Exception as error:
-		cleanup_error_message = _cleanup_failed_launch(session, session_root)
+		_clear_current(session)
+		cleanup_error_message = cleanup_failed_launch(session, session_root)
 		if cleanup_error_message is not None:
 			raise RuntimeError('%s; %s' % (error, cleanup_error_message)) from error
 		raise
@@ -390,7 +234,7 @@ def _launch(args):
 			str(session_root),
 	], stdin=subprocess.DEVNULL,
 		stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-		cwd=str(Path(__file__).resolve().parents[2]),
+		cwd=str(REPOSITORY_ROOT),
 	)
 	_current_path().write_text(json.dumps(session, indent=2), encoding='utf-8')
 	return session

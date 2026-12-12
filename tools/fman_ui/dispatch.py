@@ -20,6 +20,7 @@ from session_reaper import SESSION_FILE
 from session_select import CURRENT_FILE, refresh_current
 from status_check import run_status_check
 from window_size import capture_screenshot, png_size
+from plugin_update_fixtures import advance_plugin_update_release
 
 
 @dataclass(frozen=True)
@@ -184,6 +185,19 @@ def _screenshot(call):
 	}
 
 
+def _plugin_update_release(call):
+	session = call.session
+	if not session.get('plugin_update_fixtures'):
+		raise RuntimeError(
+			'plugin-update-release requires an update-fixture session.')
+	if not session.get('plugin_update_fixture_manifest'):
+		raise RuntimeError('The fixture session has no manifest path.')
+	result = advance_plugin_update_release(
+		Path(session['profile']),
+		Path(session['plugin_update_fixture_manifest']), call.args.version)
+	return {'ok': True, 'session_id': session['session_id'], **result}
+
+
 _HANDLERS = {
 	'read-check': lambda call: _read_check(call.session, call.state, call.api),
 	'editor-file': lambda call: run_editor_file(
@@ -224,6 +238,7 @@ _HANDLERS = {
 		'/v1/hover', {'x': call.args.x, 'y': call.args.y}),
 	'window': _window,
 	'screenshot': _screenshot,
+	'plugin-update-release': _plugin_update_release,
 }
 
 

@@ -453,6 +453,210 @@ tools\fman_ui.bat state
 tools\fman_ui.bat close
 ```
 
+## Plugin update fixtures
+
+`launch --plugin-update-fixtures` installs two harmless plugins into the
+private profile: `FmanOutdatedPluginFixture` (`v1.0.0`) and
+`FmanCurrentPluginFixture` (`v2.0.0`). Their catalog descriptions, releases
+and ZIP archives are local to the session. The outdated plugin initially
+advertises `v2.0.0`; `plugin-update-release v3.0.0` changes that advertised
+release for the selected session. The driver uses Core's normal catalog,
+version comparison, update prompt, archive replacement and announcement code.
+It does not contact plugin hosts. The versions are fixed test data, startup
+checking remains off by default, and this fixture checks desktop behavior
+rather than whether a real plugin host is available.
+
+Use the returned session id on every command after `launch`. Put the whole
+sequence in `try` and close that id in `finally`, including when a check or
+screenshot fails. This example inspects the picker and its description dialog.
+A `running: true` result is expected when the driver reaches its timeout with
+the Quicksearch picker still open; its `dialog` contains readable rows, and a
+later `dialog` call reads the same open picker.
+
+```powershell
+$session = $null
+try {
+  $launch = tools\fman_ui.bat launch --plugin-update-fixtures | ConvertFrom-Json
+  $session = $launch.session_id
+  $evidenceDir = Join-Path (Get-Location) 'tickets/<id>/attach/validation'
+  New-Item -ItemType Directory -Force $evidenceDir | Out-Null
+  $picker = tools\fman_ui.bat command install_plugin --pane 0 --session $session | ConvertFrom-Json
+  if (-not $picker.running -or $picker.dialog.type -ne 'Quicksearch') {
+    throw "Install plugin did not leave its picker open: $($picker | ConvertTo-Json -Compress)"
+  }
+  $picker.dialog.items | Format-Table title, hint
+  tools\fman_ui.bat dialog --session $session
+  tools\fman_ui.bat screenshot (Join-Path $evidenceDir 'plugin-update-picker.png') --session $session
+
+  # Select the first fixture to inspect its description, then leave both
+  # the description and picker with Escape.
+  tools\fman_ui.bat keys Return --session $session
+  tools\fman_ui.bat dialog --session $session
+  tools\fman_ui.bat keys Escape --session $session
+  tools\fman_ui.bat dialog --session $session
+  tools\fman_ui.bat keys Escape --session $session
+}
+finally {
+  if ($session) { tools\fman_ui.bat close --session $session }
+}
+```
+
+Replace `<id>` with the ticket number whose validation evidence should contain
+the image. If the picker is clipped, capture the whole display with
+`screenshot --screen <path> --session $session`. The dialog readout is the
+evidence for the item titles and version hints; the screenshot helps judge
+whether those labels are legible.
+
+Run the manual update check in a fresh fixture session. It records the
+announced version even when declined, so keep this example separate from the
+first-startup announcement check below. Escape declines the prompt (No is the
+default). To accept in another fresh manual-check session, inspect the dialog's
+button order, move focus from No to Yes with the appropriate arrow key, then
+press Return. Confirm that the installed ref becomes `v2.0.0` and the current
+fixture remains at `v2.0.0`.
+
+```powershell
+$session = $null
+try {
+  $launch = tools\fman_ui.bat launch --plugin-update-fixtures | ConvertFrom-Json
+  $session = $launch.session_id
+  tools\fman_ui.bat command check_for_plugin_updates --session $session
+  tools\fman_ui.bat dialog --session $session
+  tools\fman_ui.bat keys Escape --session $session
+}
+finally {
+  if ($session) { tools\fman_ui.bat close --session $session }
+}
+```
+
+For the accepting manual-check case, use a separate fresh session. After
+inspecting the prompt's `buttons`, move focus from No to Yes with the matching
+arrow key and press Return. Dismiss the update result, then inspect the picker
+to confirm the outdated fixture now reads installed/latest `v2.0.0` while the
+current fixture remains up to date:
+
+```powershell
+$session = $null
+try {
+  $launch = tools\fman_ui.bat launch --plugin-update-fixtures | ConvertFrom-Json
+  $session = $launch.session_id
+  tools\fman_ui.bat command check_for_plugin_updates --session $session
+  $prompt = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+  $prompt.dialog | ConvertTo-Json -Depth 6
+  tools\fman_ui.bat keys Left --session $session
+  tools\fman_ui.bat keys Return --session $session
+  tools\fman_ui.bat dialog --session $session
+  tools\fman_ui.bat keys Return --session $session
+  $picker = tools\fman_ui.bat command install_plugin --pane 0 --session $session | ConvertFrom-Json
+  $picker.dialog.items | Format-Table title, hint
+  tools\fman_ui.bat keys Escape --session $session
+}
+finally {
+  if ($session) { tools\fman_ui.bat close --session $session }
+}
+```
+
+For startup announcements, use another fresh session. Toggle startup checking
+on, restart, and poll `dialog` for up to 10 seconds for the expected update
+prompt. Do not treat an immediate empty `startup_prompts.dialog` as a pass:
+keep polling within the bound and read `state` until the window is shown and
+both fixture panes have initialized paths. The first restart should announce
+`v2.0.0`; Escape declines and records it. Restart again and confirm that the
+same release stays quiet only after pane state is initialized. Then advertise
+`v3.0.0`, restart, accept the new prompt, and restart once more to confirm that
+the updated plugin stays current and quiet.
+
+```powershell
+$session = $null
+try {
+  $launch = tools\fman_ui.bat launch --plugin-update-fixtures | ConvertFrom-Json
+  $session = $launch.session_id
+  $evidenceDir = Join-Path (Get-Location) 'tickets/<id>/attach/validation'
+  New-Item -ItemType Directory -Force $evidenceDir | Out-Null
+  tools\fman_ui.bat command toggle_check_plugin_updates_on_startup --session $session
+
+  tools\fman_ui.bat restart --session $session | ConvertFrom-Json
+  $prompt = $null
+  $initialized = $false
+  for ($attempt = 0; $attempt -lt 40; $attempt++) {
+    $readout = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+    if ($readout.dialog) { $prompt = $readout.dialog; break }
+    Start-Sleep -Milliseconds 250
+  }
+  if (-not $prompt) { throw 'Expected the first startup update prompt.' }
+  if ($prompt.text -notmatch 'v2.0.0') { throw 'The first prompt did not offer v2.0.0.' }
+  $prompt | ConvertTo-Json -Depth 6
+  tools\fman_ui.bat keys Escape --session $session
+
+  tools\fman_ui.bat restart --session $session
+  # Poll dialog for the full bound and check state; an empty first read is
+  # inconclusive until the window and both pane paths are initialized.
+  for ($attempt = 0; $attempt -lt 40; $attempt++) {
+    $quiet = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+    $state = tools\fman_ui.bat state --session $session | ConvertFrom-Json
+    if ($state.startup.window_shown -and $state.panes.Count -eq 2 -and
+        $state.panes[0].path -and $state.panes[1].path) {
+      $initialized = $true
+      if ($quiet.dialog) { throw 'Same release unexpectedly prompted again.' }
+    }
+    Start-Sleep -Milliseconds 250
+  }
+  if (-not $initialized) { throw 'The fixture panes did not initialize.' }
+
+  tools\fman_ui.bat plugin-update-release v3.0.0 --session $session
+  tools\fman_ui.bat restart --session $session | ConvertFrom-Json
+  # Poll dialog for up to 10 seconds and inspect it for the v3.0.0 offer.
+  $prompt = $null
+  for ($attempt = 0; $attempt -lt 40; $attempt++) {
+    $readout = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+    if ($readout.dialog) { $prompt = $readout.dialog; break }
+    Start-Sleep -Milliseconds 250
+  }
+  if (-not $prompt) { throw 'Expected the new v3.0.0 startup prompt.' }
+  if ($prompt.text -notmatch 'v3.0.0') { throw 'The new prompt did not offer v3.0.0.' }
+  $prompt | ConvertTo-Json -Depth 6
+  tools\fman_ui.bat screenshot (Join-Path $evidenceDir 'plugin-update-prompt.png') --session $session
+  # With No focused and Yes to its left, Left then Return accepts the update.
+  # Check dialog.buttons first and adjust the arrow if the order differs.
+  tools\fman_ui.bat keys Left --session $session
+  tools\fman_ui.bat keys Return --session $session
+  tools\fman_ui.bat dialog --session $session
+  tools\fman_ui.bat keys Return --session $session
+
+  $picker = tools\fman_ui.bat command install_plugin --pane 0 --session $session | ConvertFrom-Json
+  if (-not $picker.running -or $picker.dialog.type -ne 'Quicksearch') {
+    throw 'Install plugin did not return its open picker.'
+  }
+  $picker.dialog.items | Format-Table title, hint
+  tools\fman_ui.bat keys Escape --session $session
+
+  tools\fman_ui.bat restart --session $session
+  $initialized = $false
+  for ($attempt = 0; $attempt -lt 40; $attempt++) {
+    $readout = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+    $state = tools\fman_ui.bat state --session $session | ConvertFrom-Json
+    if ($state.startup.window_shown -and $state.panes.Count -eq 2 -and
+        $state.panes[0].path -and $state.panes[1].path) {
+      $initialized = $true
+      if ($readout.dialog) { throw 'The updated fixtures unexpectedly prompted.' }
+    }
+    Start-Sleep -Milliseconds 250
+  }
+  if (-not $initialized) { throw 'The fixture panes did not initialize.' }
+}
+finally {
+  if ($session) { tools\fman_ui.bat close --session $session }
+}
+```
+
+For each expected prompt, inspect its text before answering. For the quiet
+restart after accepting, poll `dialog` and `state` through the same bounded
+interval and require `startup.window_shown` plus initialized paths for both
+panes before concluding no prompt appeared. A clipped prompt can be captured
+with `screenshot --screen <path> --session $session`. Keep every command tied
+to the returned session id and retain the `finally` cleanup if polling or
+capture raises an error.
+
 Confirm the second command is refused while the F7 prompt is open. After
 `Home`, F7 should be refused if the pane is outside the session fixtures;
 standalone Escape closes the tree and restores the fixture location. Always

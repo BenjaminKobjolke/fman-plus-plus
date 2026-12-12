@@ -1,114 +1,22 @@
 """Typed client for the fman account and plugin catalog API."""
-from core.plugin_list import PluginListEntry, PluginOs
-from dataclasses import dataclass
-from datetime import datetime
+from core.fman_api_models import (
+	AccountInfo, AuthCallbackResponse, AuthInitResponse, CatalogPluginInfo,
+	CatalogReleaseInfo, FmanApiAuthError, FmanApiConflictError, FmanApiError,
+	SyncedSettingsDocument
+)
+from core.plugin_list import PluginListEntry
+from core.ui_catalog_fixtures import (
+	fixture_archive, fixture_releases, search_fixtures
+)
 from urllib.parse import quote
 from typing import Any
 
 import hashlib
-import json
-import os
 import requests
 
 
 _API_V1 = '/api/v1'
 _TIMEOUT_SECONDS = 30
-
-
-class FmanApiError(Exception):
-	"""An unsuccessful or malformed fman API response."""
-
-
-class FmanApiAuthError(FmanApiError):
-	"""The stored account token was rejected by the API."""
-
-
-class FmanApiConflictError(FmanApiError):
-	"""A settings save was based on an outdated revision."""
-
-	def __init__(self, current: 'SyncedSettingsDocument | None') -> None:
-		super().__init__('The synced settings have changed on another installation')
-		self.current = current
-
-
-@dataclass(frozen=True)
-class AuthInitResponse:
-	register_code: str
-	oauth_url: str
-
-
-@dataclass(frozen=True)
-class AuthCallbackResponse:
-	access_token: str
-	email: str | None = None
-
-
-@dataclass(frozen=True)
-class AccountInfo:
-	email: str | None
-	name: str | None
-
-
-@dataclass(frozen=True)
-class CatalogPluginInfo:
-	name: str
-	description: str
-
-
-@dataclass(frozen=True)
-class CatalogReleaseInfo:
-	version: str
-
-
-@dataclass(frozen=True)
-class SyncedSettingsDocument:
-	os: str
-	kind: str
-	revision: int
-	content: list | dict
-	updated_at: str
-
-	@classmethod
-	def from_json(cls, data: Any) -> 'SyncedSettingsDocument':
-		if not isinstance(data, dict):
-			raise FmanApiError('Invalid synced settings response: expected an object')
-		try:
-			os_name = data['os']
-			kind = data['kind']
-			revision = data['revision']
-			content = data['content']
-			updated_at = data['updated_at']
-		except (KeyError, TypeError) as e:
-			raise FmanApiError(
-				'Invalid synced settings response: missing fields'
-			) from e
-		valid_os = {item.value for item in PluginOs}
-		valid_kinds = {
-			'key_bindings', 'viewer_key_bindings', 'command_titles',
-			'command_keywords', 'favorites_layouts'
-		}
-		if (
-			not isinstance(os_name, str) or os_name not in valid_os
-			or not isinstance(kind, str) or kind not in valid_kinds
-		):
-			raise FmanApiError('Invalid synced settings response: unknown os or kind')
-		if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
-			raise FmanApiError('Invalid synced settings response: invalid revision')
-		if kind in ('key_bindings', 'viewer_key_bindings'):
-			valid_content = isinstance(content, list)
-		else:
-			valid_content = isinstance(content, dict)
-		if not valid_content:
-			raise FmanApiError('Invalid synced settings response: invalid content')
-		if not isinstance(updated_at, str):
-			raise FmanApiError('Invalid synced settings response: invalid updated_at')
-		try:
-			datetime.fromisoformat(updated_at.replace('Z', '+00:00'))
-		except ValueError as e:
-			raise FmanApiError(
-				'Invalid synced settings response: invalid updated_at'
-			) from e
-		return cls(os_name, kind, revision, content, updated_at)
 
 
 class FmanApiClient:
@@ -208,23 +116,9 @@ class FmanApiClient:
 	def search_catalog(
 		self, query: str, limit: int = 20
 	) -> tuple[CatalogPluginInfo, ...]:
-		fixture_catalog = os.environ.get('FMAN_UI_PLUGIN_INFO_CATALOG')
-		if (os.environ.get('FMAN_UI_PLUGIN_INFO_FIXTURES') == '1'
-				and fixture_catalog is not None):
-			try:
-				plugins = json.loads(fixture_catalog)
-				if not isinstance(plugins, list):
-					raise ValueError()
-				entries = tuple(CatalogPluginInfo(
-					name=plugin['name'], description=plugin['description']
-				) for plugin in plugins if isinstance(plugin, dict)
-					and isinstance(plugin.get('name'), str)
-					and isinstance(plugin.get('description'), str)
-					and query.casefold() in plugin['name'].casefold())
-				return entries[:limit]
-			except (KeyError, TypeError, ValueError) as error:
-				raise FmanApiError(
-					'Invalid plugin info fixture catalog') from error
+		fixtures = search_fixtures(query, limit)
+		if fixtures is not None:
+			return fixtures
 		response = self._request(
 			'get', _API_V1 + '/plugins', authenticated=False,
 			params={'q': query, 'limit': limit}
@@ -241,6 +135,9 @@ class FmanApiClient:
 			raise FmanApiError('Invalid catalog plugin response') from e
 
 	def get_catalog_releases(self, name: str) -> tuple[CatalogReleaseInfo, ...]:
+		fixtures = fixture_releases(name)
+		if fixtures is not None:
+			return fixtures
 		path = _API_V1 + '/plugins/' + quote(name, safe='') + '/releases'
 		response = self._request('get', path, authenticated=False)
 		data = self._json_object(response)
@@ -256,6 +153,9 @@ class FmanApiClient:
 		return self._base_url + _API_V1 + '/plugins/' + quote(name, safe='')
 
 	def download_release(self, name: str, version: str) -> bytes:
+		fixture = fixture_archive(name, version)
+		if fixture is not None:
+			return fixture
 		path = '%s/plugins/%s/releases/%s/download' % (
 			_API_V1, quote(name, safe=''), quote(version, safe='')
 		)

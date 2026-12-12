@@ -12,6 +12,9 @@ from core.plugin_info_dialog import show_plugin_info
 from core.fman_api import FmanApiClient, FmanApiError
 from core.plugin_catalog import search as search_catalog
 from core.plugin_hosts import HostSearch, configured_hosts
+from core.ui_plugin_update_fixtures import (
+	active_catalog, long_description as fixture_long_description
+)
 from core.plugin_list import entry_for_installed
 from core.plugin_updates import (
 	check_installed, display_ref, installed_ref, latest_ref, offer_update
@@ -61,16 +64,8 @@ class InstallPlugin(ApplicationCommand):
 			with StatusMessage('Fetching GitHub repo %s...' % github_repo):
 				repo = GitHubRepo.fetch(github_repo)
 		else:
-			if self._plugin_repos is None:
-				with StatusMessage('Fetching available plugins...'):
-					try:
-						self._plugin_repos = \
-							find_repos(topics=['fman', 'plugin'])
-					except URLError as e:
-						show_alert(
-							'Could not fetch available plugins: %s.' % e.reason
-						)
-						return
+			if not self._load_plugin_repos():
+				return
 			with StatusMessage('Checking installed plugins...'):
 				self._installed = {
 					status.name: status
@@ -103,6 +98,19 @@ class InstallPlugin(ApplicationCommand):
 				if entry is not None:
 					record_install(entry)
 				show_alert('Plugin %r was successfully installed.' % repo.name)
+	def _load_plugin_repos(self):
+		if self._plugin_repos is not None:
+			return True
+		with StatusMessage('Fetching available plugins...'):
+			if active_catalog() is not None:
+				self._plugin_repos = []
+				return True
+			try:
+				self._plugin_repos = find_repos(topics=['fman', 'plugin'])
+			except URLError as e:
+				show_alert('Could not fetch available plugins: %s.' % e.reason)
+				return False
+		return True
 	def _installed_status(self, repo, github_repo):
 		if not github_repo:
 			return self._installed.get(repo.name)
@@ -122,7 +130,8 @@ class InstallPlugin(ApplicationCommand):
 				return None
 			query, repo = result[0], result[1]
 			with StatusMessage('Fetching description of %s...' % repo.name):
-				description = repo.fetch_description()
+				description = fixture_long_description(repo.name) or \
+					repo.fetch_description()
 			font_pts = effective_font_size(
 				lambda: pane_font(self.window.get_panes()[0])
 			)
@@ -167,6 +176,8 @@ class InstallPlugin(ApplicationCommand):
 			return hint
 		return ' · '.join(part for part in (hint, status.hint()) if part)
 	def _get_host_repos(self, query):
+		if active_catalog() is not None:
+			return ()
 		if self._host_search is None:
 			self._host_search = HostSearch(configured_hosts())
 		return self._host_search.search(query)
@@ -179,6 +190,8 @@ class InstallPlugin(ApplicationCommand):
 					self._catalog_client, query
 				)
 			except FmanApiError:
+				if active_catalog() is not None:
+					raise
 				self._catalog_results[query] = ()
 		return self._catalog_results[query]
 

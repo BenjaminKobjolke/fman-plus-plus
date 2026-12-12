@@ -84,6 +84,8 @@ def parser():
 		help="install the disposable FMAN-Favorites command fixture")
 	launch.add_argument('--plugin-info-fixtures', action='store_true',
 		help="show local plugin description fixtures in Install plugin")
+	launch.add_argument('--plugin-update-fixtures', action='store_true',
+		help="install disposable local plugins for update checks")
 	launch.add_argument('--test-editor', action='store_true',
 		help=("configure a stand-in text editor that records the file "
 			"fman opens (for Edit theme); edit it with editor-file"))
@@ -91,6 +93,10 @@ def parser():
 		'--restore-panes', action='store_true',
 		help=("start fman without the launch folders so the saved panes "
 			"and tabs come back"))
+	release = commands.add_parser(
+		'plugin-update-release',
+		help='advertise a fixed release in an opted-in fixture session')
+	release.add_argument('version', choices=('v2.0.0', 'v3.0.0'))
 	for name in ('state', 'commands', 'close', 'dialog', 'links', 'status',
 			'native-windows', 'close-native-windows'):
 		commands.add_parser(name)
@@ -231,6 +237,7 @@ def parser():
 	for name, command in commands.choices.items():
 		if name not in ('launch', 'installer'):
 			command.add_argument('--session', dest='session',
+				required=name == 'plugin-update-release',
 				help=("session_id from the launch result; required when "
 					"several sessions run"))
 	return parser
