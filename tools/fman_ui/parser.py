@@ -15,6 +15,30 @@ def _bounded_int(minimum: int):
 	return parse
 
 
+def _bounded_int_range(minimum: int, maximum: int):
+	def parse(text: str) -> int:
+		value = int(text)
+		if not minimum <= value <= maximum:
+			raise argparse.ArgumentTypeError(
+				'must be between %d and %d' % (minimum, maximum))
+		return value
+	return parse
+
+
+def _nonempty_text(text: str) -> str:
+	if not text.strip():
+		raise argparse.ArgumentTypeError('must not be empty')
+	return text
+
+
+class _IncreasingInts(argparse.Action):
+	def __call__(self, parser, namespace, values, option_string=None):
+		if not 1 <= len(values) <= 32 or values != sorted(set(values)):
+			raise argparse.ArgumentError(
+				self, 'must contain 1-32 strictly increasing distinct values')
+		setattr(namespace, self.dest, values)
+
+
 def parser():
 	parser = argparse.ArgumentParser(prog='fman_ui')
 	commands = parser.add_subparsers(dest='action', required=True)
@@ -67,9 +91,17 @@ def parser():
 		'--restore-panes', action='store_true',
 		help=("start fman without the launch folders so the saved panes "
 			"and tabs come back"))
-	for name in ('state', 'commands', 'close', 'dialog', 'links',
+	for name in ('state', 'commands', 'close', 'dialog', 'links', 'status',
 			'native-windows', 'close-native-windows'):
 		commands.add_parser(name)
+	status_check = commands.add_parser(
+		'status-check', help='observe one status message at timed checkpoints')
+	status_check.add_argument('--contains', required=True, type=_nonempty_text)
+	status_check.add_argument('--after-id', type=_bounded_int(0))
+	status_check.add_argument('--at', nargs='+', type=_bounded_int_range(0, 60000),
+		action=_IncreasingInts, default=[1000, 4000, 7500, 9000], metavar='MS')
+	status_check.add_argument('--wait', type=_bounded_int_range(0, 60000),
+		default=5000, metavar='MS')
 	commands.add_parser('read-check',
 		help=("open the mapped fixture with the controlled test app "
 			"and verify its receipt"))

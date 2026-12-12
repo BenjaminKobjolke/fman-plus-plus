@@ -13,6 +13,8 @@ from fman.impl.overwrite_dialog import OverwriteDialog
 from fman.impl.pane_tabs import PaneTabs, TabState
 from fman.impl.pane_status import PaneStatusLine, PaneStatusMode
 from fman.impl.progress_dialog import ProgressDialog
+from fman.impl.status_message_state import StatusMessageSnapshot, \
+	StatusMessageState
 from fman.impl.tool_windows import ToolWindows
 from fman.impl.quicksearch import Quicksearch
 from fman.impl.prompt_popup import Prompt
@@ -671,6 +673,7 @@ class MainWindow(QMainWindow):
 		self._pane_idle_status = {}
 		self._focused_pane = None
 		self._status_message_active = False
+		self._status_message_state = StatusMessageState()
 		self._status_history = deque(maxlen=20)
 		self._splitter = Splitter(self)
 		self.setCentralWidget(self._splitter)
@@ -1021,6 +1024,7 @@ class MainWindow(QMainWindow):
 	@run_in_main_thread
 	def show_status_message(self, text, timeout_secs=None):
 		self._status_history.append(text)
+		self._status_message_state.show(text)
 		self._status_message_active = True
 		self._status_bar_text.setText(text)
 		self._pane_status_bar_owner = None
@@ -1028,6 +1032,17 @@ class MainWindow(QMainWindow):
 			self._timer.start(int(timeout_secs * 1000))
 		else:
 			self._timer.stop()
+	@run_in_main_thread
+	def get_status_snapshot(self) -> StatusMessageSnapshot:
+		return self._status_message_state.snapshot(
+			current_text=self._status_bar_text.text(),
+			active=self._status_message_active,
+			display_visible=(
+				self._status_bar_text.isVisible() and
+				self._status_bar.isVisible() and self.isVisible() and
+				not self.isMinimized()
+			),
+		)
 	def get_status_history(self):
 		return list(self._status_history)
 	@run_in_main_thread

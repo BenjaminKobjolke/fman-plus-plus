@@ -18,6 +18,7 @@ from fixtures import (
 )
 from session_reaper import SESSION_FILE
 from session_select import CURRENT_FILE, refresh_current
+from status_check import run_status_check
 from window_size import capture_screenshot, png_size
 
 
@@ -47,6 +48,7 @@ def dispatch(args, session, api, settle):
 			os.utime(session_file, None)
 	unfenced = args.action in (
 		'window', 'native-windows', 'close-native-windows',
+		'status', 'status-check',
 	)
 	state = None if unfenced else guard_input(session, args, api)
 	handler = _HANDLERS.get(args.action)
@@ -193,6 +195,9 @@ _HANDLERS = {
 	'files': lambda call: call.get('/v1/files?pane=%d' % call.args.pane),
 	'dialog': lambda call: call.get('/v1/dialog'),
 	'links': lambda call: call.get('/v1/links'),
+	'status': lambda call: call.get('/v1/status'),
+	'status-check': lambda call: run_status_check(
+		call.args, call.session, call.api).to_dict(),
 	'native-windows': lambda call: call.get('/v1/native-windows'),
 	'close-native-windows': lambda call: call.api(
 		call.session, 'POST', '/v1/native-windows/close', {}),

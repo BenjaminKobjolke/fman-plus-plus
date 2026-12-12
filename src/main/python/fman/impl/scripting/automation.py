@@ -16,6 +16,7 @@ from fman.impl.text_input_popup import TextInputPrompt
 from fman.impl.scripting.actions import get_pane
 from fman.impl.scripting.clipboard_check import ClipboardCheck, check_clipboard
 from fman.impl.scripting.native_readout import NativeReadout
+from fman.impl.status_message_state import StatusMessageSnapshot
 from fman.impl.scripting.dialog_details import (
 	prompt_font_sizes, quicksearch_details, rename_editor_details,
 	text_input_details,
@@ -121,6 +122,10 @@ class AutomationActions:
 			forward_slashes: bool = False) -> ClipboardCheck:
 		pane = get_pane(self._plugin_support, self._main_window, pane_index)
 		return check_clipboard(pane, pane_index, forward_slashes)
+
+	@run_in_main_thread
+	def get_status_snapshot(self) -> StatusMessageSnapshot:
+		return self._main_window.get_status_snapshot()
 
 	@run_in_main_thread
 	def click_file(self, pane_index, file_url, button='left', double=False):

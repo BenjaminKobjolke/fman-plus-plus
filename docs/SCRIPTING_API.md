@@ -61,6 +61,7 @@ or global hotkeys.
 | `GET /v1/viewer?pane=0` | Pane index is active-first and defaults to `0` | `{"pane": 0, "viewer": {"type": "PaneVideoView", "playback": {"loaded": true, "paused": false, "position": 2.5, "duration": 30.5}}}` or `{"pane": 0, "viewer": null}` |
 | `GET /v1/clipboard-check?pane=0&forward_slashes=0` | `pane` defaults to `0`; `forward_slashes` must be one `0` or `1` and defaults to `0` | `{"pane": 0, "path": "file:///fixture/folder", "expected_text": "C:\\fixture\\folder", "matches": true, "no_chosen_files": true, "ok": true}` |
 | `GET /v1/links` | — | `{"opened_urls": ["https://example.test/help"], "status_messages": [{"text": "Updated to v2. <a href=\"https://example.test/releases\">Changelog</a>", "links": ["https://example.test/releases"]}]}` |
+| `GET /v1/status` | — | `{"message_id": 4, "message_text": "Copied 2 files", "shown_at_ms": 1234, "sampled_at_ms": 1750, "current_text": "Copied 2 files", "active": true, "visible": true}` |
 
 The click `button` may be `left`, `right` or `middle`; `double` defaults to `false`.
 Coordinates refer to the screenshot of the current window target. An unknown
@@ -92,6 +93,21 @@ desktop automation endpoints. Call it only after an actual copy action.
 With automation enabled, fman records `http` and `https` URLs instead of opening
 them in a browser. `GET /v1/links` returns those recent URLs and recent status
 messages, with each message's link addresses listed separately.
+
+`GET /v1/status` reads the live status display. `message_id` increases each time
+fman explicitly shows a status message, including when the same text appears
+again. `message_text` and `shown_at_ms` identify the last explicit message;
+they remain available after it clears. `current_text` is the status label's
+current text, including idle text. `active` says whether fman's status-message
+timer state is active, and `visible` is true only when that active message still
+matches the label and the status bar and window are visible and not minimized.
+`shown_at_ms` and `sampled_at_ms` are milliseconds on the same process-local
+monotonic clock, so their difference gives elapsed time within this fman
+process; neither is a wall-clock timestamp. The readout samples Qt display
+state at request time. It does not continuously monitor pixels, detect content
+covering the window, or establish that a message is readable in a recording.
+This status route is automation-gated and leaves the historical `/v1/links`
+response unchanged.
 
 Drags that start on a file-list viewport are rejected with 400 to prevent
 starting a file drag-and-drop operation.

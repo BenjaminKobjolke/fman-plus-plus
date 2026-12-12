@@ -14,9 +14,13 @@ set "PANE_DRAG_RESULT=%ERRORLEVEL%"
 call "%~dp0unittest_with_timeout.bat" fman_unittest.impl.link_capture_test
 set "SECOND_RESULT=%ERRORLEVEL%"
 call "%~dp0unittest_with_timeout.bat" fman_unittest.impl.native_readout_test
+set "THIRD_RESULT=%ERRORLEVEL%"
+call "%~dp0unittest_with_timeout.bat" fman_unittest.impl.status_message_state_test
+set "FOURTH_RESULT=%ERRORLEVEL%"
 if not "%FIRST_RESULT%"=="0" exit /b %FIRST_RESULT%
 if not "%DIALOG_RESULT%"=="0" exit /b %DIALOG_RESULT%
 if not "%DROP_RESULT%"=="0" exit /b %DROP_RESULT%
 if not "%PANE_DRAG_RESULT%"=="0" exit /b %PANE_DRAG_RESULT%
 if not "%SECOND_RESULT%"=="0" exit /b %SECOND_RESULT%
-exit /b %ERRORLEVEL%
+if not "%THIRD_RESULT%"=="0" exit /b %THIRD_RESULT%
+exit /b %FOURTH_RESULT%

@@ -20,6 +20,7 @@ from fman.impl.scripting.external_drop import DropRequest, DropResult
 from fman.impl.scripting.pane_drag import PaneDragRequest
 from fman.impl.scripting.link_capture import LinkCapture
 from fman.impl.scripting.server import ScriptingServer
+from fman.impl.status_message_state import StatusMessageSnapshot
 
 
 class ScriptingServerTest(TestCase):
@@ -216,6 +217,77 @@ class ScriptingServerTest(TestCase):
 			base_url = 'http://127.0.0.1:%s' % server.port
 			self.assertEqual(503, self._request_error_at(
 				base_url, 'GET', '/v1/links'))
+		finally:
+			server.stop()
+
+	def test_status_route_serializes_snapshot_and_preserves_links_history(self):
+		config = replace(
+			ScriptingApiConfig.from_settings(_Settings({})), port=0,
+			automation=True,
+		)
+		actions = MagicMock(spec=AutomationActions)
+		snapshot = StatusMessageSnapshot(
+			42, 'Copied 2 files', 1000, 1750, 'Copied 2 files', True, True)
+		actions.get_status_snapshot.return_value = snapshot
+		link_capture = MagicMock(spec=LinkCapture)
+		link_capture.snapshot.return_value = {
+			'opened_urls': ['https://example.test/help'],
+			'status_messages': ['Copied 2 files'],
+		}
+		server = ScriptingServer(
+			config, self.TOKEN, self.actions, actions, link_capture)
+		server.start()
+		try:
+			base_url = 'http://127.0.0.1:%s' % server.port
+			self.assertEqual({
+				'message_id': 42,
+				'message_text': 'Copied 2 files',
+				'shown_at_ms': 1000,
+				'sampled_at_ms': 1750,
+				'current_text': 'Copied 2 files',
+				'active': True,
+				'visible': True,
+			}, self._request_at(base_url, 'GET', '/v1/status'))
+			self.assertEqual({
+				'opened_urls': ['https://example.test/help'],
+				'status_messages': ['Copied 2 files'],
+			}, self._request_at(base_url, 'GET', '/v1/links'))
+			actions.get_status_snapshot.assert_called_once_with()
+			link_capture.snapshot.assert_called_once_with()
+		finally:
+			server.stop()
+
+	def test_status_route_reuses_authentication_and_origin_restrictions(self):
+		config = replace(
+			ScriptingApiConfig.from_settings(_Settings({})), port=0,
+			automation=True,
+		)
+		actions = MagicMock(spec=AutomationActions)
+		server = ScriptingServer(config, self.TOKEN, self.actions, actions)
+		server.start()
+		try:
+			base_url = 'http://127.0.0.1:%s' % server.port
+			for token in (None, 'wrong-token'):
+				with self.subTest(token=token):
+					self.assertEqual(401, self._request_error_at(
+						base_url, 'GET', '/v1/status', token=token))
+			self.assertEqual(403, self._request_error_at(
+				base_url, 'GET', '/v1/status',
+				headers={'Origin': 'https://example.test'}))
+			actions.get_status_snapshot.assert_not_called()
+		finally:
+			server.stop()
+
+	def test_status_route_is_disabled_with_automation(self):
+		actions = MagicMock(spec=AutomationActions)
+		server = ScriptingServer(self.server._config, self.TOKEN,
+			self.actions, actions)
+		server.start()
+		try:
+			base_url = 'http://127.0.0.1:%s' % server.port
+			self.assertEqual(403, self._request_error_at(
+				base_url, 'GET', '/v1/status'))
+			actions.get_status_snapshot.assert_not_called()
 		finally:
 			server.stop()
 

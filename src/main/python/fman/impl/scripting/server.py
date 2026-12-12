@@ -29,6 +29,7 @@ from fman.impl.scripting.config import (
 	KEYS_PATH,
 	ORIGIN_HEADER,
 	SCREENSHOT_PATH,
+	STATUS_PATH,
 	STATE_PATH,
 	VIEWER_PATH,
 	WINDOW_PATH,
@@ -148,6 +149,11 @@ class ScriptingServer:
 						self._send_error(503, 'Link capture is unavailable.')
 						return
 					self._send_json(200, server._link_capture.snapshot())
+				elif path.path == STATUS_PATH:
+					if not self._automation_enabled():
+						return
+					self._send_json(200, asdict(
+						server._automation_actions.get_status_snapshot()))
 				elif path.path == FILES_PATH:
 					if not self._automation_enabled():
 						return

@@ -308,6 +308,65 @@ saved session, so startup shows the update message and its Changelog link.
 recent status messages. Status messages remain in this readout after they fade
 from the status bar.
 
+## Timed status visibility checks
+
+`status` reads the current status snapshot immediately. Its `message_id`,
+`message_text` and `shown_at_ms` identify the last explicit message, even after
+it clears. `current_text` is the label text now; `active` and `visible` report
+the timer state and sampled Qt visibility. The two timestamps are milliseconds
+on fman's process-local monotonic clock.
+
+`status-check` acquires one active message whose text contains `--contains`
+and observes that same message at the requested offsets. It accepts a message
+already active when the command starts. `--after-id` requires a newer identity;
+`--wait` sets the acquisition wait in milliseconds. By default it checks at
+1000, 4000, 7500 and 9000 ms and waits up to 5000 ms for a matching message.
+Supply 1-32 distinct, strictly increasing offsets from 0 to 60000 ms with
+`--at MS ...`; `--wait` also accepts 0 to 60000 ms.
+
+The result includes the target message identity, text and appearance timestamp.
+Each checkpoint includes `requested_ms`, actual `elapsed_ms` from the target's
+`shown_at_ms`, `late_by_ms`, `missed`, `visible` and its full `snapshot`.
+Samples more than 250 ms late are marked `missed` with `visible: null`; missed
+observations cannot prove that the message was visible. A late start therefore
+reports missed early checkpoints. Read actual sample times rather than treating
+the nominal offsets as exact evidence of an eight-second lifetime. A result
+with `found: false` and `reason: "timed_out"` means no active match was acquired;
+transport, authentication, malformed-response and unsupported-route failures
+remain command errors with a nonzero exit status.
+
+Both commands are read-only and use the selected session's authenticated
+scripting API. They sample Qt state at request time: they do not continuously
+monitor pixels, detect content covering the window, or establish that a message
+is readable in a video. The same readout works for Copy, Move, extraction and
+Robocopy messages without operation-specific probes.
+
+This example uses the launch fixtures. It copies into the empty `folder` on the
+right, so it avoids overwriting the root `visible.txt`. The commands only show
+how to collect timing evidence; do not treat them as a duration pass/fail test.
+
+```powershell
+$launch = tools\fman_ui.bat launch | ConvertFrom-Json
+$session = $launch.session_id
+try {
+  $baseline = tools\fman_ui.bat status --session $session | ConvertFrom-Json
+  tools\fman_ui.bat click --file folder --pane 1 --double --session $session
+  tools\fman_ui.bat click --file visible.txt --pane 0 --session $session
+  tools\fman_ui.bat command copy --pane 0 --session $session
+  $prompt = tools\fman_ui.bat dialog --session $session | ConvertFrom-Json
+  if (-not $prompt.dialog -or $prompt.dialog.type -ne 'Prompt') {
+    throw 'The Copy destination prompt did not appear.'
+  }
+  tools\fman_ui.bat keys Return --session $session
+  tools\fman_ui.bat status-check --after-id $baseline.message_id `
+    --contains 'Copied ' --at 1000 4000 7500 9000 --session $session |
+    ConvertFrom-Json
+}
+finally {
+  tools\fman_ui.bat close --session $session
+}
+```
+
 `--core-settings` accepts a JSON object and writes it to the isolated profile's
 Core `Core Settings.json` before fman starts. Supported age-shading settings
 include `file_age_shading`, `file_age_scale` (`log` or `steps`),
