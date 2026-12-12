@@ -133,15 +133,26 @@ cannot be shown without it:
   installs it through Core's real extraction and shortcut review flow inside
   `%TEMP%\fman-demo-profile`; the sample is never present during startup plugin
   scanning. This is different from demo 48, which only shows plugin information.
+  The application command registry invokes commands on a worker thread, so the
+  conflict checklist must marshal its complete Qt interaction to the GUI thread.
+  The baseline capture stopped at the first off-thread dialog. With that
+  interaction marshalled, the production theme command now reaches Windows 11
+  Light and the second checklist in the fresh capture.
+
   Record it with `cmd /c tools\demos_record.bat --demo 56 --stills-only
-  --output tickets\20010\visual\captured`.
+  --output tickets\20062\visual\captured`.
   Its Qt stills are `plugin-binding-conflicts-checked-dark`,
   `plugin-binding-conflicts-space-unticked-dark`,
   `plugin-binding-conflicts-cancelled-dark`, and the corresponding three
-  `-light` stills. They establish the visible checklist content, independent
-  check states, and dismissal. They do not establish persistence, accepted
-  installation, or runtime shortcut dispatch; those belong to #20037 and source
-  task #3022.
+  `-light` stills. In each theme, checked and unticked stills must show the real
+  checklist: the explanation, Space and F1, both current and proposed command
+  names, both rows checked initially, only Space unticked in the second still,
+  and readable text plus OK/Cancel controls. Confirm Windows 11 Light from the
+  actual presentation and isolated theme setting, not the filename. A cancelled
+  still shows the themed main window after the dialog is dismissed. These images
+  establish presentation and dismissal only; they do not establish persistence,
+  accepted installation, or runtime shortcut dispatch. Those belong to #20037
+  and source task #3022.
 
 | id | extra |
 |----|-------|
