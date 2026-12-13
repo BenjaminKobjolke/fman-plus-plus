@@ -8,6 +8,7 @@ from fman import QuicksearchItem
 
 from core.commands.drag_to_app import (
 	_BUNDLED_WINDROP,
+	DragToLastUsedApp,
 	_Window,
 	_choose_target,
 	_enumerate_windows,
@@ -191,3 +192,28 @@ class ChooseTargetTest(TestCase):
 		), \
 		     patch('core.commands.drag_to_app.show_quicksearch', side_effect=choose):
 			self.assertIs(window, _choose_target([window], file_count=1))
+
+
+class _CancelPane:
+	def get_file_under_cursor(self):
+		return 'file://C:/a.txt'
+	def get_selected_files(self):
+		return []
+	@property
+	def window(self):
+		raise AssertionError('Qt widgets must not be touched off the GUI thread')
+
+
+class CancelTest(TestCase):
+	def test_cancel_touches_no_widget_and_starts_nothing(self):
+		# Commands run on a worker thread: raise_()/activateWindow() there froze fman.
+		window = _Window(1, 42, 'Editor', True, False, False, False, False)
+		module = 'core.commands.drag_to_app.'
+		with patch(module + '_find_windrop', return_value='windrop.exe'), \
+		     patch(module + '_enumerate_windows', return_value=[window]), \
+		     patch(module + '_choose_target', return_value=None), \
+		     patch(module + 'local_copy') as local_copy, \
+		     patch(module + 'subprocess.Popen') as popen:
+			DragToLastUsedApp(_CancelPane())()
+		local_copy.assert_not_called()
+		popen.assert_not_called()

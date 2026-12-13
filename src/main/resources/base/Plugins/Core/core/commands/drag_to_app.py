@@ -62,11 +62,10 @@ class DragToLastUsedApp(DirectoryPaneCommand):
 		if not targets:
 			show_alert('No other app window found.')
 			return
-		main_window = self.pane.window._widget
+		# Cancel needs no refocus: the in-window picker restores focus itself, and
+		# Qt widget calls from this worker thread froze fman.
 		target = _choose_target(targets, len(chosen))
 		if target is None:
-			main_window.raise_()
-			main_window.activateWindow()
 			return
 		# After the pick, so a cancelled pick extracts nothing from archives.
 		paths = _local_paths(chosen)
