@@ -12,5 +12,6 @@ call "%~dp0unittest_with_timeout.bat" -v ^
 	fman_unittest.impl.model.test_record_files ^
 	fman_unittest.impl.model.test_table ^
 	fman_unittest.impl.model.test_diff ^
-	fman_unittest.impl.model.test_worker
+	fman_unittest.impl.model.test_worker ^
+	fman_unittest.impl.model.test_drag_out
 exit /b %ERRORLEVEL%

@@ -1,8 +1,9 @@
+from fman.impl.model.drag_out import DragOutMimeData
 from fman.impl.util.qt import MoveAction, CopyAction, IgnoreAction, \
-	FMAN_URLS_MIME, VIRTUAL_FILE_MIME, get_urls, set_urls
+	FMAN_URLS_MIME, VIRTUAL_FILE_MIME, get_urls
 from fman.url import dirname
 from fbs_runtime.platform import is_windows
-from PyQt5.QtCore import QAbstractTableModel, pyqtSignal, QMimeData, QModelIndex
+from PyQt5.QtCore import QAbstractTableModel, pyqtSignal, QModelIndex
 from typing import Optional
 
 import sip
@@ -35,8 +36,7 @@ class DragAndDrop(QAbstractTableModel):
 		"""
 		return ['text/uri-list', FMAN_URLS_MIME]
 	def mimeData(self, indexes):
-		result = QMimeData()
-		set_urls(result, [self.url(index) for index in indexes])
+		result = DragOutMimeData([self.url(index) for index in indexes])
 		# The Qt documentation (http://doc.qt.io/qt-5/dnd.html) states that the
 		# QMimeData should not be deleted, because the target of the drag and
 		# drop operation takes ownership of it. We must therefore tell SIP not

@@ -115,6 +115,50 @@ These streams let the generic copy and move fallback transfer archive entries
 to other file systems. See [Copy and Move](COPY_AND_MOVE.md#streaming-fallback-with-open)
 for when that fallback runs.
 
+## Opening, viewing and editing entries
+
+Programs outside fman, fman's own viewers and the external editor only read
+real files on disk. So **Open** (Enter), **Open or view**, **View file**,
+**Edit** (F4) and **Drag to last used app** first copy an archive entry into a
+new `fman-open-*` folder in the temp directory (`local_copy` in
+`core/commands/util.py`) and work on that copy. The same applies to any plugin
+file system that can copy to `file://`. A file system that cannot copy keeps
+the old alert, for example "Opening files from ftp:// is not supported".
+
+`core/archive_copies.py` remembers which archive entry each copy came from,
+so edits can go back into the archive:
+
+- **Text viewer Save.** Saving writes the copy, then copies it back into the
+  archive on a background thread. It must not run on the GUI thread: adding
+  an entry notifies the pane model, and the model asserts it is not on the
+  main thread. If the copy back fails, the status bar shows
+  `Could not save <entry>: <reason>`.
+- **Edit (F4).** fman opens the copy in the external editor and checks the
+  copy once a second. A change is copied back after the modification time has
+  stayed the same for one check, because editors may write a file in several
+  steps. fman keeps checking until it closes or the copy is deleted.
+- A lock stops two write-backs from running 7-Zip on the same archive at once.
+  Each write-back rewrites the archive, so it is slow for large archives.
+
+Limits:
+
+- Apps started by **Open** or **Drag to last used app** do not write back.
+- fman never deletes the temp copies; the OS cleans its temp folder.
+- Next / previous in a viewer does not step through the other entries of the
+  archive.
+
+## Dragging entries to other programs
+
+Explorer and other programs only accept files on disk; on Windows Qt builds
+the dropped file list (`CF_HDROP`) from `text/uri-list`, which can hold local
+paths only. `DragOutMimeData` (`fman/impl/model/drag_out.py`) therefore
+extracts each dragged archive entry into its own `fman-drag-*` temp folder,
+but only when a drop target first asks for `text/uri-list`. Drops within fman
+read fman's own URL format (`application/x-fman-urls`), keep the `zip://` URLs
+and extract nothing. An entry that cannot be extracted is left out of the
+drop. The drop waits while 7-Zip extracts, so a large entry can pause fman
+briefly.
+
 ## 7-Zip 26 compatibility
 
 7-Zip 26 adds fractional seconds to some `Modified` values in its technical
@@ -193,6 +237,9 @@ the bundled build does, while Arch's `/usr/bin/7za` may not.
 | `core/fs/zip.py` → `remove_7zip_temp_archive` | Deletes `<archive>.tmp` after a canceled update |
 | `core/fs/read_only_archive.py` → `_ReadOnly7ZipFileSystem` | Shared refusal behavior for read-only archive filesystems |
 | `core/fs/compressed_tar.py` → `CompressedTarFileSystem` | Decompresses compressed TAR wrappers into temporary copies for browsing |
+| `core/commands/util.py` → `local_copy` | Copies an entry to a `fman-open-*` temp folder for Open, View, Edit and Drag to last used app |
+| `core/archive_copies.py` → `write_back_now`, `write_back_on_change` | Copy a saved temp copy back into its archive (viewer Save, F4 editor) |
+| `fman/impl/model/drag_out.py` → `DragOutMimeData` | Extracts dragged entries only when another program asks for the files |
 
 ## Running the tests
 

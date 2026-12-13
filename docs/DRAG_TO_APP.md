@@ -1,7 +1,9 @@
 # Drag to last used app (Windows)
 
-The "Drag to last used app" command sends the selected local files (or the file under the
-cursor) into another app by drag and drop. It works like this:
+The "Drag to last used app" command sends the selected files (or the file under the cursor)
+into another app by drag and drop. Files inside an archive are first copied to a temp folder
+after you pick the app (see [Archives](ARCHIVES.md#opening-viewing-and-editing-entries)). It
+works like this:
 
 1. fman shows up to five recently used app windows in a searchable list. The executable name
    appears beside each app, and the drag controls appear below the list. Press Enter to choose

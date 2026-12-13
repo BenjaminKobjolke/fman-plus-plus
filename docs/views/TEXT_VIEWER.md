@@ -107,6 +107,9 @@ Notes:
   need CRLF preserved.
 - **Save file as…** prompts for a full destination path and writes there;
   the viewer then continues editing/saving that new path.
+- **Files inside archives.** A file viewed from a zip (or another archive) is
+  a temp copy. *Save file* also copies it back into the archive in the
+  background. See [Archives](../ARCHIVES.md#opening-viewing-and-editing-entries).
 
 ## Search
 

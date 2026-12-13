@@ -12,6 +12,7 @@ from core.commands.drag_to_app import (
 	_choose_target,
 	_enumerate_windows,
 	_find_windrop,
+	_local_paths,
 	_pick_targets,
 	_windrop_command,
 )
@@ -54,6 +55,27 @@ class WindropCommandTest(TestCase):
 			['windrop.exe', '--keyboard', r'C:\a b.txt', r'C:\c.txt'],
 			_windrop_command('windrop.exe', [r'C:\a b.txt', r'C:\c.txt'])
 		)
+
+
+class LocalPathsTest(TestCase):
+	def test_archive_entries_are_handed_over_as_local_copies(self):
+		copies = {'zip://C:/a.zip/b.pdf': 'file://C:/tmp/fman-open-x/b.pdf'}
+		with patch(
+				'core.commands.drag_to_app.local_copy',
+				side_effect=lambda url, gerund: copies.get(url, url)
+		) as local_copy:
+			paths = _local_paths(['file://C:/c.txt', 'zip://C:/a.zip/b.pdf'])
+		expected = ['C:/c.txt', 'C:/tmp/fman-open-x/b.pdf']
+		self.assertEqual(
+			[os.path.normpath(p) for p in expected],
+			[os.path.normpath(p) for p in paths]
+		)
+		self.assertEqual('Dragging', local_copy.call_args.args[1])
+
+	def test_none_when_an_entry_cannot_be_copied(self):
+		# local_copy has already alerted; the drag must not start with less.
+		with patch('core.commands.drag_to_app.local_copy', return_value=None):
+			self.assertIsNone(_local_paths(['ftp://host/a.txt']))
 
 
 @skipUnless(is_windows(), 'Windows-only window enumeration')

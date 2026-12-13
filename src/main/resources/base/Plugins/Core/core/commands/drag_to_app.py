@@ -1,4 +1,7 @@
-"""Hand selected local files to windrop, aimed at one of the last five apps.
+"""Hand selected files to windrop, aimed at one of the last five apps.
+
+Files inside an archive are copied to the temp folder first, because windrop
+and the target app only take files on disk.
 
 A drag fman fakes with DoDragDrop (no mouse button held) is rejected by many
 apps. windrop (github.com/BenjaminKobjolke/windrop) shows a small card at the
@@ -9,9 +12,10 @@ from fman import (
 	DirectoryPaneCommand, QuicksearchItem, show_alert, show_quicksearch
 )
 from fbs_runtime.platform import is_windows
-from fman.url import as_human_readable, splitscheme
+from fman.url import as_human_readable
 
 from collections import namedtuple
+from core.commands.util import local_copy
 from core.settings import SETTINGS_FILE, get_setting
 
 import ctypes
@@ -47,9 +51,6 @@ class DragToLastUsedApp(DirectoryPaneCommand):
 		         ([cursor] if cursor else [])
 		if not chosen:
 			return
-		if any(splitscheme(url)[0] != 'file://' for url in chosen):
-			show_alert('Drag to last used app only supports local files.')
-			return
 		windrop = _find_windrop()
 		if windrop is None:
 			show_alert(
@@ -57,16 +58,19 @@ class DragToLastUsedApp(DirectoryPaneCommand):
 				'set "%s" in %s.' % (_BUNDLED_WINDROP, _WINDROP_SETTING, SETTINGS_FILE)
 			)
 			return
-		paths = [as_human_readable(url) for url in chosen]
 		targets = _pick_targets(_enumerate_windows(), os.getpid())
 		if not targets:
 			show_alert('No other app window found.')
 			return
 		main_window = self.pane.window._widget
-		target = _choose_target(targets, len(paths))
+		target = _choose_target(targets, len(chosen))
 		if target is None:
 			main_window.raise_()
 			main_window.activateWindow()
+			return
+		# After the pick, so a cancelled pick extracts nothing from archives.
+		paths = _local_paths(chosen)
+		if paths is None:
 			return
 		hwnd = target.hwnd
 		import win32api
@@ -80,6 +84,21 @@ class DragToLastUsedApp(DirectoryPaneCommand):
 			_windrop_command(windrop, paths),
 			creationflags=subprocess.CREATE_NO_WINDOW
 		)
+
+
+def _local_paths(urls):
+	"""
+	Paths windrop can hand to the target app: files inside an archive are
+	copied to the temp folder first. None if one could not be copied (an
+	alert has then been shown).
+	"""
+	paths = []
+	for url in urls:
+		local = local_copy(url, 'Dragging')
+		if local is None:
+			return None
+		paths.append(as_human_readable(local))
+	return paths
 
 
 def _find_windrop():
