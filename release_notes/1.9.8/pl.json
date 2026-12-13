@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Większe możliwości przeglądania i personalizacji",
+  "notes": [
+    "Nowość: Przeglądaj pliki w archiwach, edytuj je bezpośrednio i przeciągaj ich elementy do innych programów.",
+    "Ulepszenie: Korzystaj z wielu kart w każdym panelu, wyszukuj tekst w plikach, przechodź do określonych numerów wierszy i przeglądaj obrazy za pomocą klawiszy strzałek.",
+    "Ulepszenie: Dostosowuj na żywo motywy i tła, w tym kolory paneli i folderów, obrazy tła oraz rozmycie.",
+    "Ulepszenie: Zarządzaj wtyczkami bezpieczniej dzięki ostrzeżeniom o konfliktach skrótów oraz czytelniejszym oznaczeniom stanu instalacji i aktualizacji."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Võimsam failide sirvimine ja kohandamine",
+  "notes": [
+    "Uus: Sirvi arhiivides olevaid faile, muuda neid otse arhiivis ja lohista arhiivikirjeid teistesse programmidesse.",
+    "Täiustatud: Kasuta igal paneelil mitut vahekaarti, otsi failide sisust, liigu kindlale reanumbrile ja sirvi pilte nooleklahvidega.",
+    "Täiustatud: Kohanda käigu pealt teemasid ja taustu, sealhulgas paneelide ja kaustade värve, taustapilte ning hägusust.",
+    "Täiustatud: Halda pluginaid turvalisemalt tänu klahvikombinatsioonide konfliktide hoiatustele ning selgemale teabele nende installimise ja värskendamise oleku kohta."
+  ]
+}

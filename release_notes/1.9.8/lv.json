@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Jaudīgāka pārlūkošana un pielāgošana",
+  "notes": [
+    "Jauns: pārlūkojiet arhīvos esošos failus, rediģējiet tos uz vietas un velciet arhīva ierakstus uz citām programmām.",
+    "Uzlabots: izmantojiet vairākas cilnes katrā rūtī, meklējiet failu saturā, pārejiet uz noteiktu rindiņas numuru un pārlūkojiet attēlus, izmantojot bulttaustiņus.",
+    "Uzlabots: pielāgojiet dizainus un fonus reāllaikā, tostarp rūšu un mapju krāsas, fona attēlus un izpludinājumu.",
+    "Uzlabots: drošāk pārvaldiet spraudņus, izmantojot brīdinājumus par īsinājumtaustiņu konfliktiem un skaidrāk norādītus instalēšanas un atjaunināšanas statusus."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Kraftfullare filhantering och anpassning",
+  "notes": [
+    "Nytt: Bläddra bland filer i arkiv, redigera dem direkt och dra arkivposter till andra program.",
+    "Förbättrat: Arbeta med flera flikar per panel, sök i filinnehåll, hoppa till radnummer och bläddra bland bilder med piltangenterna.",
+    "Förbättrat: Anpassa teman och bakgrunder direkt, inklusive panelfärger, mappfärger, bakgrundsbilder och oskärpa.",
+    "Förbättrat: Hantera plugin-program säkrare med varningar om kortkommandon i konflikt och tydligare status för installerade plugin-program och uppdateringar."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Navigare și personalizare mai puternice",
+  "notes": [
+    "Nou: Răsfoiți fișierele din arhive, editați-le direct și trageți elementele din arhivă în alte programe.",
+    "Îmbunătățit: Lucrați cu mai multe file în fiecare panou, căutați în conținutul fișierelor, săriți la anumite numere de linie și navigați printre imagini cu tastele săgeată.",
+    "Îmbunătățit: Personalizați temele și fundalurile în timp real, inclusiv culorile panourilor și ale folderelor, imaginile de fundal și efectul de estompare.",
+    "Îmbunătățit: Gestionați pluginurile mai în siguranță, cu avertismente privind conflictele de comenzi rapide și stări mai clare pentru pluginurile instalate și actualizări."
+  ]
+}

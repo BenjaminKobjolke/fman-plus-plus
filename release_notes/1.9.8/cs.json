@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Výkonnější procházení a přizpůsobení",
+  "notes": [
+    "Novinka: Procházejte soubory v archivech, upravujte je přímo na místě a přetahujte položky z archivů do jiných programů.",
+    "Vylepšení: Pracujte s více kartami v každém panelu, prohledávejte obsah souborů, přecházejte na konkrétní čísla řádků a procházejte obrázky pomocí šipek.",
+    "Vylepšení: Přizpůsobujte motivy a pozadí v reálném čase, včetně barev panelů a složek, obrázků na pozadí a rozmazání.",
+    "Vylepšení: Spravujte pluginy bezpečněji díky upozorněním na konflikty klávesových zkratek a přehlednějšímu označení nainstalovaných pluginů a dostupných aktualizací."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Navegação e personalização mais poderosas",
+  "notes": [
+    "Novo: Explore ficheiros dentro de arquivos, edite-os no próprio local e arraste entradas dos arquivos para outros programas.",
+    "Melhorado: Trabalhe com vários separadores por painel, pesquise o conteúdo dos ficheiros, avance para números de linha e navegue pelas imagens com as teclas de setas.",
+    "Melhorado: Personalize temas e fundos em tempo real, incluindo cores dos painéis e das pastas, imagens de fundo e desfocagem.",
+    "Melhorado: Faça uma gestão mais segura dos plug-ins, com avisos sobre conflitos de atalhos e estados mais claros de instalação e atualização."
+  ]
+}

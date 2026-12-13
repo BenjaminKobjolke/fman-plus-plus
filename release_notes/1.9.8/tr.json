@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Daha güçlü gezinme ve özelleştirme",
+  "notes": [
+    "Yeni: Arşivlerdeki dosyalara göz atın, dosyaları bulundukları yerde düzenleyin ve arşiv öğelerini diğer programlara sürükleyin.",
+    "İyileştirildi: Her bölmede birden fazla sekmeyle çalışın, dosya içeriklerinde arama yapın, satır numaralarına atlayın ve ok tuşlarıyla görseller arasında gezinin.",
+    "İyileştirildi: Bölme renkleri, klasör renkleri, arka plan görselleri ve bulanıklık dahil olmak üzere temaları ve arka planları anında özelleştirin.",
+    "İyileştirildi: Kısayol çakışması uyarıları ve yüklü olma ile güncelleme durumlarını daha net gösteren bilgiler sayesinde eklentileri daha güvenli yönetin."
+  ]
+}

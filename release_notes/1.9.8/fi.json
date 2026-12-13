@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Tehokkaampi selaaminen ja mukauttaminen",
+  "notes": [
+    "Uutta: Selaa arkistojen tiedostoja, muokkaa niitä suoraan ja vedä arkiston tiedostoja muihin ohjelmiin.",
+    "Parannettu: Käytä useita välilehtiä ruudussa, hae tiedostojen sisällöstä, siirry rivinumeroihin ja selaa kuvia nuolinäppäimillä.",
+    "Parannettu: Mukauta teemoja ja taustoja reaaliajassa, mukaan lukien ruutujen ja kansioiden värit, taustakuvat ja sumennus.",
+    "Parannettu: Hallitse lisäosia turvallisemmin pikanäppäinten ristiriidoista varoittavien ilmoitusten sekä selkeämpien asennus- ja päivitystilojen avulla."
+  ]
+}

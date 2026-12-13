@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Navigazione e personalizzazione più potenti",
+  "notes": [
+    "Novità: sfoglia i file all'interno degli archivi, modificali direttamente e trascina le voci degli archivi in altri programmi.",
+    "Miglioramenti: lavora con più schede per pannello, cerca nei contenuti dei file, vai a numeri di riga e naviga tra le immagini con i tasti freccia.",
+    "Miglioramenti: personalizza temi e sfondi in tempo reale, inclusi i colori dei pannelli e delle cartelle, le immagini di sfondo e la sfocatura.",
+    "Miglioramenti: gestisci i plugin in modo più sicuro grazie agli avvisi sui conflitti tra scorciatoie e a indicazioni più chiare sullo stato dei plugin installati e degli aggiornamenti."
+  ]
+}

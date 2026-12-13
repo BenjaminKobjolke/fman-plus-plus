@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "More powerful browsing and customization",
+  "notes": [
+    "New: Browse files inside archives, edit them in place, and drag archive entries to other programs.",
+    "Improved: Work with multiple tabs per pane, search file contents, jump to line numbers, and move through images with the arrow keys.",
+    "Improved: Customize themes and backgrounds live, including pane colors, folder colors, background images, and blur.",
+    "Improved: Manage plugins more safely with shortcut-conflict warnings and clearer installed and update states."
+  ]
+}

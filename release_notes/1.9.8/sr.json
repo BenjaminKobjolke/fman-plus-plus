@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Moćnije pregledanje i prilagođavanje",
+  "notes": [
+    "Novo: Pregledajte datoteke unutar arhiva, uređujte ih direktno u arhivi i prevlačite stavke iz arhive u druge programe.",
+    "Poboljšano: Radite sa više kartica u svakom oknu, pretražujte sadržaj datoteka, idite na određeni broj reda i pregledajte slike pomoću tastera sa strelicama.",
+    "Poboljšano: Prilagođavajte teme i pozadine uživo, uključujući boje okana i fascikli, pozadinske slike i zamućenje.",
+    "Poboljšano: Bezbednije upravljajte dodacima pomoću upozorenja o sukobima prečica i jasnijih statusa instalacije i ažuriranja."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Mer avansert filutforsking og tilpasning",
+  "notes": [
+    "Nytt: Utforsk filer i arkiver, rediger dem på stedet, og dra arkivoppføringer til andre programmer.",
+    "Forbedret: Bruk flere faner i hver rute, søk i filinnhold, gå direkte til linjenumre og naviger mellom bilder med piltastene.",
+    "Forbedret: Tilpass temaer og bakgrunner i sanntid, inkludert rutefarger, mappefarger, bakgrunnsbilder og uskarphet.",
+    "Forbedret: Administrer programtillegg tryggere med varsler om snarveiskonflikter og tydeligere statuser for installerte programtillegg og oppdateringer."
+  ]
+}

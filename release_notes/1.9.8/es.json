@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Navegación y personalización más potentes",
+  "notes": [
+    "Novedad: Explora archivos dentro de archivos comprimidos, edítalos directamente y arrastra sus elementos a otros programas.",
+    "Mejoras: Trabaja con varias pestañas en cada panel, busca en el contenido de los archivos, ve directamente a un número de línea y desplázate por las imágenes con las teclas de flecha.",
+    "Mejoras: Personaliza temas y fondos al instante, incluidos los colores de los paneles y las carpetas, las imágenes de fondo y el desenfoque.",
+    "Mejoras: Gestiona los complementos de forma más segura gracias a los avisos de conflictos entre atajos y a una información más clara sobre su instalación y sus actualizaciones."
+  ]
+}

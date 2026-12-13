@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Leistungsfähigeres Durchsuchen und mehr Anpassungsmöglichkeiten",
+  "notes": [
+    "Neu: Dateien in Archiven durchsuchen, direkt darin bearbeiten und Archiveinträge in andere Programme ziehen.",
+    "Verbessert: Mehrere Tabs pro Bereich verwenden, Dateiinhalte durchsuchen, zu bestimmten Zeilennummern springen und mit den Pfeiltasten durch Bilder navigieren.",
+    "Verbessert: Themes und Hintergründe live anpassen – einschließlich Bereichsfarben, Ordnerfarben, Hintergrundbildern und Unschärfe.",
+    "Verbessert: Plugins sicherer verwalten – mit Warnungen bei Tastenkürzelkonflikten und übersichtlicheren Statusangaben zu Installation und Updates."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Krachtiger bladeren en aanpassen",
+  "notes": [
+    "Nieuw: Blader door bestanden in archieven, bewerk ze rechtstreeks en sleep items uit archieven naar andere programma's.",
+    "Verbeterd: Werk met meerdere tabbladen per deelvenster, zoek in bestandsinhoud, spring naar regelnummers en navigeer door afbeeldingen met de pijltoetsen.",
+    "Verbeterd: Pas thema's en achtergronden direct aan, waaronder deelvensterkleuren, mapkleuren, achtergrondafbeeldingen en vervaging.",
+    "Verbeterd: Beheer plug-ins veiliger met waarschuwingen bij conflicterende sneltoetsen en duidelijkere statussen voor installatie en updates."
+  ]
+}

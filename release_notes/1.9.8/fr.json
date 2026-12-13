@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Une navigation et une personnalisation plus performantes",
+  "notes": [
+    "Nouveau : Parcourez les fichiers contenus dans les archives, modifiez-les directement et faites glisser des éléments d’archive vers d’autres programmes.",
+    "Améliorations : Utilisez plusieurs onglets par volet, recherchez dans le contenu des fichiers, accédez à des numéros de ligne et parcourez les images avec les touches fléchées.",
+    "Améliorations : Personnalisez les thèmes et les arrière-plans en temps réel, notamment les couleurs des volets et des dossiers, les images d’arrière-plan et le flou.",
+    "Améliorations : Gérez les extensions plus sûrement grâce aux avertissements en cas de conflit de raccourcis et à des indications plus claires sur leur état d’installation et de mise à jour."
+  ]
+}

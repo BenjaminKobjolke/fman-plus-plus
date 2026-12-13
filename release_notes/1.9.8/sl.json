@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Zmოგljivejše brskanje in prilagajanje",
+  "notes": [
+    "Novo: Brskajte po datotekah v arhivih, jih urejajte na mestu in povlecite vnose iz arhiva v druge programe.",
+    "Izboljšano: V posameznem podoknu lahko uporabljate več zavihkov, iščete po vsebini datotek, skočite na določeno številko vrstice in se s puščičnimi tipkami pomikate po slikah.",
+    "Izboljšano: Sproti prilagajajte teme in ozadja, vključno z barvami podoken in map, slikami za ozadje ter zameglitvijo.",
+    "Izboljšano: Varneje upravljajte vtičnike z opozorili o sporih med bližnjicami ter jasnejšim prikazom stanja nameščenih vtičnikov in posodobitev."
+  ]
+}

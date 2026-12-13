@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Még hatékonyabb böngészés és testreszabás",
+  "notes": [
+    "Új: Böngéssz a fájlok között az archívumokban, szerkeszd őket közvetlenül, és húzd át az archívumok elemeit más programokba.",
+    "Fejlesztés: Dolgozz több lappal panelenként, keress a fájlok tartalmában, ugorj adott sorszámra, és navigálj a képek között a nyílbillentyűkkel.",
+    "Fejlesztés: Szabd testre valós időben a témákat és a háttereket, többek között a panelek és mappák színét, a háttérképeket és az elmosást.",
+    "Fejlesztés: Kezeld biztonságosabban a bővítményeket a gyorsbillentyű-ütközésekre figyelmeztető jelzésekkel, valamint a telepítési és frissítési állapotok egyértelműbb megjelenítésével."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Mere effektiv browsing og tilpasning",
+  "notes": [
+    "Nyt: Gennemse filer i arkiver, rediger dem direkte, og træk arkivelementer over i andre programmer.",
+    "Forbedret: Arbejd med flere faner i hvert panel, søg i filindhold, gå direkte til linjenumre, og naviger mellem billeder med piletasterne.",
+    "Forbedret: Tilpas temaer og baggrunde direkte, herunder panelfarver, mappefarver, baggrundsbilleder og sløring.",
+    "Forbedret: Administrer plugins mere sikkert med advarsler om genvejskonflikter og tydeligere status for installationer og opdateringer."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.8",
+  "date": "2026-12-13",
+  "title": "Duyệt tệp mạnh mẽ hơn và tùy chỉnh linh hoạt hơn",
+  "notes": [
+    "Mới: Duyệt các tệp bên trong tệp lưu trữ, chỉnh sửa trực tiếp và kéo các mục trong tệp lưu trữ sang chương trình khác.",
+    "Cải tiến: Làm việc với nhiều thẻ trong mỗi ngăn, tìm kiếm nội dung tệp, chuyển đến số dòng và duyệt ảnh bằng các phím mũi tên.",
+    "Cải tiến: Tùy chỉnh giao diện và hình nền ngay khi sử dụng, bao gồm màu ngăn, màu thư mục, hình nền và độ mờ.",
+    "Cải tiến: Quản lý plugin an toàn hơn với cảnh báo xung đột phím tắt và trạng thái cài đặt, cập nhật rõ ràng hơn."
+  ]
+}
