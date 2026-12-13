@@ -61,7 +61,10 @@ viewing in place (and there the viewer takes focus as usual).
   file system that can copy to disk is first copied to a `fman-open-*` temp
   folder, and the viewer shows that copy. A file system that cannot copy
   shows "Viewing files from … is not supported". Next / previous does not step
-  through archive entries.
+  through archive entries. Save in the text viewer writes the copy back into
+  the archive (`core/archive_copies.py`). Edit (F4) opens such a copy in the
+  external editor and copies each save back while fman runs; apps started by
+  Open do not write back.
 - Running it on a binary file (anything that isn't an image, video, or
   text — the check reads a chunk of the file and looks for a NUL byte)
   shows an alert instead of dumping garbled bytes into the text viewer.
@@ -76,7 +79,7 @@ viewing in place (and there the viewer takes focus as usual).
 - `src/main/resources/base/Plugins/Core/core/commands/opening.py` —
   `ViewFile` (`DirectoryPaneCommand`). Validates the file under the cursor
   (exists, not a directory; a non-`file://` file is copied out by
-  `_local_copy`), then routes on
+  `local_copy` in `core/commands/util.py`), then routes on
   `is_image(url)`/`is_video(url)`/`is_text_file(...)`: image files call
   `show_image_viewer(self.pane, url)`, video files
   `show_video_viewer(self.pane, url)`, text-like files

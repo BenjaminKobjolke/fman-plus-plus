@@ -158,3 +158,35 @@ class OpenWithEditorUncTest(TestCase):
 		kwargs = popen.call_args.kwargs
 		self.assertEqual(r'\\localhost\c$\Windows\win.ini', kwargs['args'][-1])
 		self.assertNotIn('cwd', kwargs)
+
+
+class OpenWithEditorArchiveTest(TestCase):
+	def test_archive_entry_is_edited_as_a_watched_local_copy(self):
+		url = 'zip://C:/a.zip/README.txt'
+		local = as_url(r'C:\t\README.txt')
+		with patch.object(editor_module, 'resolve', return_value=url), \
+				patch.object(editor_module, 'load_json', return_value={
+					'editor': {'args': ['editor.exe', '{file}']}
+				}), \
+				patch.object(editor_module.os.path, 'exists', return_value=True), \
+				patch.object(
+					editor_module, 'local_copy', return_value=local
+				) as local_copy, \
+				patch.object(editor_module, 'write_back_on_change') as watch, \
+				patch.object(editor_module, 'Popen') as popen:
+			editor_module.OpenWithEditor(None)(url=url)
+
+		local_copy.assert_called_once_with(url, 'Editing')
+		self.assertEqual(r'C:\t\README.txt', popen.call_args.kwargs['args'][-1])
+		watch.assert_called_once_with(local)
+
+	def test_entry_that_cannot_be_copied_starts_no_editor(self):
+		with patch.object(editor_module, 'resolve', side_effect=lambda u: u), \
+				patch.object(editor_module, 'load_json', return_value={
+					'editor': {'args': ['editor.exe', '{file}']}
+				}), \
+				patch.object(editor_module.os.path, 'exists', return_value=True), \
+				patch.object(editor_module, 'local_copy', return_value=None), \
+				patch.object(editor_module, 'Popen') as popen:
+			editor_module.OpenWithEditor(None)(url='ftp://host/a.txt')
+		popen.assert_not_called()

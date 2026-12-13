@@ -8,9 +8,11 @@ these operate directly on the PaneTextView instance (`view`) passed in, since
 saving is tied to that widget's private state (`_path`/`_url`) as much as to
 its buffer.
 """
+from core.archive_copies import write_back_now
 from core.viewer_status import viewer_status
 from fman import show_input
 from fman.fs import notify_file_changed
+from fman.url import as_url
 
 def write_view(view, path):
 	"""
@@ -36,6 +38,9 @@ def _persist(view, path, message):
 	# claiming a save that didn't happen.
 	if not write_view(view, path):
 		return
+	# A file viewed from inside an archive is a temp copy: put it back into the
+	# archive too, or the edit is gone when the viewer closes.
+	write_back_now(as_url(path))
 	view._path = path
 	notify_file_changed(view._url)
 	view.document().setModified(False)

@@ -10,6 +10,7 @@ exposed as DirectoryPane.mount_widget/unmount_widget) so plugins can mount
 their own widgets too. mount_view/close_view below are shims kept for the
 callers — and any plugin — that already use them.
 """
+from core.textviewer_save import save as save_view
 from fman import show_alert, YES, NO, CANCEL, translate
 from fman.localization_keys import SAVE_CHANGES_BEFORE_CLOSING
 from fman.impl.view.pane_mount import unmount_widget
@@ -53,7 +54,7 @@ def confirm_close(view):
 	if answer & CANCEL:
 		return False
 	if answer & YES:
-		view._save()
+		save_view(view)
 	return True
 
 def begin_new_view(pane):

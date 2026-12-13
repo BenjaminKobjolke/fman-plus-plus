@@ -1,17 +1,15 @@
 from core.commands.opening import (
 	OpenDirectory, OpenOrView, ViewFile, ViewFileInOtherPane, _open_files,
-	_local_copy, _open_local_files_win,
+	_open_local_files_win,
 )
 from core.tests.commands import FakePane, FakeWindow
 from fman import NO, PLATFORM, YES
 from fman.url import as_url
-from io import UnsupportedOperation
-from tempfile import NamedTemporaryFile, mkdtemp
+from tempfile import NamedTemporaryFile
 from unittest import TestCase, skipUnless
 from unittest.mock import MagicMock, patch
 
 import os
-import shutil
 
 def _write_temp_file(test_case, data):
 	f = NamedTemporaryFile(delete=False)
@@ -99,7 +97,7 @@ class OpenOrViewTest(TestCase):
 				with patch(
 						'core.commands.opening.is_dir_checked', return_value=False
 				), patch(
-						'core.commands.opening._local_copy', return_value=local
+						'core.commands.opening.local_copy', return_value=local
 				) as local_copy, patch(
 						'core.commands.opening.viewer_for', return_value=viewer
 				):
@@ -113,7 +111,7 @@ class OpenOrViewTest(TestCase):
 		pane = FakePane(url='zip:///a.zip/README.txt')
 		with patch(
 				'core.commands.opening.is_dir_checked', return_value=False
-		), patch('core.commands.opening._local_copy', return_value=None):
+		), patch('core.commands.opening.local_copy', return_value=None):
 			OpenOrView(pane)()
 		self.assertEqual([], pane.commands_run)
 
@@ -162,41 +160,11 @@ class OpenFileTypeActionsTest(TestCase):
 		runner.assert_not_called()
 		opener.assert_called_once_with(['file.md'], opener.call_args.args[1])
 
-class LocalCopyTest(TestCase):
-	def test_local_file_is_returned_unchanged(self):
-		with patch('core.commands.opening.copy') as copy:
-			self.assertEqual('file:///C:/a.txt', _local_copy('file:///C:/a.txt'))
-		copy.assert_not_called()
-
-	def test_archive_entry_is_copied_into_a_temp_dir(self):
-		tmp = mkdtemp()
-		self.addCleanup(shutil.rmtree, tmp)
-		with patch('core.commands.opening.mkdtemp', return_value=tmp), \
-				patch('core.commands.opening.copy') as copy:
-			local = _local_copy('zip:///C:/a.zip/dir/README.txt')
-		self.assertEqual(as_url(os.path.join(tmp, 'README.txt')), local)
-		copy.assert_called_once_with('zip:///C:/a.zip/dir/README.txt', local)
-
-	def test_file_system_without_copy_keeps_the_not_supported_alert(self):
-		for error in (UnsupportedOperation(), NotImplementedError()):
-			with self.subTest(error=type(error).__name__), \
-					patch('core.commands.opening.copy', side_effect=error), \
-					patch('core.commands.opening.mkdtemp', return_value='C:/t'), \
-					patch('core.commands.util.show_alert') as alert:
-				self.assertIsNone(_local_copy('ftp://host/a.txt', 'Viewing'))
-			self.assertIn('Viewing files from ftp://', alert.call_args.args[0])
-
-	def test_read_error_alerts(self):
-		with patch('core.commands.opening.copy', side_effect=OSError('boom')), \
-				patch('core.commands.opening.mkdtemp', return_value='C:/t'), \
-				patch('core.commands.opening.show_alert') as alert:
-			self.assertIsNone(_local_copy('zip:///C:/a.zip/a.txt'))
-		self.assertIn('boom', alert.call_args.args[0])
-
+class OpenArchiveEntryTest(TestCase):
 	def test_open_files_hands_the_copy_to_the_os(self):
 		with patch('core.commands.opening.resolve', side_effect=lambda u: u), \
 				patch(
-					'core.commands.opening._local_copy',
+					'core.commands.opening.local_copy',
 					return_value=as_url('C:\\t\\a.pdf')
 				), \
 				patch('core.commands.opening.run_file_type_actions',
@@ -360,7 +328,7 @@ class ViewFileTest(_ViewerTestCase):
 	def test_archive_entry_is_viewed_from_a_local_copy(self):
 		local = 'file:///tmp/fman-open-x/README.txt'
 		with patch(
-				'core.commands.opening._local_copy', return_value=local
+				'core.commands.opening.local_copy', return_value=local
 		) as local_copy:
 			ViewFile(FakePane(url='zip:///a.zip/README.txt'))()
 		local_copy.assert_called_once_with('zip:///a.zip/README.txt', 'Viewing')

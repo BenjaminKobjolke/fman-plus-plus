@@ -1,4 +1,5 @@
 from core import elevation
+from core.archive_copies import remember_origin
 from fman import PLATFORM, show_alert, translate
 from fman.localization_keys import (
 	COULD_NOT_CREATE as COULD_NOT_CREATE_KEY,
@@ -6,11 +7,13 @@ from fman.localization_keys import (
 	NO_SELECTION as NO_SELECTION_KEY,
 	SHORTCUT_TARGET_MISSING as SHORTCUT_TARGET_MISSING_KEY,
 )
-from fman.fs import FileSystem, is_dir, query
-from fman.url import as_human_readable, splitscheme
+from fman.fs import FileSystem, copy, is_dir, query
+from fman.url import as_human_readable, as_url, basename, splitscheme
 from getpass import getuser
+from io import UnsupportedOperation
 from os.path import expanduser
 from PyQt5.QtCore import QFileInfo
+from tempfile import mkdtemp
 
 import os
 
@@ -182,6 +185,28 @@ def require_file_url(url, gerund):
 		% (gerund, scheme)
 	)
 	return False
+
+def local_copy(url, gerund='Opening'):
+	# Other programs and the viewers only read real files on disk, so a file
+	# inside an archive (or any file system that can copy to file://) is
+	# copied out first. Returns the file:// URL to use, or None after alerting.
+	if is_file_url(url):
+		return url
+	# shortcut: copies stay in the temp folder (the OS cleans it). Saves reach
+	# the archive only from the text viewer and the external editor
+	# (core/archive_copies.py), not from apps launched by Open.
+	dst = as_url(os.path.join(mkdtemp(prefix='fman-open-'), basename(url)))
+	try:
+		copy(url, dst)
+	# Before OSError: UnsupportedOperation is a subclass of it.
+	except (UnsupportedOperation, NotImplementedError):
+		require_file_url(url, gerund)
+		return None
+	except OSError as e:
+		show_alert(CANNOT_READ % (as_human_readable(url), e))
+		return None
+	remember_origin(dst, url)
+	return dst
 
 def get_opposite_pane(pane):
 	# Same reason as is_file_url above: the panes' "the other one" lookup is

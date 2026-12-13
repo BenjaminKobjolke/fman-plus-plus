@@ -5,7 +5,7 @@ instead of doing the work itself, so a plugin can override the default open
 behaviour through DirectoryPaneListener#on_command(...).
 """
 from core.commands.util import CANNOT_READ, get_opposite_pane, is_dir_checked, \
-	is_file_url, is_shortcut, require_file_url, shortcut_target, NO_SELECTION
+	is_file_url, is_shortcut, local_copy, shortcut_target, NO_SELECTION
 from core.commands.open_files_unix import (
 	_open_local_files_linux, _open_local_files_mac,
 )
@@ -14,11 +14,9 @@ from core.file_type_actions import run_file_type_actions
 from core.viewers import viewer_for
 from fman import APP_NAME, DirectoryPaneCommand, DirectoryPaneListener, \
 	NO, PLATFORM, YES, load_json, save_json, show_alert
-from fman.fs import copy, is_dir, resolve
+from fman.fs import is_dir, resolve
 from fman.impl.html_style import highlight
-from fman.url import as_human_readable, as_url, basename, dirname
-from io import UnsupportedOperation
-from tempfile import mkdtemp
+from fman.url import as_human_readable, as_url, dirname
 
 import errno
 import os
@@ -147,7 +145,7 @@ def _open_files(urls, pane, use_file_type_actions=True):
 				# So only skip this file if it does not exist:
 				if e.errno == errno.ENOENT:
 					continue
-		url = _local_copy(url)
+		url = local_copy(url)
 		if url is None:
 			return
 		# Use as_human_readable(...) instead of the result from splitscheme(...)
@@ -158,26 +156,6 @@ def _open_files(urls, pane, use_file_type_actions=True):
 		local_file_paths = run_file_type_actions(local_file_paths, pane)
 	if local_file_paths:
 		_open_local_files(local_file_paths, pane)
-
-def _local_copy(url, gerund='Opening'):
-	# Other programs and the viewers only read real files on disk, so a file
-	# inside an archive (or any file system that can copy to file://) is
-	# copied out first. Returns the file:// URL to use, or None after alerting.
-	if is_file_url(url):
-		return url
-	# shortcut: copies stay in the temp folder (the OS cleans it) and edits made
-	# in the opened app are not written back; add write-back if users ask.
-	dst = as_url(os.path.join(mkdtemp(prefix='fman-open-'), basename(url)))
-	try:
-		copy(url, dst)
-	# Before OSError: UnsupportedOperation is a subclass of it.
-	except (UnsupportedOperation, NotImplementedError):
-		require_file_url(url, gerund)
-		return None
-	except OSError as e:
-		show_alert(CANNOT_READ % (as_human_readable(url), e))
-		return None
-	return dst
 
 def _open_local_files(paths, pane):
 	if PLATFORM == 'Windows':
@@ -267,7 +245,7 @@ def _view_file_in(source_pane, target_pane, focus_view=True):
 	if url_is_dir:
 		show_alert('Cannot view a directory.')
 		return
-	url = _local_copy(url, 'Viewing')
+	url = local_copy(url, 'Viewing')
 	if url is None:
 		return
 	viewer = viewer_for(url)
@@ -328,7 +306,7 @@ class OpenOrView(DirectoryPaneCommand):
 	def _open_or_view_copy(self, url):
 		# Copy the archive entry out once and decide on the copy, because the
 		# viewers only read local files.
-		local = _local_copy(url)
+		local = local_copy(url)
 		if local is None:
 			return
 		viewer = viewer_for(local)

@@ -2,7 +2,9 @@ import os
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 from core.textviewer import show_text_viewer
+from core.textviewer_pane import confirm_close
 from core.textviewer_save import save
+from fman import YES
 from fman.url import as_url
 from pathlib import Path
 from PyQt5.QtWidgets import QApplication, QVBoxLayout, QWidget
@@ -75,6 +77,38 @@ class TextViewerIntegrationTest(TestCase):
 				'{\n  "name": "Ada",\n  "count": 2\n}',
 				path.read_text(encoding='utf-8'),
 			)
+
+	def test_save_writes_the_copy_back_into_its_archive(self):
+		# Viewing a file inside a zip shows a temp copy (core/commands/util.py
+		# local_copy); Save must also update the entry in the archive.
+		with TemporaryDirectory() as folder:
+			path = Path(folder) / 'README.txt'
+			path.write_text('old', encoding='utf-8')
+			pane = _Pane()
+			show_text_viewer(pane, as_url(str(path)))
+			view = pane._mounted
+			view._enter_edit_mode()
+			view.setPlainText('new')
+			with patch('core.textviewer_save.notify_file_changed'), \
+					patch('core.textviewer_save.write_back_now') as write_back:
+				save(view)
+			write_back.assert_called_once_with(as_url(str(path)))
+			self.assertEqual('new', path.read_text(encoding='utf-8'))
+
+	def test_closing_with_unsaved_edits_can_save_them(self):
+		with TemporaryDirectory() as folder:
+			path = Path(folder) / 'notes.txt'
+			path.write_text('old', encoding='utf-8')
+			pane = _Pane()
+			show_text_viewer(pane, as_url(str(path)))
+			view = pane._mounted
+			view._enter_edit_mode()
+			view.setPlainText('new')
+			view.document().setModified(True)
+			with patch('core.textviewer_pane.show_alert', return_value=YES), \
+					patch('core.textviewer_save.notify_file_changed'):
+				self.assertTrue(confirm_close(view))
+			self.assertEqual('new', path.read_text(encoding='utf-8'))
 
 	def test_line_selects_and_shows_that_line(self):
 		with TemporaryDirectory() as folder:

@@ -4,8 +4,9 @@
 handed straight to the same editor, with the same "pick one" flow when none is
 configured yet. `SetTextEditor` configures that external editor.
 """
+from core.archive_copies import write_back_on_change
 from core.commands.util import get_program_files, \
-	get_program_files_x86, require_file_url, NO_SELECTION
+	get_program_files_x86, local_copy, NO_SELECTION
 from core.commands.new_file import create_file_if_missing, prompt_for_new_file
 from core.text_editor import (
 	MANUAL, PRESETS, build_editor_setting, format_arguments, parse_arguments,
@@ -39,13 +40,17 @@ class OpenWithEditor(DirectoryPaneCommand):
 			show_alert(NO_SELECTION)
 			return
 		url = resolve(url)
-		if not require_file_url(url, 'Editing'):
-			return
 		editor = self._get_editor()
-		if editor:
-			file_path = as_human_readable(url)
-			popen_kwargs = strformat_dict_values(editor, {'file': file_path})
-			Popen(**popen_kwargs)
+		if not editor:
+			return
+		# After picking the editor, so a cancelled pick copies nothing out.
+		url = local_copy(url, 'Editing')
+		if url is None:
+			return
+		file_path = as_human_readable(url)
+		popen_kwargs = strformat_dict_values(editor, {'file': file_path})
+		Popen(**popen_kwargs)
+		write_back_on_change(url)
 	def _get_editor(self):
 		settings = load_json('Core Settings.json', default={})
 		result = settings.get('editor', {})
