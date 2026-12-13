@@ -55,6 +55,8 @@ class CompactFileView(
 		index = self.currentIndex()
 		if index.isValid():
 			return self.model().url(index)
+	def place_cursor_at(self, file_url):
+		self.setCurrentIndex(self.model().find(file_url))
 	def get_selected_files(self):
 		return self._file_view.get_selected_files()
 

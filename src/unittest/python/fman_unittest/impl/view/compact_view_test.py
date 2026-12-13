@@ -152,6 +152,12 @@ class CompactFileViewTest(TestCase):
 		self.view.setCurrentIndex(QModelIndex())
 		self.assertIsNone(self.view.get_file_under_cursor())
 
+	def test_place_cursor_at(self):
+		self.view.place_cursor_at('stub://name-07.txt')
+		self.assertEqual('stub://name-07.txt', self.view.get_file_under_cursor())
+		with self.assertRaises(ValueError):
+			self.view.place_cursor_at('stub://missing.txt')
+
 	def test_get_selected_files(self):
 		self.file_view.select(['stub://name-02.txt', 'stub://name-04.txt'])
 		self.assertEqual(
