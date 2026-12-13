@@ -28,7 +28,8 @@ def is_text_file(path):
 			chunk = f.read(SNIFF_BYTES)
 	except OSError:
 		return False
-	return b'\x00' not in chunk
+	# Uncompressed PDFs can be pure ASCII, yet belong in a PDF app.
+	return b'\x00' not in chunk and not chunk.startswith(b'%PDF-')
 
 def read_capped(path):
 	"""

@@ -101,6 +101,11 @@ class IsTextFileTest(TestCase):
 		path = _write_temp_file(self, b'MZ\x00\x00binary stuff')
 		self.assertFalse(is_text_file(path))
 
+	def test_ascii_only_pdf_is_binary(self):
+		# Small uncompressed PDFs have no NUL byte, but belong in a PDF app.
+		path = _write_temp_file(self, b'%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>')
+		self.assertFalse(is_text_file(path))
+
 	def test_missing_file_is_not_text(self):
 		self.assertFalse(is_text_file('/no/such/path/does-not-exist'))
 
