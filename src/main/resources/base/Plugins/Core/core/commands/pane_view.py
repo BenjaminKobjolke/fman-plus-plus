@@ -123,9 +123,12 @@ def pane_font(pane):
 @run_in_main_thread
 def _apply_pane_font_size(pane, size):
 	# size=None removes our override stylesheet so the pane falls back to
-	# whatever the app-wide theme (Theme.css) sets.
-	css = '' if size is None else \
-		'FileListView, CompactFileView { font-size: %dpt; }' % size
+	# whatever the app-wide theme (Theme.css) sets. The rename editor is named
+	# too: the app-wide QLineEdit rule gives it its own font, not the view's.
+	css = '' if size is None else (
+		'FileListView, CompactFileView, FileListView #editor, '
+		'CompactFileView #editor { font-size: %dpt; }' % size
+	)
 	pane._widget.set_file_list_style_sheet(css)
 	mounted = pane.get_mounted_widget()
 	if isinstance(mounted, FolderTreeView):

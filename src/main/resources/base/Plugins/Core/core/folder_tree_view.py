@@ -110,9 +110,10 @@ class FolderTreeView(DragAndDrop, QTreeView):
 		self._model.refresh(dirname(url))
 	def set_font_size(self, size):
 		# A local type selector beats the theme's `*` font-size rule; setFont does not.
-		self.setStyleSheet(
-			'' if size is None else 'FolderTreeView { font-size: %dpt; }' % size
-		)
+		# #editor: the rename QLineEdit gets its font from the app-wide rule otherwise.
+		self.setStyleSheet('' if size is None else (
+			'FolderTreeView, FolderTreeView #editor { font-size: %dpt; }' % size
+		))
 	def _is_command_palette_key(self, key_event, key_bindings):
 		return command_for_key_event(
 			key_event, key_bindings, [_COMMAND_PALETTE]

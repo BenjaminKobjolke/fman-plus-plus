@@ -731,7 +731,8 @@ class FolderTreeViewTest(TestCase):
 		view.set_font_size(14)
 
 		self.assertEqual(
-			'FolderTreeView { font-size: 14pt; }', view.styleSheet()
+			'FolderTreeView, FolderTreeView #editor { font-size: 14pt; }',
+			view.styleSheet()
 		)
 		view.set_font_size(None)
 		self.assertEqual('', view.styleSheet())

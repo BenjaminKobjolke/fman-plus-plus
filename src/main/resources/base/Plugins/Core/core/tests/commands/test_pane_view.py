@@ -241,7 +241,8 @@ class ApplyPaneFontSizeTest(TestCase):
 		pane_view._apply_pane_font_size(pane, 16)
 
 		pane._widget.set_file_list_style_sheet.assert_called_once_with(
-			'FileListView, CompactFileView { font-size: 16pt; }'
+			'FileListView, CompactFileView, FileListView #editor, '
+			'CompactFileView #editor { font-size: 16pt; }'
 		)
 	def test_clears_the_override_through_the_pane_widget(self):
 		pane = Mock()
