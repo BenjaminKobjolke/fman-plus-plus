@@ -51,8 +51,8 @@ popup closes.
 - At most **200 rows**. The search stops once it has 200 hits, so a common
   word answers fast.
 - Files over **2 MB** are skipped, and so are binary files (a NUL byte in the
-  first 8 KB). These are the text viewer's own limits, so every hit can be
-  opened there.
+  first 8 KB, or a file starting with `%PDF-`). These are the text viewer's
+  own limits, so every hit can be opened there.
 - Files are decoded as UTF-8; invalid bytes do not stop the search.
 - Folders listed in `file_mention_excluded` (`.git`, `node_modules`, ...) are
   not searched. The list is shared with the `@` popup; see

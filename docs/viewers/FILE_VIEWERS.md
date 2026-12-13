@@ -17,7 +17,7 @@ own if you want one. See
 
 | File type | Viewer | Recognized by |
 |-----------|--------|----------------|
-| Text-like (anything not image/video/binary) | [Text viewer](../views/TEXT_VIEWER.md) | fallback; binaries (NUL byte) alert instead |
+| Text-like (anything not image/video/binary) | [Text viewer](../views/TEXT_VIEWER.md) | fallback; binaries (NUL byte, or a file starting with `%PDF-`) alert instead |
 | Images | [Image viewer](../views/IMAGE_VIEWER.md) | `.png .jpg .jpeg .gif .bmp .webp .ico .svg` |
 | Video | [Video viewer](../views/VIDEO_VIEWER.md) | `.mp4 .m4v .mkv .webm .avi .mov .wmv .flv .mpg .mpeg .ogv .3gp .ts` |
 

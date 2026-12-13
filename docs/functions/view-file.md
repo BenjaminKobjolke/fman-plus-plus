@@ -66,7 +66,9 @@ viewing in place (and there the viewer takes focus as usual).
   external editor and copies each save back while fman runs; apps started by
   Open do not write back.
 - Running it on a binary file (anything that isn't an image, video, or
-  text — the check reads a chunk of the file and looks for a NUL byte)
+  text — the check reads a chunk of the file and looks for a NUL byte; a
+  file starting with `%PDF-` also counts as binary, because small
+  uncompressed PDFs can be plain ASCII)
   shows an alert instead of dumping garbled bytes into the text viewer.
 - Running it with nothing under the cursor shows "No file is selected!".
 - **Next / previous file** inside an open viewer re-runs `view_file` under the
