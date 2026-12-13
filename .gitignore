@@ -123,6 +123,8 @@ tmp
 tickets/
 # Written by tools\release_create.bat (release-tool create) - transient local state
 tools/previous_version.txt
+# Local copy of tools/publish_settings_example.ini (website upload)
+tools/publish_settings.ini
 # Snapshot of the shared release-notes recipe; re-copied by /release:setup-automated-script
 tools/CREATE_RELEASE_NOTES.md
 # Temporary command copies written by tools\tickets-watcher (see TICKETS_WATCHER_COMMANDS.md)
