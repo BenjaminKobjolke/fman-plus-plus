@@ -39,13 +39,25 @@ remain the manual path:
    build bats use the project's uv venv, `.venv\Scripts\python.exe`
    (`tools\find_build_python.bat`; run `install.bat` once), whatever venv the
    Tickets Watcher puts in front of it.
-6. **Asks** `Commit, tag and push <label>?` — `git add -A`, commit
+6. **Asks** `Publish to Website?` — runs `tools\publish_release.bat`: uploads
+   `target\fmanSetup.exe` and `target\fmanPortable.zip` by FTP to
+   `/downloads/fman-plus-plus/` (profile `workflow-tools.com - apps`), so the download
+   URLs never change. The files online before move to `versions/<previous version>/`.
+   This runs before the push, so a failed push leaves the website one version ahead.
+   `--internal` builds skip the upload.
+7. **Asks** `Commit, tag and push <label>?` — `git add -A`, commit
    `RELEASE (fman): <label>`, tag `<label>`, push both.
-7. **Asks** `Create GitHub Release <label>?` — only offered if 6 ran. Uploads
+8. **Asks** `Create GitHub Release <label>?` — only offered if 7 ran. Uploads
    `target\fmanSetup.exe` and `target\fmanPortable.zip` with the notes from
    `en.json`, titled `fman++ <label>`.
 
-Both questions default to no; declining leaves a finished, signed build in `target\`.
+`release_create.bat` passes `--yes`, so it answers all three questions with yes.
+Without `--yes` they default to no; declining leaves a finished, signed build in `target\`.
+
+One-time setup for step 6: copy `tools\publish_settings_example.ini` to
+`tools\publish_settings.ini` (gitignored). The FTP credentials live in release-tool's
+`ftp_profiles.ini`. Without the settings file the upload fails and the release stops
+before the push.
 
 After publishing the Windows release, build and attach the Mac disk image for
 the same label; see [CREATE_NEW_RELEASE_MAC.md](CREATE_NEW_RELEASE_MAC.md).
@@ -62,11 +74,11 @@ tools\github_release.bat
 ```
 
 Publishes the installer that is in `target\` under the label recorded in
-`target\release_version.txt` — no rebuild, no bump. Use it when question 7 was
+`target\release_version.txt` — no rebuild, no bump. Use it when question 8 was
 declined or the upload failed. It reads the recorded label rather than the current
 version source, so it still publishes the right release after that source has moved
 on. It refuses to run without a record, installer, release notes, or a
-`<label>` tag on `origin` (commit, tag and push first — step 6 by hand:
+`<label>` tag on `origin` (commit, tag and push first — step 7 by hand:
 `git tag <label>`, `git push`, `git push origin <label>`).
 
 If `tools\release_create.bat` fails at the GitHub Release step, the version has
@@ -78,6 +90,13 @@ deleted by hand. Then run `tools\github_release.bat` to publish the existing bui
 
 For an installer built before the record existed, name the label, for example:
 `tools\github_release.bat 1.8.0`.
+
+To retry the website upload (step 6), run `tools\publish_release.bat`. It uploads the
+files in `target\` and reads the version that is online now from
+`tools\previous_version.txt`; pass it as the first argument when that file is out of
+date, for example `tools\publish_release.bat 1.9.6`. If the upload fails inside
+`release_create.bat`, the version is bumped but not committed: fix the cause, rerun
+`tools\publish_release.bat`, then do step 7 by hand and run `tools\github_release.bat`.
 
 `python tools/test_release_version.py` checks this handoff with a fake build and a
 fake uploader; run it after changing `build_release.bat` or `github_release.bat`.

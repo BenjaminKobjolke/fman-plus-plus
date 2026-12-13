@@ -1,7 +1,7 @@
 """Check the release version handoff with fake build, close-fman and publisher tools.
 
-Runs the real ``build_release.bat``, ``github_release.bat`` and
-``release_create.bat`` in a temporary workspace: ``build.py`` is a stub and ``uv``
+Runs the real ``build_release.bat``, ``github_release.bat``, ``publish_release.bat``
+and ``release_create.bat`` in a temporary workspace: ``build.py`` is a stub and ``uv``
 / ``git`` are fakes on ``PATH``, so nothing is built, signed or uploaded.
 
 Usage (from the project root): ``python tools/test_release_version.py``
@@ -49,6 +49,54 @@ def copy_with_fake_tool(name, scripts, fake_tool):
     (scripts / name).write_text(text.replace(RELEASE_TOOL, str(fake_tool)))
 
 
+def check_website_upload(root, scripts):
+    """publish_release.bat: one upload per artifact, stops at the first failure."""
+    upload = scripts / "publish_release.bat"
+    settings = scripts / "publish_settings.ini"
+    previous = scripts / "previous_version.txt"
+    portable = root / "target" / "fmanPortable.zip"
+    upload_ok = root / "release-tool" / "upload_ok"
+
+    result = run_batch(upload)
+    assert result.returncode == 1, "Missing publish_settings.ini must stop the upload"
+    assert "release_tool" not in result.stdout, result.stdout
+    settings.write_text("[FTP]\n")
+
+    result = run_batch(upload)
+    assert result.returncode == 1, "An unknown previous version must stop the upload"
+    previous.write_text("0.9.0\n")
+
+    result = run_batch(upload)
+    assert result.returncode == UPLOAD_EXIT, result.stdout + result.stderr
+    assert "fmanSetup.exe" in result.stdout, result.stdout
+    assert '--previous-version "0.9.0"' in result.stdout, result.stdout
+    assert "fmanPortable.zip" not in result.stdout, (
+        "A failed installer upload must stop before the portable archive"
+    )
+
+    upload_ok.touch()
+    result = run_batch(upload, "0.8.0")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "fmanSetup.exe" in result.stdout and "fmanPortable.zip" in result.stdout
+    assert '--previous-version "0.8.0"' in result.stdout, "%1 must override the file"
+
+    portable.rename(portable.with_suffix(".bak"))
+    result = run_batch(upload)
+    assert result.returncode == 1, "A missing portable archive must stop the upload"
+    assert "release_tool" not in result.stdout, "Nothing may upload without both files"
+    portable.with_suffix(".bak").rename(portable)
+
+    os.environ["FMAN_RELEASE_INTERNAL"] = "1"
+    try:
+        result = run_batch(upload)
+    finally:
+        del os.environ["FMAN_RELEASE_INTERNAL"]
+    assert result.returncode == 0 and "release_tool" not in result.stdout, (
+        "An internal build must not upload"
+    )
+    upload_ok.unlink()
+
+
 def check_release_version():
     with tempfile.TemporaryDirectory(prefix="release-version-") as temporary:
         root = Path(temporary)
@@ -67,7 +115,8 @@ def check_release_version():
             "exit 0\n"
         )
         (fake_tool / "uv.cmd").write_text(
-            "@echo off\necho %*\nexit /b " + str(UPLOAD_EXIT) + "\n"
+            '@echo off\necho %*\nif exist "%~dp0upload_ok" exit /b 0\n'
+            "exit /b " + str(UPLOAD_EXIT) + "\n"
         )
         (fake_tool / "git.cmd").write_text(
             '@echo off\nif exist "%~dp0no_tag" exit /b 2\nexit /b 0\n'
@@ -82,6 +131,7 @@ def check_release_version():
             shutil.copyfile(find_build_python, scripts / find_build_python.name)
         copy_with_fake_tool("github_release.bat", scripts, fake_tool)
         copy_with_fake_tool("release_create.bat", scripts, fake_tool)
+        copy_with_fake_tool("publish_release.bat", scripts, fake_tool)
         build = scripts / "build_release.bat"
         publish = scripts / "github_release.bat"
         record = root / "target" / "release_version.txt"
@@ -171,6 +221,8 @@ def check_release_version():
             result = run_batch(publish)
             assert result.returncode == 1, "A missing installer must stop publishing"
             installer.write_text("installer")
+
+            check_website_upload(root, scripts)
 
             # A build that fails keeps the old installer file around here, but
             # the real one overwrites it in place - so its record must be gone.
