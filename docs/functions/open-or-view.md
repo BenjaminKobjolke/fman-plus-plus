@@ -40,9 +40,12 @@ the command in the palette without ever being shown. See
 - **Viewable file under cursor** (image, video, or text — see
   [`view-file.md`](view-file.md#notes)) → delegates to `view_file`
   (internal viewer).
-- **Binary/archive/executable, or a non-local path** → delegates to `open`
+- **Binary/archive/executable** → delegates to `open`
   (OS default app) instead of routing to the internal viewer, so `.exe`,
   `.zip`, and similar files never end up garbled in the text viewer.
+- **File inside an archive** (`zip://`, `7z://`, …) → copied once to a
+  `fman-open-*` temp folder; a viewable copy opens in the internal viewer,
+  anything else is passed to `open` (OS default app).
 - **Nothing under cursor** → delegates to `open` (its own no-op/handling).
 
 ## Implementation

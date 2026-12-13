@@ -55,8 +55,13 @@ viewing in place (and there the viewer takes focus as usual).
 - **Enter/double-click are unaffected.** This command is a separate,
   palette-only path — pressing Enter or double-clicking a file still opens
   it with the OS default application, exactly as before.
-- Running the command on a directory, or on a non-local (non-`file://`)
-  path, shows an alert instead of opening the viewer.
+- Running the command on a directory shows an alert instead of opening the
+  viewer.
+- A file inside an archive (`zip://`, `7z://`, `tar://`, …) or on another
+  file system that can copy to disk is first copied to a `fman-open-*` temp
+  folder, and the viewer shows that copy. A file system that cannot copy
+  shows "Viewing files from … is not supported". Next / previous does not step
+  through archive entries.
 - Running it on a binary file (anything that isn't an image, video, or
   text — the check reads a chunk of the file and looks for a NUL byte)
   shows an alert instead of dumping garbled bytes into the text viewer.
@@ -70,7 +75,8 @@ viewing in place (and there the viewer takes focus as usual).
 
 - `src/main/resources/base/Plugins/Core/core/commands/opening.py` —
   `ViewFile` (`DirectoryPaneCommand`). Validates the file under the cursor
-  (exists, not a directory, local `file://` scheme), then routes on
+  (exists, not a directory; a non-`file://` file is copied out by
+  `_local_copy`), then routes on
   `is_image(url)`/`is_video(url)`/`is_text_file(...)`: image files call
   `show_image_viewer(self.pane, url)`, video files
   `show_video_viewer(self.pane, url)`, text-like files

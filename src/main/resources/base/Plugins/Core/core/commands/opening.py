@@ -14,9 +14,11 @@ from core.file_type_actions import run_file_type_actions
 from core.viewers import viewer_for
 from fman import APP_NAME, DirectoryPaneCommand, DirectoryPaneListener, \
 	NO, PLATFORM, YES, load_json, save_json, show_alert
-from fman.fs import is_dir, resolve
+from fman.fs import copy, is_dir, resolve
 from fman.impl.html_style import highlight
-from fman.url import as_human_readable, as_url, dirname, splitscheme
+from fman.url import as_human_readable, as_url, basename, dirname
+from io import UnsupportedOperation
+from tempfile import mkdtemp
 
 import errno
 import os
@@ -145,7 +147,8 @@ def _open_files(urls, pane, use_file_type_actions=True):
 				# So only skip this file if it does not exist:
 				if e.errno == errno.ENOENT:
 					continue
-		if not require_file_url(url, 'Opening'):
+		url = _local_copy(url)
+		if url is None:
 			return
 		# Use as_human_readable(...) instead of the result from splitscheme(...)
 		# above to get backslashes on Windows:
@@ -155,6 +158,26 @@ def _open_files(urls, pane, use_file_type_actions=True):
 		local_file_paths = run_file_type_actions(local_file_paths, pane)
 	if local_file_paths:
 		_open_local_files(local_file_paths, pane)
+
+def _local_copy(url, gerund='Opening'):
+	# Other programs and the viewers only read real files on disk, so a file
+	# inside an archive (or any file system that can copy to file://) is
+	# copied out first. Returns the file:// URL to use, or None after alerting.
+	if is_file_url(url):
+		return url
+	# shortcut: copies stay in the temp folder (the OS cleans it) and edits made
+	# in the opened app are not written back; add write-back if users ask.
+	dst = as_url(os.path.join(mkdtemp(prefix='fman-open-'), basename(url)))
+	try:
+		copy(url, dst)
+	# Before OSError: UnsupportedOperation is a subclass of it.
+	except (UnsupportedOperation, NotImplementedError):
+		require_file_url(url, gerund)
+		return None
+	except OSError as e:
+		show_alert(CANNOT_READ % (as_human_readable(url), e))
+		return None
+	return dst
 
 def _open_local_files(paths, pane):
 	if PLATFORM == 'Windows':
@@ -244,8 +267,8 @@ def _view_file_in(source_pane, target_pane, focus_view=True):
 	if url_is_dir:
 		show_alert('Cannot view a directory.')
 		return
-	if splitscheme(url)[0] != 'file://':
-		show_alert('Can only view local files.')
+	url = _local_copy(url, 'Viewing')
+	if url is None:
 		return
 	viewer = viewer_for(url)
 	if viewer is None:
@@ -293,8 +316,24 @@ class OpenOrView(DirectoryPaneCommand):
 		if url_is_dir is None:
 			# Already alerted; `open` would only alert a second time.
 			return
-		if (url and not url_is_dir and splitscheme(url)[0] == 'file://'
-				and _is_viewable(url)):
-			self.pane.run_command('view_file')
+		if url and not url_is_dir:
+			if not is_file_url(url):
+				self._open_or_view_copy(url)
+				return
+			if _is_viewable(url):
+				self.pane.run_command('view_file')
+				return
+		self.pane.run_command('open')
+
+	def _open_or_view_copy(self, url):
+		# Copy the archive entry out once and decide on the copy, because the
+		# viewers only read local files.
+		local = _local_copy(url)
+		if local is None:
+			return
+		viewer = viewer_for(local)
+		if viewer:
+			viewer.show(self.pane, local)
 		else:
-			self.pane.run_command('open')
+			# Through `open`, so plugin on_command overrides still apply.
+			self.pane.run_command('open', {'url': local})
