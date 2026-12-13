@@ -193,6 +193,8 @@ class SortedFileSystemModel(QSortFilterProxyModel):
 		self.sourceModel().remove_filter(filter_)
 	def url(self, index):
 		return self.sourceModel().url(self.mapToSource(index))
+	def drop_dest_url(self, index):
+		return self.sourceModel().drop_dest_url(self.mapToSource(index))
 	def find(self, url):
 		return self.mapFromSource(self.sourceModel().find(url))
 	def _on_file_removed(self, url):

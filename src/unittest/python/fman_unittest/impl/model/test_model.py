@@ -8,7 +8,7 @@ from fman.impl.util import Event
 from fman.impl.util.qt.thread import Executor
 from fman.url import basename, splitscheme
 from fman_unittest.impl.model import StubFileSystem
-from PyQt5.QtCore import QObject, pyqtSignal
+from PyQt5.QtCore import QModelIndex, QObject, pyqtSignal
 from random import shuffle
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
@@ -628,6 +628,16 @@ class SortedFileSystemModelUnavailableTest(TestCase):
 							)
 
 		self.assertEqual('file://C:', model._previous_location)
+	def test_drop_dest_url_is_forwarded_to_the_source_model(self):
+		# The view calls drop_dest_url on the proxy for every Windows drop.
+		model = self._create_model()
+		source = MagicMock(spec=Model)
+		source.drop_dest_url.return_value = 'zip://C:/a.zip'
+		mapped = QModelIndex()
+		with patch.object(model, 'sourceModel', return_value=source), \
+				patch.object(model, 'mapToSource', return_value=mapped):
+			self.assertEqual('zip://C:/a.zip', model.drop_dest_url(QModelIndex()))
+		source.drop_dest_url.assert_called_once_with(mapped)
 	def _create_model(self):
 		class StubFileSystem:
 			def __init__(self):
