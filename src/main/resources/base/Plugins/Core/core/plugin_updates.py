@@ -12,6 +12,7 @@ from core.plugin_list import (
 	PluginListEntry, PluginSource, entry_for_installed
 )
 from core.plugin_sync import record_install
+from concurrent.futures import ThreadPoolExecutor
 from core.settings import SETTINGS_FILE, get_setting
 from dataclasses import dataclass
 from enum import Enum
@@ -114,45 +115,44 @@ class PluginVersionStatus:
 
 
 def check_installed(plugin_dirs: Iterable[str]) -> tuple[PluginVersionStatus, ...]:
-	"""Check every installed third-party plugin independently."""
-	statuses = []
-	for plugin_dir in plugin_dirs:
-		name = os.path.basename(os.path.normpath(plugin_dir))
-		installed = installed_ref(plugin_dir)
-		try:
-			entry = entry_for_installed(plugin_dir)
-		except (OSError, TypeError, ValueError):
-			statuses.append(PluginVersionStatus(
-				name, plugin_dir, installed, '', VersionState.UNKNOWN_SOURCE, None
-			))
-			continue
-		if entry is None:
-			statuses.append(PluginVersionStatus(
-				name, plugin_dir, installed, '', VersionState.UNKNOWN_SOURCE, None
-			))
-			continue
-		repo = None
-		try:
-			repo = repo_for_installed(entry)
-			latest = latest_ref(repo)
-		except LookupError:
-			statuses.append(PluginVersionStatus(
-				name, plugin_dir, installed or entry.version, '',
-				VersionState.NO_RELEASE, repo
-			))
-			continue
-		except (URLError, ValueError, KeyError, FmanApiError):
-			statuses.append(PluginVersionStatus(
-				name, plugin_dir, installed or entry.version, '',
-				VersionState.CHECK_FAILED, repo
-			))
-			continue
-		statuses.append(PluginVersionStatus(
-			name, plugin_dir, installed or entry.version, latest,
-			VersionState.UPDATE_AVAILABLE if latest != entry.version
-			else VersionState.UP_TO_DATE, repo
-		))
-	return tuple(statuses)
+	"""Check every installed third-party plugin independently, in parallel.
+
+	Each check makes network requests; run serially they delay the plugin list.
+	"""
+	with ThreadPoolExecutor(max_workers=8) as executor:
+		return tuple(executor.map(_check_one, plugin_dirs))
+
+
+def _check_one(plugin_dir: str) -> PluginVersionStatus:
+	name = os.path.basename(os.path.normpath(plugin_dir))
+	installed = installed_ref(plugin_dir)
+	try:
+		entry = entry_for_installed(plugin_dir)
+	except (OSError, TypeError, ValueError):
+		entry = None
+	if entry is None:
+		return PluginVersionStatus(
+			name, plugin_dir, installed, '', VersionState.UNKNOWN_SOURCE, None
+		)
+	repo = None
+	try:
+		repo = repo_for_installed(entry)
+		latest = latest_ref(repo)
+	except LookupError:
+		return PluginVersionStatus(
+			name, plugin_dir, installed or entry.version, '',
+			VersionState.NO_RELEASE, repo
+		)
+	except (URLError, ValueError, KeyError, FmanApiError):
+		return PluginVersionStatus(
+			name, plugin_dir, installed or entry.version, '',
+			VersionState.CHECK_FAILED, repo
+		)
+	return PluginVersionStatus(
+		name, plugin_dir, installed or entry.version, latest,
+		VersionState.UPDATE_AVAILABLE if latest != entry.version
+		else VersionState.UP_TO_DATE, repo
+	)
 
 
 def apply_update(status: PluginVersionStatus, window: object) -> bool:

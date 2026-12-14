@@ -10,6 +10,7 @@ from fman.impl.plugins.mother_fs import MotherFileSystem
 from fman.url import as_os_path, splitscheme
 from tempfile import TemporaryDirectory
 from pathlib import Path
+from threading import Barrier
 import sys
 from unittest import TestCase
 from unittest.mock import Mock, patch
@@ -147,11 +148,36 @@ class CheckInstalledTest(TestCase):
 			], [status.state for status in result]
 		)
 		self.assertEqual('v2', result[0].latest)
-		self.assertEqual(4, len(result))
+		self.assertEqual(
+			[name for name, _ in statuses], [status.name for status in result]
+		)
+
+	def test_checks_plugins_concurrently(self):
+		# Each check waits for the other: serial checks break the barrier.
+		barrier = Barrier(2, timeout=5)
+		def repo_for(e):
+			barrier.wait()
+			repo = Mock(spec=GitHubRepo)
+			repo.get_latest_release.return_value = 'v1'
+			return repo
+		with patch.object(
+			plugin_updates, 'entry_for_installed',
+			side_effect=lambda d: entry(name=d, version='v1')
+		), patch.object(plugin_updates, 'repo_for_installed', side_effect=repo_for):
+			result = plugin_updates.check_installed(['a', 'b'])
+		self.assertEqual(
+			[plugin_updates.VersionState.UP_TO_DATE] * 2,
+			[status.state for status in result]
+		)
 
 	def test_unreadable_metadata_and_missing_entry_are_unknown_source(self):
+		# Keyed by dir, not call order: the checks run in parallel.
+		def entry_for(plugin_dir):
+			if plugin_dir == 'bad':
+				raise OSError()
+			return None
 		with patch.object(
-			plugin_updates, 'entry_for_installed', side_effect=[OSError(), None]
+			plugin_updates, 'entry_for_installed', side_effect=entry_for
 		):
 			result = plugin_updates.check_installed(['bad', 'missing'])
 		self.assertEqual(
