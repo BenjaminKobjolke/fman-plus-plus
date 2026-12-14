@@ -22,6 +22,7 @@ from fman.impl.plugins.command_registry import PaneCommandRegistry, \
 from fman.impl.plugins.config import Config
 from fman.impl.plugins.context_menu import ContextMenuProvider
 from fman.impl.plugins.discover import find_plugin_dirs
+from fman.impl.plugins.collision import remove_plugin_copy
 from fman.impl.plugins.error import PluginErrorHandler
 from fman.impl.app_error_report import AppErrorReporter, ERROR_REPORTS_SETTING
 from fman.impl.plugins.key_bindings import KeyBindings
@@ -618,7 +619,8 @@ class DevelopmentApplicationContext(ApplicationContext):
 	def plugin_error_handler(self):
 		return PluginErrorHandler(
 			self.app, get_console_log(), self._open_console_from_error,
-			self._get_local_data_file('Errors.log'), self.app_error_reporter
+			self._get_local_data_file('Errors.log'), self.app_error_reporter,
+			lambda plugin_dir: remove_plugin_copy(self.plugin_support, plugin_dir)
 		)
 	@property
 	def app_error_reporter(self):

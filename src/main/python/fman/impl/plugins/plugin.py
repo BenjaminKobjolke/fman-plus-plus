@@ -3,6 +3,8 @@ from fman import DirectoryPaneCommand, DirectoryPaneListener, \
 from fman.fs import FileSystem, Column
 from fman.impl.font_database import FontError
 from fman.impl.incognito import ON_INCOGNITO_CHANGED
+from fman.impl.plugins.collision import COLLISION_HEADLINE, \
+	removable_plugin_dir
 from fman.localization import register_plugin_catalog, \
 	unregister_plugin_catalog
 from fman.impl.util import listdir_absolute
@@ -278,11 +280,20 @@ class ExternalPlugin(Plugin):
 			other = sys.modules[package_name]
 		except KeyError:
 			return
-		other_file = getattr(other, '__file__', None) or '(built-in)'
+		other_file = getattr(other, '__file__', None)
+		other_dir = removable_plugin_dir(other_file)
+		# Checked for this plugin too: shipped plugins live outside the
+		# user's Plugins folder and must not be offered for removal.
+		own_dir = removable_plugin_dir(init_file)
+		if other_dir and own_dir:
+			self._error_handler.report_plugin_collision(
+				package_name, [other_dir, own_dir]
+			)
+			return
+		paths = '%s\n%s' % (other_file or '(built-in)', init_file)
 		self._error_handler.report(
-			'Two plugins contain a package named %r:\n\n%s\n%s\n\n'
-			'Only the second one is used. Please remove one of them.'
-			% (package_name, other_file, init_file), exc=False
+			'%s\n\n%s\n\nOnly the second one is used. Please remove one of them.'
+			% (COLLISION_HEADLINE % package_name, paths), exc=False
 		)
 	def _unregister_package(self, package):
 		# pop(), not del: two plugins can ship a package of the same name

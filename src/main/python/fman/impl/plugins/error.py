@@ -10,9 +10,14 @@ from traceback import StackSummary, extract_tb, TracebackException, \
 	print_exception
 
 import fman
+from fman.impl.plugins.collision import collision_message, short_label, \
+	suggest_removal, trash_name
 from fman.localization_keys import ERROR_COPIED, ERROR_COPY, ERROR_DISMISS, \
-	ERROR_OPEN_CONSOLE, ERROR_REPORT_SEND, ERROR_REPORT_SENT
+	ERROR_OPEN_CONSOLE, ERROR_REPORT_SEND, ERROR_REPORT_SENT, \
+	PLUGIN_COLLISION_KEEP_BOTH, PLUGIN_COLLISION_REMOVE, \
+	PLUGIN_COLLISION_REMOVED
 import sys
+from PyQt5.QtCore import QTimer
 from PyQt5.QtWidgets import QMessageBox
 from fman.impl.console_log import get_console_log
 
@@ -22,15 +27,17 @@ _LOG_LOCK = Lock()
 class PluginErrorHandler(ExceptionHandler):
 	def __init__(
 		self, app, console_log=None, open_console=None, log_path=None,
-		app_error_reporter=None
+		app_error_reporter=None, remove_plugin=None
 	):
 		self._app = app
 		self._app_error_reporter = app_error_reporter
 		self._console_log = console_log or get_console_log()
 		self._open_console = open_console or (lambda: None)
+		self._remove_plugin = remove_plugin or (lambda plugin_dir: None)
 		self._log_path = log_path
 		self._main_window = None
 		self._pending_errors = []
+		self._pending_collisions = []
 		self._plugin_dirs = []
 	def add_dir(self, plugin_dir):
 		self._plugin_dirs.append(plugin_dir)
@@ -75,9 +82,7 @@ class PluginErrorHandler(ExceptionHandler):
 						type(exc), exc, exc.__traceback__, file=stderr
 					)
 			traceback = self._get_plugin_traceback(exc)
-		self._console_log.append_error(message, traceback)
-		details = message + ('\n\n' + traceback if traceback else '')
-		self._write_error_log(details)
+		details = self._log(message, traceback)
 		alert_text = message
 		if traceback:
 			alert_text += '\n\n' + traceback.rstrip().splitlines()[-1]
@@ -85,6 +90,51 @@ class PluginErrorHandler(ExceptionHandler):
 			self._show_error_alert(alert_text, details, report)
 		else:
 			self._pending_errors.append((alert_text, details, report))
+	def report_plugin_collision(self, package_name, plugin_dirs):
+		suggested = suggest_removal(plugin_dirs)
+		message = collision_message(package_name, plugin_dirs, suggested)
+		self._log(message)
+		# A plugin with several packages clashes once per package:
+		if any(dirs == plugin_dirs for _, dirs, _ in self._pending_collisions):
+			return
+		self._pending_collisions.append((message, plugin_dirs, suggested))
+		if self._main_window:
+			# Not now: during Reload plugins, removing a plugin reloads all
+			# plugins while the outer reload is still looping over them.
+			QTimer.singleShot(0, self._ask_pending_collisions)
+	def _ask_pending_collisions(self):
+		while self._pending_collisions:
+			self._ask_which_plugin_to_remove(*self._pending_collisions.pop(0))
+	def _ask_which_plugin_to_remove(self, message, plugin_dirs, suggested):
+		first = suggested or plugin_dirs[0]
+		second = next(d for d in plugin_dirs if d != first)
+		remove = fman.translate(PLUGIN_COLLISION_REMOVE)
+		result = self._main_window.show_alert(
+			message, buttons=QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel,
+			default_button=QMessageBox.Yes if suggested else QMessageBox.Cancel,
+			button_texts={
+				QMessageBox.Yes: remove % short_label(first),
+				QMessageBox.No: remove % short_label(second),
+				QMessageBox.Cancel: fman.translate(PLUGIN_COLLISION_KEEP_BOTH),
+			}
+		)
+		plugin_dir = {QMessageBox.Yes: first, QMessageBox.No: second}.get(result)
+		if plugin_dir is None:
+			return
+		try:
+			self._remove_plugin(plugin_dir)
+		except OSError as e:
+			self.report('Could not remove plugin %s.' % plugin_dir, e)
+			return
+		self._main_window.show_status_message(
+			fman.translate(PLUGIN_COLLISION_REMOVED) % (plugin_dir, trash_name()),
+			timeout_secs=5
+		)
+	def _log(self, message, traceback=''):
+		details = message + ('\n\n' + traceback if traceback else '')
+		self._console_log.append_error(message, traceback)
+		self._write_error_log(details)
+		return details
 	def _write_error_log(self, details):
 		if not self._log_path:
 			return
@@ -139,6 +189,7 @@ class PluginErrorHandler(ExceptionHandler):
 		if self._pending_errors:
 			alert_text, details, report = self._pending_errors[0]
 			self._show_error_alert(alert_text, details, report)
+		self._ask_pending_collisions()
 	def _get_plugin_traceback(self, exc):
 		if isinstance(exc, ThemeError):
 			return exc.description

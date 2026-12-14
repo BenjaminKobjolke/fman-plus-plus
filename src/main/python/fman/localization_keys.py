@@ -26,6 +26,9 @@ ERROR_COPY = 'error_copy'
 ERROR_COPIED = 'error_copied'
 ERROR_REPORT_SEND = 'error_report_send'
 ERROR_REPORT_SENT = 'error_report_sent'
+PLUGIN_COLLISION_REMOVE = 'plugin_collision_remove'
+PLUGIN_COLLISION_KEEP_BOTH = 'plugin_collision_keep_both'
+PLUGIN_COLLISION_REMOVED = 'plugin_collision_removed'
 METRICS_CONSENT = 'metrics_consent'
 CONSENT_ACCEPT_ALL = 'consent_accept_all'
 CONSENT_ERROR_REPORTS = 'consent_error_reports'
@@ -114,6 +117,9 @@ ENGLISH_TEXT = {
 	ERROR_COPIED: 'Error copied to clipboard.',
 	ERROR_REPORT_SEND: 'Send report',
 	ERROR_REPORT_SENT: 'Error report sent.',
+	PLUGIN_COLLISION_REMOVE: 'Remove %s',
+	PLUGIN_COLLISION_KEEP_BOTH: 'Keep both',
+	PLUGIN_COLLISION_REMOVED: 'Moved %s to the %s.',
 	METRICS_CONSENT: (
 		'Would you like to help improve fman by sending error reports, '
 		'usage statistics, or both?'

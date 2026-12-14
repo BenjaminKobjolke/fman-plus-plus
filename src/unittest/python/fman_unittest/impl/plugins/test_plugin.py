@@ -6,6 +6,7 @@ from fman_unittest.impl.plugins import StubErrorHandler
 from threading import Event, current_thread
 from types import ModuleType
 from unittest import TestCase
+from unittest.mock import patch
 
 import sys
 
@@ -124,32 +125,43 @@ class UnregisterPackageTest(TestCase):
 			sys.modules.pop(lookalike.__name__, None)
 
 class ReportIfPackageNameTakenTest(TestCase):
-	def test_reports_clash(self):
-		other = ModuleType('fman_unittest_clashing_package')
-		other.__file__ = r'C:\Plugins\Other\pkg\__init__.py'
-		sys.modules[other.__name__] = other
-		try:
-			self._plugin._report_if_package_name_taken(
-				other.__name__, r'C:\Plugins\Mine\pkg\__init__.py'
-			)
-		finally:
-			del sys.modules[other.__name__]
+	def test_clash_between_installed_plugins_offers_removal(self):
+		self._report_clash_with(r'C:\Data\Plugins\Third-party\Other\pkg\__init__.py')
+		self.assertEqual([], self._error_handler.error_messages)
+		self.assertEqual([(
+			'fman_unittest_clashing_package',
+			[r'C:\Data\Plugins\Third-party\Other', r'C:\Data\Plugins\User\Mine']
+		)], self._error_handler.collisions)
+	def test_clash_with_package_outside_plugins_is_only_reported(self):
+		self._report_clash_with(r'C:\Python\Lib\pkg\__init__.py')
+		self.assertEqual([], self._error_handler.collisions)
 		message, = self._error_handler.error_messages
 		self.assertIn('fman_unittest_clashing_package', message)
-		self.assertIn(r'C:\Plugins\Other\pkg\__init__.py', message)
-		self.assertIn(r'C:\Plugins\Mine\pkg\__init__.py', message)
+		self.assertIn(r'C:\Python\Lib\pkg\__init__.py', message)
+		self.assertIn(r'C:\Data\Plugins\User\Mine\pkg\__init__.py', message)
 	def test_name_is_free(self):
 		self._plugin._report_if_package_name_taken(
 			'fman_unittest_package_that_is_not_loaded', 'irrelevant'
 		)
 		self.assertEqual([], self._error_handler.error_messages)
+	def _report_clash_with(self, other_file):
+		other = ModuleType('fman_unittest_clashing_package')
+		other.__file__ = other_file
+		sys.modules[other.__name__] = other
+		try:
+			with patch('fman.impl.plugins.collision.DATA_DIRECTORY', r'C:\Data'):
+				self._plugin._report_if_package_name_taken(
+					other.__name__, r'C:\Data\Plugins\User\Mine\pkg\__init__.py'
+				)
+		finally:
+			del sys.modules[other.__name__]
 	def setUp(self):
 		super().setUp()
 		self._error_handler = StubErrorHandler()
 		# ExternalPlugin's constructor only stores its arguments, so the
 		# collaborators this test does not exercise can be None.
 		self._plugin = ExternalPlugin(
-			r'C:\Plugins\Mine', None, None, None, None,
+			r'C:\Data\Plugins\User\Mine', None, None, None, None,
 			self._error_handler, None, None, None, None, None, None
 		)
 
