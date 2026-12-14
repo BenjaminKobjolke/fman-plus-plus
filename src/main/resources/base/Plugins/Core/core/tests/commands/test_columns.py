@@ -46,28 +46,40 @@ class GetHiddenFlagsTest(TestCase):
 			)
 		self.assertEqual([False, True], flags)
 
+class _SortPane:
+	def __init__(self, sort_column):
+		self._sort_column = sort_column
+		self.set_sort_column = Mock()
+	def get_columns(self):
+		return ['core.Name', 'core.Size', 'core.Modified']
+	def get_path(self): return 'file:///folder'
+	def get_sort_column(self): return self._sort_column, True
+
 class SortByColumnTest(TestCase):
-	def test_quicksearch_uses_only_visible_columns_and_current_visible_index(
-		self,
-	):
-		class Pane:
-			def get_columns(self):
-				return ['core.Name', 'core.Extension', 'core.Modified']
-			def get_path(self): return 'file:///folder'
-			def get_sort_column(self): return 'core.Modified', True
-		pane = Pane()
+	def test_quicksearch_lists_all_columns_and_preselects_current_one(self):
+		pane = _SortPane('core.Modified')
 		with patch(
 			'core.commands.columns._get_hidden_flags',
-			return_value=[False, True, False],
+			return_value=[False, False, True],
 		), patch(
 			'core.commands.columns.show_quicksearch', return_value=None
 		) as quicksearch:
 			SortByColumn(pane)()
 		get_items = quicksearch.call_args.args[0]
-		self.assertEqual(1, quicksearch.call_args.kwargs['item'])
+		self.assertEqual(2, quicksearch.call_args.kwargs['item'])
 		self.assertEqual(
-			['core.Name', 'core.Modified'], [item.value for item in get_items('')]
+			['core.Name', 'core.Size', 'core.Modified'],
+			[item.value for item in get_items('')]
 		)
+
+	def test_column_index_sorts_by_hidden_column(self):
+		pane = _SortPane('core.Name')
+		with patch(
+			'core.commands.columns._get_hidden_flags',
+			return_value=[False, True, True],
+		):
+			SortByColumn(pane)(column_index=2)
+		pane.set_sort_column.assert_called_once_with('core.Modified', True)
 
 def _file_view(location, columns):
 	view = Mock()

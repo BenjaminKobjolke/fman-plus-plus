@@ -173,29 +173,23 @@ class InitColumnVisibility(DirectoryPaneListener):
 
 class SortByColumn(DirectoryPaneCommand):
 
+	# Lists every column, hidden ones too: the model sorts by any column.
+	aliases = ('Sort by', 'Sort by column')
+
 	_MATCHERS = (contains_chars_after_separator(' '), contains_chars)
 
 	def __call__(self, column_index=None):
 		columns = self.pane.get_columns()
-		visible_columns = [
-			column for column, hidden in zip(
-				columns, _get_hidden_flags(columns, self.pane.get_path())
-			)
-			if not hidden
-		]
 		if column_index is None:
 			curr_sort_col = self.pane.get_sort_column()[0]
 			curr_sort_col_index = (
-				visible_columns.index(curr_sort_col)
-				if curr_sort_col in visible_columns else 0
+				columns.index(curr_sort_col) if curr_sort_col in columns else 0
 			)
 			result = show_quicksearch(
-				lambda q: self._get_items(visible_columns, q), item=curr_sort_col_index
+				lambda q: self._get_items(columns, q), item=curr_sort_col_index
 			)
 			if result:
 				column_index = columns.index(result[1])
-		elif column_index is not None:
-			column_index = columns.index(visible_columns[column_index])
 		if column_index is not None:
 			column = columns[column_index]
 			sort_column, sort_column_is_ascending = self.pane.get_sort_column()

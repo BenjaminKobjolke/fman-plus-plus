@@ -69,6 +69,7 @@ e.g.:
 - The vertical scrollbar starts below the column header. Its width is reserved
   during column sizing, including before Qt reports the scrollbar as visible.
 - Hidden columns no longer reserve width in the file list.
+- Hiding a column does not stop you sorting by it: see [Sort by](SORT_BY.md).
 - Every column after the first can be toggled this way — the first column is
   always shown.
 - Column visibility is reapplied when navigating and when a plugin changes the
