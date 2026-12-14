@@ -75,7 +75,7 @@ class Theme:
 	def set_font_offset(self, offset_pts):
 		"""
 		Adds `offset_pts` to the command palette, the live filter box and the
-		window chrome (path bar, column headers and status bar), so they grow
+		window chrome (path bar, tab bar, column headers and status bar), so they grow
 		by the same number of points as the pane font. Zero leaves their sizes
 		unchanged. Deliberately not remembered here: the zoom that decides this
 		offset is the Core plugin's pane_font_size, which persists and is
@@ -172,7 +172,7 @@ class Theme:
 		zoomed_selectors = (
 			(
 				'*',
-				'Quicksearch QListView, FilterBar QLineEdit',
+				'Quicksearch QListView, FilterBar QLineEdit, QTabBar#paneTabBar',
 				None,
 			),
 			('th', self._CSS_TO_QSS['th'], None),
