@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Enfoque más claro y administración más segura de complementos",
+  "notes": [
+    "Mejorado: Identificá el panel activo con más claridad gracias a los resaltados en la barra de ubicación y la pestaña.",
+    "Mejorado: Encontrá todas las carpetas de un color seleccionado y filtrá las carpetas por color más fácilmente.",
+    "Mejorado: Buscá actualizaciones de complementos más rápido y, cuando sea necesario, eliminá uno de los dos complementos que entran en conflicto.",
+    "Corregido: Los cuadros de diálogo con información de los complementos ahora tienen el tamaño correcto en más situaciones."
+  ]
+}

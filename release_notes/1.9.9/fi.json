@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Selkeämpi kohdistus ja turvallisempi lisäosien hallinta",
+  "notes": [
+    "Parannettu: Aktiivinen ruutu erottuu nyt paremmin sijaintipalkin ja välilehden korostusten ansiosta.",
+    "Parannettu: Löydät kaikki valitun väriset kansiot ja suodatat värillisiä kansioita helpommin.",
+    "Parannettu: Tarkista lisäosien päivitykset nopeammin ja poista tarvittaessa toinen kahdesta ristiriidassa olevasta lisäosasta.",
+    "Korjattu: Lisäosien tietoja näyttävät valintaikkunat ovat nyt oikean kokoisia useammissa tilanteissa."
+  ]
+}

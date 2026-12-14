@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Bedre fokus og sikrere håndtering af plugins",
+  "notes": [
+    "Forbedret: Se det aktive panel tydeligere med fremhævninger på placeringslinjen og fanen.",
+    "Forbedret: Find alle mapper med en bestemt farve, og filtrer farvede mapper nemmere.",
+    "Forbedret: Tjek hurtigere, om der er pluginopdateringer, og fjern om nødvendigt et af to plugins, der er i konflikt.",
+    "Rettet: Dialogbokse med pluginoplysninger tilpasses nu korrekt i flere situationer."
+  ]
+}

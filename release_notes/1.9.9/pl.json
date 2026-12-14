@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Wyraźniejszy podgląd aktywnego panelu i bezpieczniejsze zarządzanie wtyczkami",
+  "notes": [
+    "Ulepszono: Łatwiej rozpoznasz aktywny panel dzięki wyróżnieniu jego paska lokalizacji i karty.",
+    "Ulepszono: Łatwiej znajdziesz wszystkie foldery oznaczone wybranym kolorem i odfiltrujesz kolorowe foldery.",
+    "Ulepszono: Szybciej sprawdzisz dostępność aktualizacji wtyczek i w razie potrzeby usuniesz jedną z dwóch konfliktujących wtyczek.",
+    "Naprawiono: Okna dialogowe z informacjami o wtyczkach mają teraz prawidłowe rozmiary w większej liczbie sytuacji."
+  ]
+}

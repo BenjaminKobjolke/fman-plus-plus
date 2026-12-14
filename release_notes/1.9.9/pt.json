@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Foco mais nítido e gestão mais segura de plug-ins",
+  "notes": [
+    "Melhoria: Identifique mais facilmente o painel ativo graças aos destaques na respetiva barra de localização e separador.",
+    "Melhoria: Encontre todas as pastas com uma determinada cor e filtre pastas coloridas com mais facilidade.",
+    "Melhoria: Procure atualizações de plug-ins mais rapidamente e, quando necessário, remova um de dois plug-ins em conflito.",
+    "Correção: As janelas de informações dos plug-ins ajustam agora corretamente o tamanho em mais situações."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Přehlednější zaměření a bezpečnější správa zásuvných modulů",
+  "notes": [
+    "Vylepšeno: Aktivní panel nyní snáze poznáte díky zvýraznění jeho panelu s cestou a karty.",
+    "Vylepšeno: Snadněji najdete všechny složky označené vybranou barvou a můžete filtrovat barevné složky.",
+    "Vylepšeno: Aktualizace zásuvných modulů můžete kontrolovat rychleji a v případě potřeby odebrat jeden ze dvou konfliktních modulů.",
+    "Opraveno: Dialogová okna s informacemi o zásuvných modulech mají nyní správnou velikost ve více situacích."
+  ]
+}

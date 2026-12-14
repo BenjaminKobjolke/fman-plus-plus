@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Tydeligere fokus og tryggere håndtering av programtillegg",
+  "notes": [
+    "Forbedret: Se den aktive ruten tydeligere ved hjelp av utheving av adresselinjen og fanen.",
+    "Forbedret: Finn alle mapper med en valgt farge, og filtrer fargede mapper enklere.",
+    "Forbedret: Se etter oppdateringer til programtillegg raskere, og fjern ett av to programtillegg som kommer i konflikt ved behov.",
+    "Rettet: Informasjonsdialoger for programtillegg får nå riktig størrelse i flere situasjoner."
+  ]
+}

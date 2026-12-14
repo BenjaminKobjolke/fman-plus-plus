@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Tập trung rõ hơn và quản lý plugin an toàn hơn",
+  "notes": [
+    "Cải thiện: Dễ nhận biết khung đang hoạt động hơn nhờ phần thanh vị trí và thẻ được làm nổi bật.",
+    "Cải thiện: Tìm mọi thư mục có màu đã chọn và lọc các thư mục được tô màu dễ dàng hơn.",
+    "Cải thiện: Kiểm tra bản cập nhật plugin nhanh hơn và xóa một trong hai plugin xung đột khi cần.",
+    "Đã sửa: Hộp thoại thông tin plugin giờ đây có kích thước phù hợp trong nhiều trường hợp hơn."
+  ]
+}

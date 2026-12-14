@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Daha net odak ve daha güvenli eklenti yönetimi",
+  "notes": [
+    "İyileştirildi: Konum çubuğunda ve sekmesinde yapılan vurgular sayesinde etkin bölmeyi daha net görün.",
+    "İyileştirildi: Seçili renkteki tüm klasörleri bulun ve renkli klasörleri daha kolay filtreleyin.",
+    "İyileştirildi: Eklenti güncellemelerini daha hızlı denetleyin ve gerektiğinde çakışan iki eklentiden birini kaldırın.",
+    "Düzeltildi: Eklenti bilgileri iletişim kutuları artık daha fazla durumda doğru boyutlandırılıyor."
+  ]
+}

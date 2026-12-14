@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Prehľadnejšie zameranie a bezpečnejšia správa doplnkov",
+  "notes": [
+    "Vylepšené: Aktívny panel teraz ľahšie rozpoznáte vďaka zvýrazneniu jeho panela umiestnenia a karty.",
+    "Vylepšené: Nájdite všetky priečinky označené vybranou farbou a jednoduchšie filtrujte farebné priečinky.",
+    "Vylepšené: Rýchlejšie vyhľadávajte aktualizácie doplnkov a v prípade potreby odstráňte jeden z dvoch konfliktných doplnkov.",
+    "Opravené: Dialógové okná s informáciami o doplnkoch sa teraz správne prispôsobujú vo viacerých situáciách."
+  ]
+}

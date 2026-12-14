@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Jasniji fokus i sigurnije upravljanje dodacima",
+  "notes": [
+    "Poboljšano: Jasnije uočite aktivno okno zahvaljujući isticanju njegove trake lokacije i kartice.",
+    "Poboljšano: Pronađite sve mape označene odabranom bojom i jednostavnije filtrirajte mape u boji.",
+    "Poboljšano: Brže provjerite ima li ažuriranja dodataka i po potrebi uklonite jedan od dvaju dodataka koji su u sukobu.",
+    "Ispravljeno: Dijaloški okviri s informacijama o dodacima sada se pravilno prilagođavaju u više situacija."
+  ]
+}

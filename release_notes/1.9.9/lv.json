@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Skaidrāks fokuss un drošāka spraudņu pārvaldība",
+  "notes": [
+    "Uzlabots: Aktīvo paneli tagad var skaidrāk pamanīt, jo tā atrašanās vietas josla un cilne tiek izceltas.",
+    "Uzlabots: Atrodiet visas mapes, kurām piešķirta izvēlētā krāsa, un vieglāk filtrējiet krāsainās mapes.",
+    "Uzlabots: Ātrāk pārbaudiet spraudņu atjauninājumus un vajadzības gadījumā noņemiet vienu no diviem savstarpēji konfliktējošiem spraudņiem.",
+    "Novērsta kļūda: Spraudņu informācijas dialoglodziņiem tagad daudzos gadījumos ir pareizais izmērs."
+  ]
+}

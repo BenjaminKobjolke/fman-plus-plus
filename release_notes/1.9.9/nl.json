@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Duidelijker overzicht en veiliger pluginbeheer",
+  "notes": [
+    "Verbeterd: Zie het actieve deelvenster duidelijker dankzij markeringen op de locatiebalk en het tabblad.",
+    "Verbeterd: Vind alle mappen met een geselecteerde kleur en filter gekleurde mappen eenvoudiger.",
+    "Verbeterd: Controleer sneller op pluginupdates en verwijder indien nodig een van twee conflicterende plugins.",
+    "Opgelost: Informatievensters van plugins hebben nu in meer situaties het juiste formaat."
+  ]
+}

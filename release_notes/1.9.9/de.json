@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Mehr Übersicht und sichere Plugin-Verwaltung",
+  "notes": [
+    "Verbessert: Der aktive Bereich ist dank Hervorhebungen in seiner Adressleiste und Registerkarte besser zu erkennen.",
+    "Verbessert: Finden Sie alle Ordner mit einer ausgewählten Farbe und filtern Sie farbige Ordner einfacher.",
+    "Verbessert: Suchen Sie schneller nach Plugin-Updates und entfernen Sie bei Bedarf eines von zwei miteinander in Konflikt stehenden Plugins.",
+    "Behoben: Dialoge mit Plugin-Informationen werden jetzt in mehr Fällen korrekt skaliert."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Selgem fookus ja turvalisem pluginate haldamine",
+  "notes": [
+    "Täiustatud: Aktiivne paan on asukoharibal ja sakil esiletõstmise abil selgemini nähtav.",
+    "Täiustatud: Leia kõik valitud värviga kaustad ja filtreeri värvitud kaustu hõlpsamalt.",
+    "Täiustatud: Kontrolli pluginate värskendusi kiiremini ja eemalda vajaduse korral kahest konfliktis olevast pluginast üks.",
+    "Parandatud: Plugina teabe dialoogide suurust kohandatakse nüüd õigesti rohkemates olukordades."
+  ]
+}

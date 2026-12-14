@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Maggiore chiarezza e gestione più sicura dei plug-in",
+  "notes": [
+    "Migliorato: individua più facilmente il pannello attivo grazie alle evidenziazioni nella barra del percorso e nella scheda.",
+    "Migliorato: trova tutte le cartelle con un determinato colore e filtra più facilmente quelle colorate.",
+    "Migliorato: controlla più rapidamente la presenza di aggiornamenti per i plug-in e, se necessario, rimuovi uno dei due plug-in in conflitto.",
+    "Corretto: le finestre di dialogo con le informazioni sui plug-in ora si dimensionano correttamente in più situazioni."
+  ]
+}

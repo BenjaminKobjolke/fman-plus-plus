@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Une meilleure visibilité et une gestion plus sûre des extensions",
+  "notes": [
+    "Amélioration : repérez plus facilement le volet actif grâce aux mises en évidence de sa barre d’emplacement et de son onglet.",
+    "Amélioration : trouvez tous les dossiers d’une couleur sélectionnée et filtrez plus facilement les dossiers colorés.",
+    "Amélioration : recherchez plus rapidement les mises à jour des extensions et supprimez au besoin l’une de deux extensions en conflit.",
+    "Correction : les fenêtres d’informations sur les extensions sont désormais correctement dimensionnées dans davantage de situations."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Tydligare fokus och säkrare pluginhantering",
+  "notes": [
+    "Förbättrat: Se tydligare vilken panel som är aktiv med markeringar i dess adressfält och flik.",
+    "Förbättrat: Hitta alla mappar med en viss färg och filtrera färgade mappar enklare.",
+    "Förbättrat: Sök efter pluginuppdateringar snabbare och ta bort en av två pluginer som står i konflikt vid behov.",
+    "Åtgärdat: Dialogrutor med plugininformation får nu rätt storlek i fler situationer."
+  ]
+}

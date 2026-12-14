@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Clearer focus and safer plugin management",
+  "notes": [
+    "Improved: See the active pane more clearly through highlights on its location bar and tab.",
+    "Improved: Find every folder with a selected colour and filter coloured folders more easily.",
+    "Improved: Check for plugin updates faster and remove one of two colliding plugins when needed.",
+    "Fixed: Plugin information dialogs now size correctly in more situations."
+  ]
+}

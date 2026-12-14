@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Aiškesnis fokusavimas ir saugesnis papildinių tvarkymas",
+  "notes": [
+    "Patobulinta: Aktyvų skydelį lengviau pastebėti dėl paryškintos jo vietos juostos ir skirtuko.",
+    "Patobulinta: Lengviau rasti visus pasirinkta spalva pažymėtus aplankus ir filtruoti spalvotus aplankus.",
+    "Patobulinta: Greičiau tikrinama, ar yra papildinių naujinimų, ir prireikus galima pašalinti vieną iš dviejų konfliktuojančių papildinių.",
+    "Ištaisyta: Papildinių informacijos dialogų langų dydis dabar tinkamai nustatomas daugiau atvejų."
+  ]
+}

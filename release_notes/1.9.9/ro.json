@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Concentrare mai clară și gestionare mai sigură a pluginurilor",
+  "notes": [
+    "Îmbunătățit: Identificați mai ușor panoul activ datorită evidențierii barei de locație și a filei acestuia.",
+    "Îmbunătățit: Găsiți toate folderele cu o anumită culoare și filtrați mai ușor folderele colorate.",
+    "Îmbunătățit: Verificați mai rapid dacă există actualizări pentru pluginuri și eliminați unul dintre cele două pluginuri aflate în conflict, atunci când este necesar.",
+    "Remediat: Ferestrele de dialog cu informații despre pluginuri se redimensionează acum corect în mai multe situații."
+  ]
+}

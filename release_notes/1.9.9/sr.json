@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Jasniji fokus i bezbednije upravljanje dodacima",
+  "notes": [
+    "Poboljšano: Jasnije se vidi aktivni panel zahvaljujući isticanju njegove trake lokacije i kartice.",
+    "Poboljšano: Lakše je pronaći sve fascikle označene izabranom bojom i filtrirati fascikle po boji.",
+    "Poboljšano: Brže proverite da li postoje ažuriranja dodataka i po potrebi uklonite jedan od dva dodatka koji su u sukobu.",
+    "Ispravljeno: Dijalozi sa informacijama o dodacima sada se pravilno dimenzionišu u više situacija."
+  ]
+}

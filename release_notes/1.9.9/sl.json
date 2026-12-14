@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Jasnejši prikaz aktivnega podokna in varnejše upravljanje vtičnikov",
+  "notes": [
+    "Izboljšano: Aktivno podokno lažje prepoznate po poudarkih na njegovi lokacijski vrstici in zavihku.",
+    "Izboljšano: Poiščite vse mape z izbrano barvo in lažje filtrirajte obarvane mape.",
+    "Izboljšano: Hitreje preverite, ali so na voljo posodobitve vtičnikov, in po potrebi odstranite enega od dveh vtičnikov, ki sta v sporu.",
+    "Odpravljeno: Pogovorna okna z informacijami o vtičnikih so zdaj pravilno velika v več primerih."
+  ]
+}

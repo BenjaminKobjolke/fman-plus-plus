@@ -1,0 +1,11 @@
+{
+  "version": "1.9.9",
+  "date": "2026-12-14",
+  "title": "Átláthatóbb fókusz és biztonságosabb bővítménykezelés",
+  "notes": [
+    "Fejlesztés: Az aktív panel könnyebben felismerhető a helymező és a lap kiemelésének köszönhetően.",
+    "Fejlesztés: Megkeresheti az összes kiválasztott színű mappát, és könnyebben szűrhet a színezett mappák között.",
+    "Fejlesztés: Gyorsabban ellenőrizheti a bővítmények frissítéseit, és szükség esetén eltávolíthatja az ütköző bővítmények egyikét.",
+    "Javítás: A bővítményadatokat megjelenítő párbeszédablakok mostantól több helyzetben is megfelelő méretűek."
+  ]
+}
