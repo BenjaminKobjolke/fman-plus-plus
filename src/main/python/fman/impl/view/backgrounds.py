@@ -24,26 +24,31 @@ GLASS_PROPERTY = 'fman_glass'
 def set_transparent(widget, transparent):
 	"""
 	Turns TRANSPARENT_PROPERTY on or off on `widget` and re-polishes it.
+	"""
+	set_style_flag(widget, TRANSPARENT_PROPERTY, transparent)
+
+def set_style_flag(widget, name, on):
+	"""
+	Sets the boolean dynamic property `name` on `widget` and re-polishes it.
 	Qt only re-evaluates property selectors on unpolish/polish, so the
 	stylesheet would otherwise keep the value the widget was created
 	with. Does nothing when the flag is already right, because polishing
 	restyles the widget and its children.
 	"""
-	_set_flag(widget, TRANSPARENT_PROPERTY, transparent)
-
-def _set_flag(widget, name, on):
 	if bool(widget.property(name)) == bool(on):
 		return
 	widget.setProperty(name, bool(on))
 	widget.style().unpolish(widget)
 	widget.style().polish(widget)
+	# Polishing does not schedule a repaint, so a visible widget kept its old look.
+	widget.update()
 
 def apply_chrome(widget, backgrounds, glass_alpha):
 	"""Apply the background-image or glass styling state to chrome."""
 	# Avoid painting the palette underneath a translucent stylesheet color.
 	widget.setAttribute(Qt.WA_TranslucentBackground, glass_alpha is not None)
 	set_transparent(widget, chrome_is_transparent(backgrounds, glass_alpha))
-	_set_flag(widget, GLASS_PROPERTY, glass_alpha is not None)
+	set_style_flag(widget, GLASS_PROPERTY, glass_alpha is not None)
 
 def glass_free_region(window):
 	"""Return the window area not covered by visible, glass-tinted chrome."""

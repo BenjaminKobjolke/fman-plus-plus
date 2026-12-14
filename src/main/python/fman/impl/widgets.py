@@ -24,6 +24,7 @@ from fman.impl.util.qt import disable_window_animations_mac, Key_Escape, \
 from fman.impl.util.qt.wheel_zoom import CtrlWheelZoom
 from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
 from fman.impl.util.qt.thread import run_in_main_thread
+from fman.impl.view.active_pane_marker import ActivePaneMarker
 from fman.impl.view.backgrounds import PAINTER, apply_chrome, glass_free_region, \
 	paint_tab_bar_gaps, tinted
 from fman.impl.view.location_bar import LocationBar
@@ -122,6 +123,9 @@ class DirectoryPaneWidget(QWidget):
 			self._location_bar, self._file_view, self._status_line))
 		self._tabs = PaneTabs(TabState(null_location))
 		self._tab_bar = install_tab_bar(self, controller)
+		self._active_marker = ActivePaneMarker(
+			self, (self._location_bar, self._tab_bar)
+		)
 		self._view_mode = PaneViewMode(
 			self, self._file_view, lambda: controller.on_activated(self),
 			self._on_doubleclicked

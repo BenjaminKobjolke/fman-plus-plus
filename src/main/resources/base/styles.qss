@@ -460,6 +460,14 @@ LocationBar[fman_glass="true"] {
 	background-color: $glass_input_bg;
 }
 
+/* The location bar of the pane with focus, in the file cursor's colour
+ * (fman_pane_active, set from impl/view/active_pane_marker.py). :read-only is how the
+ * theme's .locationbar rule is expressed, so this also outranks a theme that colours it. */
+LocationBar[fman_pane_active="true"]:read-only {
+	color: $bright_fg;
+	background-color: $pane_cursor_bg;
+}
+
 /* QTabBar leaves this unpainted under glass; MainWindow fills the gap beside the tabs with it. */
 QTabBar#paneTabBar[fman_glass="true"] {
 	background-color: $glass_header_bg;
@@ -471,4 +479,10 @@ QTabBar#paneTabBar[fman_glass="true"]::tab {
 
 QTabBar#paneTabBar[fman_glass="true"]::tab:selected {
 	background-color: $glass_pane_bg;
+}
+
+/* The current tab of the pane with focus, in the file cursor's colour
+ * (fman_pane_active, set from impl/view/active_pane_marker.py). Last, so it wins over glass. */
+QTabBar#paneTabBar[fman_pane_active="true"]::tab:selected {
+	background-color: $pane_cursor_bg;
 }

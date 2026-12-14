@@ -3,6 +3,7 @@
 from fman.impl.themes import DEFAULT_FONT, build_tokens, resolve_colors, \
 	substitute
 from fman.impl.view import FileListView
+from fman.impl.view.active_pane_marker import ACTIVE_PROPERTY, ActivePaneMarker
 from fman.impl.view.backgrounds import TRANSPARENT_PROPERTY
 from fman.impl.view.compact_view import CompactFileView
 from fman_unittest.impl.test_themes import _RESOURCES
@@ -10,7 +11,7 @@ from fman_unittest.impl.view.compact_view_test import StubPaneModel
 from os.path import join
 from PyQt5.QtCore import QPoint, Qt
 from PyQt5.QtGui import QColor, QImage
-from PyQt5.QtWidgets import QApplication, QHBoxLayout, QWidget
+from PyQt5.QtWidgets import QApplication, QHBoxLayout, QLineEdit, QWidget
 from unittest import TestCase
 
 _ACTIVE = '#000080'
@@ -70,6 +71,23 @@ class PaneFocusBackgroundTest(TestCase):
 		viewport.render(image)
 		corner = image.pixelColor(viewport.width() - 2, viewport.height() - 2)
 		self.assertAlmostEqual(0.5, corner.alphaF(), delta=0.01)
+
+	def test_marker_flags_widgets_while_focus_is_inside_the_pane(self):
+		pane = QWidget()
+		self.addCleanup(pane.deleteLater)
+		pane.setLayout(QHBoxLayout())
+		child = QLineEdit()
+		pane.layout().addWidget(child)
+		marked = (QWidget(pane), QWidget(pane))
+		marker = ActivePaneMarker(pane, marked)
+		elsewhere = QWidget()
+		self.addCleanup(elsewhere.deleteLater)
+
+		marker._on_focus_changed(None, child)
+		self.assertEqual([True, True], [w.property(ACTIVE_PROPERTY) for w in marked])
+
+		marker._on_focus_changed(child, elsewhere)
+		self.assertEqual([False, False], [w.property(ACTIVE_PROPERTY) for w in marked])
 
 	def _add(self, *views):
 		for view in views:
