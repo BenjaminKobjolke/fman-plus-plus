@@ -2,7 +2,8 @@
 
 Find by comment lists the files and folders below this folder whose
 descript.ion comment contains the query; a tag such as `#export` is just
-comment text. Find by colour lists the coloured folders below this folder.
+comment text. Find by colour lists the coloured folders below this folder,
+each with its colour; the list's first row picks one colour to list alone.
 See docs/functions/find-by-tag.md.
 """
 from core.commands.file_mention import RESULT_LIMIT, excluded_folders, \
@@ -15,9 +16,10 @@ from core.quicksearch_matchers import contains_chars, contains_substring, \
 	contains_words, matched_in_order
 from fman import PLATFORM, DirectoryPaneCommand, QuicksearchItem, \
 	show_quicksearch, show_status_message, translate
-from fman.fs import is_dir
+from fman.fs import exists, is_dir
 from fman.localization_keys import COLORED_FOLDERS_TITLE, \
-	FILE_MENTION_LOCAL_ONLY, FIND_BY_COMMENT_TITLE, NO_COLORED_FOLDERS
+	FILE_MENTION_LOCAL_ONLY, FIND_BY_COLOR_PICK, FIND_BY_COMMENT_TITLE, \
+	NO_COLORED_FOLDERS
 from fman.url import as_human_readable, as_url
 
 import os
@@ -25,6 +27,9 @@ import os
 __all__ = ['FindByColor', 'FindByComment']
 
 _COMMENT_MATCHERS = (contains_substring, contains_words, contains_chars)
+
+# Value of the "Show only one colour…" row; no folder URL can equal it.
+_PICK_COLOR = object()
 
 class FindByComment(DirectoryPaneCommand):
 	def __call__(self):
@@ -54,21 +59,21 @@ class FindByColor(DirectoryPaneCommand):
 		if not is_file_url(url):
 			show_status_message(translate(FILE_MENTION_LOCAL_ONLY), timeout_secs=3)
 			return
-		picked = show_quicksearch(_color_items)
-		if not picked:
-			return
-		# Stored URLs of moved or deleted folders stay in the setting.
-		folders = [
-			folder for folder in colored_folders_below(load_colors(), url, picked[1])
-			if is_dir(folder)
-		]
+		folders = _existing_colored_folders(url)
 		if not folders:
 			show_status_message(translate(NO_COLORED_FOLDERS), timeout_secs=3)
 			return
-		result = show_quicksearch(
-			lambda query: _suggest_folders(folders, url, query),
-			title=translate(COLORED_FOLDERS_TITLE)
-		)
+		pick_row = QuicksearchItem(_PICK_COLOR, translate(FIND_BY_COLOR_PICK))
+		result = _show_folders(folders, url, (pick_row,))
+		if result and result[1] is _PICK_COLOR:
+			picked = show_quicksearch(_color_items)
+			if not picked:
+				return
+			folders = [pair for pair in folders if pair[1] == picked[1]]
+			if not folders:
+				show_status_message(translate(NO_COLORED_FOLDERS), timeout_secs=3)
+				return
+			result = _show_folders(folders, url)
 		if result and result[1] is not None:
 			# Select the folder in its parent rather than opening it.
 			jump_to(self.pane, result[1], is_dir=False)
@@ -81,12 +86,26 @@ def suggest_comments(entries, query):
 	)
 	return rows[:RESULT_LIMIT]
 
-def colored_folders_below(colors, url, color):
-	"""Sorted folder URLs in `colors` with `color`, strictly below `url`."""
+def colored_folders_below(colors, url):
+	"""Sorted (folder URL, colour) pairs in `colors` strictly below `url`."""
 	prefix = _normalize(url.rstrip('/') + '/')
 	return sorted(
-		folder for folder, name in colors.items()
-		if name == color and _normalize(folder).startswith(prefix)
+		(folder, name) for folder, name in colors.items()
+		if _normalize(folder).startswith(prefix)
+	)
+
+def _existing_colored_folders(url):
+	# Stored URLs of moved or deleted folders stay in the setting, and
+	# is_dir raises for a missing path, so check exists first.
+	return [
+		(folder, name) for folder, name in colored_folders_below(load_colors(), url)
+		if exists(folder) and is_dir(folder)
+	]
+
+def _show_folders(folders, url, first=()):
+	return show_quicksearch(
+		lambda query: list(first) + _suggest_folders(folders, url, query),
+		title=translate(COLORED_FOLDERS_TITLE)
 	)
 
 def _normalize(url):
@@ -102,10 +121,14 @@ def _color_items(query):
 
 def _suggest_folders(folders, url, query):
 	start = len(url.rstrip('/')) + 1
-	pairs = ((folder[start:], folder) for folder in folders)
+	rows = [(folder[start:], folder, name) for folder, name in folders]
 	if not query.strip():
-		return [QuicksearchItem(folder, rel) for rel, folder in pairs]
+		return [QuicksearchItem(folder, rel, hint=name) for rel, folder, name in rows]
+	# Match path and colour together, so typing "green" narrows by colour; the
+	# highlight points into that combined text, not the title: drop it.
 	return matched_in_order(
-		(contains_words,), pairs, query,
-		lambda folder, rel, highlight: QuicksearchItem(folder, rel, highlight)
+		(contains_words,),
+		((f'{rel} {name}', (folder, rel, name)) for rel, folder, name in rows),
+		query,
+		lambda row, text, highlight: QuicksearchItem(row[0], row[1], hint=row[2])
 	)

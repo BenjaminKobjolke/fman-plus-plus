@@ -13,6 +13,7 @@ CONTENT_SEARCH_TITLE = 'content_search_title'
 CONTENT_SEARCH_LOCAL_ONLY = 'content_search_local_only'
 FIND_BY_COMMENT_TITLE = 'find_by_comment_title'
 COLORED_FOLDERS_TITLE = 'colored_folders_title'
+FIND_BY_COLOR_PICK = 'find_by_color_pick'
 NO_COLORED_FOLDERS = 'no_colored_folders'
 READY = 'status_ready'
 ERROR_DISMISS = 'error_dismiss'
@@ -100,6 +101,7 @@ ENGLISH_TEXT = {
 	CONTENT_SEARCH_LOCAL_ONLY: 'Content search only works in local folders.',
 	FIND_BY_COMMENT_TITLE: 'Comments',
 	COLORED_FOLDERS_TITLE: 'Coloured folders',
+	FIND_BY_COLOR_PICK: 'Show only one colour…',
 	NO_COLORED_FOLDERS: 'No coloured folders below this folder.',
 	READY: 'Ready.',
 	ERROR_DISMISS: 'Dismiss',

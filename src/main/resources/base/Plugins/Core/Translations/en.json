@@ -12,6 +12,7 @@
   "content_search_local_only": "Content search only works in local folders.",
   "find_by_comment_title": "Comments",
   "colored_folders_title": "Coloured folders",
+  "find_by_color_pick": "Show only one colour…",
   "no_colored_folders": "No coloured folders below this folder.",
   "status_ready": "Ready.",
   "error_dismiss": "Dismiss",

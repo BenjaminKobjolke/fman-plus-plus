@@ -38,11 +38,15 @@ and the walk stops after 200,000 commented items.
 
 1. Run **Find by colour** from the command palette (typing `folder color`
    or `tag` finds it too).
-2. Pick a colour: red, orange, yellow, green, blue or purple.
-3. The list shows the folders below the current folder with that colour, as
-   relative paths. Type words to narrow it; **`Enter`** opens its parent folder
-   with the cursor on it.
+2. The list shows every coloured folder below the current folder, as
+   `relative/path` with its colour beside it. Type words to narrow it: they
+   match the path and the colour, so `green` keeps only the green folders.
+3. Press **`Enter`**. The folder's parent opens with the cursor on it.
+
+The first row, **Show only one colour…**, asks for a colour (red, orange,
+yellow, green, blue or purple) and then lists only the folders with that
+colour.
 
 The current folder itself is not listed, and neither are colored folders that
-were moved or deleted outside fman. When no folder below has the colour, the
-status bar says so.
+were moved or deleted outside fman. When no folder below is coloured, or none
+has the picked colour, the status bar says so.

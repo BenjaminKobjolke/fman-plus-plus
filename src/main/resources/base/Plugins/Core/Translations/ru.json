@@ -12,6 +12,7 @@
   "content_search_local_only": "Поиск по содержимому работает только в локальных папках.",
   "find_by_comment_title": "Комментарии",
   "colored_folders_title": "Цветные папки",
+  "find_by_color_pick": "Показать только один цвет…",
   "no_colored_folders": "Ниже этой папки нет цветных папок.",
   "status_ready": "Готово.",
   "error_dismiss": "Закрыть",
