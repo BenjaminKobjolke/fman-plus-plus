@@ -80,7 +80,9 @@ class _PluginInfoDialog(QDialog):
 		width_extras = frame + document_margin + margins.left() + \
 			margins.right() + scrollbar
 		available_width = max(1, cap_width - width_extras)
-		document = self._description.document()
+		# Measure a detached copy: the browser lays its own document out to its
+		# (still tiny) viewport width and would override setTextWidth.
+		document = self._description.document().clone(self)
 		document.setTextWidth(available_width)
 		text_width = min(
 			available_width,

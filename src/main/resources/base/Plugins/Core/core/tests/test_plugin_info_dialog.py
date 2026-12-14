@@ -32,6 +32,11 @@ class PluginInfoDialogTest(TestCase):
 		self.assertLess(short.width(), int(parent_size[0] * .8))
 		self.assertLess(short.height(), int(parent_size[1] * .8))
 
+	def test_short_description_is_wider_than_tall(self):
+		markdown = '# TortoiseGit4Fman\n\nPlugin to use Tortoise Git directly in fman.'
+		dialog = self._dialog(markdown, 16, parent_size=(1900, 1050))
+		self.assertGreater(dialog.width(), dialog.height())
+
 	def test_heading_uses_body_size_plus_text_step(self):
 		font_pts = 11
 		dialog = self._dialog('# Heading\n\nBody', font_pts)
