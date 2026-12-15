@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Übersichtlicherer Fortschritt und einfachere Dateiverwaltung",
+  "notes": [
+    "Verbessert: Sortieren Sie nach ausgeblendeten Spalten und verwenden Sie den neuen Befehlsalias „Sortieren nach“, um Dateien schneller zu organisieren.",
+    "Verbessert: Fortschrittsdialoge zeigen jetzt bei mehr Vorgängen die verbleibende Zeit an und lassen sich mit der Tabulatortaste fokussieren.",
+    "Verbessert: Alle ausgewählten Dateien werden in einem gemeinsamen Eigenschaften-Dialog angezeigt. Auch große Auswahlen lassen sich jetzt einfacher handhaben.",
+    "Verbessert: Wiederholen Sie das Packen eines Archivs einfacher, wenn das Ziel ungültig ist.",
+    "Verbessert: Wechseln Sie zuverlässiger vom Stammverzeichnis einer Windows-Netzwerkfreigabe zur Freigabenliste des Servers."
+  ]
+}

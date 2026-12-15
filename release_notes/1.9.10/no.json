@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Tydeligere fremdrift og smidigere filbehandling",
+  "notes": [
+    "Forbedret: Sorter etter skjulte kolonner, og bruk det nye kommandoaliaset «Sorter etter» for raskere organisering av filer.",
+    "Forbedret: Fremdriftsdialoger viser nå hvor mye tid som gjenstår for flere operasjoner, og du kan flytte fokus til dem med Tab.",
+    "Forbedret: Se én Egenskaper-dialog for alle valgte filer, og håndter store utvalg mer smidig.",
+    "Forbedret: Det er nå enklere å prøve å pakke arkiver på nytt når målet er ugyldig.",
+    "Forbedret: Gå mer pålitelig opp fra roten av en Windows-nettverksressurs til serverens liste over delte ressurser."
+  ]
+}

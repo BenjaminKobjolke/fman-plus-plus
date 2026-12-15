@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Tiến trình rõ ràng hơn, quản lý tệp mượt mà hơn",
+  "notes": [
+    "Cải tiến: Sắp xếp theo các cột đang ẩn và dùng bí danh lệnh Sắp xếp theo mới để tổ chức tệp nhanh hơn.",
+    "Cải tiến: Hộp thoại tiến trình hiện hiển thị thời gian còn lại cho nhiều thao tác hơn và có thể được chọn bằng phím Tab.",
+    "Cải tiến: Xem một hộp thoại Thuộc tính cho tất cả các tệp được chọn và xử lý các lựa chọn lớn mượt mà hơn.",
+    "Cải tiến: Thử đóng gói tệp lưu trữ lại dễ dàng hơn khi đích đến không hợp lệ.",
+    "Cải tiến: Chuyển lên từ thư mục gốc của thư mục chia sẻ mạng Windows đến danh sách thư mục chia sẻ trên máy chủ đáng tin cậy hơn."
+  ]
+}

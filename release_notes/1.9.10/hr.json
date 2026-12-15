@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Jasniji prikaz napretka i jednostavnije upravljanje datotekama",
+  "notes": [
+    "Poboljšano: Sortirajte prema skrivenim stupcima i upotrijebite novi alias naredbe „Sortiraj prema” za brže organiziranje datoteka.",
+    "Poboljšano: Dijaloški okviri napretka sada prikazuju preostalo vrijeme za više operacija, a fokus možete postaviti tipkom Tab.",
+    "Poboljšano: Sada se za sve odabrane datoteke prikazuje jedan dijaloški okvir „Svojstva”, a rad s velikim odabirima odvija se jednostavnije.",
+    "Poboljšano: Jednostavnije ponovite pakiranje arhive ako odredište nije valjano.",
+    "Poboljšano: Pouzdanije se vratite iz korijenske mape mrežnog dijeljenja sustava Windows na popis dijeljenja poslužitelja."
+  ]
+}

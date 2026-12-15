@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Selgem edenemine ja sujuvam failihaldus",
+  "notes": [
+    "Täiustatud: sorteeri peidetud veergude järgi ja kasuta failide kiiremaks korraldamiseks uut käsualiast „Sordi järgi”.",
+    "Täiustatud: edenemise dialoogides kuvatakse nüüd rohkemate toimingute puhul järelejäänud aega ning neid saab Tab-klahviga fookustada.",
+    "Täiustatud: kõigi valitud failide atribuudid kuvatakse ühes dialoogis ning suurte valikutega töötamine on sujuvam.",
+    "Täiustatud: kui sihtkoht ei sobi, saad arhiivi pakkimist hõlpsamalt uuesti proovida.",
+    "Täiustatud: Windowsi võrgujagamise juurkaustast serveri jagatud kaustade loendisse liikumine on nüüd töökindlam."
+  ]
+}

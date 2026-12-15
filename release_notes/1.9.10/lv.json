@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Skaidrāks progresa attēlojums un vienkāršāka failu pārvaldība",
+  "notes": [
+    "Uzlabots: Kārtojiet pēc slēptām kolonnām un izmantojiet jauno komandas aizstājvārdu “Kārtot pēc”, lai ātrāk organizētu failus.",
+    "Uzlabots: Progresa dialoglodziņos tagad tiek rādīts atlikušais laiks vairākām darbībām, un uz tiem var pāriet, nospiežot tabulēšanas taustiņu.",
+    "Uzlabots: Tagad vienā rekvizītu dialoglodziņā var skatīt visu atlasīto failu rekvizītus, un darbs ar lielām atlasēm ir vienmērīgāks.",
+    "Uzlabots: Ja arhīva mērķa atrašanās vieta nav derīga, arhivēšanu tagad var vieglāk mēģināt vēlreiz.",
+    "Uzlabots: Tagad, atrodoties Windows tīkla koplietojuma saknē, var uzticamāk atgriezties pie servera koplietojumu saraksta."
+  ]
+}

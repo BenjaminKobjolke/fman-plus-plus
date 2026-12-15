@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Une progression plus claire et une gestion des fichiers plus fluide",
+  "notes": [
+    "Amélioration : triez à l’aide de colonnes masquées et utilisez le nouvel alias de commande « Trier par » pour organiser vos fichiers plus rapidement.",
+    "Amélioration : les boîtes de dialogue de progression affichent désormais le temps restant pour davantage d’opérations et peuvent être sélectionnées à l’aide de la touche Tabulation.",
+    "Amélioration : affichez une seule boîte de dialogue Propriétés pour tous les fichiers sélectionnés et gérez plus facilement les sélections volumineuses.",
+    "Amélioration : réessayez plus facilement de créer une archive lorsque la destination n’est pas valide.",
+    "Amélioration : remontez plus facilement de la racine d’un partage réseau Windows à la liste des partages du serveur."
+  ]
+}

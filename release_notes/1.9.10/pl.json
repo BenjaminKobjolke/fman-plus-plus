@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Czytelniejszy postęp i sprawniejsze zarządzanie plikami",
+  "notes": [
+    "Ulepszono: Sortuj według ukrytych kolumn i korzystaj z nowego aliasu polecenia „Sortuj według”, aby szybciej porządkować pliki.",
+    "Ulepszono: Okna postępu pokazują teraz czas pozostały do zakończenia większej liczby operacji i można je aktywować klawiszem Tab.",
+    "Ulepszono: Wyświetl jedno okno Właściwości dla wszystkich zaznaczonych plików i sprawniej obsługuj duże zaznaczenia.",
+    "Ulepszono: Łatwiej ponów pakowanie archiwum, gdy miejsce docelowe jest nieprawidłowe.",
+    "Ulepszono: Sprawniejsze przechodzenie z katalogu głównego udziału sieciowego Windows do listy udziałów na serwerze."
+  ]
+}

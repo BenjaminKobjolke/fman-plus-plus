@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Jasnejši prikaz napredka in preprostejše upravljanje datotek",
+  "notes": [
+    "Izboljšano: Razvrščajte po skritih stolpcih in uporabite nov vzdevek ukaza »Razvrsti po« za hitrejše urejanje datotek.",
+    "Izboljšano: Pogovorna okna napredka zdaj pri več operacijah prikazujejo preostali čas, do njih pa se lahko premaknete s tipko Tab.",
+    "Izboljšano: Za vse izbrane datoteke je zdaj prikazano eno pogovorno okno Lastnosti, delo z velikimi izbori pa je bolj tekoče.",
+    "Izboljšano: Če cilj ni veljaven, lahko pakiranje arhiva preprosteje poskusite znova.",
+    "Izboljšano: Pomik iz korenske mape omrežne skupne rabe Windows na seznam skupnih rab strežnika je zdaj zanesljivejši."
+  ]
+}

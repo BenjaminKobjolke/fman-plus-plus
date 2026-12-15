@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Duidelijkere voortgang en soepeler bestandsbeheer",
+  "notes": [
+    "Verbeterd: Sorteer op verborgen kolommen en gebruik de nieuwe opdrachtalias ‘Sorteren op’ om bestanden sneller te ordenen.",
+    "Verbeterd: Voortgangsvensters tonen nu bij meer bewerkingen de resterende tijd en kunnen met Tab de focus krijgen.",
+    "Verbeterd: Bekijk één dialoogvenster Eigenschappen voor alle geselecteerde bestanden en werk soepeler met grote selecties.",
+    "Verbeterd: Probeer het inpakken van een archief eenvoudiger opnieuw als de bestemming ongeldig is.",
+    "Verbeterd: Ga betrouwbaarder omhoog vanaf de hoofdmap van een Windows-netwerkshare naar de lijst met shares op de server."
+  ]
+}

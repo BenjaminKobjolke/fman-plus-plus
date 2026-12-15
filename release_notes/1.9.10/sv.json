@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Tydligare förlopp och smidigare filhantering",
+  "notes": [
+    "Förbättrat: Sortera efter dolda kolumner och använd det nya kommandoaliaset Sortera efter för snabbare filorganisering.",
+    "Förbättrat: Förloppsdialogrutor visar nu återstående tid för fler åtgärder och kan få fokus med Tabb.",
+    "Förbättrat: Visa en och samma dialogruta för Egenskaper för alla markerade filer och hantera stora markeringar smidigare.",
+    "Förbättrat: Försök packa arkivet igen enklare när målet är ogiltigt.",
+    "Förbättrat: Gå från roten på en Windows-nätverksresurs till serverns lista över resurser på ett tillförlitligare sätt."
+  ]
+}

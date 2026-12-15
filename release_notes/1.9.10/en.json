@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Clearer progress and smoother file management",
+  "notes": [
+    "Improved: Sort by hidden columns and use the new Sort by command alias for faster file organization.",
+    "Improved: Progress dialogs now show time remaining for more operations and can be focused with Tab.",
+    "Improved: See one Properties dialog for all selected files, and handle large selections more smoothly.",
+    "Improved: Retry archive packing more easily when the destination is invalid.",
+    "Improved: Move up from a Windows network share root to the server's share list more reliably."
+  ]
+}

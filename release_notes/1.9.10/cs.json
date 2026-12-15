@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Přehlednější průběh a snadnější správa souborů",
+  "notes": [
+    "Vylepšení: Řaďte podle skrytých sloupců a používejte nový alias příkazu „Seřadit podle“ pro rychlejší organizaci souborů.",
+    "Vylepšení: Dialogová okna průběhu nyní u více operací zobrazují zbývající čas a lze je zaměřit klávesou Tab.",
+    "Vylepšení: Zobrazte jedno dialogové okno Vlastnosti pro všechny vybrané soubory a pracujte s rozsáhlým výběrem plynuleji.",
+    "Vylepšení: Pokud je cílové umístění neplatné, snadněji opakujte zabalení archivu.",
+    "Vylepšení: Přechod z kořene síťového sdílení Windows na seznam sdílených složek serveru je nyní spolehlivější."
+  ]
+}

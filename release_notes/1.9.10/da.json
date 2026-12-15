@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Tydeligere status og nemmere filhåndtering",
+  "notes": [
+    "Forbedret: Sortér efter skjulte kolonner, og brug det nye kommandoalias til sortering for hurtigere organisering af filer.",
+    "Forbedret: Statusdialoger viser nu den resterende tid for flere handlinger og kan fokuseres med Tab.",
+    "Forbedret: Se én egenskabsdialog for alle valgte filer, og håndtér store udvalg mere smidigt.",
+    "Forbedret: Prøv nemmere igen at pakke arkiver, når destinationen er ugyldig.",
+    "Forbedret: Gå mere pålideligt fra roden af en Windows-netværksdeling op til serverens liste over delinger."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Átláthatóbb folyamatjelzés és gördülékenyebb fájlkezelés",
+  "notes": [
+    "Továbbfejlesztve: Rendezhet rejtett oszlopok szerint, és a gyorsabb fájlrendezéshez használhatja az új „Rendezés” parancsálnevet.",
+    "Továbbfejlesztve: A folyamatjelző párbeszédablakok mostantól több műveletnél mutatják a hátralévő időt, és a Tab billentyűvel fókuszba helyezhetők.",
+    "Továbbfejlesztve: A kijelölt fájlokhoz egyetlen Tulajdonságok párbeszédablak jelenik meg, és a program gördülékenyebben kezeli a nagyszámú kijelölést.",
+    "Továbbfejlesztve: Érvénytelen célhely esetén egyszerűbben újrapróbálhatja az archívum létrehozását.",
+    "Továbbfejlesztve: Windows-hálózati megosztás gyökérkönyvtárából megbízhatóbban léphet vissza a kiszolgáló megosztásainak listájára."
+  ]
+}

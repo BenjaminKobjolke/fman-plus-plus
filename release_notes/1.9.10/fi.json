@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Selkeämpi edistyminen ja sujuvampi tiedostojen hallinta",
+  "notes": [
+    "Parannettu: Lajittele piilotettujen sarakkeiden mukaan ja järjestä tiedostoja nopeammin uudella Lajittele-komennon aliaksella.",
+    "Parannettu: Edistymisikkunoissa näytetään nyt jäljellä oleva aika useammissa toiminnoissa, ja niihin voi siirtyä sarkainnäppäimellä.",
+    "Parannettu: Näet nyt yhden Ominaisuudet-valintaikkunan kaikille valituille tiedostoille, ja suurten tiedostovalintojen käsittely on sujuvampaa.",
+    "Parannettu: Arkiston pakkaamista on helpompi yrittää uudelleen, jos kohde ei kelpaa.",
+    "Parannettu: Siirtyminen Windows-verkon jaetun kansion juuresta palvelimen jaettujen kansioiden luetteloon toimii nyt luotettavammin."
+  ]
+}

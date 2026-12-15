@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Progressi più chiari e gestione dei file più semplice",
+  "notes": [
+    "Migliorato: ordina in base alle colonne nascoste e usa il nuovo alias del comando «Ordina per» per organizzare i file più rapidamente.",
+    "Migliorato: le finestre di dialogo di avanzamento mostrano ora il tempo rimanente per più operazioni e possono essere selezionate con Tab.",
+    "Migliorato: visualizza un’unica finestra di dialogo Proprietà per tutti i file selezionati e gestisci le selezioni numerose con maggiore fluidità.",
+    "Migliorato: riprova a comprimere un archivio più facilmente quando la destinazione non è valida.",
+    "Migliorato: torna dalla radice di una condivisione di rete Windows all’elenco delle condivisioni del server in modo più affidabile."
+  ]
+}

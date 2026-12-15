@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Progres mai clar și gestionare mai fluidă a fișierelor",
+  "notes": [
+    "Îmbunătățire: Sortați după coloane ascunse și folosiți noul alias al comenzii „Sortare după” pentru a organiza fișierele mai rapid.",
+    "Îmbunătățire: Dialogurile de progres afișează acum timpul rămas pentru mai multe operațiuni și pot fi accesate cu tasta Tab.",
+    "Îmbunătățire: Vedeți un singur dialog „Proprietăți” pentru toate fișierele selectate și gestionați mai ușor selecțiile mari.",
+    "Îmbunătățire: Reîncercați mai ușor crearea arhivei atunci când destinația nu este validă.",
+    "Îmbunătățire: Navigați mai fiabil de la rădăcina unei partajări de rețea Windows la lista de partajări de pe server."
+  ]
+}

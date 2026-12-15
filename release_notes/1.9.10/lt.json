@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Aiškesnė eigos informacija ir sklandesnis failų tvarkymas",
+  "notes": [
+    "Patobulinta: rūšiuokite pagal paslėptus stulpelius ir naudokite naują komandą „Rūšiuoti pagal“, kad failus tvarkytumėte greičiau.",
+    "Patobulinta: eigos dialogo languose dabar rodoma, kiek laiko liko iki daugiau operacijų pabaigos, o juos galima pasirinkti klavišu „Tab“.",
+    "Patobulinta: visų pasirinktų failų ypatybės rodomos viename dialogo lange, o didelės failų grupės tvarkomos sklandžiau.",
+    "Patobulinta: kai paskirties vieta netinkama, archyvą supakuoti galima lengviau bandyti dar kartą.",
+    "Patobulinta: iš „Windows“ tinklo bendrinimo šakninio aplanko patikimiau grįžtama į serverio bendrinamų aplankų sąrašą."
+  ]
+}

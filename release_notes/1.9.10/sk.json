@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Prehľadnejší priebeh a jednoduchšia správa súborov",
+  "notes": [
+    "Vylepšenie: Zoraďujte podľa skrytých stĺpcov a využite nový alias príkazu Zoradiť podľa na rýchlejšie usporiadanie súborov.",
+    "Vylepšenie: Dialógové okná priebehu teraz zobrazujú zostávajúci čas pri viacerých operáciách a možno ich aktivovať klávesom Tab.",
+    "Vylepšenie: Zobrazte jedno dialógové okno Vlastnosti pre všetky vybraté súbory a pracujte s rozsiahlym výberom plynulejšie.",
+    "Vylepšenie: Ak je cieľové umiestnenie neplatné, balenie archívu môžete jednoduchšie zopakovať.",
+    "Vylepšenie: Návrat z koreňového priečinka sieťového zdieľania systému Windows do zoznamu zdieľaných priečinkov na serveri je teraz spoľahlivejší."
+  ]
+}

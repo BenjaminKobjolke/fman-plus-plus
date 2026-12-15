@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Progreso más claro y gestión de archivos más fluida",
+  "notes": [
+    "Mejorado: Ordena por columnas ocultas y usa el nuevo alias del comando «Ordenar por» para organizar archivos más rápido.",
+    "Mejorado: Los cuadros de diálogo de progreso ahora muestran el tiempo restante para más operaciones y se pueden enfocar con la tecla Tabulador.",
+    "Mejorado: Consulta un único cuadro de diálogo de Propiedades para todos los archivos seleccionados y gestiona selecciones grandes con mayor fluidez.",
+    "Mejorado: Reintenta empaquetar archivos en un archivo comprimido más fácilmente cuando el destino no es válido.",
+    "Mejorado: Sube desde la raíz de un recurso compartido de red de Windows hasta la lista de recursos compartidos del servidor de forma más fiable."
+  ]
+}

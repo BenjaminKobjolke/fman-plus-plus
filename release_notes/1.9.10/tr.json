@@ -1,0 +1,12 @@
+{
+  "version": "1.9.10",
+  "date": "2026-12-15",
+  "title": "Daha anlaşılır ilerleme durumu ve daha kolay dosya yönetimi",
+  "notes": [
+    "İyileştirildi: Gizli sütunlara göre sıralayın ve dosyaları daha hızlı düzenlemek için yeni Sıralama komutu takma adını kullanın.",
+    "İyileştirildi: İlerleme iletişim kutuları artık daha fazla işlem için kalan süreyi gösteriyor ve Sekme tuşuyla odaklanabiliyor.",
+    "İyileştirildi: Seçili tüm dosyalar için tek bir Özellikler iletişim kutusu görün ve çok sayıda dosya seçimini daha sorunsuz yönetin.",
+    "İyileştirildi: Hedef geçersiz olduğunda arşiv paketlemeyi daha kolay yeniden deneyin.",
+    "İyileştirildi: Windows ağ paylaşımının kök dizininden sunucunun paylaşım listesine artık daha güvenilir biçimde çıkın."
+  ]
+}
