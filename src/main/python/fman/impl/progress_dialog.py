@@ -3,7 +3,8 @@
 from fbs_runtime.platform import is_windows
 from fman import QuicksearchItem
 from fman.impl.util.qt.thread import run_in_main_thread
-from fman.impl.transfer_rate import TransferRate, format_rate_line
+from fman.impl.transfer_rate import TransferRate, format_rate_line, \
+	format_time_left_line
 from fman.impl.workers_label import ElidingLabel, WorkersLabel
 from PyQt5.QtCore import QTimer, Qt, QEvent, QSize
 from PyQt5.QtWidgets import QProgressDialog, QProgressBar, QPushButton, QLabel
@@ -47,7 +48,8 @@ class ProgressDialog(QProgressDialog):
 		self._title = title
 		self._size = self.maximum()
 		self._text = ''
-		self._rate = TransferRate() if options.progress_in_bytes else None
+		self._bytes = options.progress_in_bytes
+		self._rate = TransferRate()
 		self._size_final = False
 		self._cancel_text = None
 		self._progress = 0
@@ -84,7 +86,7 @@ class ProgressDialog(QProgressDialog):
 		# A byte total still grows while files are gathered: a bar measured
 		# against it starts near 100% and falls back. Show a busy bar until
 		# the total is final.
-		growing = self._rate is not None and not self._size_final
+		growing = self._bytes and not self._size_final
 		self.setMaximum(0 if growing else min(self._size, self._MAX_C_INT))
 	def set_progress(self, progress):
 		self._progress = progress
@@ -223,12 +225,17 @@ class ProgressDialog(QProgressDialog):
 		if self.wasCanceled():
 			return
 		text = self._text
-		if self._rate is not None:
-			self._rate.add(self._progress, monotonic())
+		self._rate.add(self._progress, monotonic())
+		if self._bytes:
 			text += '\n' + format_rate_line(
 				self._rate.bytes_per_second(),
 				self._size - self._progress,
 				self._size_final
+			)
+		# Size 0 is the busy bar of a task still gathering its files.
+		elif self._size > 0 and self._progress > 0:
+			text += '\n' + format_time_left_line(
+				self._rate.bytes_per_second(), self._size - self._progress
 			)
 		if self._workers_label is None:
 			self.setLabelText(text)

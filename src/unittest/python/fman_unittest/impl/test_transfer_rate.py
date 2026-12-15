@@ -1,6 +1,7 @@
 """Tests for the transfer speed and remaining time shown in progress dialogs."""
 
-from fman.impl.transfer_rate import TransferRate, format_rate_line
+from fman.impl.transfer_rate import TransferRate, format_rate_line, \
+	format_time_left_line
 from PyQt5.QtCore import QLocale
 from unittest import TestCase
 
@@ -56,3 +57,11 @@ class TransferRateTest(TestCase):
 
 	def test_formats_missing_rate(self):
 		self.assertEqual('Calculating speed...', format_rate_line(None, 100, False))
+
+	def test_time_left_line_estimates_until_a_rate_is_known(self):
+		self.assertEqual('Estimating time left...', format_time_left_line(None, 50))
+		self.assertEqual('Estimating time left...', format_time_left_line(0, 50))
+
+	def test_time_left_line_formats_seconds_and_minutes(self):
+		self.assertEqual('About 30 s left', format_time_left_line(2, 60))
+		self.assertEqual('About 2 min left', format_time_left_line(1, 120))

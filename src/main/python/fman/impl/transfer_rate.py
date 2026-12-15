@@ -5,9 +5,11 @@ from math import ceil
 from PyQt5.QtCore import QLocale
 
 _CALCULATING_SPEED = 'Calculating speed...'
+_ESTIMATING_TIME_LEFT = 'Estimating time left...'
 _RATE_PER_SECOND = '%s/s'
 _ESTIMATING = ' · estimating'
-_ABOUT = ' · about %s left'
+_TIME_LEFT = 'about %s left'
+_ABOUT = ' · ' + _TIME_LEFT
 _SECONDS_LEFT = '%s s'
 _MINUTES_LEFT = '%s min'
 _HOURS_LEFT = '%s h %s min'
@@ -48,6 +50,13 @@ def format_rate_line(rate, remaining, size_final):
 	if not size_final:
 		return rate_text + _ESTIMATING
 	return rate_text + (_ABOUT % _format_duration(remaining / rate))
+
+
+def format_time_left_line(rate, remaining):
+	# For progress in items or percent: a speed in those units means nothing.
+	if rate is None or rate <= 0:
+		return _ESTIMATING_TIME_LEFT
+	return (_TIME_LEFT % _format_duration(remaining / rate)).capitalize()
 
 
 def _format_duration(seconds):

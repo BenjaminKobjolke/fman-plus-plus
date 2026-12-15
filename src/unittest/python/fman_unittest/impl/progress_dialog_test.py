@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from fman.impl.widgets import MainWindow
 from fman.impl.progress_dialog import ProgressDialog
 from fman.impl.tool_windows import ToolWindowOptions, ToolWindows
+from fman.impl.transfer_rate import TransferRate
 from fman.impl.workers_label import elide_lines, WorkersLabel
 from PyQt5 import sip
 from PyQt5.QtCore import QEvent, Qt
@@ -351,12 +352,26 @@ class WorkersLabelTest(TestCase):
 		dialog._update()
 		self.assertEqual(100, dialog.maximum())
 		self.assertEqual(90, dialog.value())
+		self._reach_half_with_known_rate(dialog)
+		self.assertIn('left', dialog.findChild(QLabel).text())
+	def test_item_progress_dialog_shows_time_left_without_speed(self):
+		dialog = self._dialog()
+		dialog.set_text('Extracting a.7z')
+		dialog._update()
+		self.assertEqual('Extracting a.7z', dialog.findChild(QLabel).text())
+		self._reach_half_with_known_rate(dialog)
+		text = dialog.findChild(QLabel).text()
+		self.assertIn('Extracting a.7z\nAbout', text)
+		self.assertIn('left', text)
+		self.assertNotIn('/s', text)
+	def _reach_half_with_known_rate(self, dialog):
+		# A fresh rate drops samples of earlier updates, so these span a second.
+		dialog._rate = TransferRate()
 		now = monotonic()
 		dialog._rate.add(0, now - 2)
 		dialog._rate.add(25, now - 1)
 		dialog.set_progress(50)
 		dialog._update()
-		self.assertIn('left', dialog.findChild(QLabel).text())
 	def _byte_progress_dialog(self):
 		return self._dialog(options=ToolWindowOptions(
 			False, False, None, progress_in_bytes=True))
