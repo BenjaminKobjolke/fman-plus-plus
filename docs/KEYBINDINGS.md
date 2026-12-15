@@ -105,13 +105,16 @@ command palette — see
 | `Ctrl+Num++` / `Ctrl+Num+-` | `select_group` (all files) / `deselect` (all) |
 | `Alt+Num++` / `Alt+Num+-` | `select_same_extension` / `deselect_same_extension` |
 | `Tab` | `switch_panes` |
+| `Ctrl+T` / `Ctrl+W` | `new_tab` / `close_tab` |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | `next_tab` / `previous_tab` |
+| `Ctrl+Shift+T` | `reopen_closed_tab` |
 | `Backspace` | `go_up` |
 | `Enter` | `open` (navigate into folders, OS-open files) |
 | `F1` | `help` |
 | `F2` | `rename` |
 | `F4` | `open_with_editor` |
 | `Shift+F4` | `create_and_edit_file` |
-| `Ctrl+N` / `Cmd+N` | `new_empty_file` |
+| `Ctrl+N` | `new_empty_file` |
 | `F5` | `copy` |
 | `Shift+F5` | `symlink` |
 | `Shift+F6` | `rename` |
@@ -130,6 +133,7 @@ command palette — see
 | `@` | `file_mention` |
 | `#` | `search_file_contents` |
 | `Alt+Down` | `decrease_pane_font_size` |
+| `Alt+F10` | `toggle_folder_tree` |
 
 Keypad `+` and `-` accept `;`-separated wildcard masks; text after `|` excludes matches.
 A trailing `\` (or `/`) matches folders, while `*.*` means all files.
@@ -176,17 +180,21 @@ needs AltGr (German: AltGr+Q), Windows reports it as `Ctrl+Alt+@`, so
 | `Ctrl+X` | `cut` |
 | `Ctrl+V` | `paste` |
 | `Ctrl+Z` | `undo` |
+| `Ctrl+Shift+Z` | `edit_comment` |
 | `Ctrl+A` | `select_all` |
 | `Ctrl+D` | `deselect` |
 | `Ctrl+.` | `toggle_hidden_files` |
 | `Ctrl+P` | `go_to` |
 | `Ctrl+Shift+P` | `command_palette` |
+| `Ctrl+Alt+@` | `file_mention` (`@` via AltGr) |
 | `Alt+Left` | `go_back` |
 | `Alt+Right` | `go_forward` |
 | `Alt+F5` | `pack` |
+| `Ctrl+F5` / `Ctrl+F6` | `force_copy` / `force_move` |
 | `Ctrl+R` | `reload` |
 | `Ctrl+F1`/`F2`/`F3` | `sort_by_column` (name/size/date) |
 | `Ctrl+Up` | `go_up` |
+| `Ctrl+=` / `Ctrl++` / `Ctrl+-` | `increase_pane_font_size` / `decrease_pane_font_size` |
 | `Ctrl+U` | `swap_panes` |
 | `Alt+Enter` | `show_explorer_properties` |
 | `Ctrl+\` | `go_to_root_of_current_drive` |
@@ -201,6 +209,7 @@ needs AltGr (German: AltGr+Q), Windows reports it as `Ctrl+Alt+@`, so
 | `Cmd+X` | `cut` |
 | `Cmd+V` | `paste` |
 | `Cmd+Z` | `undo` |
+| `Cmd+Shift+Z` | `edit_comment` |
 | `Cmd+Alt+V` | `paste_cut` |
 | `Cmd+A` | `select_all` |
 | `Cmd+D` | `deselect` |
@@ -212,12 +221,14 @@ needs AltGr (German: AltGr+Q), Windows reports it as `Ctrl+Alt+@`, so
 | `Cmd+Left` | `go_back` |
 | `Cmd+Right` | `go_forward` |
 | `Cmd+I` | `get_info` |
+| `Cmd+N` | `new_empty_file` |
 | `Cmd+F5` | `pack` |
 | `Cmd+R` | `reload` |
 | `Cmd+F1`/`F2`/`F3` | `sort_by_column` (name/size/date) |
 | `Cmd+M` | `minimize` |
 | `Cmd+Q` | `quit` |
 | `Cmd+Up` | `go_up` |
+| `Cmd+=` / `Cmd++` / `Cmd+-` | `increase_pane_font_size` / `decrease_pane_font_size` |
 | `Cmd+U` | `swap_panes` |
 | `Shift+Space` | `quick_look` |
 | `Cmd+Enter` | `open_selected_files` |
@@ -234,6 +245,7 @@ needs AltGr (German: AltGr+Q), Windows reports it as `Ctrl+Alt+@`, so
 | `Ctrl+X` | `cut` |
 | `Ctrl+V` | `paste` |
 | `Ctrl+Z` | `undo` |
+| `Ctrl+Shift+Z` | `edit_comment` |
 | `Ctrl+A` | `select_all` |
 | `Ctrl+D` | `deselect` |
 | `Ctrl+.` | `toggle_hidden_files` |
@@ -243,9 +255,11 @@ needs AltGr (German: AltGr+Q), Windows reports it as `Ctrl+Alt+@`, so
 | `Alt+Left` | `go_back` |
 | `Alt+Right` | `go_forward` |
 | `Alt+F5` | `pack` |
+| `Ctrl+F5` / `Ctrl+F6` | `force_copy` / `force_move` |
 | `Ctrl+R` | `reload` |
 | `Ctrl+F1`/`F2`/`F3` | `sort_by_column` (name/size/date) |
 | `Ctrl+Up` | `go_up` |
+| `Ctrl+=` / `Ctrl++` / `Ctrl+-` | `increase_pane_font_size` / `decrease_pane_font_size` |
 | `Ctrl+U` | `swap_panes` |
 
 ## Navigation commands without a binding
