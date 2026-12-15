@@ -60,6 +60,28 @@ class TrashWindowsTest(TestCase):
 			fileop.deleted_items)
 		self.assertEqual(1, fileop.perform_count)
 		self.assertEqual(0x20080000, fileop.flags & 0x20080000)
+	def test_delete_splits_paths_into_chunks(self):
+		paths = ['C:\\file%d.txt' % index for index in range(450)]
+		fileops = []
+		with self._patch_file_operation(fileops):
+			self.trash_win.delete(paths, _Task(size=450), to_trash=True)
+		self.assertEqual([200, 200, 50],
+			[len(fileop.deleted_items) for fileop in fileops])
+		self.assertEqual(paths,
+			[item for fileop in fileops for item in fileop.deleted_items])
+		self.assertEqual([1, 1, 1], [fileop.perform_count for fileop in fileops])
+	def test_cancel_stops_before_the_next_chunk(self):
+		task = _Task(size=450)
+		fileops = []
+		def cancel():
+			task.canceled = True
+		with self._patch_file_operation(fileops, on_perform=cancel):
+			with self.assertRaises(Task.Canceled):
+				self.trash_win.delete(
+					['C:\\file%d.txt' % index for index in range(450)], task,
+					to_trash=True,
+				)
+		self.assertEqual(1, len(fileops))
 	def test_long_path_is_resolved_one_shell_item_at_a_time(self):
 		path = 'C:\\' + '\\'.join(['deep'] * 60) + '\\file.txt'
 		root = object()
@@ -84,12 +106,19 @@ class TrashWindowsTest(TestCase):
 				to_trash=False)
 		self.assertFalse(fileop.flags & self.shellcon.FOF_ALLOWUNDO)
 
-	def _patch_file_operation(self, fileop):
+	def _patch_file_operation(self, fileop, on_perform=None):
+		"""fileop: one fake for every operation, or a list that collects a new
+		fake per created operation."""
+		def create(*_):
+			if not isinstance(fileop, list):
+				return fileop
+			fileop.append(_FileOperation(on_perform))
+			return fileop[-1]
 		patches = ExitStack()
 		patches.enter_context(patch.object(self.trash_win.pythoncom, 'CoInitialize'))
 		patches.enter_context(patch.object(self.trash_win.pythoncom, 'CoUninitialize'))
 		patches.enter_context(patch.object(
-			self.trash_win.pythoncom, 'CoCreateInstance', return_value=fileop
+			self.trash_win.pythoncom, 'CoCreateInstance', side_effect=create
 		))
 		patches.enter_context(patch.object(
 			self.trash_win.pythoncom, 'WrapObject', side_effect=lambda obj, _: obj
@@ -146,10 +175,11 @@ class _Task:
 
 
 class _FileOperation:
-	def __init__(self):
+	def __init__(self, on_perform=None):
 		self.deleted_items = []
 		self.perform_count = 0
 		self.flags = 0
+		self._on_perform = on_perform
 	def SetOperationFlags(self, flags):
 		self.flags = flags
 	def DeleteItem(self, item, sink):
@@ -158,6 +188,8 @@ class _FileOperation:
 		pass
 	def PerformOperations(self):
 		self.perform_count += 1
+		if self._on_perform is not None:
+			self._on_perform()
 		return 0
 	def GetAnyOperationsAborted(self):
 		return False

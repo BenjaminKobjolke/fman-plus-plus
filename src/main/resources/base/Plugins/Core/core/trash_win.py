@@ -14,8 +14,12 @@ from win32com.server.exception import COMException
 from win32com.shell import shell, shellcon
 
 
-WAITING_TEXT = 'Canceling... waiting for Windows to finish deleting the items.'
+WAITING_TEXT = 'Canceling... waiting for Windows to finish the current items.'
 E_ABORT = winerror.E_ABORT
+# The shell scans every queued item before its first sink callback, so one
+# operation over 5,000 files ignored Cancel for over 20 s. Small operations
+# keep that scan short and let cancel be checked between them.
+_CHUNK_SIZE = 200
 
 
 class ProgressSink(_FileOperationProgressSink):
@@ -44,39 +48,39 @@ def delete(paths, task, to_trash):
 	paths = [_prepare_path(path) for path in paths]
 	pythoncom.CoInitialize()
 	try:
+		sink = pythoncom.WrapObject(
+			ProgressSink(task), shell.IID_IFileOperationProgressSink
+		)
+		for start in range(0, len(paths), _CHUNK_SIZE):
+			task.check_canceled()
+			_perform(paths[start:start + _CHUNK_SIZE], sink, task, to_trash)
+	finally:
+		task.set_cancel_text(None)
+		pythoncom.CoUninitialize()
+
+
+def _perform(paths, sink, task, to_trash):
+	try:
+		# An IFileOperation performs only once, so each chunk needs its own.
 		fileop = pythoncom.CoCreateInstance(
 			shell.CLSID_FileOperation,
 			None,
 			pythoncom.CLSCTX_ALL,
 			shell.IID_IFileOperation,
 		)
-		flags = _operation_flags(shellcon, to_trash)
-		fileop.SetOperationFlags(flags)
-		sink = pythoncom.WrapObject(
-			ProgressSink(task), shell.IID_IFileOperationProgressSink
-		)
+		fileop.SetOperationFlags(_operation_flags(shellcon, to_trash))
 		for path in paths:
-			item = _create_shell_item(path)
-			fileop.DeleteItem(item, sink)
+			fileop.DeleteItem(_create_shell_item(path), sink)
 		result = fileop.PerformOperations()
 		aborted = fileop.GetAnyOperationsAborted()
 		if result or aborted:
 			if aborted:
-				try:
-					task.check_canceled()
-				except Task.Canceled:
-					raise
+				task.check_canceled()
 			raise OSError(None, None, paths[0], result)
 	except pywintypes.com_error as error:
 		if error.hresult == E_ABORT:
-			try:
-				task.check_canceled()
-			except Task.Canceled:
-				raise
+			task.check_canceled()
 		raise OSError(None, error.strerror, paths[0], error.hresult)
-	finally:
-		task.set_cancel_text(None)
-		pythoncom.CoUninitialize()
 
 
 def _prepare_path(path):
