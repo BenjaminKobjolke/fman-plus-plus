@@ -71,6 +71,13 @@ changed:
 From the network overview, **Open native file manager** (F10) opens Explorer's
 Network page. Inside `network://SERVER`, it opens `\\SERVER`.
 
+**Go up** (Backspace, Ctrl+Up) from a share root such as `\\SERVER\share` opens
+`network://SERVER`, the server's share list, with the cursor on `share`. Python
+cannot list a bare `\\SERVER`, so `LocalFileSystem.resolve` hands
+`file:////SERVER` to `network://`. It must test the long-path form
+`\\?\UNC\SERVER` that `as_os_path` produces, not `\\SERVER`. When it tested the
+short form, Go up from a share root silently did nothing.
+
 - **The browse-list walk no longer opens servers.** `NetworkFileSystem` only
   descends into containers (providers, domains/workgroups). It used to recurse
   into every resource it enumerated, so listing the root opened a connection to

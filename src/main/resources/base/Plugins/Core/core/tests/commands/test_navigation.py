@@ -74,6 +74,17 @@ class GoUpTest(TestCase):
 		self.assertEqual(['zip://C:/archive.zip'], pane.set_path_calls)
 		self.assertEqual(path, pane.cursor_url)
 
+	def test_unc_share_root_opens_server_with_cursor_on_share(self):
+		pane = self._pane('file:////SERVER/share')
+		set_path = pane.set_path
+		# LocalFileSystem.resolve hands a bare \\server to network://.
+		pane.set_path = lambda new_path, callback=None: set_path(
+			new_path.replace('file:////', 'network://'), callback
+		)
+		navigation.go_up(pane)
+		self.assertEqual(['network://SERVER'], pane.set_path_calls)
+		self.assertEqual('network://SERVER/share', pane.cursor_url)
+
 	def _pane(self, path):
 		pane = FakePane(url=path)
 		pane.path = path

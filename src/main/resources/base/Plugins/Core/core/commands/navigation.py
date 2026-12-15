@@ -84,7 +84,11 @@ def go_up(pane):
 			# Consider: The user is in zip:///Temp.zip and invokes GoUp.
 			# This takes us to file:///. We want to place the cursor at
 			# file:///Temp.zip. "Switch" schemes to make this happen:
-			cursor_dest = splitscheme(path_now)[0] + path
+			scheme_now = splitscheme(path_now)[0]
+			# From \\server\share (file:////server/share) to network://server:
+			is_unc = scheme_now == 'network://' and path.startswith('//')
+			cursor_path = path[2:] if is_unc else path
+			cursor_dest = scheme_now + cursor_path
 			try:
 				pane.place_cursor_at(cursor_dest)
 			except ValueError:

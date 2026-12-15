@@ -189,11 +189,12 @@ class LocalFileSystem(LocalTransfers, FileSystem):
 		if not self._isabs(path):
 			raise filenotfounderror(path)
 		if PLATFORM == 'Windows':
-			is_unc_server = path.startswith(r'\\') and '\\' not in path[2:]
-			if is_unc_server:
+			# as_os_path writes \\server as the long-path form \\?\UNC\server.
+			unc = path[8:] if path.startswith('\\\\?\\UNC\\') else None
+			if unc is not None and '\\' not in unc:
 				# Python can handle \\server\folder but not \\server. Defer to
 				# the network:// file system.
-				return 'network://' + path[2:]
+				return 'network://' + unc
 		p = Path(path)
 		try:
 			path = p.resolve(strict=True)

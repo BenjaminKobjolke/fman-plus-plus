@@ -27,6 +27,10 @@ class LocalFileSystemTest(TestCase):
 				isdir.assert_called_once_with(drive + '\\')
 				mkdir.assert_not_called()
 
+	@skipIf(PLATFORM != 'Windows', 'Skip Windows-only test')
+	def test_resolve_unc_server_defers_to_network(self):
+		self.assertEqual('network://SERVER', self._fs.resolve('//SERVER'))
+
 	def test_mkdir_root(self):
 		with self.assertRaises(FileExistsError):
 			self._fs.mkdir('C:' if PLATFORM == 'Windows' else '/')
