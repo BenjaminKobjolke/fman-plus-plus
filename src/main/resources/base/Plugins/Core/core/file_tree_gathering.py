@@ -258,7 +258,10 @@ class FileTreeGathering:
 		for task in tasks:
 			sources = getattr(task, 'transfer_sources', None)
 			if sources is None:
+				# A plain Task's args may be unhashable; they are few.
 				sources = getattr(task, '_args', ())
+			else:
+				sources = set(sources)
 			matched_items = [
 				item for src, _dest, item in transfers if src in sources
 			]
@@ -281,11 +284,8 @@ class FileTreeGathering:
 		return len(schemes) == 1 and 'file://' not in schemes
 	@staticmethod
 	def _unique_transfer_items(transfers):
-		items = []
-		for _src, _dest, item in transfers:
-			if all(item is not seen for seen in items):
-				items.append(item)
-		return items
+		# By identity: items are dicts, so not hashable.
+		return list({id(item): item for _src, _dest, item in transfers}.values())
 	def _handle_exception(self, message, is_last, exc):
 		if self._summary:
 			self._summary.mark_incomplete()

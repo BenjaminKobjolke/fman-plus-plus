@@ -273,8 +273,8 @@ class TransferRecordingTest(TestCase):
 			patch('core.commands.transfer.submit_task'),
 		):
 			command(dest_dir='file:///dest')
-		callback = copy_files.call_args.kwargs['on_file_done']
-		callback(self._SRC)
+		callback = copy_files.call_args.kwargs['on_files_done']
+		callback([self._SRC])
 		pane.deselect.assert_called_once_with([self._SRC])
 
 	def test_explicit_files_do_not_deselect_selection(self):
@@ -300,7 +300,7 @@ class TransferRecordingTest(TestCase):
 			patch('core.commands.transfer.submit_task'),
 		):
 			command(files=files, dest_dir='file:///dest')
-		self.assertIsNone(copy_files.call_args.kwargs['on_file_done'])
+		self.assertIsNone(copy_files.call_args.kwargs['on_files_done'])
 
 	def test_symlink_operations_are_not_recorded(self):
 		Symlink(Mock())._record_operation(

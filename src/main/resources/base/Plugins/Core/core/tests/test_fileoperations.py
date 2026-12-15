@@ -570,7 +570,7 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 		self._touch(join(dir_url, 'inside.txt'))
 		reported = []
 		task = CopyFiles([file_url, dir_url], self.dest, fs=self._fs,
-					 on_file_done=reported.append)
+					 on_files_done=reported.extend)
 		task._dialog = self._progress_dialog
 		task()
 		self._progress_dialog.verify_expected_dialogs_were_shown()
@@ -583,7 +583,7 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 		) as prepare_copy_batch:
 			task = CopyFiles(
 				[first, second], self.dest, fs=self._fs,
-				on_file_done=reported.append
+				on_files_done=reported.extend
 			)
 			task._should_batch_transfers = lambda: True
 			task._dialog = self._progress_dialog
@@ -613,7 +613,7 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 		with patch.object(backend, 'copy', side_effect=copy_or_fail):
 			task = CopyFiles(
 				[first, second, third], self.dest, fs=self._fs,
-				on_file_done=reported.append
+				on_files_done=reported.extend
 			)
 			if batch:
 				task._should_batch_transfers = lambda: True
@@ -635,7 +635,7 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 		self._expect_overwrite('second.txt', OverwriteChoice.SKIP)
 		reported = []
 		task = CopyFiles([first, second], self.dest, fs=self._fs,
-					 on_file_done=reported.append)
+					 on_files_done=reported.extend)
 		task._dialog = self._progress_dialog
 		task()
 		self._progress_dialog.verify_expected_dialogs_were_shown()
@@ -649,7 +649,7 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 		self._expect_overwrite('inside.txt', OverwriteChoice.SKIP)
 		reported = []
 		task = CopyFiles([src_dir], self.dest, fs=self._fs,
-					 on_file_done=reported.append)
+					 on_files_done=reported.extend)
 		task._dialog = self._progress_dialog
 		task()
 		self._progress_dialog.verify_expected_dialogs_were_shown()

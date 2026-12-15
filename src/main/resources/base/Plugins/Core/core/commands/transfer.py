@@ -264,17 +264,17 @@ class Copy(_TreeCommand):
 		return TransferSummary(verb)
 
 	def _call(self, files, dest_dir, dest_name=None):
-		on_file_done = self._deselect if \
+		on_files_done = self._deselect if \
 			self._files_from_selection and deselect_after_transfer_enabled() \
 			else None
 		operation = CopyFiles(
-			files, dest_dir, dest_name, on_file_done=on_file_done,
+			files, dest_dir, dest_name, on_files_done=on_files_done,
 			summary=getattr(self, '_transfer_summary', None)
 		)
 		submit_task(operation)
 		return operation
-	def _deselect(self, url):
-		self.pane.deselect([url])
+	def _deselect(self, urls):
+		self.pane.deselect(urls)
 	def _call_elevated(self, files, dest_dir, dest_name):
 		return elevation.copy(files, dest_dir, dest_name)
 	def _record_operation(self, transfers, destinations_that_existed):

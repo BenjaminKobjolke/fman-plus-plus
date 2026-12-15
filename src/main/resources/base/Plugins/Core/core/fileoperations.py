@@ -29,7 +29,7 @@ class FileTreeOperation(FileTreeGathering, Task):
 
 	def __init__(
 		self, descr_verb, files, dest_dir, dest_name=None, fs=fman.fs,
-		on_file_done=None, summary=None
+		on_files_done=None, summary=None
 	):
 		if dest_name and len(files) > 1:
 			raise ValueError(
@@ -62,7 +62,7 @@ class FileTreeOperation(FileTreeGathering, Task):
 		self.renamed_dests = {}
 		self._ignore_exceptions = False
 		self._completion = TransferCompletion(
-			on_file_done or (lambda url: None)
+			on_files_done or (lambda urls: None)
 		)
 		self._skipped_errors = SkippedErrors()
 		self._failed_transfers = FailedTransfers()
@@ -159,7 +159,7 @@ class FileTreeOperation(FileTreeGathering, Task):
 		workers.start()
 		workers.join()
 	# Retried tasks must be safe to run twice. A file that fails once and then
-	# succeeds remains incomplete for TransferCompletion, so on_file_done is not
+	# succeeds remains incomplete for TransferCompletion, so on_files_done is not
 	# called.
 	def _retry_failed(self):
 		failures = self._failed_transfers.take()

@@ -133,6 +133,9 @@ class FileListView(
 	def select(self, file_urls, ignore_errors=False):
 		if isinstance(file_urls, str):
 			raise ValueError('It should be select([file]) not select(file).')
+		self._change_rows(file_urls, QISM.Select, ignore_errors)
+	def _change_rows(self, file_urls, action, ignore_errors):
+		# One selectionChanged for all rows: a copy can deselect thousands.
 		model, selection = self.model(), QItemSelection()
 		last_col = model.columnCount() - 1
 		first = last = None
@@ -155,14 +158,13 @@ class FileListView(
 			if first is not None:
 				selection.select(model.index(first, 0), model.index(last, last_col))
 			if selection:
-				self.selectionModel().select(selection, QISM.Select | QISM.Rows)
+				self.selectionModel().select(selection, action | QISM.Rows)
 	def deselect(self, file_urls, ignore_errors=False):
 		if isinstance(file_urls, str):
 			raise ValueError(
 				'It should be deselect([file]) not deselect(file).'
 			)
-		for url in file_urls:
-			self._change_selection(url, QISM.Deselect, ignore_errors)
+		self._change_rows(file_urls, QISM.Deselect, ignore_errors)
 	def _change_selection(self, file_url, action, ignore_errors=False):
 		try:
 			row = self.model().find(file_url)

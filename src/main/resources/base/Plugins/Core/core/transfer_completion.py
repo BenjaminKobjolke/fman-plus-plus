@@ -3,8 +3,10 @@ from threading import Lock
 
 
 class TransferCompletion:
-	def __init__(self, on_item_done):
-		self._on_item_done = on_item_done
+	def __init__(self, on_items_done):
+		# Called with a list: one batch task can finish thousands of items, and
+		# each call may wait for the GUI thread.
+		self._on_items_done = on_items_done
 		self._lock = Lock()
 		self._current = None
 		self._tasks = {}
@@ -40,7 +42,7 @@ class TransferCompletion:
 				self._current = None
 			url = self._take_ready(item)
 		if url is not None:
-			self._on_item_done(url)
+			self._on_items_done([url])
 
 	def task_finished(self, task, succeeded):
 		with self._lock:
@@ -53,8 +55,8 @@ class TransferCompletion:
 				url = self._take_ready(item)
 				if url is not None:
 					urls.append(url)
-		for url in urls:
-			self._on_item_done(url)
+		if urls:
+			self._on_items_done(urls)
 
 	@staticmethod
 	def _take_ready(item):

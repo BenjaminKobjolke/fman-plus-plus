@@ -23,7 +23,7 @@ class TransferCompletionTest(TestCase):
 		completion.task_finished(first_task, True)
 
 		self.assertEqual(2, on_item_done.call_count)
-		self.assertEqual(['other', 'first'], [
+		self.assertEqual([['other'], ['first']], [
 			call.args[0] for call in on_item_done.call_args_list
 		])
 
@@ -37,14 +37,14 @@ class TransferCompletionTest(TestCase):
 
 		on_item_done.assert_not_called()
 		completion.end_item()
-		on_item_done.assert_called_once_with('item')
+		on_item_done.assert_called_once_with(['item'])
 
 	def test_item_without_tasks_fires_when_gathering_ends(self):
 		on_item_done = Mock()
 		completion = TransferCompletion(on_item_done)
 		completion.begin_item('empty')
 		completion.end_item()
-		on_item_done.assert_called_once_with('empty')
+		on_item_done.assert_called_once_with(['empty'])
 
 	def test_failed_task_keeps_its_item_selected(self):
 		on_item_done = Mock()
@@ -60,7 +60,7 @@ class TransferCompletionTest(TestCase):
 		completion.task_finished(failed_task, False)
 		completion.task_finished(successful_task, True)
 
-		on_item_done.assert_called_once_with('successful')
+		on_item_done.assert_called_once_with(['successful'])
 
 	def test_marked_incomplete_item_does_not_fire(self):
 		on_item_done = Mock()
@@ -80,3 +80,16 @@ class TransferCompletionTest(TestCase):
 		completion.task_finished(task, True)
 
 		on_item_done.assert_not_called()
+
+	def test_one_task_for_many_items_reports_them_in_one_call(self):
+		on_items_done = Mock()
+		completion = TransferCompletion(on_items_done)
+		batch_task = object()
+		items = [completion.begin_item(url) for url in ('a', 'b', 'c')]
+		completion.add_task_for_items(batch_task, items)
+		for item in items:
+			completion.end_item_record(item)
+
+		completion.task_finished(batch_task, True)
+
+		on_items_done.assert_called_once_with(['a', 'b', 'c'])

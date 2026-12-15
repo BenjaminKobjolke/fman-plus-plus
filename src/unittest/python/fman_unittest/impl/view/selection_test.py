@@ -52,6 +52,14 @@ class FileListSelectionTest(TestCase):
 		)
 		changed.assert_called_once()
 
+	def test_deselecting_many_urls_emits_once(self):
+		self.view.select(['first', 'second', 'third', 'fourth', 'fifth'])
+		changed = Mock()
+		self.view.selectionModel().selectionChanged.connect(changed)
+		self.view.deselect(['first', 'second', 'unknown', 'fourth'], ignore_errors=True)
+		self.assertEqual(['third', 'fifth'], self.view.get_selected_files())
+		changed.assert_called_once()
+
 	def test_unknown_url_keeps_earlier_selection(self):
 		with self.assertRaises(ValueError):
 			self.view.select(['first', 'unknown'])
