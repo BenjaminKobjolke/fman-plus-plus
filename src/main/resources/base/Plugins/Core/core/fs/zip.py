@@ -7,7 +7,7 @@ from core.util import filenotfounderror
 from datetime import datetime
 from fman import PLATFORM, load_json, Task
 from fman.fs import FileSystem
-from fman.url import as_url, as_os_path, splitscheme, as_human_readable
+from fman.url import as_url, as_os_path, splitscheme, as_human_readable, normalize
 from io import UnsupportedOperation, FileIO, BufferedReader, TextIOWrapper
 from os.path import join, dirname
 from pathlib import PurePosixPath, Path
@@ -62,9 +62,12 @@ class _7ZipFileSystem(FileSystem):
 	def resolve(self, path):
 		parts, candidates = self._archive_components(path)
 		if any(not os.path.isdir('/'.join(parts[:index + 1])) for index in candidates):
-			if not self.exists(path):
+			if self._split(path)[1]:
+				# Listing cache, not exists(): that starts one 7-Zip per call.
+				self._query_info_attr(path, 'is_dir', True)
+			elif not self.exists(path):
 				raise FileNotFoundError(self.scheme + path)
-			return super().resolve(path)
+			return normalize(self.scheme + path)
 		return self._fs.resolve(as_url(path))
 	def iterdir(self, path):
 		path_in_zip = self._split(path)[1]

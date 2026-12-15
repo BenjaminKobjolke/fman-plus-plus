@@ -867,6 +867,21 @@ class ZipFileSystemTest(TestCase):
 	def test_resolve_nonexistent_file(self):
 		with self.assertRaises(FileNotFoundError):
 			self._fs.resolve('non-existent')
+	def test_resolve_listed_entry_starts_no_7zip(self):
+		# Copy checks every selected file with resolve(...): one 7-Zip per call
+		# took minutes for 1470 files.
+		file_path = self._path('ZipFileTest/file.txt')
+		list(self._fs.iterdir(self._path('ZipFileTest')))
+		with patch.object(
+			zip_module, '_7zip', side_effect=AssertionError('7-Zip started')
+		):
+			self.assertEqual('zip://' + file_path, self._fs.resolve(file_path))
+	def test_resolve_nonexistent_path_in_zip(self):
+		with self.assertRaises(FileNotFoundError):
+			self._fs.resolve(self._path('ZipFileTest/nonexistent.txt'))
+	def test_resolve_dir_in_zip(self):
+		dir_path = self._path('ZipFileTest/Directory')
+		self.assertEqual('zip://' + dir_path, self._fs.resolve(dir_path))
 	def _expect_iterdir_result(self, path_in_zip, expected_contents):
 		full_path = self._path(path_in_zip)
 		self.assertEqual(
