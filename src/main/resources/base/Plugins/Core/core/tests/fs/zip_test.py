@@ -265,7 +265,7 @@ class ZipFileSystemTest(TestCase):
 				list(names), [Path(path).read_text() for path in destinations]
 			)
 			self.assertEqual(2, len(tasks[0].transfer_sources))
-	def test_prepare_move_batch_extracts_once_and_deletes_each_successful_source(self):
+	def test_prepare_move_batch_extracts_once_and_deletes_with_one_7zip_call(self):
 		with TemporaryDirectory() as tmp_dir:
 			archive = os.path.join(tmp_dir, 'solid.7z')
 			names = ('one.txt', 'two.txt')
@@ -275,15 +275,7 @@ class ZipFileSystemTest(TestCase):
 				for name in names
 			]
 			filesystem = MagicMock(spec=FileSystem)
-			calls = []
-			def move(src_url, dst_url):
-				dst_path = as_os_path(dst_url)
-				Path(dst_path).parent.mkdir(parents=True, exist_ok=True)
-				os.replace(as_os_path(src_url), dst_path)
-				calls.append(('move', dst_url))
-			filesystem.move.side_effect = move
-			filesystem.exists.side_effect = lambda _url: True
-			filesystem.delete.side_effect = lambda url: calls.append(('delete', url))
+			deleted = []
 			class Process:
 				def __init__(self, args):
 					self.args = args
@@ -292,12 +284,14 @@ class ZipFileSystemTest(TestCase):
 					list_file = next(
 						arg[1:] for arg in self.args if arg.startswith('@')
 					)
+					listed = Path(list_file).read_text(encoding='utf-8').splitlines()
+					if self.args[0] == 'd':
+						deleted.append(listed)
+						return self
 					output_dir = next(
 						arg[2:] for arg in self.args if arg.startswith('-o')
 					)
-					for name in Path(list_file).read_text(
-						encoding='utf-8'
-					).splitlines():
+					for name in listed:
 						Path(output_dir, name).write_text(name)
 					return self
 				def __exit__(self, *args):
@@ -306,16 +300,41 @@ class ZipFileSystemTest(TestCase):
 			with patch.object(
 				zip_module, '_7zip',
 				side_effect=lambda command, **kwargs: Process(command)
-			) as run_7zip:
+			) as run_7zip, patch.object(fs, 'notify_file_changed') as archive_changed:
 				tasks = fs.prepare_move_batch(transfers)
 				self.assertEqual(1, len(tasks))
 				tasks[0]()
-			self.assertEqual(1, run_7zip.call_count)
+			# One extraction and one deletion, not one 7-Zip per moved entry:
+			self.assertEqual(2, run_7zip.call_count)
+			self.assertEqual([list(names)], deleted)
 			self.assertEqual(2, len(tasks[0].transfer_sources))
-			self.assertEqual([
-				('move', transfers[0][1]), ('delete', transfers[0][0]),
-				('move', transfers[1][1]), ('delete', transfers[1][0]),
-			], calls)
+			self.assertEqual(['one.txt', 'two.txt'], [
+				Path(as_os_path(dst)).read_text() for _src, dst in transfers
+			])
+			# One reload per pane, not one blocking update per file:
+			filesystem.move.assert_not_called()
+			filesystem.delete.assert_not_called()
+			filesystem.notify_file_changed.assert_called_once_with(as_url(tmp_dir))
+			archive_changed.assert_called_once_with(archive.replace(os.sep, '/'))
+	def test_move_batch_keeps_archive_entries_when_extraction_fails(self):
+		with TemporaryDirectory() as tmp_dir:
+			transfers, filesystem, _dirs, _track = (
+				self._batch_extract_test_setup(tmp_dir)
+			)
+			class FailedProcess:
+				stdout_lines = []
+				def __enter__(self):
+					return self
+				def __exit__(self, *args):
+					raise zip_module._7zipError(2, ['x'], 'failed')
+			with patch.object(
+				zip_module, '_7zip', return_value=FailedProcess()
+			) as run_7zip:
+				task = filesystem.prepare_move_batch(transfers)[0]
+				with self.assertRaises(zip_module._7zipError):
+					task()
+			# Only the failed extraction ran; no `7z d`:
+			self.assertEqual(1, run_7zip.call_count)
 	def _batch_extract_test_setup(self, tmp_dir):
 		archive = os.path.join(tmp_dir, 'solid.7z')
 		transfers = [
@@ -867,6 +886,22 @@ class ZipFileSystemTest(TestCase):
 	def test_resolve_nonexistent_file(self):
 		with self.assertRaises(FileNotFoundError):
 			self._fs.resolve('non-existent')
+	def test_move_batch_moves_entries_out_of_real_archive(self):
+		with TemporaryDirectory() as out_dir:
+			names = ('file.txt', 'Directory')
+			transfers = [
+				(self._url('ZipFileTest/' + name), as_url(os.path.join(out_dir, name)))
+				for name in names
+			]
+			for task in self._fs.prepare_move_batch(transfers):
+				task()
+			self.assertEqual(set(names), set(os.listdir(out_dir)))
+			self.assertTrue(os.path.exists(
+				os.path.join(out_dir, 'Directory', 'Subdirectory', 'file 3.txt')
+			))
+			self._expect_iterdir_result(
+				'ZipFileTest', {'Empty directory', 'ça va.txt'}
+			)
 	def test_resolve_listed_entry_starts_no_7zip(self):
 		# Copy checks every selected file with resolve(...): one 7-Zip per call
 		# took minutes for 1470 files.

@@ -415,7 +415,7 @@ class Extract(_7zipTaskWithProgress):
 					pass
 
 class ExtractBatch(_7zipTaskWithProgress):
-	def __init__(self, fman_fs, zip_path, paths, remove_sources=False):
+	def __init__(self, fman_fs, zip_path, paths, remove_sources=None):
 		sources = [src_url for _path, _dst, src_url in paths]
 		super().__init__(
 			'Extracting ' + _basename(zip_path, paths[0][0]), size=100
@@ -458,18 +458,13 @@ class ExtractBatch(_7zipTaskWithProgress):
 					continue
 				if password is not None:
 					archive_password.remember_password(self._zip_path, password)
-				for index, (path_in_zip, dst_ospath, src_url) in enumerate(self._paths):
-					self.check_canceled()
-					src_ospath = os.path.join(tmp_dir.name, *path_in_zip.split('/'))
-					dst_url = as_url(dst_ospath)
-					self._fman_fs.move(as_url(src_ospath), dst_url)
-					if self._remove_sources:
-						if not self._fman_fs.exists(dst_url):
-							raise OSError(
-								'Copy completed but the destination is missing; '
-								'the source was kept.'
-							)
-						self._fman_fs.delete(src_url)
+				with zip_batch.extracted_moves(
+					self._fman_fs, self._remove_sources
+				) as move:
+					for path_in_zip, dst_ospath, _src_url in self._paths:
+						self.check_canceled()
+						src = os.path.join(tmp_dir.name, *path_in_zip.split('/'))
+						move(src, dst_ospath, path_in_zip)
 				return
 			finally:
 				try:
