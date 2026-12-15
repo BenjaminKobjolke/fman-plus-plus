@@ -1098,8 +1098,7 @@ only the left folder.
 
 The native Properties readout reports each window's rectangle and screen index,
 the fman window and pane rectangles, and each selected cursor row. Compare the
-Properties window top with the cursor-row bottom, confirm successive windows
-are offset by 30 pixels, and check that each rectangle stays inside the screen's
+Properties window top with the cursor-row bottom, and check that each rectangle stays inside the screen's
 available area and has the same screen index as fman. `screenshot --screen`
 draws fman's own windows and Properties windows over the desktop in their real
 stacking order, even when other programs cover them; other programs' windows
@@ -1154,8 +1153,12 @@ tools\fman_ui.bat close
 ```
 
 For the three-file case, toggle the current file, move down and toggle twice;
-the readout should show three
-Properties windows. For the bottom-edge case, use the screen's
+the readout should show one combined Properties window titled
+`<first file>, ... Properties` (Windows' `SHMultiFileProperties`; one dialog
+per file crashed fman with 10,000 selected). For a large selection, launch with
+`--large 10000`, select all and expect the window after about 15 seconds;
+fman stops placing it after 3 seconds, so it may appear at Windows' default
+position. For the bottom-edge case, use the screen's
 `available_geometry` from `native-windows` to calculate the `--y` value so the
 fman window bottom meets the available bottom using its actual height from the
 readout, then move the cursor to the end.
