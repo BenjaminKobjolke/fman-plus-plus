@@ -191,6 +191,13 @@ class ProgressDialog(QProgressDialog):
 		result = self.parent().show_quicksearch(suggest)
 		if result and result[1]:
 			result[1]()
+	def focusNextPrevChild(self, next):
+		# Tab leaves a non-modal dialog for the panes, closing the cycle that
+		# SwitchPanes opens. Shift+Tab still moves between the buttons.
+		if next and not self.isModal() and self.parent() is not None:
+			self.parent().focus_first_pane()
+			return True
+		return super().focusNextPrevChild(next)
 	def showEvent(self, e):
 		self._tool_windows.shown(self)
 		self._update()

@@ -81,6 +81,18 @@ class WorkersLabelTest(TestCase):
 		dialog = self._dialog(parent)
 		self._open_palette(dialog)
 		self.assertIsNone(parent.palette._get_items)
+	def test_tab_returns_focus_to_the_panes(self):
+		parent = _PaneFocusParent()
+		dialog = self._dialog(parent)
+		QTest.keyClick(dialog._cancel_button, Qt.Key_Tab)
+		self.assertEqual(1, parent.focused)
+	def test_tab_stays_in_a_modal_dialog(self):
+		parent = _PaneFocusParent()
+		dialog = self._dialog(
+			parent, ToolWindowOptions(True, False, None)
+		)
+		QTest.keyClick(dialog._cancel_button, Qt.Key_Tab)
+		self.assertEqual(0, parent.focused)
 
 	def test_keeps_focus_is_modal_and_wins_over_minimizable(self):
 		dialog = self._dialog(options=ToolWindowOptions(True, True, None))
@@ -455,6 +467,13 @@ class _PaletteParent(QWidget):
 		super().__init__()
 		self.palette = _FakePalette(choice)
 		self.show_quicksearch = self.palette.show
+
+class _PaneFocusParent(QWidget):
+	def __init__(self):
+		super().__init__()
+		self.focused = 0
+	def focus_first_pane(self):
+		self.focused += 1
 
 class _OverwriteParent(QWidget):
 	def __init__(self):

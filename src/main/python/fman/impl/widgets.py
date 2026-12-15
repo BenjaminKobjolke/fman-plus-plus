@@ -959,6 +959,21 @@ class MainWindow(QMainWindow):
 		return dialog
 	def get_tool_windows(self):
 		return self._tool_windows
+	@run_in_main_thread
+	def focus_progress_dialog(self):
+		dialogs = [
+			dialog for dialog in self.findChildren(ProgressDialog)
+			if dialog.isVisible() and not dialog.isModal()
+		]
+		if not dialogs:
+			return False
+		dialogs[-1].raise_()
+		dialogs[-1].activateWindow()
+		return True
+	def focus_first_pane(self):
+		self.raise_()
+		self.activateWindow()
+		next(pane for pane in self._panes if pane.isVisible()).focus()
 	def get_transfer_queue(self):
 		return self._transfer_queue
 	@run_in_main_thread

@@ -37,6 +37,11 @@ class SwitchPanes(DirectoryPaneCommand):
 	def __call__(self, pane_index=None):
 		if pane_index is None:
 			pane = get_opposite_pane(self.pane)
+			panes = self.pane.window.get_panes()
+			# After the last visible pane, Tab visits an open progress dialog.
+			wraps = panes.index(pane) == 0 or not pane._widget.isVisible()
+			if wraps and self.pane.window._widget.focus_progress_dialog():
+				return
 		else:
 			panes = self.pane.window.get_panes()
 			if pane_index >= len(panes):

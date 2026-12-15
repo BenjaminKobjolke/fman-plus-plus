@@ -12,6 +12,17 @@ are separate and described in [ROBOCOPY.md](ROBOCOPY.md).
 Core copy and move progress dialogs can be minimized with `–` and restored
 from their status bar icon.
 
+Tab reaches an open progress dialog that does not block the window. From the
+last visible pane, or from the only pane in single-pane mode, Tab focuses the
+dialog instead of going back to the first pane. Tab in the dialog returns to
+the first visible pane, and Shift+Tab moves between its buttons. Without such
+a dialog, Tab only switches panes. A dialog that blocks the window
+(`keeps_focus`) already has the focus and is not part of this cycle.
+`SwitchPanes` in `core/commands/pane_view.py` calls
+`MainWindow.focus_progress_dialog()`. The way back is
+`ProgressDialog.focusNextPrevChild()`, which calls
+`MainWindow.focus_first_pane()`.
+
 ## Drag and drop
 
 On Windows, dragging files within the same drive moves them; dragging to another

@@ -28,6 +28,11 @@ class _FakeWidget:
 class _FakeWindowWidget:
 	def __init__(self):
 		self.title = ''
+		self.has_progress_dialog = False
+		self.progress_dialog_focused = False
+	def focus_progress_dialog(self):
+		self.progress_dialog_focused = self.has_progress_dialog
+		return self.has_progress_dialog
 	def setWindowTitle(self, title):
 		self.title = title
 
@@ -94,6 +99,28 @@ class SwitchPanesTest(TestCase):
 		SwitchPanes(active)(pane_index=2)
 		self.assertFalse(active.focused)
 		self.assertFalse(other.focused)
+	def test_last_pane_switches_to_open_progress_dialog(self):
+		window, first, last = _two_pane_window()
+		window._widget.has_progress_dialog = True
+		SwitchPanes(last)()
+		self.assertTrue(window._widget.progress_dialog_focused)
+		self.assertFalse(first.focused)
+	def test_first_pane_switches_to_next_pane_despite_progress_dialog(self):
+		window, first, last = _two_pane_window()
+		window._widget.has_progress_dialog = True
+		SwitchPanes(first)()
+		self.assertTrue(last.focused)
+		self.assertFalse(window._widget.progress_dialog_focused)
+	def test_single_pane_mode_switches_to_open_progress_dialog(self):
+		window, active, other = _two_pane_window()
+		ShowOnlyActivePane(active)()
+		window._widget.has_progress_dialog = True
+		SwitchPanes(active)()
+		self.assertTrue(window._widget.progress_dialog_focused)
+	def test_last_pane_wraps_to_first_without_progress_dialog(self):
+		window, first, last = _two_pane_window()
+		SwitchPanes(last)()
+		self.assertTrue(first.focused)
 
 class AddPaneTest(TestCase):
 	def test_adds_pane_at_current_path_and_focuses_it(self):
