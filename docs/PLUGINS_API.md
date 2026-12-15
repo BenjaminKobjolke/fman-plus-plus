@@ -431,6 +431,10 @@ when nothing is selected, or `[]` when neither is available.
 `DirectoryPaneCommand.get_chosen_files()` remains available and returns the
 same result.
 
+The file list keeps its selected URLs until the selection or its rows change,
+so repeated `get_selected_files()` calls (for example from many commands'
+`is_visible()`) are cheap. Each call returns a new list that you may modify.
+
 ## Putting your own widget in a pane
 
 A pane can show **any `QWidget`** in place of its file list. This is what the

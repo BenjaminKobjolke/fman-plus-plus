@@ -57,6 +57,9 @@ class FileListView(
 		install_scrollbar_below_header(self)
 		self.setContextMenuPolicy(Qt.DefaultContextMenu)
 		self._urls_being_loaded = []
+		# Commands' is_visible() read the selection once per palette entry;
+		# rebuilding 10,000 URLs each time stalled the GUI thread.
+		self._selected_files = None
 		self._loading_text = ''
 		# Every background the theme places, plus this pane's position in
 		# the window. Both are needed at paint time rather than only the
@@ -169,8 +172,12 @@ class FileListView(
 		else:
 			self.selectionModel().select(row, action | QISM.Rows)
 	def get_selected_files(self):
-		indexes = self.selectionModel().selectedRows(column=0)
-		return [self.model().url(index) for index in indexes]
+		if self._selected_files is None:
+			indexes = self.selectionModel().selectedRows(column=0)
+			self._selected_files = [self.model().url(index) for index in indexes]
+		return list(self._selected_files)
+	def _forget_selected_files(self, *_):
+		self._selected_files = None
 	def get_file_under_cursor(self):
 		index = self.currentIndex()
 		if index.isValid():
@@ -201,13 +208,26 @@ class FileListView(
 		if old_model:
 			self._disconnect_signals(old_model)
 		super().setModel(model)
+		self._forget_selected_files()
 		self._connect_signals(model)
+		self.selectionModel().selectionChanged.connect(self._forget_selected_files)
 	def _connect_signals(self, model):
 		model.sort_order_changed.connect(self._on_sort_order_changed)
 		model.transaction_ended.connect(self._on_transaction_ended)
+		for signal in self._row_signals(model):
+			signal.connect(self._forget_selected_files)
 	def _disconnect_signals(self, model):
 		model.sort_order_changed.disconnect(self._on_sort_order_changed)
 		model.transaction_ended.disconnect(self._on_transaction_ended)
+		for signal in self._row_signals(model):
+			signal.disconnect(self._forget_selected_files)
+	def _row_signals(self, model):
+		# Qt drops removed rows from the selection without selectionChanged;
+		# layoutChanged reorders the selected rows.
+		return (
+			model.modelReset, model.layoutChanged, model.rowsInserted,
+			model.rowsRemoved
+		)
 	def _on_sort_order_changed(self, column, order):
 		self.sortByColumn(column, order)
 	def _on_transaction_ended(self):

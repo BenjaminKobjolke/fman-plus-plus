@@ -37,6 +37,10 @@ When a pane has selected files or folders, Core shows a summary such as
 no selection, the summary is empty. File sizes are added by default; selected
 folders are counted but their contents are not scanned.
 
+With more than 500 selected entries, Core measures in the background so
+Ctrl+A stays responsive. Until it finishes, the summary shows every entry as a
+file followed by `calculating...`, for example `10000 files selected, calculating...`.
+
 The summary location is saved in `Core Settings.json` as
 `selection_summary_location`. It defaults to `pane`; the other values are
 `window` and `both`. Run **Toggle selection summary location** to cycle through

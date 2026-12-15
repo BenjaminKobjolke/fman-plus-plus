@@ -56,6 +56,42 @@ class SelectionSummaryListenerTest(TestCase):
 			)
 		self.pane.set_idle_status_message.assert_called_once()
 
+	def test_large_selection_is_measured_off_the_gui_thread(self):
+		urls = ['file://C:/f%d' % i for i in range(501)]
+		self.pane.get_selected_files.return_value = urls
+		with (
+			patch(
+				'core.commands.selection_summary.measure',
+				return_value=SelectionStats(501, 0, 5010),
+			) as measure,
+			patch(
+				'core.commands.selection_summary.get_folder_sizes_enabled',
+				return_value=False,
+			),
+			patch('core.commands.selection_summary.Thread') as thread,
+			patch(
+				'core.commands.selection_summary.format_summary',
+				side_effect=lambda stats: stats,
+			),
+			patch(
+				'core.commands.selection_summary.get_summary_location',
+				return_value=SelectionSummaryLocation.PANE,
+			),
+		):
+			self.listener.on_selection_changed()
+			measure.assert_not_called()
+			self.pane.set_idle_status_message.assert_called_once_with(
+				SelectionStats(501, 0, None, calculating=True),
+				pane_line=True, status_bar=False,
+			)
+			kwargs = thread.call_args.kwargs
+			kwargs['target'](*kwargs['args'])
+		self.assertEqual(urls, measure.call_args.args[0])
+		self.assertFalse(measure.call_args.kwargs['recursive'])
+		self.pane.set_idle_status_message.assert_called_with(
+			SelectionStats(501, 0, 5010), pane_line=True, status_bar=False,
+		)
+
 
 class SelectionSummaryCommandsTest(TestCase):
 	def test_location_command_cycles_setting_and_reports_new_location(self):

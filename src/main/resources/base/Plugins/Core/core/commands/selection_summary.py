@@ -1,4 +1,5 @@
 """Selection summary listener and settings commands."""
+from dataclasses import replace
 from threading import Thread
 
 from core.selection_summary import (
@@ -20,6 +21,8 @@ __all__ = [
 	'ToggleSelectionSummaryLocation',
 	'ToggleSelectionFolderSizes',
 ]
+
+_SYNC_MEASURE_LIMIT = 500
 
 
 class SelectionSummaryListener(DirectoryPaneListener):
@@ -44,28 +47,33 @@ class SelectionSummaryListener(DirectoryPaneListener):
 		self._generation += 1
 		generation = self._generation
 		selected_urls = list(self.pane.get_selected_files())
-		stats = measure(selected_urls)
-		if get_folder_sizes_enabled() and stats.folder_count:
-			self._apply_measurement(
-				generation,
-				SelectionStats(
-					stats.file_count, stats.folder_count,
-					stats.size_bytes, calculating=True,
-				),
+		recursive = get_folder_sizes_enabled()
+		if len(selected_urls) > _SYNC_MEASURE_LIMIT:
+			# Thousands of size queries on the GUI thread made Ctrl+A lag.
+			placeholder = SelectionStats(len(selected_urls), 0, None)
+			self._measure_in_thread(
+				generation, selected_urls, recursive, placeholder,
 			)
-			Thread(
-				target=self._measure_folders,
-				args=(generation, selected_urls),
-				name='selection-summary',
-				daemon=True,
-			).start()
+			return
+		stats = measure(selected_urls)
+		if recursive and stats.folder_count:
+			self._measure_in_thread(generation, selected_urls, recursive, stats)
 		else:
 			self._apply_measurement(generation, stats)
 
-	def _measure_folders(self, generation, selected_urls):
+	def _measure_in_thread(self, generation, selected_urls, recursive, shown):
+		self._apply_measurement(generation, replace(shown, calculating=True))
+		Thread(
+			target=self._measure,
+			args=(generation, selected_urls, recursive),
+			name='selection-summary',
+			daemon=True,
+		).start()
+
+	def _measure(self, generation, selected_urls, recursive):
 		stats = measure(
 			selected_urls,
-			recursive=True,
+			recursive=recursive,
 			is_cancelled=lambda: generation != self._generation,
 		)
 		self._apply_measurement(generation, stats)

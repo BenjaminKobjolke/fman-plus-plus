@@ -14,13 +14,22 @@ class SelectionModel(QStandardItemModel):
 
 	def __init__(self):
 		super().__init__(5, 2)
+		self.urls = ['first', 'second', 'third', 'fourth', 'fifth']
+		self.url_calls = 0
 
 	def find(self, url):
 		try:
-			row = {'first': 0, 'second': 1, 'third': 2, 'fourth': 3, 'fifth': 4}[url]
-			return self.index(row, 0)
-		except KeyError:
-			raise ValueError(url)
+			return self.index(self.urls.index(url), 0)
+		except ValueError:
+			raise ValueError(url) from None
+
+	def url(self, index):
+		self.url_calls += 1
+		return self.urls[index.row()]
+
+	def removeRow(self, row, parent=None):
+		del self.urls[row]
+		return super().removeRow(row)
 
 
 class FileListSelectionTest(TestCase):
@@ -53,3 +62,23 @@ class FileListSelectionTest(TestCase):
 	def test_string_is_rejected(self):
 		with self.assertRaises(ValueError):
 			self.view.select('first')
+
+	def test_selected_files_are_built_once_per_selection(self):
+		self.view.select(['first', 'third'])
+		self.assertEqual(['first', 'third'], self.view.get_selected_files())
+		calls = self.view.model().url_calls
+		self.view.get_selected_files().append('mutated')
+		self.assertEqual(['first', 'third'], self.view.get_selected_files())
+		self.assertEqual(calls, self.view.model().url_calls)
+
+	def test_selection_change_refreshes_selected_files(self):
+		self.view.select(['first'])
+		self.view.get_selected_files()
+		self.view.select(['fifth'])
+		self.assertEqual(['first', 'fifth'], self.view.get_selected_files())
+
+	def test_removed_row_refreshes_selected_files(self):
+		self.view.select(['first', 'third'])
+		self.view.get_selected_files()
+		self.view.model().removeRow(0)
+		self.assertEqual(['third'], self.view.get_selected_files())
