@@ -94,6 +94,24 @@ class PackHereTest(TestCase):
 			self.mocks['show_input'].call_args.args[1]
 		)
 		self.mocks['get_opposite_pane'].assert_not_called()
+	def test_unsupported_extension_reopens_input_with_extension_selected(self):
+		self.mocks['_get_handler_for_archive'].side_effect = [None, 'zip://']
+		self.mocks['show_input'].side_effect = [
+			r'C:\source\a.7zip', r'C:\source\a.zip'
+		]
+		self.command()
+		self.assertIn('.7zip', self.mocks['show_alert'].call_args.args[0])
+		retry = self.mocks['show_input'].call_args_list[1].args
+		self.assertEqual((r'C:\source\a.7zip', 11, 16), retry[1:4])
+		self.mocks['submit_task'].assert_called_once()
+	def test_cancel_after_unsupported_extension_packs_nothing(self):
+		self.mocks['_get_handler_for_archive'].return_value = None
+		self.mocks['show_input'].side_effect = [r'C:\source\a', None]
+		self.command()
+		self.assertIn("'a'", self.mocks['show_alert'].call_args.args[0])
+		retry = self.mocks['show_input'].call_args_list[1].args
+		self.assertEqual((r'C:\source\a', 11, 11), retry[1:4])
+		self.mocks['submit_task'].assert_not_called()
 	def test_aliases(self):
 		self.assertEqual(('Pack here', 'Compress here'), PackHere.aliases)
 
@@ -175,15 +193,18 @@ class PackWithPasswordTest(TestCase):
 	def test_unsupported_destination_filesystem_is_refused(self):
 		self.mocks['resolve'].side_effect = None
 		self.mocks['resolve'].return_value = 'ftp://host/dir'
-		self._run('file://C:/dest/archive.7z')
-		self.mocks['show_alert'].assert_called_once()
-		self.mocks['mkdir'].assert_not_called()
-		self.mocks['submit_task'].assert_not_called()
+		self._assert_refused_and_reopened_with_folder_selected()
 	def test_missing_destination_folder_is_refused(self):
 		self.mocks['resolve'].side_effect = FileNotFoundError
-		self._run('file://C:/dest/archive.7z')
+		self._assert_refused_and_reopened_with_folder_selected()
+	def _assert_refused_and_reopened_with_folder_selected(self):
+		self.mocks['show_input'].side_effect = ['file://C:/dest/archive.7z', None]
+		self.command()
 		self.mocks['show_alert'].assert_called_once()
+		retry = self.mocks['show_input'].call_args_list[1].args
+		self.assertEqual(('file://C:/dest/archive.7z', 0, 15), retry[1:4])
 		self.mocks['mkdir'].assert_not_called()
+		self.mocks['submit_task'].assert_not_called()
 	def test_canceling_password_prompt_stops_packing(self):
 		self.mocks['show_input'].side_effect = [
 			'file://C:/dest/archive.7z', None

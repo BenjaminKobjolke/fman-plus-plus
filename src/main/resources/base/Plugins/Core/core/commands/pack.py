@@ -37,6 +37,9 @@ _DESTINATION_FOLDER_NOT_FOUND_MESSAGE = 'The destination folder does not exist.'
 _UNSUPPORTED_DESTINATION_MESSAGE = (
 	'Archives can only be created in local or network folders.'
 )
+_UNSUPPORTED_EXTENSION_MESSAGE = (
+	"'%s' is not a supported archive extension. Use .zip, .7z or .tar."
+)
 _NON_ASCII_ZIP_MESSAGE = (
 	'Zip archives do not support non-ASCII passwords in 7-Zip. '
 	'Choose a .7z archive instead.'
@@ -56,32 +59,10 @@ class Pack(DirectoryPaneCommand):
 		else:
 			dest_name = _suggest_archive_name(self.pane.get_path())
 		dest_dir = self._get_dest_dir()
-		dest_url = join(dest_dir, dest_name)
-		suggested_dst, selection_start, selection_end = \
-			get_dest_suggestion(dest_url)
-		dest = show_input(
-			self._get_prompt(files), suggested_dst,
-			selection_start, selection_end,
-			get_completions=partial(
-				complete_path, dest_dir=dest_dir,
-				src_dir=self.pane.get_path(), fs=fman.fs
-			)
+		dest_rewritten = self._ask_archive_url(
+			files, dest_dir, *get_dest_suggestion(join(dest_dir, dest_name))
 		)
-		if dest:
-			dest = _from_human_readable(dest, dest_dir, self.pane.get_path())
-			try:
-				dest = join(resolve(dirname(dest)), basename(dest))
-			except FileNotFoundError:
-				show_alert(_DESTINATION_FOLDER_NOT_FOUND_MESSAGE)
-				return
-			if splitscheme(dest)[0] != 'file://':
-				show_alert(_UNSUPPORTED_DESTINATION_MESSAGE)
-				return
-			scheme = _get_handler_for_archive(basename(dest))
-			if not scheme:
-				show_alert('Sorry, but this archive format is not supported.')
-				return
-			dest_rewritten = scheme + splitscheme(dest)[1]
+		if dest_rewritten:
 			password = self._prepare_password(dest_rewritten)
 			if password is False:
 				return
@@ -100,6 +81,41 @@ class Pack(DirectoryPaneCommand):
 					splitscheme(dest_rewritten)[1], password
 				)
 			submit_task(_Pack(files, dest_rewritten))
+	def _ask_archive_url(self, files, dest_dir, text, selection_start,
+						 selection_end):
+		"""The archive's URL under its archive scheme, or None if canceled.
+
+		A refused destination is reported and the prompt reopens with the
+		typed text, the wrong part (folder or extension) selected, so it can be
+		corrected."""
+		get_completions = partial(
+			complete_path, dest_dir=dest_dir, src_dir=self.pane.get_path(),
+			fs=fman.fs
+		)
+		while True:
+			text = show_input(
+				self._get_prompt(files), text, selection_start, selection_end,
+				get_completions=get_completions
+			)
+			if not text:
+				return None
+			dest = _from_human_readable(text, dest_dir, self.pane.get_path())
+			selection_start, selection_end = \
+				0, len(text) - len(PurePath(text).name)
+			try:
+				dest = join(resolve(dirname(dest)), basename(dest))
+			except FileNotFoundError:
+				show_alert(_DESTINATION_FOLDER_NOT_FOUND_MESSAGE)
+				continue
+			if splitscheme(dest)[0] != 'file://':
+				show_alert(_UNSUPPORTED_DESTINATION_MESSAGE)
+				continue
+			scheme = _get_handler_for_archive(basename(dest))
+			if scheme:
+				return scheme + splitscheme(dest)[1]
+			suffix = PurePath(text).suffix
+			show_alert(_UNSUPPORTED_EXTENSION_MESSAGE % (suffix or basename(dest)))
+			selection_start, selection_end = len(text) - len(suffix), len(text)
 	def _get_prompt(self, files):
 		return 'Pack %s to (.zip, .7z, .tar):' % _describe(files)
 	def _get_dest_dir(self):
