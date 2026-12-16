@@ -20,6 +20,9 @@ class FmanUiRestartTest(TestCase):
 		profile = root / 'profile'
 		local = profile / 'Local'
 		local.mkdir(parents=True)
+		app = root / 'app'
+		app.mkdir()
+		(app / 'fman.exe').write_text('frozen fixture', encoding='utf-8')
 		settings = local / 'Settings.json'
 		settings.write_text('{"kept": true}', encoding='utf-8')
 		session = {
@@ -29,6 +32,8 @@ class FmanUiRestartTest(TestCase):
 			'favorites_plugin_dir': str(
 				profile / 'Plugins' / 'User' / 'FMAN-Favorites'),
 			'token_path': str(local / 'token'),
+			'frozen_executable': str(app / 'fman.exe'),
+			'launch_kind': 'frozen',
 		}
 		(root / session_reaper.SESSION_FILE).write_text(json.dumps(session))
 		return session, settings
@@ -54,6 +59,8 @@ class FmanUiRestartTest(TestCase):
 			api.assert_called_once_with(session, 'POST', '/v1/command', {
 				'name': 'quit', 'args': {}, 'pane': 0})
 			self.assertEqual(str(root / 'profile'), start.call_args.args[0]['profile'])
+			self.assertEqual(str(root / 'app' / 'fman.exe'),
+				start.call_args.args[0]['frozen_executable'])
 			self.assertEqual(session['favorites_plugin_dir'],
 				start.call_args.args[0]['favorites_plugin_dir'])
 			self.assertEqual(
@@ -61,6 +68,7 @@ class FmanUiRestartTest(TestCase):
 				[start.call_args.args[0]['left'], start.call_args.args[0]['right']])
 			self.assertEqual('{"kept": true}', settings.read_text(encoding='utf-8'))
 			self.assertTrue(root.exists())
+			self.assertTrue((root / 'app' / 'fman.exe').parent.is_dir())
 			self.assertFalse((root / restart.RESTART_MARKER).exists())
 			self.assertEqual(session, json.loads(current.read_text(encoding='utf-8')))
 			self.assertEqual((
@@ -158,6 +166,8 @@ class FmanUiRestartTest(TestCase):
 					SimpleNamespace(action='restart', restore_panes=True))
 			self.assertEqual(
 				{'open_launch_folders': False}, start.call_args.kwargs)
+			self.assertEqual(str(root / 'app' / 'fman.exe'),
+				start.call_args.args[0]['frozen_executable'])
 
 	def test_start_fman_without_launch_folders_keeps_demo_arguments(self):
 		with TemporaryDirectory() as temp:
@@ -165,6 +175,7 @@ class FmanUiRestartTest(TestCase):
 			root.mkdir()
 			session, _ = self._session(root)
 			session['demo'] = 'tabs'
+			session['launch_kind'] = 'checkout'
 			with patch.object(fman_ui.subprocess, 'Popen') as popen, \
 				patch.object(fman_ui, 'process_start_time', return_value=3.0), \
 				patch.object(fman_ui, 'fman_process_identity', return_value=None), \

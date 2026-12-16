@@ -12,28 +12,24 @@ from urllib.error import URLError
 import uuid
 
 from build_info import describe_build
+from frozen_launch import launch_command, launch_kind_fields
 from parser import parser as _parser
 from process_launch import detached_popen, describe_refused, log_tail
 from restart import restart_session
 from test_editor import with_test_editor
 from fixtures import (
-	copy_video_fixture, install_drop_plugin, install_favorites_plugin,
-	install_platform_test_plugin, make_archive_fixture, make_deep_folder,
+	copy_video_fixture, make_archive_fixture, make_deep_folder,
 	make_drop_source, make_fixture, make_large_folder,
 	make_mapped_drive_fixture, make_virtual_phone_fixture,
 )
+from launch_extras import install_launch_extras
 from launch_setup import (
 	add_optional_session_data, cleanup_failed_launch, configure_mapped_drive,
 	fman_environment, validate_launch_args, write_launch_settings,
 )
 from plugin_update_fixtures import seed_plugin_update_fixtures
-from command_error_fixture import refresh_startup_metadata, stage_fixture
-from binding_conflict_fixture import (
-	prepare_fixture as prepare_binding_conflict_fixture,
-)
+from command_error_fixture import refresh_startup_metadata
 from mapped_drive import map_drive
-from network_share import make_network_share
-from shortcut_fixtures import make_shortcut_fixtures
 from dispatch import dispatch
 from session_select import CURRENT_FILE, clear_current, select_session
 from session_reaper import (
@@ -49,6 +45,10 @@ WINDOW_SIZE = {'width': 1280, 'height': 800}
 
 def _root():
 	return Path(os.environ.get('TEMP') or tempfile.gettempdir()) / 'fman-ui'
+
+
+def _driver_python():
+	return os.environ.get('FMAN_PYTHON', sys.executable)
 
 
 def _current_path():
@@ -67,6 +67,13 @@ def _write_session(session, session_root):
 	current_path.write_text(data, encoding='utf-8')
 
 
+def _launched_fman_identity(pid, session):
+	if session.get('launch_kind') == 'frozen':
+		return fman_process_identity(
+			pid, session['frozen_executable'], session.get('fman_start_time'))
+	return fman_process_identity(pid)
+
+
 def _clear_current(session):
 	clear_current(_current_path(), session)
 
@@ -74,7 +81,7 @@ def _clear_current(session):
 def _wait_for_state(session, process, log_path):
 	deadline = time.monotonic() + 60
 	while time.monotonic() < deadline:
-		identity = fman_process_identity(process.pid)
+		identity = _launched_fman_identity(process.pid, session)
 		if identity is not None and identity != (
 				session.get('fman_pid'), session.get('fman_start_time')):
 			session['fman_pid'], session['fman_start_time'] = identity
@@ -94,24 +101,24 @@ def _wait_for_state(session, process, log_path):
 
 def _start_fman(session, session_root, open_launch_folders=True):
 	environment = fman_environment(session)
-	main = Path(environment['PYTHONPATH']) / 'fman' / 'main.py'
 	log_path = Path(session_root) / 'fman.log'
 	with log_path.open('ab') as log:
-		command = [os.environ.get('FMAN_PYTHON', sys.executable), str(main)]
+		command, working_directory = launch_command(
+			session, environment, REPOSITORY_ROOT, _driver_python())
 		if open_launch_folders:
 			command.extend([session['left'], session['right']])
 		if 'demo' in session:
 			command.extend(['--automation-demo', str(session['demo'])])
 		process = detached_popen(
 			command,
-			cwd=str(REPOSITORY_ROOT), env=environment,
+			cwd=str(working_directory), env=environment,
 			stdout=log, stderr=subprocess.STDOUT,
 		)
 	session.pop('fman_pid', None)
 	session.pop('fman_start_time', None)
 	session['pid'] = process.pid
 	session['start_time'] = process_start_time(process.pid)
-	identity = fman_process_identity(process.pid)
+	identity = _launched_fman_identity(process.pid, session)
 	if identity is not None:
 		session['fman_pid'], session['fman_start_time'] = identity
 	_write_session(session, session_root)
@@ -155,33 +162,6 @@ def _make_launch_fixtures(args, session_root, now, mapped_drive, virtual_phone,
 	return left, right, mapped_fixture, virtual_phone_storage, deep, archive
 
 
-def _install_launch_extras(args, session, session_root, now):
-	profile = Path(session['profile'])
-	if getattr(args, 'drop_plugin', False):
-		install_drop_plugin(profile, REPOSITORY_ROOT)
-		session['drop_plugin'] = True
-	if getattr(args, 'platform_test_plugin', False):
-		install_platform_test_plugin(profile, REPOSITORY_ROOT)
-		session['platform_test_plugin'] = True
-	if getattr(args, 'favorites_plugin', False):
-		favorites_plugin_dir = install_favorites_plugin(
-			profile, REPOSITORY_ROOT)
-		session['favorites_plugin_dir'] = str(favorites_plugin_dir)
-	if getattr(args, 'binding_conflict_plugin', False):
-		fixture = prepare_binding_conflict_fixture(
-			profile, REPOSITORY_ROOT)
-		session['binding_conflict_fixture'] = fixture.metadata()
-	if getattr(args, 'command_error_fixture', False):
-		stage_fixture(session, profile, REPOSITORY_ROOT)
-	if getattr(args, 'network_share', False):
-		fixture = make_network_share(session_root, now)
-		session['network_share'] = fixture.url
-		session['network_share_unc'] = fixture.unc
-	if getattr(args, 'shortcuts', False):
-		session['shortcuts'] = make_shortcut_fixtures(
-			Path(session['left'])).to_dict()
-
-
 def _launch(args):
 	(archive_large_file, core_settings, previous_version, first_start, demo,
 		plugin_info_fixtures, plugin_update_fixtures, mapped_drive,
@@ -192,6 +172,7 @@ def _launch(args):
 	reap_stale(root, now)
 	session_id = uuid.uuid4().hex
 	session_root = root / session_id
+	session_root.mkdir(parents=True, exist_ok=True)
 	profile = session_root / 'profile'
 	test_editor = getattr(args, 'test_editor', False)
 	if test_editor:
@@ -209,9 +190,7 @@ def _launch(args):
 		'token_path': str(token_path), 'profile': str(profile),
 		'left': str(left), 'right': str(right),
 		'drop_source': str(drop_source),
-		'build': describe_build(
-			REPOSITORY_ROOT, os.environ.get('FMAN_PYTHON', sys.executable),
-		).to_dict(),
+		'build': describe_build(REPOSITORY_ROOT, _driver_python()).to_dict(),
 	}
 	add_optional_session_data(
 		session, virtual_phone_storage, session_id, deep, archive, demo,
@@ -219,6 +198,9 @@ def _launch(args):
 	if test_editor:
 		session['test_editor'] = True
 	try:
+		session.update(launch_kind_fields(
+			getattr(args, 'frozen_exe', None), session_root,
+			REPOSITORY_ROOT, _driver_python()))
 		if plugin_update_fixtures:
 			manifest = seed_plugin_update_fixtures(profile)
 			session['plugin_update_fixture_manifest'] = str(manifest)
@@ -229,7 +211,7 @@ def _launch(args):
 		if mapped_fixture is not None:
 			mapping = map_drive(mapped_fixture.parent)
 			configure_mapped_drive(session, mapping, session_root)
-		_install_launch_extras(args, session, session_root, now)
+		install_launch_extras(args, session, session_root, now, REPOSITORY_ROOT)
 		_write_session(session, session_root)
 		_start_fman(session, session_root)
 		_write_session(session, session_root)

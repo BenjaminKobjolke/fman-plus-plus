@@ -1,6 +1,7 @@
 """Qt view that paints a pyte screen and forwards input to a ConPTY shell."""
 from core.pane_terminal.keys import CTRL, SHIFT, vt_sequence
 from core.pane_terminal.session import TerminalSession, follow_target
+from core.pane_terminal.snapshot import TerminalSnapshot, limit_snapshot_rows
 from core.settings import SETTINGS_FILE, get_setting
 from core.textviewer_zoom import get_saved_view_font_size
 from core.viewer_pane_commands import pane_command_for
@@ -77,6 +78,26 @@ class PaneTerminalView(QWidget):
 
 	def get_location(self) -> str:
 		return self._url
+
+	@run_in_main_thread
+	def terminal_state(self) -> TerminalSnapshot:
+		"""Return a bounded snapshot of the screen used by the terminal painter."""
+		rows = tuple(
+			''.join(
+				self._screen.buffer.get(row, {}).get(column).data
+				if column in self._screen.buffer.get(row, {}) else ' '
+				for column in range(self._screen.columns)
+			).rstrip()
+			for row in range(self._screen.lines)
+		)
+		rows, truncated = limit_snapshot_rows(rows)
+		cwd = self._session.cwd() or self.last_cwd or None
+		cursor = self._screen.cursor
+		return TerminalSnapshot(
+			self._session.pid, cwd,
+			self._screen.columns, self._screen.lines,
+			cursor.x, cursor.y, rows, truncated,
+		)
 
 	@staticmethod
 	def _path_from_url(url: str) -> str:
@@ -268,3 +289,4 @@ class PaneTerminalView(QWidget):
 		else:
 			self._screen.next_page()
 		self.update()
+

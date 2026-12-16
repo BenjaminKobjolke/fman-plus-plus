@@ -14,6 +14,7 @@ import test_fman_ui_generated_fixtures
 import test_fman_ui_network_share
 import test_fman_ui_shortcuts
 import test_fman_ui_launch
+import test_fman_ui_frozen_launch
 import test_fman_ui_plugin_updates
 import test_fman_ui_binding_conflicts
 import test_fman_ui_command_errors
@@ -203,6 +204,8 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_shortcuts.ShortcutFixturesTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_launch.FmanUiLaunchTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_frozen_launch.FrozenLaunchTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_plugin_updates.PluginUpdateFixturesTest))
 	tests.addTests(loader.loadTestsFromTestCase(

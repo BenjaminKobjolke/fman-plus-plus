@@ -12,6 +12,24 @@ import session_reaper
 
 
 class SessionReaperTest(TestCase):
+	def test_frozen_process_identity_ignores_python_shell_descendants(self):
+		frozen = Mock(pid=20, **{'exe.return_value': r'C:\session\app\fman.exe',
+			'create_time.return_value': 30})
+		shell = Mock(pid=21, **{'exe.return_value': r'C:\Python\python.exe',
+			'create_time.return_value': 31})
+		parent = Mock(**{'exe.return_value': r'C:\driver\python.exe',
+			'children.return_value': [frozen, shell]})
+		with patch.object(session_reaper.psutil, 'Process', return_value=parent):
+			self.assertEqual((20, 30), session_reaper.fman_process_identity(
+				10, r'C:\session\app\fman.exe'))
+
+	def test_frozen_process_identity_refuses_reused_pid(self):
+		process = Mock(**{'exe.return_value': r'C:\session\app\fman.exe',
+			'create_time.return_value': 45, 'children.return_value': []})
+		with patch.object(session_reaper.psutil, 'Process', return_value=process):
+			self.assertIsNone(session_reaper.fman_process_identity(
+				10, r'C:\session\app\fman.exe', expected_start_time=40))
+
 	def test_close_session_kills_process_cleans_recycle_bin_and_removes_folder(self):
 		with TemporaryDirectory() as temp:
 			session_root = Path(temp) / 'session'
@@ -117,7 +135,8 @@ class SessionReaperTest(TestCase):
 		parent.kill.side_effect = lambda: calls.append('parent')
 		process_class = Mock(return_value=parent)
 		with patch.object(session_reaper.psutil, 'Process', process_class), \
-			patch.object(session_reaper.psutil, 'wait_procs') as wait_procs:
+			patch.object(session_reaper.psutil, 'wait_procs',
+				return_value=([], [])) as wait_procs:
 			session_reaper.kill_process(123, 10)
 		self.assertEqual(['child', 'parent'], calls)
 		wait_procs.assert_called_once_with([child, parent], timeout=5)
@@ -132,6 +151,56 @@ class SessionReaperTest(TestCase):
 		with patch.object(session_reaper.psutil, 'Process',
 				side_effect=session_reaper.psutil.NoSuchProcess(123)):
 			session_reaper.kill_process(123, 10)
+
+	def test_kill_process_reports_owned_process_that_did_not_stop(self):
+		process = Mock()
+		process.create_time.return_value = 10
+		process.children.return_value = []
+		with patch.object(session_reaper.psutil, 'Process', return_value=process), \
+			patch.object(session_reaper.psutil, 'wait_procs',
+				return_value=([], [process])):
+			with self.assertRaisesRegex(RuntimeError, 'Could not stop'):
+				session_reaper.kill_process(123, 10)
+
+	def test_close_session_removes_only_its_session_folder(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp)
+			source = root / 'source-build'
+			source.mkdir()
+			(source / 'fman.exe').write_text('build', encoding='utf-8')
+			other = root / 'other-session'
+			other.mkdir()
+			(other / 'keep.txt').write_text('keep', encoding='utf-8')
+			session_root = root / 'owned-session'
+			session_root.mkdir()
+			(session_root / session_reaper.SESSION_FILE).write_text(
+				json.dumps({'pid': 123, 'start_time': 4.5}), encoding='utf-8')
+			(session_root / 'fixture.txt').write_text('fixture', encoding='utf-8')
+			current = root / 'current.json'
+			current.write_text('current', encoding='utf-8')
+			with patch.object(session_reaper, 'kill_process'), \
+				patch.object(session_reaper, 'cleanup_session', return_value=0):
+				session_reaper.close_session(session_root)
+			self.assertFalse(session_root.exists())
+			self.assertTrue(source.joinpath('fman.exe').is_file())
+			self.assertEqual('keep', (other / 'keep.txt').read_text())
+			self.assertEqual('current', current.read_text())
+
+	def test_close_session_keeps_directory_when_process_will_not_stop(self):
+		with TemporaryDirectory() as temp:
+			session_root = Path(temp) / 'session'
+			session_root.mkdir()
+			(session_root / session_reaper.SESSION_FILE).write_text(
+				json.dumps({'pid': 123, 'start_time': 4.5}), encoding='utf-8')
+			with patch.object(session_reaper, 'kill_process',
+					side_effect=RuntimeError('Could not stop owned process')):
+				with self.assertRaisesRegex(RuntimeError, 'Could not stop'):
+					session_reaper.close_session(session_root)
+			self.assertTrue(session_root.exists())
+			stored = json.loads((session_root / session_reaper.SESSION_FILE)
+				.read_text(encoding='utf-8'))
+			self.assertEqual('Could not stop owned process',
+				stored['cleanup_error'])
 
 	def test_is_stale_checks_session_age_and_process_identity(self):
 		with TemporaryDirectory() as temp:

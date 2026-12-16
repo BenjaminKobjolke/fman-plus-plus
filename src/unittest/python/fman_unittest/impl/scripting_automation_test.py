@@ -1,8 +1,9 @@
 """Qt event tests for the scripting API's desktop automation actions."""
 
+from dataclasses import dataclass
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
-from types import SimpleNamespace
 
 from PyQt5.QtCore import QEvent, QPoint, Qt
 from PyQt5.QtGui import QColor, QImage, QStandardItemModel
@@ -314,6 +315,42 @@ class ScriptingAutomationTest(TestCase):
 		pane.get_mounted_widget = lambda: QWidget()
 		actions = AutomationActions(_Window(), _PluginSupport(pane))
 		self.assertEqual({'type': 'QWidget'}, actions.get_viewer(0))
+
+	def test_get_viewer_serializes_optional_typed_terminal_state(self):
+		@dataclass(frozen=True)
+		class _TerminalState:
+			shell_pid: int
+			cwd: str | None
+			columns: int
+			lines: int
+			cursor_column: int
+			cursor_row: int
+			rows: tuple[str, ...]
+			truncated: bool
+
+		class _TerminalWidget:
+			def terminal_state(self):
+				return _TerminalState(
+					42, 'C:/fixture', 80, 24, 7, 23, ('prompt 雪',), False,
+				)
+
+		pane = _Pane(_Rows([]))
+		pane.get_mounted_widget = lambda: _TerminalWidget()
+		actions = AutomationActions(_Window(), _PluginSupport(pane))
+
+		self.assertEqual({
+			'type': '_TerminalWidget',
+			'terminal': {
+				'shell_pid': 42,
+				'cwd': 'C:/fixture',
+				'columns': 80,
+				'lines': 24,
+				'cursor_column': 7,
+				'cursor_row': 23,
+				'rows': ('prompt 雪',),
+				'truncated': False,
+			},
+		}, actions.get_viewer(0))
 
 	def test_click_at_posts_press_release_and_double_click_events(self):
 		window = _MouseCapture()

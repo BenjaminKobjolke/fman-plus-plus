@@ -1,8 +1,10 @@
 import unittest
 from unittest.mock import patch
 
+import pyte
 from PyQt5.QtWidgets import QApplication
 
+from core.pane_terminal.snapshot import TerminalSnapshot
 from core.pane_terminal.view import PaneTerminalView
 
 
@@ -37,3 +39,77 @@ class PaneTerminalViewColorsTest(unittest.TestCase):
 		view._stream.feed(b'x')
 		image = view.grab().toImage()
 		self.assertEqual(image.pixelColor(1, 1).name(), '#cd0000')
+
+
+class PaneTerminalSnapshotTest(unittest.TestCase):
+
+	@classmethod
+	def setUpClass(cls):
+		cls.app = QApplication.instance() or QApplication([])
+
+	def make_view(self, cwd='C:/work'):
+		with patch('core.pane_terminal.view.TerminalSession') as session_type:
+			session_type.return_value.pid = 1234
+			session_type.return_value.cwd.return_value = cwd or ''
+			session_type.return_value.last_cwd = ''
+			view = PaneTerminalView(
+				None, 'file:///C:/work', '#101010', '#eeeeee', lambda: None
+			)
+		return view
+
+	def test_terminal_state_reports_rendered_rows_unicode_cursor_and_size(self):
+		view = self.make_view()
+		view._screen.resize(lines=3, columns=12)
+		view._stream.feed('hello 雪\r\nsecond'.encode('utf-8'))
+		view._screen.cursor.x = 6
+		view._screen.cursor.y = 2
+
+		snapshot = view.terminal_state()
+
+		self.assertIsInstance(snapshot, TerminalSnapshot)
+		self.assertEqual(1234, snapshot.shell_pid)
+		self.assertEqual('C:/work', snapshot.cwd)
+		self.assertEqual((12, 3), (snapshot.columns, snapshot.lines))
+		self.assertEqual((6, 2), (snapshot.cursor_column, snapshot.cursor_row))
+		self.assertEqual(('hello 雪', 'second', ''), snapshot.rows)
+		self.assertFalse(snapshot.truncated)
+
+	def test_terminal_state_tracks_widget_resize(self):
+		view = self.make_view()
+		view.resize(view._cell_width * 16, view._cell_height * 5)
+		view.show()
+		self.app.processEvents()
+		self.addCleanup(view.close)
+
+		snapshot = view.terminal_state()
+
+		self.assertEqual((16, 5), (snapshot.columns, snapshot.lines))
+
+	def test_terminal_state_distinguishes_blank_screen_from_missing_cwd(self):
+		view = self.make_view(cwd=None)
+		view._screen.resize(lines=2, columns=8)
+
+		snapshot = view.terminal_state()
+
+		self.assertIsNone(snapshot.cwd)
+		self.assertEqual(('', ''), snapshot.rows)
+		self.assertEqual(1234, snapshot.shell_pid)
+
+	def test_terminal_state_limits_screen_text_without_losing_row_boundaries(self):
+		view = self.make_view()
+		view._screen.resize(lines=3, columns=30000)
+		view._screen.buffer[0] = {
+			column: pyte.screens.Char(data='雪')
+			for column in range(30000)
+		}
+
+		snapshot = view.terminal_state()
+
+		self.assertLessEqual(
+			sum(len(row.encode('utf-8')) for row in snapshot.rows)
+			+ max(0, len(snapshot.rows) - 1),
+			64 * 1024,
+		)
+		self.assertTrue(snapshot.truncated)
+		self.assertEqual(1, len(snapshot.rows))
+		self.assertTrue(snapshot.rows[0].startswith('雪'))

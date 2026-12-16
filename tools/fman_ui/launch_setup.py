@@ -18,7 +18,7 @@ from mapped_drive import unmap_session_drive
 from plugin_info_catalog import plugin_info_catalog
 from plugin_update_fixtures import fixture_expectations
 from command_error_fixture import FIXTURE_MARKER
-from session_reaper import SESSION_FILE, stop_virtual_phone
+from session_reaper import SESSION_FILE, kill_process, stop_virtual_phone
 
 
 def fman_environment(session):
@@ -48,9 +48,12 @@ def fman_environment(session):
 			no_proxy.update(part.strip() for part in
 				environment.get(key, '').split(',') if part.strip())
 			environment[key] = ','.join(sorted(no_proxy))
-	environment['PYTHONPATH'] = str(
-		Path(__file__).resolve().parents[2] / 'src' / 'main' / 'python'
-	)
+	if session.get('launch_kind') == 'frozen':
+		environment.pop('PYTHONPATH', None)
+	else:
+		environment['PYTHONPATH'] = str(
+			Path(__file__).resolve().parents[2] / 'src' / 'main' / 'python'
+		)
 	return environment
 
 
@@ -62,12 +65,22 @@ def _validate_large_args(args):
 		raise ValueError('--large-text cannot be combined with --left.')
 
 
+def _frozen_core_settings(args, core_settings):
+	"""Turn auto-update off for a frozen build; checkout launches keep theirs."""
+	if getattr(args, 'frozen_exe', None) is None:
+		return core_settings
+	if os.name != 'nt':
+		raise ValueError('--frozen-exe is supported on Windows only.')
+	return {**(core_settings or {}), 'auto_update': False}
+
+
 def validate_launch_args(args):
 	_validate_large_args(args)
 	validate_deep_count(args.deep)
 	validate_archive_count(args.archive)
 	archive_large_file = getattr(args, 'archive_large_file', False)
 	core_settings = parse_core_settings(args.core_settings)
+	core_settings = _frozen_core_settings(args, core_settings)
 	previous_version = getattr(args, 'previous_version', None)
 	first_start = getattr(args, 'first_start', False)
 	demo = getattr(args, 'demo', None)
@@ -174,6 +187,14 @@ def configure_mapped_drive(session, mapping, session_root):
 
 
 def cleanup_failed_launch(session, session_root):
+	session_root = Path(session_root).resolve()
+	pid = session.get('fman_pid', session.get('pid'))
+	start_time = session.get('fman_start_time', session.get('start_time'))
+	if pid is not None and start_time is not None:
+		try:
+			kill_process(pid, start_time)
+		except Exception as error:
+			return 'Could not stop the failed fman session: %s' % error
 	try:
 		unmap_session_drive(session)
 	except OSError:
@@ -189,5 +210,8 @@ def cleanup_failed_launch(session, session_root):
 			json.dumps(session, indent=2), encoding='utf-8')
 		if 'virtual_phone_cleanup_error' in session:
 			return stop_error_message
-	shutil.rmtree(session_root, ignore_errors=True)
+	try:
+		shutil.rmtree(session_root)
+	except OSError as error:
+		return 'Could not remove the failed fman session: %s' % error
 	return None

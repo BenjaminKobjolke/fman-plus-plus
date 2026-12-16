@@ -1,6 +1,7 @@
 """Close abandoned fman UI test sessions after their driver stops using them."""
 
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -53,12 +54,35 @@ def process_start_time(pid):
 	return psutil.Process(pid).create_time()
 
 
-def fman_process_identity(pid):
-	"""Return the Python child identity when a launcher owns the process."""
+def _frozen_identity(candidates, frozen_executable, expected_start_time):
+	expected_path = os.path.normcase(os.path.abspath(str(frozen_executable)))
+	for candidate in candidates:
+		try:
+			candidate_path = os.path.normcase(os.path.abspath(candidate.exe()))
+			start_time = candidate.create_time()
+		except psutil.Error:
+			continue
+		if candidate_path != expected_path:
+			continue
+		if expected_start_time is not None and abs(
+				start_time - expected_start_time) > 1:
+			return None
+		return candidate.pid, start_time
+	return None
+
+
+def fman_process_identity(
+	pid, frozen_executable=None, expected_start_time=None,
+):
+	"""Return the owned fman process identity for checkout or frozen launch."""
 	try:
-		children = psutil.Process(pid).children(recursive=True)
+		process = psutil.Process(pid)
+		children = process.children(recursive=True)
 	except psutil.NoSuchProcess:
 		return None
+	if frozen_executable is not None:
+		return _frozen_identity(
+			(process, *children), frozen_executable, expected_start_time)
 	python_children = []
 	for child in children:
 		try:
@@ -85,18 +109,27 @@ def kill_process(pid, start_time):
 			item.kill()
 		except psutil.NoSuchProcess:
 			pass
-	psutil.wait_procs(processes, timeout=5)
+	_, alive = psutil.wait_procs(processes, timeout=5)
+	if alive:
+		pids = ', '.join(str(item.pid) for item in alive)
+		raise RuntimeError('Could not stop owned fman processes: %s' % pids)
 
 
 def close_session(session_root):
-	session_root = Path(session_root)
+	session_root = Path(session_root).resolve()
 	session_file = session_root / SESSION_FILE
 	if session_file.exists():
 		session = json.loads(session_file.read_text(encoding='utf-8'))
 		pid = session.get('fman_pid', session.get('pid'))
 		start_time = session.get('fman_start_time', session.get('start_time'))
 		if pid is not None and start_time is not None:
-			kill_process(pid, start_time)
+			try:
+				kill_process(pid, start_time)
+			except Exception as error:
+				session['cleanup_error'] = str(error)
+				session_file.write_text(
+					json.dumps(session, indent=2), encoding='utf-8')
+				raise
 		if 'virtual_phone' in session:
 			try:
 				stop_virtual_phone(session['virtual_phone'])
@@ -113,7 +146,17 @@ def close_session(session_root):
 		removed = cleanup_session(session_root)
 	except OSError:
 		removed = 0
-	shutil.rmtree(session_root, ignore_errors=True)
+	try:
+		shutil.rmtree(session_root)
+	except OSError as error:
+		if session_file.exists():
+			session = json.loads(session_file.read_text(encoding='utf-8'))
+			session['cleanup_error'] = str(error)
+			session_file.write_text(
+				json.dumps(session, indent=2), encoding='utf-8')
+		raise RuntimeError(
+			'Could not remove fman session directory %s: %s' % (
+				session_root, error)) from error
 	return removed
 
 

@@ -316,6 +316,12 @@ class ScriptingServerTest(TestCase):
 				'loaded': True, 'paused': False,
 				'position': 12.5, 'duration': 30.0,
 			},
+			'terminal': {
+				'shell_pid': 42, 'cwd': None,
+				'columns': 80, 'lines': 24,
+				'cursor_column': 2, 'cursor_row': 23,
+				'rows': ['prompt 雪'], 'truncated': False,
+			},
 		}
 		actions.resize_window.return_value = WindowSize(
 			1280, 768, 1920, 1080, 0)

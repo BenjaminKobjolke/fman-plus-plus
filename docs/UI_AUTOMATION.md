@@ -67,6 +67,126 @@ Launch fails with the UNC path when Windows cannot reach the loopback admin
 share, such as when admin shares are disabled. This option is available on
 Windows only.
 
+## Pane terminal and frozen build (validation task #3095)
+
+On Windows, `launch --frozen-exe <unpacked-build>\fman.exe` opts into an
+unpacked, self-contained fman bundle. The driver validates the executable,
+copies the bundle into that session's `app` directory, excludes its portable
+`Data` directory, and launches the copied executable directly. The original
+bundle is left unchanged. The frozen process uses the session's disposable
+profile, scripting token and loopback automation settings; the checkout
+`PYTHONPATH` is omitted and Core automatic updates are disabled. `restart`
+continues to use the copied executable and the same profile. This option is
+Windows-only; it does not install or build fman.
+
+The launch result's `build` object separates `driver_checkout` information
+from `frozen_artifact` information. The latter records the source executable,
+copied executable, Windows file version and SHA-256; its source commit is
+unknown. Keep this identity with validation evidence. A binary built before
+the terminal readout was added cannot provide `viewer.terminal`, even though
+the driver itself is current.
+
+Run the bounded check once with the default checkout launch and once with a
+fresh frozen build containing the terminal readout. Replace the frozen path
+and evidence directory below. Use only disposable local fixture folders and
+harmless commands: the fixture path fence does not sandbox arbitrary shell
+commands. The example's `echo` marker works in the standard Windows command
+shell and PowerShell. Each command after launch carries that launch's session
+id, and `finally` attempts to close a session whenever launch returned its id,
+including a launch that reported a later startup error.
+
+```powershell
+function Invoke-FmanDriver([string[]] $Arguments) {
+    $output = & tools\fman_ui.bat @Arguments
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -ne 0) { throw "fman UI driver failed: $Arguments" }
+    if ($output) {
+        $json = $output -join [Environment]::NewLine
+        return ($json | ConvertFrom-Json)
+    }
+    return $null
+}
+
+function Test-PaneTerminal([string] $Mode, [string] $FrozenExecutable) {
+    $launchArgs = @('launch')
+    if ($FrozenExecutable) { $launchArgs += @('--frozen-exe', $FrozenExecutable) }
+    $sessionId = $null
+    try {
+        # Parse a launch result even on failure, so a returned id is still closed.
+        $output = & tools\fman_ui.bat @launchArgs
+        $launchExit = $LASTEXITCODE
+        if ($output) { $launch = ($output -join [Environment]::NewLine) | ConvertFrom-Json }
+        if ($launch) { $sessionId = $launch.session_id }
+        if ($launchExit -ne 0) { throw "Launch failed for $Mode." }
+        if (-not $sessionId) { throw "Launch returned no session id for $Mode." }
+        $id = $sessionId
+        $launch.build | ConvertTo-Json -Depth 8
+
+        $initial = Invoke-FmanDriver @('viewer', '--pane', '0', '--session', $id)
+        if ($null -ne $initial.viewer) { throw 'The initial pane should have viewer: null.' }
+        $initialFiles = Invoke-FmanDriver @('files', '--pane', '0', '--session', $id)
+        $initialState = Invoke-FmanDriver @('state', '--session', $id)
+        $initialFiles.files | ConvertTo-Json -Depth 4
+        $initialPath = $initialState.panes[0].path
+
+        Invoke-FmanDriver @('keys', 'Shift+F9', '--session', $id) | Out-Null
+        $deadline = [DateTime]::UtcNow.AddSeconds(15)
+        $terminal = $null
+        do {
+            Start-Sleep -Milliseconds 150
+            $readout = Invoke-FmanDriver @('viewer', '--pane', '0', '--session', $id)
+            $terminal = $readout.viewer.terminal
+            $rows = if ($terminal) { @($terminal.rows) } else { @() }
+            $hasPrompt = $rows | Where-Object { $_.TrimEnd() -match '(>|\$|#)\s*$' }
+        } while ((-not $terminal -or -not $hasPrompt) -and [DateTime]::UtcNow -lt $deadline)
+        if (-not $terminal -or -not $hasPrompt) {
+            throw 'The embedded terminal prompt did not appear within 15 seconds.'
+        }
+        $terminal | ConvertTo-Json -Depth 8
+
+        $marker = "fman-ui-terminal-20507-$Mode"
+        Invoke-FmanDriver @('type', "echo $marker", '--session', $id) | Out-Null
+        Invoke-FmanDriver @('keys', 'Return', '--session', $id) | Out-Null
+        $deadline = [DateTime]::UtcNow.AddSeconds(10)
+        $found = $false
+        do {
+            Start-Sleep -Milliseconds 150
+            $readout = Invoke-FmanDriver @('viewer', '--pane', '0', '--session', $id)
+            $found = $readout.viewer.terminal.rows -ccontains $marker
+        } while (-not $found -and [DateTime]::UtcNow -lt $deadline)
+        if (-not $found) { throw "Output row '$marker' did not appear within 10 seconds." }
+
+        $evidencePath = "tickets/20507/attach/validation/pane-terminal-$Mode.png"
+        Invoke-FmanDriver @('screenshot', $evidencePath, '--session', $id) | Out-Null
+        Invoke-FmanDriver @('keys', 'Shift+F9', '--session', $id) | Out-Null
+        $deadline = [DateTime]::UtcNow.AddSeconds(10)
+        do {
+            Start-Sleep -Milliseconds 150
+            $restored = Invoke-FmanDriver @('viewer', '--pane', '0', '--session', $id)
+        } while ($null -ne $restored.viewer -and [DateTime]::UtcNow -lt $deadline)
+        if ($null -ne $restored.viewer) { throw 'Shift+F9 did not restore viewer: null.' }
+        $restoredState = Invoke-FmanDriver @('state', '--session', $id)
+        $restoredFiles = Invoke-FmanDriver @('files', '--pane', '0', '--session', $id)
+        if ($restoredState.panes[0].path -ne $initialPath -or
+            (ConvertTo-Json $restoredFiles.files -Compress) -ne
+                (ConvertTo-Json $initialFiles.files -Compress)) {
+            throw 'The original fixture path and file rows were not restored.'
+        }
+    } finally {
+        if ($sessionId) { Invoke-FmanDriver @('close', '--session', $sessionId) | Out-Null }
+    }
+}
+
+Test-PaneTerminal 'checkout' $null
+Test-PaneTerminal 'frozen' 'C:\path\to\fresh-unpacked-build\fman.exe'
+```
+
+If the shell exits instead of closing with Shift+F9, wait for the viewer to
+return to `null` and confirm the same fixture path and file rows are restored.
+The terminal readout and Qt screenshot describe fman's pane; they do not prove
+that no separate native terminal window opened. Report that condition as
+unconfirmed unless it was checked independently.
+
 ### Shortcut fixtures (validation task #2920)
 
 On Windows, `launch --shortcuts` adds `shortcut_local.lnk` (to the fixture's

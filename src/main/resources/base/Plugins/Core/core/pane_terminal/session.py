@@ -68,8 +68,13 @@ class TerminalSession:
 		self._on_exit = on_exit
 		self._last_cwd = ''
 		self._terminating = False
+		self._reader_finished = threading.Event()
 		self._reader = threading.Thread(target=self._read_output, daemon=True)
 		self._reader.start()
+		self._process_monitor = threading.Thread(
+			target=self._monitor_process, daemon=True
+		)
+		self._process_monitor.start()
 
 	@property
 	def pid(self) -> int:
@@ -109,7 +114,17 @@ class TerminalSession:
 			if cwd:
 				self._last_cwd = cwd
 			self._console.close()
+			self._reader_finished.set()
 			self._on_exit()
+
+	def _monitor_process(self) -> None:
+		while not self._reader_finished.wait(0.1):
+			try:
+				if self._console.wait(100):
+					self._console.close()
+					return
+			except OSError:
+				return
 
 	def _terminate(self) -> None:
 		try:

@@ -105,12 +105,11 @@ class AutomationActions:
 		if widget is None:
 			return None
 		result = {'type': type(widget).__name__}
-		playback_state = getattr(widget, 'playback_state', None)
-		if callable(playback_state):
-			state = playback_state()
-			result['playback'] = (
-				asdict(state) if is_dataclass(state) else vars(state)
-			)
+		for key in ('playback', 'terminal'):
+			read_state = getattr(widget, key + '_state', None)
+			if callable(read_state):
+				state = read_state()
+				result[key] = asdict(state) if is_dataclass(state) else vars(state)
 		return result
 
 	@run_in_main_thread

@@ -58,7 +58,7 @@ or global hotkeys.
 | `GET /v1/screenshot` | — | PNG image of the active modal, popup or main window |
 | `GET /v1/dialog` | — | `{"dialog": {"type": "MessageBox", "title": "Confirm", "text": "Continue?", "buttons": ["&Yes", "&No"]}}` or `{"dialog": null}` |
 | `GET /v1/files?pane=0` | Pane index is active-first and defaults to `0` | `{"pane": 0, "files": ["<url>"]}` |
-| `GET /v1/viewer?pane=0` | Pane index is active-first and defaults to `0` | `{"pane": 0, "viewer": {"type": "PaneVideoView", "playback": {"loaded": true, "paused": false, "position": 2.5, "duration": 30.5}}}` or `{"pane": 0, "viewer": null}` |
+| `GET /v1/viewer?pane=0` | Pane index is active-first and defaults to `0` | `{"pane": 0, "viewer": {"type": "PaneVideoView", "playback": {"loaded": true, "paused": false, "position": 2.5, "duration": 30.5}}}`, `{"pane": 0, "viewer": {"type": "PaneTerminalView", "terminal": {"shell_pid": 1234, "cwd": "C:\\fixture", "columns": 80, "lines": 24, "cursor_column": 8, "cursor_row": 2, "rows": ["prompt", "command output"], "truncated": false}}}`, or `{"pane": 0, "viewer": null}` |
 | `GET /v1/clipboard-check?pane=0&forward_slashes=0` | `pane` defaults to `0`; `forward_slashes` must be one `0` or `1` and defaults to `0` | `{"pane": 0, "path": "file:///fixture/folder", "expected_text": "C:\\fixture\\folder", "matches": true, "no_chosen_files": true, "ok": true}` |
 | `GET /v1/links` | — | `{"opened_urls": ["https://example.test/help"], "status_messages": [{"text": "Updated to v2. <a href=\"https://example.test/releases\">Changelog</a>", "links": ["https://example.test/releases"]}]}` |
 | `GET /v1/status` | — | `{"message_id": 4, "message_text": "Copied 2 files", "shown_at_ms": 1234, "sampled_at_ms": 1750, "current_text": "Copied 2 files", "active": true, "visible": true}` |
@@ -76,8 +76,18 @@ Other dialog response shapes are unchanged. `/v1/viewer` reports the mounted
 widget's type and, when it provides playback state, its serialized `playback`
 object. The Core video viewer reports `loaded`, `paused`, `position` in seconds,
 and `duration` in seconds; before playback loads, the last three values are
-`null`. A pane with no mounted viewer returns `viewer: null`. The route is
-automation-gated like the other desktop automation endpoints.
+`null`. A Core pane terminal includes an optional `terminal` object:
+`shell_pid` is the shell process id; `cwd` is its current directory or `null`
+when unavailable; `columns` and `lines` are screen dimensions; `cursor_column`
+and `cursor_row` are zero-based screen coordinates; `rows` contains the visible
+text rows, including blank rows; and `truncated` says the text exceeded the
+snapshot limit. Terminal text is capped at 64 KiB. This readout distinguishes a
+mounted blank terminal from no mounted widget (`viewer: null`) and reports
+rendered screen text, not a shell transcript. A pane with no mounted viewer
+returns `viewer: null`. Frozen-build launch and pane-terminal support in the UI
+driver are Windows-only. A viewer response or Qt screenshot cannot establish
+that no separate native terminal window opened. The route is automation-gated
+like the other desktop automation endpoints.
 
 `GET /v1/clipboard-check` reads the selected pane's displayed path and chosen
 files on Qt's GUI thread, then compares the path with clipboard text exactly.

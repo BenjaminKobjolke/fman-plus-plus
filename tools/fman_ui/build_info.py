@@ -7,15 +7,36 @@ import subprocess
 
 
 @dataclass(frozen=True)
+class FrozenArtifactInfo:
+	"""Identity from a copied frozen executable, without a guessed commit."""
+
+	source_executable: str
+	executable: str
+	version: str | None
+	sha256: str
+	commit: None = None
+
+
+@dataclass(frozen=True)
 class BuildInfo:
 	version: str | None
 	commit: str | None
 	dirty: bool | None
 	checkout_path: str
 	python: str
+	launch_kind: str = 'checkout'
+	frozen_artifact: FrozenArtifactInfo | None = None
 
 	def to_dict(self) -> dict[str, object]:
-		return asdict(self)
+		data = asdict(self)
+		data['driver_checkout'] = {
+			'version': self.version,
+			'commit': self.commit,
+			'dirty': self.dirty,
+			'checkout_path': self.checkout_path,
+			'python': self.python,
+		}
+		return data
 
 
 def _git_output(repo_root: Path, *args: str) -> str | None:
@@ -30,7 +51,10 @@ def _git_output(repo_root: Path, *args: str) -> str | None:
 	return result.stdout.strip()
 
 
-def describe_build(repo_root: Path, python: str) -> BuildInfo:
+def describe_build(
+	repo_root: Path, python: str,
+	frozen_artifact: FrozenArtifactInfo | None = None,
+) -> BuildInfo:
 	repo_root = Path(repo_root).resolve()
 	version_path = repo_root / 'src' / 'build' / 'settings' / 'base.json'
 	try:
@@ -49,4 +73,6 @@ def describe_build(repo_root: Path, python: str) -> BuildInfo:
 		dirty=None if status is None else bool(status),
 		checkout_path=str(repo_root),
 		python=python,
+		launch_kind='frozen' if frozen_artifact is not None else 'checkout',
+		frozen_artifact=frozen_artifact,
 	)
