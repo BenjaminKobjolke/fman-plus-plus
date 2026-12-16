@@ -554,7 +554,9 @@ which the Core plugin pushes in through `Theme.set_font_offset()`. The four
 painted rows get the offset in the dict. The query line, palette title, path
 bar, column headers and status bar get zoom rules appended *after* everything
 else in the app stylesheet, so they follow the zoom even when the theme sets
-their base sizes. The sizes you author stay the baseline.
+their base sizes. The theme's `*` size is zoomed too, so dialogs, their buttons,
+menus and other widgets that inherit it follow the pane zoom. The sizes you
+author stay the baseline.
 
 The palette's title and key-hint footer are sized from the query line, at 2pt
 above and 2pt below, so they follow the query size, the theme and the zoom

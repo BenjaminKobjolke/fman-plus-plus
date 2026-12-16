@@ -137,6 +137,17 @@ class ThemeTest(TestCase):
 			stylesheet.index('font-size: 10pt'),
 			stylesheet.index('font-size: 13pt')
 		)
+	def test_font_offset_zooms_the_theme_universal_font_size(self):
+		theme = self._make_theme()
+		theme.load(self._write(
+			'Theme.css', '* { font-size: 20pt; }\n' + _QUICKSEARCH_CSS
+		))
+		theme.enable_updates()
+		theme.set_font_offset(-5)
+		self.assertRegex(
+			theme._get_font_zoom_qss(),
+			r'(?m)^\*, .* \{\n\tfont-size: 15pt;'
+		)
 	def test_font_offset_zooms_window_chrome_and_palette_list(self):
 		theme = self._make_theme()
 		theme.load(self._write('Theme.css', _CORE_LIKE_ZOOM_CSS))
@@ -145,7 +156,7 @@ class ThemeTest(TestCase):
 		stylesheet = self._app.stylesheet
 		self.assertNotIn('Quicksearch #header', theme._get_font_zoom_qss())
 		for selector, size in (
-			('Quicksearch QListView, FilterBar QLineEdit, QTabBar#paneTabBar', 12),
+			('*, Quicksearch QListView, FilterBar QLineEdit, QTabBar#paneTabBar', 12),
 			('LocationBar:read-only', 12),
 			('QTableView QHeaderView::section', 11),
 			('QStatusBar, QStatusBar QLabel, PaneStatusLine', 11),
@@ -169,7 +180,7 @@ class ThemeTest(TestCase):
 		stylesheet = self._app.stylesheet
 		self.assertNotIn('QTableView QHeaderView::section {', stylesheet)
 		for selector, size in (
-			('Quicksearch QListView, FilterBar QLineEdit, QTabBar#paneTabBar', 12),
+			('*, Quicksearch QListView, FilterBar QLineEdit, QTabBar#paneTabBar', 12),
 			('LocationBar:read-only', 12),
 			('QStatusBar, QStatusBar QLabel, PaneStatusLine', 11),
 			('Quicksearch QLineEdit', 15),

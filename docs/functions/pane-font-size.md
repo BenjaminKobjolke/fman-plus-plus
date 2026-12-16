@@ -108,7 +108,8 @@ These can be rebound in `Key Bindings.json` like any other command, e.g.:
   `Theme.set_font_offset` applies that offset to the item title, hint and
   description it paints by hand (`get_quicksearch_item_css`) and appends a
   `Quicksearch QLineEdit` font-size rule after the theme's own
-  `.quicksearch-query` rule. Neither zoom is saved here, because
+  `.quicksearch-query` rule. It also zooms the theme's `*` font size, so dialogs
+  and their buttons follow the pane zoom. Neither zoom is saved here, because
   `pane_font_size` already persists and is re-applied on startup; saving it
   twice would give one zoom two homes that could disagree.
 - The zoom baseline is captured by `_remember_base_pane_font_size`, once
