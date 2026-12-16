@@ -78,6 +78,7 @@
     "fix_ruff_issues_dry_run.bat",
     "fman_ui.bat",
     "github_release.bat",
+    "publish_release.bat",
     "release_create.bat",
     "run_automation_tests.bat",
     "run_build_shutdown_tests.bat",
