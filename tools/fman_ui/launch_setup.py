@@ -17,6 +17,7 @@ from fixtures import (
 from mapped_drive import unmap_session_drive
 from plugin_info_catalog import plugin_info_catalog
 from plugin_update_fixtures import fixture_expectations
+from command_error_fixture import FIXTURE_MARKER
 from session_reaper import SESSION_FILE, stop_virtual_phone
 
 
@@ -28,6 +29,7 @@ def fman_environment(session):
 	environment.pop('FMAN_UI_PLUGIN_UPDATE_FIXTURES', None)
 	environment.pop('FMAN_UI_PLUGIN_UPDATE_MANIFEST', None)
 	environment.pop('FMAN_UI_BINDING_CONFLICT_PROFILE', None)
+	environment.pop(FIXTURE_MARKER, None)
 	if session.get('plugin_info_fixtures'):
 		environment['FMAN_UI_PLUGIN_INFO_FIXTURES'] = '1'
 		environment['FMAN_UI_PLUGIN_INFO_CATALOG'] = json.dumps(
@@ -39,6 +41,13 @@ def fman_environment(session):
 	if session.get('binding_conflict_fixture'):
 		environment['FMAN_UI_BINDING_CONFLICT_PROFILE'] = str(
 			Path(session['profile']).resolve())
+	if session.get('command_error_fixture'):
+		environment[FIXTURE_MARKER] = str(Path(session['profile']).resolve())
+		no_proxy = {'127.0.0.1', 'localhost'}
+		for key in ('NO_PROXY', 'no_proxy'):
+			no_proxy.update(part.strip() for part in
+				environment.get(key, '').split(',') if part.strip())
+			environment[key] = ','.join(sorted(no_proxy))
 	environment['PYTHONPATH'] = str(
 		Path(__file__).resolve().parents[2] / 'src' / 'main' / 'python'
 	)
@@ -56,6 +65,7 @@ def validate_launch_args(args):
 	demo = getattr(args, 'demo', None)
 	plugin_info_fixtures = getattr(args, 'plugin_info_fixtures', False)
 	plugin_update_fixtures = getattr(args, 'plugin_update_fixtures', False)
+	command_error_fixture = getattr(args, 'command_error_fixture', False)
 	mapped_drive = getattr(args, 'mapped_drive', False)
 	virtual_phone = getattr(args, 'virtual_phone', False)
 	if virtual_phone and os.name != 'nt':
@@ -72,6 +82,11 @@ def validate_launch_args(args):
 			'--shortcuts cannot be combined with --left or --mapped-drive.')
 	if first_start and previous_version is not None:
 		raise ValueError('--first-start cannot be used with --previous-version.')
+	if command_error_fixture and first_start:
+		raise ValueError(
+			'--command-error-fixture cannot be combined with --first-start.')
+	if command_error_fixture and demo is not None:
+		raise ValueError('--command-error-fixture cannot be combined with --demo.')
 	if previous_version is not None and not previous_version.strip():
 		raise ValueError('previous version must not be empty.')
 	return (archive_large_file, core_settings, previous_version, first_start,

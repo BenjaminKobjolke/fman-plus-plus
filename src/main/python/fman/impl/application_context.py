@@ -25,6 +25,7 @@ from fman.impl.plugins.discover import find_plugin_dirs
 from fman.impl.plugins.collision import remove_plugin_copy
 from fman.impl.plugins.error import PluginErrorHandler
 from fman.impl.app_error_report import AppErrorReporter, ERROR_REPORTS_SETTING
+from fman.impl.ui_command_error_fixture import start_development_fixture
 from fman.impl.plugins.key_bindings import KeyBindings
 from fman.impl.plugins.mother_fs import MotherFileSystem
 from fman.impl.scroll_margin_setting import load_scroll_margin
@@ -626,9 +627,11 @@ class DevelopmentApplicationContext(ApplicationContext):
 			self._get_local_data_file('Errors.log'), self.app_error_reporter,
 			lambda plugin_dir: remove_plugin_copy(self.plugin_support, plugin_dir)
 		)
-	@property
+	@cached_property
 	def app_error_reporter(self):
-		return None
+		return start_development_fixture(
+			DATA_DIRECTORY, self.local_settings, self.fman_version, self.app
+		)
 	def _open_console_from_error(self):
 		if 'show_console' not in self.pane_command_registry.get_commands():
 			log_path = self._get_local_data_file('Errors.log')

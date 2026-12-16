@@ -21,6 +21,7 @@ from session_select import CURRENT_FILE, refresh_current
 from status_check import run_status_check
 from window_size import capture_screenshot, png_size
 from plugin_update_fixtures import advance_plugin_update_release
+from command_error_fixture import command_error_reports
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ def dispatch(args, session, api, settle):
 			os.utime(session_file, None)
 	unfenced = args.action in (
 		'window', 'native-windows', 'close-native-windows',
-		'status', 'status-check',
+		'status', 'status-check', 'command-error-reports',
 	)
 	state = None if unfenced else guard_input(session, args, api)
 	handler = _HANDLERS.get(args.action)
@@ -239,6 +240,7 @@ _HANDLERS = {
 	'window': _window,
 	'screenshot': _screenshot,
 	'plugin-update-release': _plugin_update_release,
+	'command-error-reports': lambda call: command_error_reports(call.session),
 }
 
 

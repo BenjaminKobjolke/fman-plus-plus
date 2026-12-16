@@ -86,6 +86,8 @@ def parser():
 		help="show local plugin description fixtures in Install plugin")
 	launch.add_argument('--plugin-update-fixtures', action='store_true',
 		help="install disposable local plugins for update checks")
+	launch.add_argument('--command-error-fixture', action='store_true',
+		help="enable the isolated local command-error reporting fixture")
 	launch.add_argument('--binding-conflict-plugin', action='store_true',
 		help="install the isolated shortcut-conflict driver fixture")
 	launch.add_argument('--test-editor', action='store_true',
@@ -100,6 +102,7 @@ def parser():
 		help='advertise a fixed release in an opted-in fixture session')
 	release.add_argument('version', choices=('v2.0.0', 'v3.0.0'))
 	for name in ('state', 'commands', 'close', 'dialog', 'links', 'status',
+			'command-error-reports',
 			'native-windows', 'close-native-windows'):
 		commands.add_parser(name)
 	status_check = commands.add_parser(

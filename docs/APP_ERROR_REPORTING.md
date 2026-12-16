@@ -20,4 +20,10 @@ The first-run start shows the tutorial, so it does not also ask the shared conse
 
 Run **Toggle error reports** from the command palette to change the setting while fman is open. When reporting is off, error dialogs include **Send report** to submit that individual report manually. The button does not enable automatic reporting.
 
+## Local UI automation exception
+
+Development builds still have no reporter during ordinary use. The desktop UI automation driver has one explicit `launch --command-error-fixture` mode for validation task #3092. It stages a command that raises a marked synthetic error only in that session's temporary profile and starts a receiver on an ephemeral `127.0.0.1` port. In that opted-in session only, the development error dialog gets the existing reporter pointed at that receiver. The fixture refuses first-start and demo launches, requires scripting automation, and requires both automatic reports and usage metrics to be explicitly disabled.
+
+The local receiver accepts bounded JSON reports, stores at most 10 per app start under the isolated profile, and never forwards them. `command-error-reports --session <session id>` reads the saved receipt independently of the visible “Error report sent” status. That status means the report entered the asynchronous send queue; it does not prove HTTP delivery. The receiver receipt is the delivery evidence. The full future validation recipe, including ordinary-launch, dismissal, restart and two-session isolation checks, is in [UI automation](UI_AUTOMATION.md#safe-command-error-report-check-validation-task-3092).
+
 The demo recording mode skips startup prompts. Metrics sent to `/metrics` are separate from app error reports.

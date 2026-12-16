@@ -27,6 +27,7 @@ from launch_setup import (
 	fman_environment, validate_launch_args, write_launch_settings,
 )
 from plugin_update_fixtures import seed_plugin_update_fixtures
+from command_error_fixture import refresh_startup_metadata, stage_fixture
 from binding_conflict_fixture import (
 	prepare_fixture as prepare_binding_conflict_fixture,
 )
@@ -115,6 +116,7 @@ def _start_fman(session, session_root, open_launch_folders=True):
 		session['fman_pid'], session['fman_start_time'] = identity
 	_write_session(session, session_root)
 	state = _wait_for_state(session, process, log_path)
+	refresh_startup_metadata(session, kill_process)
 	prompts = read_startup_prompts(session, _api)
 	state['startup_prompts'] = prompts
 	session['startup_prompts'] = prompts
@@ -168,6 +170,8 @@ def _install_launch_extras(args, session, session_root, now):
 		fixture = prepare_binding_conflict_fixture(
 			profile, REPOSITORY_ROOT)
 		session['binding_conflict_fixture'] = fixture.metadata()
+	if getattr(args, 'command_error_fixture', False):
+		stage_fixture(session, profile, REPOSITORY_ROOT)
 	if getattr(args, 'network_share', False):
 		fixture = make_network_share(session_root, now)
 		session['network_share'] = fixture.url

@@ -174,6 +174,195 @@ are refused. Drive paths such as `drives://C:` remain outside the fixtures and
 are always refused. Opening the overview with `command show_volumes` from a
 fixture is allowed.
 
+## Safe command-error report check (validation task #3092)
+
+The opt-in `launch --command-error-fixture` adds one command,
+`ui_command_error_fixture`, to that session only. It raises a marked synthetic
+error through fman's normal command registry. The real error dialog can show
+**Send report**, but the development reporter sends only to an ephemeral
+receiver bound to `127.0.0.1`; it cannot forward to fman-api. Automatic error
+reports and usage metrics stay off. The launch result's
+`command_error_fixture` object records the command, local endpoint, receipt
+path and current start identifier. Use the driver's
+`command-error-reports --session <session id>` readout to inspect deliveries.
+The readout derives its files from the selected session profile and is not
+available for ordinary sessions.
+
+The **Error report sent** status means the app accepted the asynchronous send
+attempt. It does not prove that the local receiver got the request; the receipt
+is independent delivery evidence. These steps check both. Every polling loop
+has a deadline, every call after launch uses its returned session id, and each
+scenario closes its sessions in `finally`.
+
+```powershell
+function Invoke-FmanDriver([string[]] $Arguments) {
+    $result = & tools\fman_ui.bat @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "fman UI driver failed: $Arguments" }
+    return ($result | ConvertFrom-Json)
+}
+function Wait-ForDialog([string] $Id) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        Start-Sleep -Milliseconds 100
+        $readout = Invoke-FmanDriver @('dialog', '--session', $Id)
+    } while ($null -eq $readout.dialog -and [DateTime]::UtcNow -lt $deadline)
+    if ($null -eq $readout.dialog) { throw 'No error dialog appeared within 10 seconds.' }
+    return $readout.dialog
+}
+function Wait-ForReceipt([string] $Id, [int] $Count) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        Start-Sleep -Milliseconds 100
+        $readout = Invoke-FmanDriver @('command-error-reports', '--session', $Id)
+    } while ($readout.receipt_count -lt $Count -and [DateTime]::UtcNow -lt $deadline)
+    if ($readout.receipt_count -ne $Count) { throw "Expected $Count local report receipt(s)." }
+    return $readout
+}
+function Start-CommandErrorFixture([bool] $OptIn) {
+    $arguments = @('launch')
+    if ($OptIn) { $arguments += '--command-error-fixture' }
+    return Invoke-FmanDriver $arguments
+}
+```
+
+**Ordinary-launch control.** The fixture command and receipt readout are absent,
+and the launch result has no `command_error_fixture` metadata. The saved
+settings also keep automatic reports and usage metrics disabled.
+
+```powershell
+$session = $null
+try {
+    $session = Start-CommandErrorFixture $false
+    $id = $session.session_id
+    if ($null -ne $session.command_error_fixture) { throw 'Ordinary launch returned fixture metadata.' }
+    $commands = Invoke-FmanDriver @('commands', '--session', $id)
+    if (($commands.application + $commands.pane) -contains 'ui_command_error_fixture') {
+        throw 'Ordinary launch registered the fixture command.'
+    }
+    try { Invoke-FmanDriver @('command-error-reports', '--session', $id); throw 'Ordinary session exposed receipts.' }
+    catch { if ($_.Exception.Message -notmatch 'not enabled') { throw } }
+    $settings = Invoke-FmanDriver @('file-contents', "$($session.profile)\Local\Settings.json", '--session', $id)
+    $saved = $settings.text | ConvertFrom-Json
+    if ($saved.error_reports -ne $false -or $saved.usage_metrics -ne $false) {
+        throw 'Automatic reporting or usage metrics were enabled.'
+    }
+} finally {
+    if ($null -ne $session) { Invoke-FmanDriver @('close', '--session', $session.session_id) }
+}
+```
+
+**Opt-in startup and dismissal.** Startup has no error dialog, the launch
+metadata names a loopback endpoint and a start identifier, and the receipt
+count starts at zero. Run the synthetic command, inspect the real error text
+and **Send report** button, dismiss with Escape, then confirm no receipt arrived.
+
+```powershell
+$session = $null
+try {
+    $session = Start-CommandErrorFixture $true
+    $id = $session.session_id; $fixture = $session.command_error_fixture
+    if ($fixture.command -ne 'ui_command_error_fixture' -or
+        $fixture.endpoint -notmatch '^http://127\.0\.0\.1:' -or -not $fixture.start_id) {
+        throw 'Fixture startup metadata is incomplete or not local.'
+    }
+    if ((Invoke-FmanDriver @('dialog', '--session', $id)).dialog) { throw 'Startup showed a dialog.' }
+    if ((Invoke-FmanDriver @('command-error-reports', '--session', $id)).receipt_count -ne 0) {
+        throw 'A report arrived before the fixture command ran.'
+    }
+    Invoke-FmanDriver @('command', $fixture.command, '--session', $id)
+    $dialog = Wait-ForDialog $id
+    if ($dialog.text -notmatch 'UI_COMMAND_ERROR_FIXTURE' -or
+        $dialog.buttons -notcontains 'Send report') { throw 'The real error dialog is incomplete.' }
+    Invoke-FmanDriver @('keys', 'Escape', '--session', $id)
+    if ((Invoke-FmanDriver @('command-error-reports', '--session', $id)).receipt_count -ne 0) {
+        throw 'Dismissing the error dialog sent a report.'
+    }
+} finally {
+    if ($null -ne $session) { Invoke-FmanDriver @('close', '--session', $session.session_id) }
+}
+```
+
+**Manual send and receipt.** Start another opted-in session and run the fixture
+command again. Inspect the dialog's real button labels, use Tab until focus is
+visibly on **Send report** (confirm focus with `screenshot`), then press Return.
+Poll status history and the receipt independently. Require one `manual` receipt
+with the synthetic token and email redacted. Confirm automatic reporting stays
+off after the manual send.
+
+```powershell
+$session = $null
+try {
+    $session = Start-CommandErrorFixture $true
+    $id = $session.session_id; $fixture = $session.command_error_fixture
+    Invoke-FmanDriver @('command', $fixture.command, '--session', $id)
+    $dialog = Wait-ForDialog $id
+    if ($dialog.buttons -notcontains 'Send report') { throw 'Send report is not a real dialog button.' }
+    # Advance focus with Tab, inspect the dialog and screenshot, and stop on Send report.
+    Invoke-FmanDriver @('keys', 'Tab', '--session', $id)
+    Invoke-FmanDriver @('screenshot', "$env:TEMP\fman-command-error-focus.png", '--session', $id)
+    # If focus is not yet on Send report, repeat Tab and inspect the focus each time.
+    Invoke-FmanDriver @('keys', 'Return', '--session', $id)
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        Start-Sleep -Milliseconds 100
+        $links = Invoke-FmanDriver @('links', '--session', $id)
+        $sent = $links.status_messages | Where-Object { $_.text -match 'Error report sent' }
+    } while (-not $sent -and [DateTime]::UtcNow -lt $deadline)
+    if (-not $sent) { throw 'The success status did not appear within 10 seconds.' }
+    $receipt = Wait-ForReceipt $id 1
+    if ($receipt.reports[0].kind -ne 'manual' -or
+        $receipt.reports[0].message -match 'fake_fixture_token_20503|fixture-report@example\.invalid') {
+        throw 'The receipt kind or synthetic-value redaction is wrong.'
+    }
+    $settings = Invoke-FmanDriver @('file-contents', "$($session.profile)\Local\Settings.json", '--session', $id)
+    $saved = $settings.text | ConvertFrom-Json
+    if ($saved.error_reports -ne $false -or $saved.usage_metrics -ne $false) {
+        throw 'Manual reporting changed an automatic setting.'
+    }
+} finally {
+    if ($null -ne $session) { Invoke-FmanDriver @('close', '--session', $session.session_id) }
+}
+```
+
+**Restart and two-session isolation.** Keep two opted-in sessions open. Record
+their start identifiers and verify zero receipts. Restart the first; its start
+identifier must change and its new start must have zero receipts. The second
+session's identifier and receipts remain unchanged. Close both sessions in
+`finally`, even if restart or a check fails. Normal close and stale-session
+cleanup stop each receiver with its owning app process.
+
+```powershell
+$first = $null; $second = $null
+try {
+    $first = Start-CommandErrorFixture $true
+    $second = Start-CommandErrorFixture $true
+    $firstId = $first.session_id; $secondId = $second.session_id
+    $oldStart = $first.command_error_fixture.start_id
+    $secondStart = $second.command_error_fixture.start_id
+    if ((Invoke-FmanDriver @('command-error-reports', '--session', $firstId)).receipt_count -ne 0 -or
+        (Invoke-FmanDriver @('command-error-reports', '--session', $secondId)).receipt_count -ne 0) {
+        throw 'A fresh fixture session has stale receipts.'
+    }
+    Invoke-FmanDriver @('restart', '--session', $firstId)
+    $firstReadout = Invoke-FmanDriver @('command-error-reports', '--session', $firstId)
+    $secondReadout = Invoke-FmanDriver @('command-error-reports', '--session', $secondId)
+    if ($firstReadout.start_id -eq $oldStart -or $firstReadout.receipt_count -ne 0) {
+        throw 'Restart reused stale command-error evidence.'
+    }
+    if ($secondReadout.start_id -ne $secondStart -or $secondReadout.receipt_count -ne 0) {
+        throw 'The other session changed during restart.'
+    }
+} finally {
+    if ($null -ne $first) { Invoke-FmanDriver @('close', '--session', $first.session_id) }
+    if ($null -ne $second) { Invoke-FmanDriver @('close', '--session', $second.session_id) }
+}
+```
+
+The driver never accepts a caller-selected endpoint or receipt path. Do not
+submit reports to fman-api during this check. Completing this recipe records
+evidence for validation task #3092; implementing the fixture does not resolve
+that task by itself.
+
 ## Check a copied pane path: `clipboard-check`
 
 After running fman's `copy_paths_to_clipboard` command in a disposable session,
