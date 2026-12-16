@@ -1,0 +1,102 @@
+# fman++ themes
+
+Written by fman++ on every start. Do not edit: your changes are replaced.
+
+## Basics
+
+- Themes live in this folder as JSON files.
+- The file name is the theme name: `Nord.json` is the Nord theme.
+- A theme here shadows a bundled theme with the same name.
+- Validate theme JSON against `.fman/theme.schema.json`.
+
+## Behavior
+
+- Saving the active theme reloads it live.
+- Bad JSON keeps the last good look, and the status bar shows the error.
+- Unknown color tokens and invalid values are ignored.
+
+## Workflow
+
+Start from the file written by **New theme from current** or **Edit theme**. Change only what
+was asked for, and leave all other values alone.
+
+## Colors
+
+Tokens inherit from their parent when omitted. Set a parent to change every child that follows
+it; override a child only when it needs a different value. Unknown tokens are ignored.
+
+### Core tokens
+
+These are the common starting points for a theme:
+
+{core_tokens}
+
+### Derived and optional tokens
+
+These tokens inherit as shown when omitted:
+
+{derived_tokens}
+
+Color values may use any color Qt understands, such as `#abc`, `#aabbcc` or `white`. `scrim_bg`
+uses `#AARRGGBB`, where the first byte controls the dim strength. Keep text contrast at least
+4.5:1 against `pane_bg`, `pane_active_bg`, `pane_inactive_bg` and `pane_alt_row_bg`.
+
+## Other theme settings
+
+These keys sit beside `colors` in the JSON file. Invalid values are ignored.
+
+### `opacity`
+
+A number from {opacity_range}. It controls whole-window opacity. The user's **Set window opacity**
+choice takes precedence over this value.
+
+### `glass`
+
+One of {glass_levels}. It controls how much of the theme background remains over the blurred
+desktop. The user's **Set window glass** choice takes precedence.
+
+### `backgrounds`
+
+A list of image entries. Each `image` path is relative to this Themes folder unless absolute.
+
+- `image`: required path to a readable image.
+- `target`: one of {background_targets}; `pane.<index>` selects a pane from the left.
+- `fit`: one of {background_fit_modes}.
+- `anchor`: one of {background_anchors}.
+- `opacity`: a number from {background_opacity_range}.
+
+### `icons`
+
+An icon set name from {icon_sets}. The user's **Select icon set** choice takes precedence.
+
+### `icon_size`
+
+An integer from {icon_size_range} pixels. The user's **Set icon size** choice takes precedence.
+
+### `icon_color`
+
+A color understood by Qt. The user's **Set icon color** choice takes precedence.
+
+### `font`
+
+A font family name. Bundled font names include {fonts}. The user's **Select font** choice takes
+precedence.
+
+The user's palette choices for window opacity or glass, icon set, icon size or color, font and
+background image beat the file. If a change seems to do nothing, pick **Theme default** in the
+matching palette command.
+
+## Theme.css overrides
+
+The user override file is `%APPDATA%/fman/Plugins/User/Settings/Theme.css`. Supported selectors:
+
+{css_selectors}
+
+Use `$token` to refer to a theme color, for example `color: $pane_fg;`. Put only what you change
+in this file.
+
+## Not themable
+
+- Context menus.
+- The color of System icons.
+- The progress bar highlight.

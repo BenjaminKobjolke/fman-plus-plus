@@ -100,6 +100,19 @@ shows only once you hand the choice back to the theme.
   containing `;`, `{` or `}` is rejected — it would break out of the
   stylesheet rule it lands in.
 
+## Writing a theme with an AI agent
+
+On startup, fman writes `AGENTS.md`, `CLAUDE.md` and `.fman/theme.schema.json`
+into the user's Themes folder. The guides explain theme JSON and
+`Plugins/User/Settings/Theme.css` overrides; the schema describes the JSON
+format. Their lists and ranges are generated from the theme code so they stay
+current. The guide template lives at
+`src/main/resources/base/ThemeGuide/AGENTS.md.template`.
+
+Open Claude Code or Codex in the Themes folder and ask it to change the theme
+JSON or `Plugins/User/Settings/Theme.css`. The generated guide tells it which
+tokens, settings and selectors fman supports.
+
 ### You only need the 16 core tokens
 
 Tokens that are not listed **inherit from a parent token** before falling
@@ -595,6 +608,13 @@ rule, and over the theme.
 
 `tools/run_theme_tests.bat` runs the engine's theme tests. (The icon set has
 its own — see [ICONS.md](ICONS.md#tests).) The guards worth knowing about:
+
+- The generated guide and schema must cover every color token and supported
+  `Theme.css` selector, and every bundled theme must satisfy the schema's
+  types, enums and ranges.
+- The guide writer must preserve timestamps for unchanged files, update
+  changed content, tolerate an unwritable Themes folder and keep the schema
+  out of the theme list.
 
 - Neither `styles.qss` nor `Theme.css` may contain a color literal, and
   every `$token` in them must exist — a mistyped placeholder would survive

@@ -106,6 +106,10 @@ to every choice that is genuinely open.
 
 ## Testing
 
+After touching `themes.py`, `theme.py`, `background.py`, `glass.py`,
+`theme_files.py`, `theme_guide.py` or `src/main/resources/base/ThemeGuide/**`,
+run `tools\run_theme_tests.bat`.
+
 After touching `tools/create_media/DemoAccount/**`, run
 `uv run python tools/test_demo_account.py`.
 

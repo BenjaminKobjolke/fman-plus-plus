@@ -222,6 +222,83 @@ DEFAULT_COLORS = {
 	'palette_shadow': '#1d1d1d'
 }
 
+# Keep these user-facing descriptions next to the tokens they describe; the
+# generated theme guide and schema use this map as their single source.
+TOKEN_DESCRIPTIONS = {
+	'pane_bg': 'File list, dialog, overlay and filter-bar background.',
+	'pane_active_bg': 'Background of the pane with keyboard focus.',
+	'pane_inactive_bg': 'Background of panes without keyboard focus.',
+	'pane_fg': 'File rows and file icons without a matching file-color rule.',
+	'pane_fg_dir': 'Directory rows and folder icons.',
+	FILE_ICON_FG: 'Icon-set icons for files without a matching file-color rule.',
+	FOLDER_ICON_FG: 'Icon-set icons for folders.',
+	'pane_tree_line': 'Connector lines in the folder tree.',
+	'pane_hidden_fg': 'Text color for hidden files.',
+	'pane_hidden_fg_dir': 'Text color for hidden directories.',
+	'pane_selected_fg': 'Text of selected files.',
+	'pane_new_fg': 'Text tint used by file-age shading.',
+	'pane_cursor_bg': 'Cursor row and the pane focus rectangle.',
+	'pane_cursor_bg_muted': 'Cursor row when the window is inactive.',
+	'pane_alt_row_bg': 'Stripe color for every other row in the detail list.',
+	'pane_selected_bg': 'Fill color for selected rows.',
+	'pane_selected_cursor_bg': 'Cursor row when it is also selected.',
+	'pane_selected_cursor_bg_muted': 'Selected cursor row when the window is inactive.',
+	'header_bg': 'Column-header gradient and input borders.',
+	'file_image_fg': 'File-color rule for images.',
+	'file_archive_fg': 'File-color rule for archives.',
+	'file_media_fg': 'File-color rule for audio and video.',
+	'file_program_fg': 'File-color rule for programs.',
+	'file_disguised_fg': 'Warning color for programs named like documents.',
+	'folder_red_fg': 'Folder color selected with Set folder colour.',
+	'folder_orange_fg': 'Folder color selected with Set folder colour.',
+	'folder_yellow_fg': 'Folder color selected with Set folder colour.',
+	'folder_green_fg': 'Folder color selected with Set folder colour.',
+	'folder_blue_fg': 'Folder color selected with Set folder colour.',
+	'folder_purple_fg': 'Folder color selected with Set folder colour.',
+	'muted_fg': 'Header text, labels, checkboxes and secondary descriptions.',
+	'bright_fg': 'Input text, status-bar text and highlighted matches.',
+	'readonly_fg': 'Text in read-only fields.',
+	'border': 'Overlay and filter-bar border, status-bar edge and dialog outline.',
+	'input_bg': 'Background of text fields and prompts.',
+	'input_border': 'Border around text fields.',
+	'statusbar_bg_top': 'Top color of the status-bar gradient.',
+	'statusbar_bg_bottom': 'Bottom color of the status-bar gradient.',
+	'locationbar_border': 'Border around the location bar.',
+	'popup_bg': 'Quicksearch and command-palette background.',
+	'popup_selected_bg': 'Background of the selected palette entry.',
+	'popup_query_border': 'Outer border around the quicksearch query.',
+	'popup_query_inner_border': 'Inner border around the quicksearch query.',
+	'popup_input_bg': 'Background of the quicksearch input.',
+	'popup_input_fg': 'Text color of the quicksearch input.',
+	'popup_input_border': 'Border around the quicksearch input.',
+	'popup_input_border_top': 'Top border around the quicksearch input.',
+	'popup_input_border_left': 'Left border around the quicksearch input.',
+	'popup_input_border_right': 'Right border around the quicksearch input.',
+	'popup_item_fg': 'Command-palette entry titles.',
+	'popup_divider_top': 'Top color of quicksearch item dividers.',
+	'popup_divider_bottom': 'Bottom color of quicksearch item dividers.',
+	'scrim_bg': 'Dim drawn over the main window while a dialog is open.',
+	'window_bg': 'Window and dialog chrome.',
+	'main_window_bg': 'Main window background behind its contents.',
+	'base_bg': 'Base background used by the text viewer.',
+	'alt_row_bg': 'Alternate row color used by Qt palettes.',
+	'button_bg': 'Button background.',
+	'button_fg': 'Button text.',
+	'palette_midlight': 'Midlight color used by Qt palettes.',
+	'palette_mid': 'Mid color used by Qt palettes.',
+	'palette_dark': 'Dark color used by Qt palettes.',
+	'palette_shadow': 'Shadow color used by Qt palettes.'
+}
+
+# The color choices most themes need; the remaining optional tokens inherit
+# or customize a narrower part of the interface.
+CORE_TOKENS = (
+	'pane_bg', 'pane_fg', 'pane_new_fg', 'pane_fg_dir', 'pane_selected_fg',
+	'pane_cursor_bg', 'header_bg', 'muted_fg', 'bright_fg', 'border',
+	'input_bg', 'window_bg', 'statusbar_bg_top', 'popup_bg',
+	'popup_item_fg', 'popup_selected_bg', 'scrim_bg'
+)
+
 def substitute(text, colors):
 	"""
 	Replaces $token placeholders in a QSS/CSS file's text. safe_substitute

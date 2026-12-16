@@ -23,6 +23,9 @@ A name is refused when it is empty, contains `\ / : * ? " < > |`, ends in a
 dot or a space, or names a theme that already exists (bundled or yours) -
 nothing is ever overwritten.
 
+The Themes folder also gets generated `AGENTS.md`, `CLAUDE.md` and
+`.fman/theme.schema.json` files for AI coding agents.
+
 **Edit theme**
 
 Runs on the active theme: opens your own file for it in the editor. For a

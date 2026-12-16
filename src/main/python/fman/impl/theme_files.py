@@ -9,6 +9,7 @@ broken, finds the file that wins even when it is broken, and turns any theme
 into a complete file a user can edit. See docs/THEMES.md.
 """
 from collections import namedtuple
+from fman.impl.glass import GLASS_KEY
 from fman.impl.themes import DEFAULT_COLORS, FALLBACKS, _BACKGROUNDS_KEY, \
 	_FADED, _FONT_KEY, _ICON_COLOR_KEY, _ICON_SIZE_KEY, _ICONS_KEY, \
 	_OPACITY_KEY, _read_theme_json_with_dir, list_themes, resolve_colors
@@ -22,7 +23,7 @@ import json
 _COLORS_KEY = 'colors'
 _NON_COLOR_KEYS = (
 	_OPACITY_KEY, _ICONS_KEY, _ICON_SIZE_KEY, _ICON_COLOR_KEY, _FONT_KEY,
-	_BACKGROUNDS_KEY
+	_BACKGROUNDS_KEY, GLASS_KEY
 )
 # Tokens that inherit from nothing. Naming each of them reproduces most of a
 # theme's look while leaving the inheriting tokens free to follow them.

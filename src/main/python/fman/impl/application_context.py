@@ -123,6 +123,8 @@ class DevelopmentApplicationContext(ApplicationContext):
 				return 0
 			self.single_instance.start_listening()
 		self._start_metrics()
+		from fman import _write_theme_guide
+		_write_theme_guide(self)
 		self._load_plugins()
 		self._start_scripting_api()
 		self.session_manager.show_main_window(

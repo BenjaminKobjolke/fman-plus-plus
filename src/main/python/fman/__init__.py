@@ -623,10 +623,12 @@ def create_theme(name):
 	ValueError with the reason when `name` is unusable or already taken.
 	"""
 	ctxt = _get_app_ctxt()
-	return theme_files.create_theme(
+	path = theme_files.create_theme(
 		name, ctxt.theme_controller.get_theme(), ctxt.theme_dirs,
 		ctxt.user_theme_dir
 	)
+	_write_theme_guide(ctxt)
+	return path
 
 def get_editable_theme_file():
 	"""
@@ -635,9 +637,23 @@ def get_editable_theme_file():
 	theme first when there is no such file yet.
 	"""
 	ctxt = _get_app_ctxt()
-	return theme_files.get_editable_theme_file(
+	path = theme_files.get_editable_theme_file(
 		ctxt.theme_controller.get_theme(), ctxt.theme_dirs, ctxt.user_theme_dir
 	)
+	_write_theme_guide(ctxt)
+	return path
+
+def _write_theme_guide(ctxt):
+	from logging import getLogger
+	from fman.impl.theme_guide import write_theme_guide
+	try:
+		template_path = ctxt.get_resource('ThemeGuide/AGENTS.md.template')
+	except OSError:
+		getLogger(__name__).exception(
+			'Could not locate the generated theme guide template.'
+		)
+		return
+	write_theme_guide(template_path, ctxt.user_theme_dir)
 
 def has_theme_overrides():
 	"""
