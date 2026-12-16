@@ -30,7 +30,7 @@
       "test": "green"
     },
     "tools\\run_core_tests.bat": {
-      "test": "green"
+      "test": "failed"
     },
     "tools\\run_robocopy_tests.bat": {
       "test": "green"
@@ -183,5 +183,12 @@
     "src/installer/**",
     "src/repo/**",
     "src/sign/**"
-  ]
+  ],
+  "analysis_command_failing_tests": {
+    "tools\\run_core_tests.bat": [
+      "core.tests.test_command_registry.CommandRegistryTest.test_every_command_is_still_reachable_from_core",
+      "core.tests.test_pane_terminal.ConPtyTest.test_reads_output_from_child_process",
+      "core.tests.test_viewer_pane_commands.ViewerCommandFlagTest.test_core_flags_only_suitable_commands"
+    ]
+  }
 }
