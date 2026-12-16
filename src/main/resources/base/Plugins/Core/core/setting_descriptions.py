@@ -44,6 +44,12 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	FILE_COLOR_RULES_SETTING: 'Your own rules for coloring files by name.',
 	FILE_COLORING_SETTING: 'Color files by their type.',
 	'file_mention_excluded': 'Files and folders the @ mention skips.',
+	'file_index_validate':
+		'Check cached file listings in the background or while walking.',
+	'file_index_check_seconds':
+		'Seconds before cached file listings are checked again.',
+	'file_index_max_age_days':
+		'Days before unused cached file listings are removed.',
 	'fit_name_column': 'Widen the name column to fit the pane.',
 	FLAG_SETTING: 'Mark programs named like documents.',
 	FOLDER_COLORS_SETTING: 'Name colors you gave to folders.',

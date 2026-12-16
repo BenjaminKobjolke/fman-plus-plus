@@ -9,6 +9,7 @@ MentionSearch filters that index on a background thread, keeping matching off
 the GUI thread.
 """
 from core.commands.util import is_file_url
+from core.file_index_db import FileIndexDb, FileIndexOptions, normalize_validate
 from core.file_mention_index import FileMentionIndex
 from core.mention_search import MentionSearch, RESULT_LIMIT, \
 	_MATCHERS as _MATCHERS, rank_mentions
@@ -18,15 +19,17 @@ from core.palette_switch import FILE_MENTION, GO_TO, MENTION_PREFIX, \
 from core.quicksearch_progress import SETTING_KEY as PROGRESS_SETTING, \
 	mention_progress, normalize_mode
 from core.settings import SETTINGS_FILE, get_setting
-from fman import DirectoryPaneCommand, QuicksearchExit, QuicksearchItem, \
-	show_quicksearch, show_status_message, translate
+from fman import DATA_DIRECTORY, DirectoryPaneCommand, QuicksearchExit, \
+	QuicksearchItem, show_quicksearch, show_status_message, translate
 from fman.localization_keys import (
 	FILE_MENTION_LOCAL_ONLY, FILE_MENTION_TITLE,
 	QUICKSEARCH_PROGRESS_FILES, QUICKSEARCH_PROGRESS_INDEXING,
 	QUICKSEARCH_PROGRESS_LIMIT, QUICKSEARCH_PROGRESS_SEARCHING,
-	QUICKSEARCH_PROGRESS_SEARCHED,
+	QUICKSEARCH_PROGRESS_SEARCHED, QUICKSEARCH_PROGRESS_CHECKING,
 )
 from fman.url import as_human_readable, as_url, dirname
+from os.path import join
+from threading import Lock
 
 import os
 
@@ -34,6 +37,27 @@ __all__ = ['FileMention']
 
 # The default list ships in Core Settings.json, so it lives in one place.
 SETTING_KEY = 'file_mention_excluded'
+_file_index_db = None
+_file_index_db_lock = Lock()
+
+def file_index_db():
+	global _file_index_db
+	if _file_index_db is None:
+		with _file_index_db_lock:
+			if _file_index_db is None:
+				_file_index_db = FileIndexDb(
+					join(DATA_DIRECTORY, 'Local', 'file_index.sqlite3')
+				)
+	return _file_index_db
+
+def file_index_options():
+	return FileIndexOptions(
+		normalize_validate(get_setting(
+			SETTINGS_FILE, 'file_index_validate', 'background'
+		)),
+		get_setting(SETTINGS_FILE, 'file_index_check_seconds', 300),
+		get_setting(SETTINGS_FILE, 'file_index_max_age_days', 30),
+	)
 
 
 class FileMention(DirectoryPaneCommand):
@@ -46,7 +70,10 @@ class FileMention(DirectoryPaneCommand):
 		mode = normalize_mode(get_setting(
 			SETTINGS_FILE, PROGRESS_SETTING, 'count'
 		))
-		index = FileMentionIndex(as_human_readable(url), excluded_folders())
+		index = FileMentionIndex(
+			as_human_readable(url), excluded_folders(),
+			db=file_index_db(), options=file_index_options()
+		)
 		index.start()
 		search = MentionSearch(index)
 		def get_items(text):
@@ -58,7 +85,8 @@ class FileMention(DirectoryPaneCommand):
 		texts = progress_texts()
 		def get_progress():
 			return mention_progress(
-				mode, index.count(), index.done, index.truncated, texts
+				mode, index.count(), index.done, index.truncated, texts,
+				checking=index.checking
 			)
 		try:
 			result = show_quicksearch(
@@ -115,6 +143,7 @@ def progress_texts():
 	return {
 		'files': translate(QUICKSEARCH_PROGRESS_FILES),
 		'indexing': translate(QUICKSEARCH_PROGRESS_INDEXING),
+		'checking': translate(QUICKSEARCH_PROGRESS_CHECKING),
 		'limit': translate(QUICKSEARCH_PROGRESS_LIMIT),
 		'searching': translate(QUICKSEARCH_PROGRESS_SEARCHING),
 		'searched': translate(QUICKSEARCH_PROGRESS_SEARCHED),

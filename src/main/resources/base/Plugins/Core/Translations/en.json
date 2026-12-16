@@ -92,5 +92,6 @@
   "quicksearch_progress_indexing": "Indexing… %s files",
   "quicksearch_progress_limit": "%s files (limit reached)",
   "quicksearch_progress_searching": "Searching %s / %s files",
-  "quicksearch_progress_searched": "%s files searched"
+  "quicksearch_progress_searched": "%s files searched",
+  "quicksearch_progress_checking": "%s files from index, checking…"
 }

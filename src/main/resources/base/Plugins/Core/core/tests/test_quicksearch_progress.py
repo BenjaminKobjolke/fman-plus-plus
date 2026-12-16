@@ -5,6 +5,7 @@ from unittest import TestCase
 _TEXTS = {
 	'files': '%s files',
 	'indexing': 'Indexing… %s files',
+	'checking': '%s files from index, checking…',
 	'limit': '%s files (limit reached)',
 	'searching': 'Searching %s / %s files',
 	'searched': '%s files searched',
@@ -12,6 +13,16 @@ _TEXTS = {
 
 
 class MentionProgressTest(TestCase):
+	def test_checking_count_and_finished_count(self):
+		self.assertEqual(
+			(True, '12,345 files from index, checking…'),
+			mention_progress('count', 12345, False, False, _TEXTS, checking=True)
+		)
+		self.assertEqual(
+			(False, '12,345 files'),
+			mention_progress('count', 12345, True, False, _TEXTS, checking=True)
+		)
+
 	def test_count_mode_shows_running_count_and_truncated_total(self):
 		self.assertEqual(
 			(True, 'Indexing… 12,345 files'),
@@ -74,6 +85,12 @@ class ContentProgressTest(TestCase):
 			(False, 'Indexing… 12,345 files'),
 			content_progress(
 				'count', '', 0, 12345, True, True, _TEXTS
+			)
+		)
+		self.assertEqual(
+			(True, '12,345 files from index, checking…'),
+			content_progress(
+				'count', '', 0, 12345, True, False, _TEXTS, checking=True
 			)
 		)
 

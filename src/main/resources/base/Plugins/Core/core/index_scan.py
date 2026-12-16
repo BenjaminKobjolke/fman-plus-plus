@@ -56,7 +56,16 @@ class IndexScan:
 				self._scan(generation, key)
 	def _scan(self, generation, key):
 		position = 0
+		version = getattr(self._index, 'version', 0)
 		while True:
+			current_version = getattr(self._index, 'version', 0)
+			if current_version != version:
+				with self._lock:
+					if generation != self._generation:
+						return
+					self._reset()
+				position = 0
+				version = current_version
 			walk_done = self._index.done
 			entries = self._index.snapshot()
 			for entry in entries[position:]:

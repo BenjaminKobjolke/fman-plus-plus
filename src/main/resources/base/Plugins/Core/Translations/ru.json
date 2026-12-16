@@ -92,5 +92,6 @@
   "quicksearch_progress_indexing": "Индексирование… %s файлов",
   "quicksearch_progress_limit": "%s файлов (достигнут лимит)",
   "quicksearch_progress_searching": "Поиск: %s / %s файлов",
-  "quicksearch_progress_searched": "Просмотрено файлов: %s"
+  "quicksearch_progress_searched": "Просмотрено файлов: %s",
+  "quicksearch_progress_checking": "%s файлов из индекса, проверка…"
 }

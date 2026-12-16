@@ -3,19 +3,20 @@
 SETTING_KEY = 'quicksearch_progress'
 
 
-def mention_progress(mode, count, done, truncated, texts):
+def mention_progress(mode, count, done, truncated, texts, checking=False):
 	mode = normalize_mode(mode)
 	if mode == 'off':
 		return None
 	if mode == 'bar':
 		return not done, ''
 	if not done:
-		return True, _format(texts, 'indexing', count)
+		return True, _format(texts, 'checking' if checking else 'indexing', count)
 	template = 'limit' if truncated else 'files'
 	return False, _format(texts, template, count)
 
 
-def content_progress(mode, query, files_read, indexed, done, index_done, texts):
+def content_progress(mode, query, files_read, indexed, done, index_done, texts,
+		checking=False):
 	mode = normalize_mode(mode)
 	if mode == 'off':
 		return None
@@ -23,7 +24,7 @@ def content_progress(mode, query, files_read, indexed, done, index_done, texts):
 		if mode == 'bar':
 			return not index_done, ''
 		return not index_done, _format(
-			texts, 'indexing', indexed
+			texts, 'checking' if checking and not index_done else 'indexing', indexed
 		)
 	if mode == 'bar':
 		return not done, ''

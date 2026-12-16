@@ -8,8 +8,8 @@ files of the @ walk while the popup is open, so near hits show up first.
 Enter opens the text viewer at the hit's line, or selects the commented file
 when a hit is in a descript.ion.
 """
-from core.commands.file_mention import excluded_folders, jump_to, \
-	progress_texts
+from core.commands.file_mention import excluded_folders, file_index_db, \
+	file_index_options, jump_to, progress_texts
 from core.commands.util import is_file_url
 from core.content_search import ContentSearch, read_searchable
 from core.descript_ion import DESCRIPT_ION, name_on_line
@@ -45,7 +45,10 @@ class SearchFileContents(DirectoryPaneCommand):
 		mode = normalize_mode(get_setting(
 			SETTINGS_FILE, PROGRESS_SETTING, 'count'
 		))
-		index = FileMentionIndex(as_human_readable(url), excluded_folders())
+		index = FileMentionIndex(
+			as_human_readable(url), excluded_folders(),
+			db=file_index_db(), options=file_index_options()
+		)
 		index.start()
 		search = ContentSearch(index)
 		latest_query = ['']
@@ -57,7 +60,7 @@ class SearchFileContents(DirectoryPaneCommand):
 		def get_progress():
 			return content_progress(
 				mode, latest_query[0], search.files_read, index.count(),
-				search.done, index.done, texts
+				search.done, index.done, texts, checking=index.checking
 			)
 		try:
 			result = show_quicksearch(

@@ -17,7 +17,7 @@ CommentEntry = namedtuple(
 
 class CommentIndex(FileMentionIndex):
 	def _add_folder(self, folder, rel_folder, entries):
-		names = [entry.name for entry, _ in entries]
+		names = [name for name, _ in entries]
 		# Most folders have no descript.ion; skip them without opening it.
 		if DESCRIPT_ION not in (name.lower() for name in names):
 			return
@@ -27,11 +27,10 @@ class CommentIndex(FileMentionIndex):
 			# Unreadable or undecodable: skip it, as the walk skips folders
 			# it cannot list.
 			return
-		with self._lock:
-			self._entries.extend(
-				CommentEntry(
-					entry.path, join(rel_folder, entry.name), is_dir,
-					comments[entry.name]
-				)
-				for entry, is_dir in entries if entry.name in comments
+		self._append_group(rel_folder, [
+			CommentEntry(
+				join(folder, name), join(rel_folder, name), is_dir,
+				comments[name]
 			)
+			for name, is_dir in entries if name in comments
+		])

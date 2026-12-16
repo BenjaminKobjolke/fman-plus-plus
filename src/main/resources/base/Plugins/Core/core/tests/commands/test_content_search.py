@@ -69,7 +69,7 @@ class _Pane(FakePane):
 		self.cursor = url
 
 class _Stub:
-	def __init__(self, *args):
+	def __init__(self, *args, **kwargs):
 		self.stopped = False
 	def start(self):
 		pass
@@ -83,6 +83,18 @@ class _Stub:
 		return []
 
 class SearchFileContentsTest(TestCase):
+	def test_content_search_passes_shared_db_and_options_to_index(self):
+		from core.commands import file_mention
+		db, options = object(), object()
+		with patch(_MODULE + 'file_index_db', return_value=db), \
+				patch(_MODULE + 'file_index_options', return_value=options), \
+				patch(_MODULE + 'FileMentionIndex') as make_index, \
+				patch(_MODULE + 'show_quicksearch', return_value=None):
+			SearchFileContents(_Pane(as_url(_ROOT)))()
+		make_index.assert_called_once_with(
+			_ROOT, file_mention.excluded_folders(), db=db, options=options
+		)
+
 	def test_enter_on_descript_ion_hit_selects_commented_file(self):
 		with TemporaryDirectory() as folder:
 			hit_path = join(folder, 'descript.ion')
@@ -145,8 +157,8 @@ class SearchFileContentsTest(TestCase):
 	def _run(self, result):
 		pane = _Pane(as_url(_ROOT))
 		stubs = []
-		def make(*args):
-			stubs.append(_Stub(*args))
+		def make(*args, **kwargs):
+			stubs.append(_Stub(*args, **kwargs))
 			return stubs[-1]
 		with patch(_MODULE + 'FileMentionIndex', make), \
 				patch(_MODULE + 'ContentSearch', make), \

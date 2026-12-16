@@ -16,6 +16,7 @@ QUICKSEARCH_PROGRESS_INDEXING = 'quicksearch_progress_indexing'
 QUICKSEARCH_PROGRESS_LIMIT = 'quicksearch_progress_limit'
 QUICKSEARCH_PROGRESS_SEARCHING = 'quicksearch_progress_searching'
 QUICKSEARCH_PROGRESS_SEARCHED = 'quicksearch_progress_searched'
+QUICKSEARCH_PROGRESS_CHECKING = 'quicksearch_progress_checking'
 FIND_BY_COMMENT_TITLE = 'find_by_comment_title'
 COLORED_FOLDERS_TITLE = 'colored_folders_title'
 FIND_BY_COLOR_PICK = 'find_by_color_pick'
@@ -112,6 +113,7 @@ ENGLISH_TEXT = {
 	QUICKSEARCH_PROGRESS_LIMIT: '%s files (limit reached)',
 	QUICKSEARCH_PROGRESS_SEARCHING: 'Searching %s / %s files',
 	QUICKSEARCH_PROGRESS_SEARCHED: '%s files searched',
+	QUICKSEARCH_PROGRESS_CHECKING: '%s files from index, checking…',
 	FIND_BY_COMMENT_TITLE: 'Comments',
 	COLORED_FOLDERS_TITLE: 'Coloured folders',
 	FIND_BY_COLOR_PICK: 'Show only one colour…',

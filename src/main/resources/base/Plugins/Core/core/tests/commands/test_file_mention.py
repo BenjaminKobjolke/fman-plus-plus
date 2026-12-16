@@ -77,7 +77,7 @@ class _Pane(FakePane):
 		self.cursor = url
 
 class _StubIndex:
-	def __init__(self, root, excluded):
+	def __init__(self, root, excluded, **kwargs):
 		self.root, self.excluded = root, excluded
 		self.started = self.stopped = False
 	def start(self):
@@ -90,6 +90,39 @@ class _StubIndex:
 		return []
 
 class FileMentionCommandTest(TestCase):
+	def test_file_index_options_read_settings_on_each_call(self):
+		from core.commands import file_mention
+		with patch.object(
+			file_mention, 'get_setting', side_effect=('walk', 45, 12)
+		) as get_setting:
+			options = file_mention.file_index_options()
+		self.assertEqual(('walk', 45, 12), options)
+		self.assertEqual(3, get_setting.call_count)
+	def test_file_index_db_is_shared_and_created_under_local(self):
+		from core.commands import file_mention
+		with patch.object(file_mention, '_file_index_db', None), \
+				patch.object(file_mention, 'DATA_DIRECTORY', _ROOT), \
+				patch.object(file_mention, 'FileIndexDb') as make_db:
+			first = file_mention.file_index_db()
+			second = file_mention.file_index_db()
+		self.assertIs(first, second)
+		make_db.assert_called_once_with(
+			join(_ROOT, 'Local', 'file_index.sqlite3')
+		)
+	def test_file_mention_passes_shared_db_and_options_to_index(self):
+		from core.commands import file_mention
+		db, options = object(), object()
+		with patch.object(file_mention, 'file_index_db', return_value=db), \
+				patch.object(
+					file_mention, 'file_index_options', return_value=options
+				), \
+				patch.object(file_mention, 'FileMentionIndex') as make_index, \
+				patch.object(file_mention, 'show_quicksearch', return_value=None):
+			FileMention(_Pane(as_url(_ROOT)))()
+		make_index.assert_called_once_with(
+			_ROOT, file_mention.excluded_folders(), db=db, options=options
+		)
+
 	def test_enter_on_a_folder_opens_it(self):
 		pane, index = self._run(join(_ROOT, 'tools'), is_dir=True)
 		self.assertEqual([as_url(join(_ROOT, 'tools'))], pane.set_path_calls)
@@ -124,7 +157,7 @@ class FileMentionCommandTest(TestCase):
 	def _run(self, path=None, is_dir=False, result=None):
 		pane = _Pane(as_url(_ROOT))
 		indexes = []
-		def make_index(root, excluded):
+		def make_index(root, excluded, **kwargs):
 			indexes.append(_StubIndex(root, excluded))
 			return indexes[-1]
 		if result is None:
