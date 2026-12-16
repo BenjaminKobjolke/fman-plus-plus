@@ -43,6 +43,8 @@ over a socket so the tool can capture the window. The wiring:
   dialog with short and long descriptions.
 - `src/main/python/fman/impl/demo_scripts_window_glass.py` — focused stills of
   the real window-glass transparency warning in Dark and Windows 11 Light.
+- `src/main/python/fman/impl/demo_scripts_theme_guide.py` — focused stills of
+  the generated theme guide files and a copied theme's glass setting.
 - `src/main/python/fman/impl/demo_terminal_windows.py` — tracks, raises and closes
   console windows opened by the terminal demo.
 - `src/main/python/fman/impl/demo_scripts_column_toggle.py` — plugin column
@@ -422,6 +424,17 @@ composing stale inputs.
   does not change Windows settings or the registry. Use these stills to judge
   the warning text and visible buttons. Actual Windows Settings navigation is
   covered separately by #19919.
+- **58 `visual-theme-guide`** — the batch setup clears the generated guide files
+  from the demo profile's Themes folder, removes a previous copied fixture,
+  seeds `Demo Glass.json` with `"glass": "medium"`, and removes the profile's
+  `window_glass` override. The seven stills show the Themes folder after
+  startup, the AGENTS.md text, the schema in `.fman`, the fixture theme with
+  glass, the New theme prompt, the copied theme active and the end of its JSON
+  with `"glass": "medium"`. Record with
+  `cmd /c tools\demos_record.bat --demo 58 --stills-only --output <folder>`;
+  PNGs go in `<folder>\demos\visual-theme-guide\`. These stills judge the
+  generated files, guide text and preserved glass value, not whether an AI
+  agent can follow the guide (#20466).
 - **15 `listing`** — stills of both panes without and with file age shading on
   backdated scratch files. It also takes `listing-file-colors` and
   `listing-file-colors-with-age` with **Toggle file coloring** on, then turns
@@ -615,7 +628,8 @@ matching: 38; for ZIP extraction progress: 39; for a settings save after a
 shipped default gains a key: 40; for an unsupported plugin command: 42; for
 mapped-drive **Open with...** behavior: 43; for shell folders and `shell:`
 names in Go To: 52; for folder colours: 53; for the native window background
-shown before fman paints: 54; for the window-glass transparency warning: 55).
+shown before fman paints: 54; for the window-glass transparency warning: 55;
+for the theme guide files and glass copy: 58).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |

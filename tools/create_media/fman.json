@@ -139,6 +139,8 @@
     {"id": 56, "name": "visual-plugin-binding-conflicts", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 57, "name": "visual-plugin-updates", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 58, "name": "visual-theme-guide", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

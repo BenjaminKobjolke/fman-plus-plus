@@ -45,6 +45,7 @@ from fman.impl.demo_scripts_visual_validation import VISUAL_VALIDATION_CLIPS
 from fman.impl.demo_scripts_folder_colors import FOLDER_COLOR_CLIPS
 from fman.impl.demo_scripts_window_background import WINDOW_BACKGROUND_CLIPS
 from fman.impl.demo_scripts_window_glass import WINDOW_GLASS_CLIPS
+from fman.impl.demo_scripts_theme_guide import THEME_GUIDE_CLIPS
 from fman.impl.demo_scripts_plugin_binding_conflicts import \
 	PLUGIN_BINDING_CONFLICT_CLIPS
 from fman.impl.demo_scripts_plugin_updates import PLUGIN_UPDATE_CLIPS
@@ -211,6 +212,7 @@ DEMOS.update(WINDOW_BACKGROUND_CLIPS)
 DEMOS.update(WINDOW_GLASS_CLIPS)
 DEMOS.update(PLUGIN_BINDING_CONFLICT_CLIPS)
 DEMOS.update(PLUGIN_UPDATE_CLIPS)
+DEMOS.update(THEME_GUIDE_CLIPS)
 
 def build_themes_script(names):
 	"""The themes demo for the installed themes `names`, one still each.

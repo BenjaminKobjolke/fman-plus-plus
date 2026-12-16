@@ -96,6 +96,27 @@ if exist "%APPDATA%\fman\Themes" (
 	xcopy /e /i /q /y "%APPDATA%\fman\Themes" "%FMAN_DATA_DIRECTORY%\Themes\" >nul
 )
 
+REM Demo 58 must show what startup writes, so the guide files mirrored above
+REM and an earlier take's copy go first. Its fixture theme brings its own
+REM glass, which a copied window_glass setting would override.
+if "%1"=="58" (
+	if not exist "%FMAN_DATA_DIRECTORY%\Themes" mkdir "%FMAN_DATA_DIRECTORY%\Themes"
+	if exist "%FMAN_DATA_DIRECTORY%\Themes\AGENTS.md" del /q "%FMAN_DATA_DIRECTORY%\Themes\AGENTS.md"
+	if exist "%FMAN_DATA_DIRECTORY%\Themes\CLAUDE.md" del /q "%FMAN_DATA_DIRECTORY%\Themes\CLAUDE.md"
+	if exist "%FMAN_DATA_DIRECTORY%\Themes\.fman" rmdir /s /q "%FMAN_DATA_DIRECTORY%\Themes\.fman"
+	if exist "%FMAN_DATA_DIRECTORY%\Themes\Demo Glass copy.json" del /q "%FMAN_DATA_DIRECTORY%\Themes\Demo Glass copy.json"
+	copy /y "%CD%\tools\create_media\DemoThemeGuide\Demo Glass.json" "%FMAN_DATA_DIRECTORY%\Themes\" >nul
+	if errorlevel 1 (
+		echo ERROR: cannot install the Demo Glass fixture theme for demo 58.
+		exit /b 1
+	)
+	powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $p=$env:SETTINGS_FILE; if (Test-Path -LiteralPath $p) { $s=Get-Content -Raw -LiteralPath $p | ConvertFrom-Json; $null=$s.PSObject.Properties.Remove('window_glass'); [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false)) }"
+	if errorlevel 1 (
+		echo ERROR: cannot remove window_glass from Settings.json for demo 58.
+		exit /b 1
+	)
+)
+
 REM The window is captured at 1920x1080, then the published tour is 1280px
 REM wide and the standalone GIFs are narrower. Seed a demo-only Theme.css for
 REM every recording so the text remains readable after composition.
@@ -196,6 +217,7 @@ if %1 GEQ 3 (
 REM After the scratch switch, so demos 3+ open their scratch copy, not the examples.
 set "LAUNCH_LEFT=%LEFT%"
 set "LAUNCH_RIGHT=%RIGHT%"
+if "%1"=="58" set "LAUNCH_RIGHT=%FMAN_DATA_DIRECTORY%\Themes"
 if "%1"=="18" mkdir "%LEFT%\opened-by-new-instance"
 if "%1"=="18" >"%LEFT%\opened-by-new-instance\demo.txt" echo Separate window
 if "%1"=="18" mkdir "%LEFT%\forwarded-to-original"
