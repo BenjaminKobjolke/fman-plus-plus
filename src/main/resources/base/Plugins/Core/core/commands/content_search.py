@@ -8,7 +8,8 @@ files of the @ walk while the popup is open, so near hits show up first.
 Enter opens the text viewer at the hit's line, or selects the commented file
 when a hit is in a descript.ion.
 """
-from core.commands.file_mention import excluded_folders, jump_to
+from core.commands.file_mention import excluded_folders, jump_to, \
+	progress_texts
 from core.commands.util import is_file_url
 from core.content_search import ContentSearch, read_searchable
 from core.descript_ion import DESCRIPT_ION, name_on_line
@@ -16,6 +17,9 @@ from core.file_mention_index import FileMentionIndex
 from core.palette_switch import CONTENT_PREFIX, CONTENT_SEARCH, GO_TO, \
 	content_query_exit, run_palette_switch, strip_content_prefix, \
 	switch_exit_keys
+from core.quicksearch_progress import SETTING_KEY as PROGRESS_SETTING, \
+	content_progress, normalize_mode
+from core.settings import SETTINGS_FILE, get_setting
 from core.textviewer import show_text_viewer
 from core.textviewer_io import is_text_file
 from fman import DirectoryPaneCommand, QuicksearchExit, QuicksearchItem, \
@@ -38,12 +42,23 @@ class SearchFileContents(DirectoryPaneCommand):
 			)
 			return
 		shown_query = CONTENT_PREFIX + strip_content_prefix(query)
+		mode = normalize_mode(get_setting(
+			SETTINGS_FILE, PROGRESS_SETTING, 'count'
+		))
 		index = FileMentionIndex(as_human_readable(url), excluded_folders())
 		index.start()
 		search = ContentSearch(index)
+		latest_query = ['']
 		def get_items(text):
-			search.search(strip_content_prefix(text))
+			latest_query[0] = strip_content_prefix(text)
+			search.search(latest_query[0])
 			return suggest_contents(search.snapshot())
+		texts = progress_texts()
+		def get_progress():
+			return content_progress(
+				mode, latest_query[0], search.files_read, index.count(),
+				search.done, index.done, texts
+			)
 		try:
 			result = show_quicksearch(
 				get_items, query=shown_query,
@@ -51,6 +66,7 @@ class SearchFileContents(DirectoryPaneCommand):
 				set_refresh=search.set_refresh,
 				exit_keys=switch_exit_keys(CONTENT_SEARCH, GO_TO),
 				query_exit=content_query_exit,
+				get_progress=get_progress if mode != 'off' else None,
 				select_from=(
 					len(shown_query) if continue_typing else len(CONTENT_PREFIX)
 				)

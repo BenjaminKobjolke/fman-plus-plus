@@ -18,7 +18,8 @@ from PyQt5.QtCore import QAbstractListModel, QVariant, QModelIndex, QSize, Qt, \
 from PyQt5.QtGui import QCursor, QFont, QFontMetrics, QTextLayout, \
 	QTextCharFormat, QBrush, QKeySequence
 from PyQt5.QtWidgets import QDialog, QLayout, QFrame, QVBoxLayout, QLineEdit, \
-	QListView, QStyledItemDelegate, QApplication, QStyle, QLabel
+	QListView, QStyledItemDelegate, QApplication, QStyle, QLabel, \
+	QHBoxLayout, QProgressBar, QWidget
 
 class Quicksearch(QDialog):
 
@@ -29,7 +30,7 @@ class Quicksearch(QDialog):
 	def __init__(
 		self, parent, app, css, get_items, get_tab_completion=None, query='',
 		item=0, alt_accept=False, width_store=None, title='', exit_keys=None,
-		query_exit=None, select_from=0
+		query_exit=None, select_from=0, get_progress=None
 	):
 		if get_tab_completion is None:
 			get_tab_completion = lambda q, i: None
@@ -48,6 +49,7 @@ class Quicksearch(QDialog):
 		self._exit_keys = exit_keys
 		self._query_exit = query_exit
 		self._select_from = select_from
+		self._get_progress = get_progress
 		self._width_store = width_store
 		self._curr_items = []
 		self._result = None
@@ -111,6 +113,20 @@ class Quicksearch(QDialog):
 		items_container = div(self._items)
 		items_container.setObjectName('items-container')
 		widgets = [self._header, query_container, items_container]
+		if self._get_progress is not None:
+			self._progress_row = QWidget(self)
+			self._progress_row.setObjectName('progress-container')
+			progress_layout = QHBoxLayout(self._progress_row)
+			progress_layout.setContentsMargins(7, 2, 7, 2)
+			self._progress = QProgressBar(self._progress_row)
+			self._progress.setObjectName('progress')
+			self._progress.setRange(0, 0)
+			self._progress.setTextVisible(False)
+			self._progress_label = QLabel(self._progress_row)
+			self._progress_label.setObjectName('progress-label')
+			progress_layout.addWidget(self._progress, 1)
+			progress_layout.addWidget(self._progress_label)
+			widgets.append(self._progress_row)
 		if self._alt_accept:
 			self._footer = QLabel(footer_text(), self)
 			self._footer.setObjectName('footer')
@@ -118,7 +134,8 @@ class Quicksearch(QDialog):
 			self._items.setMouseTracking(True)
 		self._layout_vertically(self, *widgets)
 		apply_text_sizes(
-			self._query, self._header, getattr(self, '_footer', None)
+			self._query, self._header, getattr(self, '_footer', None),
+			(getattr(self, '_progress_label', None),)
 		)
 		self.layout().setContentsMargins(*self._outer_margins())
 		self.layout().setSizeConstraint(QLayout.SetNoConstraint)
@@ -278,6 +295,22 @@ class Quicksearch(QDialog):
 		model.clear()
 		model.extend(self._curr_items)
 		self._adjust_item_list_ize()
+		self._update_progress()
+	def _update_progress(self):
+		if self._get_progress is None:
+			return
+		progress = self._get_progress()
+		if progress is None:
+			self._progress_row.hide()
+			return
+		busy, text = progress
+		if not busy and not text:
+			self._progress_row.hide()
+			return
+		self._progress_row.show()
+		self._progress.setVisible(busy)
+		self._progress_label.setText(text)
+		self._progress_label.setVisible(bool(text))
 	def _adjust_item_list_ize(self, min_num_items_to_display=7):
 		num_items = len(self._curr_items)
 		row_height = self._items.sizeHintForRow(0)

@@ -69,6 +69,8 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'pane_terminal_follow_cwd':
 		'When you close the terminal in the pane (Shift+F9), '
 		'the pane goes to the shell\'s last folder.',
+	'quicksearch_progress':
+		'Progress in @ and # popups: counts, bar only, or off.',
 	INSTALL_FROM_SOURCE_SETTING:
 		'Install the newest source commit when a plugin has no release.',
 	PLUGIN_HOSTS_SETTING: 'Extra sites to search for plugins.',

@@ -52,6 +52,17 @@ class FileMentionIndexTest(TestCase):
 	def test_stops_at_the_entry_cap(self):
 		with patch('core.file_mention_index.MAX_ENTRIES', 2):
 			self.assertEqual(2, len(self._walk(frozenset())))
+	def test_reports_count_and_whether_the_cap_was_reached(self):
+		index = FileMentionIndex(self.root, frozenset())
+		index._run()
+		self.assertEqual(len(index.snapshot()), index.count())
+		self.assertFalse(index.truncated)
+
+		with patch('core.file_mention_index.MAX_ENTRIES', 2):
+			limited_index = FileMentionIndex(self.root, frozenset())
+			limited_index._run()
+		self.assertEqual(2, limited_index.count())
+		self.assertTrue(limited_index.truncated)
 	def _walk(self, excluded):
 		index = FileMentionIndex(self.root, excluded)
 		index._run()

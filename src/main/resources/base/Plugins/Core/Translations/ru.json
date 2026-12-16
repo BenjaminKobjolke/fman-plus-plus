@@ -87,5 +87,10 @@
   "error_reports_on": "Отправка отчётов об ошибках включена.",
   "error_reports_off": "Отправка отчётов об ошибках отключена.",
   "usage_metrics_on": "Статистика использования включена.",
-  "usage_metrics_off": "Статистика использования отключена."
+  "usage_metrics_off": "Статистика использования отключена.",
+  "quicksearch_progress_files": "%s файлов",
+  "quicksearch_progress_indexing": "Индексирование… %s файлов",
+  "quicksearch_progress_limit": "%s файлов (достигнут лимит)",
+  "quicksearch_progress_searching": "Поиск: %s / %s файлов",
+  "quicksearch_progress_searched": "Просмотрено файлов: %s"
 }

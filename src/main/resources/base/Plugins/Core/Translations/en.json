@@ -87,5 +87,10 @@
   "error_reports_on": "Error reporting on.",
   "error_reports_off": "Error reporting off.",
   "usage_metrics_on": "Usage statistics on.",
-  "usage_metrics_off": "Usage statistics off."
+  "usage_metrics_off": "Usage statistics off.",
+  "quicksearch_progress_files": "%s files",
+  "quicksearch_progress_indexing": "Indexing… %s files",
+  "quicksearch_progress_limit": "%s files (limit reached)",
+  "quicksearch_progress_searching": "Searching %s / %s files",
+  "quicksearch_progress_searched": "%s files searched"
 }

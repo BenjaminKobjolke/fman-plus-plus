@@ -223,6 +223,23 @@ Quicksearch #footer {
 	padding: 2px 7px 5px 7px;
 }
 
+Quicksearch #progress {
+	min-height: 3px;
+	max-height: 3px;
+	border: none;
+	background-color: transparent;
+}
+
+Quicksearch #progress::chunk {
+	background-color: $pane_selected_bg;
+	border: none;
+}
+
+Quicksearch #progress-label {
+	color: $muted_fg;
+	padding: 2px 0;
+}
+
 QDialogButtonBox {
 	qproperty-centerButtons: true;
 }

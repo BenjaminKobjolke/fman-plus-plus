@@ -93,12 +93,18 @@ class ContentSearch(IndexScan):
 	"""
 	def __init__(self, index):
 		self._hits = []
+		self._files_read = 0
 		super().__init__(index)
+	@property
+	def files_read(self):
+		with self._lock:
+			return self._files_read
 	def _parse(self, query):
 		words = tuple(query.lower().split())
 		return words or None
 	def _reset(self):
 		self._hits = []
+		self._files_read = 0
 	def _scan_entry(self, generation, entry, words):
 		# shortcut: files are re-read for every query and the OS file cache
 		# keeps that fast; add an in-memory cache if large repositories feel
@@ -112,6 +118,7 @@ class ContentSearch(IndexScan):
 		with self._lock:
 			if generation != self._generation:
 				return False
+			self._files_read += 1
 			for line_number, line in lines[:RESULT_LIMIT - len(self._hits)]:
 				shown, highlight = snippet(line, line_highlight(line, query))
 				self._hits.append(ContentHit(
@@ -120,6 +127,6 @@ class ContentSearch(IndexScan):
 			full = len(self._hits) >= RESULT_LIMIT
 			if full:
 				self._done = True
-		if lines:
-			self._notify(force=full)
+		# Also without hits, so the popup's files-read count keeps moving.
+		self._notify(force=full)
 		return not full

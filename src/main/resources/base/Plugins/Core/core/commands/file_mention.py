@@ -15,10 +15,17 @@ from core.mention_search import MentionSearch, RESULT_LIMIT, \
 from core.palette_switch import FILE_MENTION, GO_TO, MENTION_PREFIX, \
 	mention_query_exit, run_palette_switch, strip_mention_prefix, \
 	switch_exit_keys
+from core.quicksearch_progress import SETTING_KEY as PROGRESS_SETTING, \
+	mention_progress, normalize_mode
 from core.settings import SETTINGS_FILE, get_setting
 from fman import DirectoryPaneCommand, QuicksearchExit, QuicksearchItem, \
 	show_quicksearch, show_status_message, translate
-from fman.localization_keys import FILE_MENTION_LOCAL_ONLY, FILE_MENTION_TITLE
+from fman.localization_keys import (
+	FILE_MENTION_LOCAL_ONLY, FILE_MENTION_TITLE,
+	QUICKSEARCH_PROGRESS_FILES, QUICKSEARCH_PROGRESS_INDEXING,
+	QUICKSEARCH_PROGRESS_LIMIT, QUICKSEARCH_PROGRESS_SEARCHING,
+	QUICKSEARCH_PROGRESS_SEARCHED,
+)
 from fman.url import as_human_readable, as_url, dirname
 
 import os
@@ -36,6 +43,9 @@ class FileMention(DirectoryPaneCommand):
 			show_status_message(translate(FILE_MENTION_LOCAL_ONLY), timeout_secs=3)
 			return
 		shown_query = MENTION_PREFIX + strip_mention_prefix(query)
+		mode = normalize_mode(get_setting(
+			SETTINGS_FILE, PROGRESS_SETTING, 'count'
+		))
 		index = FileMentionIndex(as_human_readable(url), excluded_folders())
 		index.start()
 		search = MentionSearch(index)
@@ -45,6 +55,11 @@ class FileMention(DirectoryPaneCommand):
 				_make_row(entry, rel_path, highlight)
 				for entry, rel_path, highlight in search.snapshot()
 			]
+		texts = progress_texts()
+		def get_progress():
+			return mention_progress(
+				mode, index.count(), index.done, index.truncated, texts
+			)
 		try:
 			result = show_quicksearch(
 				get_items,
@@ -52,6 +67,7 @@ class FileMention(DirectoryPaneCommand):
 				set_refresh=search.set_refresh,
 				exit_keys=switch_exit_keys(FILE_MENTION, GO_TO),
 				query_exit=mention_query_exit,
+				get_progress=get_progress if mode != 'off' else None,
 				select_from=(
 					len(shown_query) if continue_typing else len(MENTION_PREFIX)
 				)
@@ -93,3 +109,13 @@ def excluded_folders():
 	# Read on every open, so edits to the setting apply without a restart.
 	names = get_setting(SETTINGS_FILE, SETTING_KEY, ())
 	return frozenset(name.lower() for name in names)
+
+def progress_texts():
+	# Shared with the # popup (core/commands/content_search.py).
+	return {
+		'files': translate(QUICKSEARCH_PROGRESS_FILES),
+		'indexing': translate(QUICKSEARCH_PROGRESS_INDEXING),
+		'limit': translate(QUICKSEARCH_PROGRESS_LIMIT),
+		'searching': translate(QUICKSEARCH_PROGRESS_SEARCHING),
+		'searched': translate(QUICKSEARCH_PROGRESS_SEARCHED),
+	}

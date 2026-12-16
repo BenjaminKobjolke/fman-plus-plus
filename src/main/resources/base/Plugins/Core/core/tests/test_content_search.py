@@ -118,6 +118,43 @@ class ContentSearchTest(TestCase):
 			[(join('a', 'b', 'deep.txt'), 1)],
 			[(hit.rel_path, hit.line_number) for hit in hits]
 		)
+	def test_files_read_counts_files_and_resets_for_a_new_query(self):
+		search = self._start()
+		self._wait_for(search, 'needle')
+		self.assertGreater(search.files_read, 0)
+
+		started = Event()
+		release = Event()
+		finished = Event()
+		from core import content_search
+		read_searchable = content_search.read_searchable
+		def hold_read(path):
+			started.set()
+			release.wait(_WAIT_SECONDS)
+			return read_searchable(path)
+		with patch('core.content_search.read_searchable', side_effect=hold_read):
+			search.set_refresh(finished.set)
+			search.search('first')
+			self.assertTrue(started.wait(_WAIT_SECONDS))
+			self.assertEqual(0, search.files_read)
+			release.set()
+			self.assertTrue(finished.wait(_WAIT_SECONDS))
+		self.assertGreater(search.files_read, 0)
+	def test_refreshes_while_files_without_hits_are_read(self):
+		search = self._start()
+		self._wait_for(search, 'needle')
+		counts_before_done = []
+		finished = Event()
+		def record():
+			if search.done:
+				finished.set()
+			else:
+				counts_before_done.append(search.files_read)
+		search.set_refresh(record)
+		with patch('core.index_scan.REFRESH_INTERVAL_SECONDS', 0):
+			search.search('nothing-matches-this')
+			self.assertTrue(finished.wait(_WAIT_SECONDS))
+		self.assertTrue(any(counts_before_done))
 	def test_same_query_does_not_restart(self):
 		search = self._start()
 		self._wait_for(search, 'needle')

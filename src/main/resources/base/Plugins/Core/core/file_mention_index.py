@@ -33,6 +33,7 @@ class FileMentionIndex:
 		self._excluded = excluded
 		self._entries = []
 		self._lock = Lock()
+		self._truncated = False
 		self._stop = Event()
 		self._done = False
 		self._refresh = None
@@ -46,6 +47,13 @@ class FileMentionIndex:
 	def snapshot(self):
 		with self._lock:
 			return list(self._entries)
+	def count(self):
+		with self._lock:
+			return len(self._entries)
+	@property
+	def truncated(self):
+		with self._lock:
+			return self._truncated
 	@property
 	def done(self):
 		return self._done
@@ -77,7 +85,11 @@ class FileMentionIndex:
 						continue
 					entries.append((entry, is_dir))
 			self._add_folder(folder, rel_folder, entries)
-			if self._stop.is_set() or len(self._entries) >= MAX_ENTRIES:
+			if self._stop.is_set():
+				return
+			if self.count() >= MAX_ENTRIES:
+				with self._lock:
+					self._truncated = True
 				return
 			folders.extend(
 				(entry.path, join(rel_folder, entry.name))

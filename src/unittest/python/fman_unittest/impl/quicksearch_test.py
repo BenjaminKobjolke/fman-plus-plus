@@ -7,7 +7,10 @@ from PyQt5.QtGui import (
 	QColor, QFont, QFontDatabase, QImage, QMouseEvent, QPainter
 )
 from PyQt5.QtTest import QTest
-from PyQt5.QtWidgets import QApplication, QStyleOptionViewItem, QWidget
+from PyQt5.QtWidgets import (
+	QApplication, QProgressBar, QStyleOptionViewItem, QWidget,
+)
+from PyQt5.QtWidgets import QLabel
 
 from fman import QuicksearchItem, QuicksearchExit
 from fman.impl.quicksearch import Quicksearch, QuicksearchItemRenderer
@@ -126,6 +129,46 @@ class QuicksearchTest(TestCase):
 
 		self.assertEqual(18, dialog._header.font().pointSizeF())
 		self.assertFalse(hasattr(dialog, '_footer'))
+
+	def test_progress_row_is_absent_without_callback(self):
+		self.assertIsNone(self.dialog.findChild(QProgressBar, 'progress'))
+
+	def test_progress_bar_and_label_update_on_refresh(self):
+		state = [(True, 'Indexing 1 file')]
+		dialog = Quicksearch(
+			self.parent, _StubApp(), {}, lambda _query: [],
+			get_progress=lambda: state[0]
+		)
+		self.addCleanup(dialog.close)
+		dialog.show()
+		self.app.processEvents()
+		progress = dialog.findChild(QProgressBar, 'progress')
+		label = dialog.findChild(QLabel, 'progress-label')
+		self.assertIsNotNone(progress)
+		self.assertTrue(progress.isVisible())
+		self.assertEqual('Indexing 1 file', label.text())
+
+		state[0] = (False, '2 files')
+		dialog._refresh()
+		self.assertFalse(progress.isVisible())
+		self.assertEqual('2 files', label.text())
+
+		state[0] = (True, 'Indexing 3 files')
+		dialog._refresh()
+		self.assertTrue(progress.isVisible())
+		self.assertEqual('Indexing 3 files', label.text())
+
+		state[0] = (True, '')
+		dialog._refresh()
+		self.assertTrue(progress.isVisible())
+		self.assertTrue(label.isHidden())
+		state[0] = (False, '')
+		dialog._refresh()
+		self.assertTrue(dialog._progress_row.isHidden())
+
+		state[0] = None
+		dialog._refresh()
+		self.assertTrue(dialog._progress_row.isHidden())
 
 	def _dialog_with_large_items(self, count, scale):
 		css = {
