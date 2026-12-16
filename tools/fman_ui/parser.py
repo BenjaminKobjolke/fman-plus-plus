@@ -46,7 +46,9 @@ def parser():
 	launch.add_argument('--left')
 	launch.add_argument('--right')
 	launch.add_argument('--large', type=int, default=0,
-		help="number of files in the left fixture's large folder")
+		help="number of files in the left fixture's large folder (max 250000)")
+	launch.add_argument('--large-text', action='store_true',
+		help="write searchable text in --large files, with sparse needle matches")
 	launch.add_argument('--deep', type=int, default=0,
 		help=("number of sibling folders per level in the left fixture's "
 			"deep folder tree"))

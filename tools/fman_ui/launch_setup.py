@@ -54,8 +54,16 @@ def fman_environment(session):
 	return environment
 
 
-def validate_launch_args(args):
+def _validate_large_args(args):
 	validate_large_count(args.large)
+	if getattr(args, 'large_text', False) and args.large == 0:
+		raise ValueError('--large-text requires a positive --large count.')
+	if getattr(args, 'large_text', False) and args.left:
+		raise ValueError('--large-text cannot be combined with --left.')
+
+
+def validate_launch_args(args):
+	_validate_large_args(args)
 	validate_deep_count(args.deep)
 	validate_archive_count(args.archive)
 	archive_large_file = getattr(args, 'archive_large_file', False)

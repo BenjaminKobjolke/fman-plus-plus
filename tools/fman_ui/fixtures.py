@@ -13,7 +13,10 @@ import zipfile
 FIXTURE_FOLDER = 'folder'
 AGE_FOLDER = 'ages'
 LARGE_FOLDER = 'large'
-MAX_LARGE_COUNT = 50000
+MAX_LARGE_COUNT = 250000
+LARGE_TEXT_MARKER = 'needle'
+LARGE_TEXT_MARKER_SPACING = 10000
+LARGE_TEXT_TEMPLATE = 'Large-folder fixture file {index:06d}\n'
 DEEP_FOLDER = 'deep'
 DEEP_LEVELS = 6
 MAX_DEEP_SIBLINGS = 5000
@@ -158,7 +161,16 @@ def validate_large_count(count: int) -> None:
 			'--large must be between 0 and %d.' % MAX_LARGE_COUNT)
 
 
-def make_large_folder(path: Path, count: int, now: float) -> None:
+def _large_file_content(index: int) -> str:
+	content = LARGE_TEXT_TEMPLATE.format(index=index)
+	if index % LARGE_TEXT_MARKER_SPACING == 0:
+		content += LARGE_TEXT_MARKER + '\n'
+	return content
+
+
+def make_large_folder(
+	path: Path, count: int, now: float, *, text: bool = False,
+) -> None:
 	validate_large_count(count)
 	if count == 0:
 		return
@@ -166,7 +178,8 @@ def make_large_folder(path: Path, count: int, now: float) -> None:
 	large.mkdir(parents=True, exist_ok=True)
 	for index in range(count):
 		file_path = large / ('file_%05d.txt' % index)
-		file_path.write_text('', encoding='utf-8')
+		content = _large_file_content(index) if text else ''
+		file_path.write_text(content, encoding='utf-8')
 		mtime = now - (index % 400) * DAY_SECONDS
 		os.utime(file_path, (mtime, mtime))
 

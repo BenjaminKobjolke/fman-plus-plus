@@ -144,7 +144,8 @@ def _make_launch_fixtures(args, session_root, now, mapped_drive, virtual_phone,
 	if not args.right:
 		make_fixture(right, now)
 	if not args.left:
-		make_large_folder(left, args.large, now)
+		make_large_folder(left, args.large, now,
+			text=getattr(args, 'large_text', False))
 		deep = make_deep_folder(left, args.deep)
 		archive = make_archive_fixture(
 			left, args.archive, include_large_file=archive_large_file)

@@ -10,6 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import test_fman_ui_session_reaper
 import test_fman_ui_fixtures
+import test_fman_ui_generated_fixtures
 import test_fman_ui_network_share
 import test_fman_ui_shortcuts
 import test_fman_ui_launch
@@ -72,6 +73,13 @@ class FmanUiParserTest(TestCase):
 			'launch', '--large', '5000', '--core-settings', '{}'])
 		self.assertEqual(5000, args.large)
 		self.assertEqual('{}', args.core_settings)
+		self.assertFalse(args.large_text)
+
+	def test_accepts_large_text_above_two_hundred_thousand_files(self):
+		args = parser().parse_args([
+			'launch', '--large', '250000', '--large-text'])
+		self.assertEqual(250000, args.large)
+		self.assertTrue(args.large_text)
 
 	def test_accepts_deep(self):
 		args = parser().parse_args(['launch', '--deep', '10'])
@@ -187,6 +195,8 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_session_reaper.SessionReaperTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_fixtures.FixturesTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_generated_fixtures.GeneratedFixturesTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_network_share.NetworkShareTest))
 	tests.addTests(loader.loadTestsFromTestCase(

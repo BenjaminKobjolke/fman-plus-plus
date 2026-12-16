@@ -7,7 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import call, patch
+from unittest.mock import ANY, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
@@ -140,9 +140,9 @@ class FmanUiLaunchTest(TestCase):
 			self.assertFalse(plugin_dir.exists())
 			self.assertEqual('keep', unrelated.read_text(encoding='utf-8'))
 
-	def _launch(self, temp, *, large=0, deep=0, archive=0,
+	def _launch(self, temp, *, large=0, large_text=False, deep=0, archive=0,
 			archive_large_file=False,
-			core_settings=None, left=None,
+			core_settings=None, left=None, right=None,
 			previous_version=None, first_start=False, demo=None,
 		network_share=False, platform_test_plugin=False, shortcuts=False,
 		favorites_plugin=False):
@@ -171,8 +171,8 @@ class FmanUiLaunchTest(TestCase):
 			patches[9] as api, patches[10]:
 			popen.return_value.pid = 123
 			session = fman_ui._launch(SimpleNamespace(
-				left=left, right=None, large=large, deep=deep, archive=archive,
-				archive_large_file=archive_large_file,
+				left=left, right=right, large=large, large_text=large_text,
+				deep=deep, archive=archive, archive_large_file=archive_large_file,
 				core_settings=core_settings,
 				previous_version=previous_version, first_start=first_start,
 				demo=demo, network_share=network_share,
@@ -288,6 +288,26 @@ class FmanUiLaunchTest(TestCase):
 				'Settings' / 'Core Settings.json')
 			self.assertEqual({'file_age_style': 'tint'},
 				json.loads(settings_path.read_text(encoding='utf-8')))
+
+	def test_launch_creates_text_only_in_generated_left_fixture(self):
+		with TemporaryDirectory() as temp:
+			provided_right = Path(temp) / 'provided-right'
+			provided_right.mkdir()
+			sentinel = provided_right / 'keep.txt'
+			sentinel.write_text('keep', encoding='utf-8')
+			session = self._launch(temp, large=2, large_text=True,
+				right=str(provided_right))
+			files = sorted((Path(session['left']) / 'large').iterdir())
+			self.assertIn('needle', files[0].read_text(encoding='utf-8'))
+			self.assertNotIn('needle', files[1].read_text(encoding='utf-8'))
+			self.assertEqual('keep', sentinel.read_text(encoding='utf-8'))
+			self.assertFalse((provided_right / 'large').exists())
+
+	def test_high_count_text_option_is_forwarded_to_generator(self):
+		with TemporaryDirectory() as temp, \
+			patch.object(fman_ui, 'make_large_folder') as make_large:
+			self._launch(temp, large=250000, large_text=True)
+		make_large.assert_called_once_with(ANY, 250000, ANY, text=True)
 
 	def test_launch_creates_deep_left_fixture_and_reports_level_six(self):
 		with TemporaryDirectory() as temp:
@@ -467,6 +487,12 @@ class FmanUiLaunchTest(TestCase):
 					core_settings=None, shortcuts=True),
 				SimpleNamespace(left=None, right=None, large=0, deep=0, archive=0,
 					core_settings=None, shortcuts=True, mapped_drive=True),
+				SimpleNamespace(left=None, right=None, large=0, large_text=True,
+					deep=0, archive=0, core_settings=None),
+				SimpleNamespace(left=temp, right=None, large=1, large_text=True,
+					deep=0, archive=0, core_settings=None),
+				SimpleNamespace(left=None, right=None, large=250001,
+					large_text=False, deep=0, archive=0, core_settings=None),
 			):
 				with self.subTest(args=args), self.assertRaises(ValueError):
 					fman_ui._launch(args)

@@ -487,9 +487,48 @@ finally {
 The files in `ages` receive modification times relative to the launch time, so
 each launch recreates the same age spread. Use `close` and then `launch` to reset
 the fixture, including a hidden attribute or profile setting changed during a
-check; use `restart` to keep those changes and the same profile. `--large N` creates `N` empty files in a `large` folder in the left
-fixture only; the maximum is 50000. It is opt-in so ordinary launches remain
-quick.
+check; use `restart` to keep those changes and the same profile. `--large N`
+creates up to 250,000 files in a `large` folder in the generated left fixture
+only. Files are empty by default, keeping ordinary launches quick.
+
+Add `--large-text` to put a short identifying line in each generated file and a
+separate `needle` line in files at indices 0, 10,000, 20,000, and so on. The
+option requires a positive `--large` count and cannot be combined with a caller
+provided `--left` folder. A supplied `--right` folder is left alone. The archive
+fixture keeps its separate 50,000-file limit.
+
+To check @ truncation, launch the full fixture, enter `large` in pane 0, and
+search for a filename beyond the 200,000-entry index limit. For # search
+progress, use a fresh isolated session with `--large 150000 --large-text`, enter
+`large`, and search for `needle`; the 15 sparse matches let the scan continue
+through the folder. A query absent from the fixture, such as `absent-marker`,
+can exercise a full zero-hit scan. The 150,000-file example stays below the
+200,000-entry cap so # can scan every file. An already cached index check differs
+from a cold scan; use a fresh launch/profile when observing cold indexing.
+Generating and deleting hundreds of thousands of files takes time and disk
+space.
+
+Always keep the returned session id on every later driver command and close the
+session in `finally`, including when a check fails. For example:
+
+```powershell
+$launch = tools\fman_ui.bat launch --large 150000 --large-text | ConvertFrom-Json
+$session = $launch.session_id
+try {
+  tools\fman_ui.bat click --file large --double --pane 0 --session $session
+  # Open quicksearch with the @ or # prefix, type the query, and record its
+  # count/progress readout while the isolated scan runs.
+  tools\fman_ui.bat state --session $session
+}
+finally {
+  tools\fman_ui.bat close --session $session
+}
+```
+
+For the @ limit case, launch with
+`tools\fman_ui.bat launch --large 250000 --large-text`, enter `large` and search
+for a filename beyond the index limit. For a cold observation, close that
+session and launch a fresh fixture/profile before repeating the check.
 
 `--previous-version` writes the supplied version into the isolated profile's
 saved session, so startup shows the update message and its Changelog link.
