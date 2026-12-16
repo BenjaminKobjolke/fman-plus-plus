@@ -81,7 +81,10 @@ class TerminalSessionHelpersTest(unittest.TestCase):
 class ConPtyTest(unittest.TestCase):
 
 	def test_reads_output_from_child_process(self):
-		console = conpty.PseudoConsole(['cmd.exe', '/c', 'echo hi'], None, 80, 24)
+		marker = b'fman-conpty-marker'
+		console = conpty.PseudoConsole(
+			['cmd.exe', '/c', 'echo ' + marker.decode('ascii')], None, 80, 24
+		)
 		output = bytearray()
 		found = threading.Event()
 
@@ -91,14 +94,14 @@ class ConPtyTest(unittest.TestCase):
 				if not chunk:
 					break
 				output.extend(chunk)
-				if b'hi' in output.lower():
+				if marker in output:
 					found.set()
 
 		reader = threading.Thread(target=read_output)
 		reader.start()
 		try:
 			self.assertTrue(found.wait(10), 'ConPTY output reader timed out')
-			self.assertIn(b'hi', bytes(output).lower())
+			self.assertIn(marker, bytes(output))
 		finally:
 			if not found.is_set():
 				console.terminate_process()

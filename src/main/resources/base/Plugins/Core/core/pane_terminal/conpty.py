@@ -12,6 +12,7 @@ from typing import Optional
 
 
 _EXTENDED_STARTUPINFO_PRESENT = 0x00080000
+_STARTF_USESTDHANDLES = 0x00000100
 _PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE = 0x00020016
 _WAIT_OBJECT_0 = 0
 _WAIT_TIMEOUT = 258
@@ -95,7 +96,6 @@ def _windows_api():
 		ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p,
 	]
 	kernel32.WriteFile.restype = wintypes.BOOL
-	kernel32.ResizePseudoConsole
 	kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
 	kernel32.WaitForSingleObject.restype = wintypes.DWORD
 	kernel32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
@@ -141,10 +141,13 @@ class PseudoConsole:
 			attribute_list_initialized = True
 			self._check_bool(self._api.UpdateProcThreadAttribute(
 				attribute_pointer, 0, _PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE,
-				ctypes.byref(self._hpc), ctypes.sizeof(self._hpc), None, None,
+				self._hpc.value, ctypes.sizeof(self._hpc), None, None,
 			))
 			startup = _STARTUPINFOEXW()
 			startup.StartupInfo.cb = ctypes.sizeof(startup)
+			# Without this, the child inherits fman's std handles and
+			# bypasses the pseudo console.
+			startup.StartupInfo.dwFlags = _STARTF_USESTDHANDLES
 			startup.lpAttributeList = attribute_pointer
 			# PROCESS_INFORMATION uses pointer-sized handles and a DWORD pid/tid.
 			class _PROCESS_INFORMATION(ctypes.Structure):
