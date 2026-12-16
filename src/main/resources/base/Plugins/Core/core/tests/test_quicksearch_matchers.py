@@ -1,7 +1,30 @@
 from core.quicksearch_matchers import basename_contains_chars, \
 	bucket_count, contains_chars, contains_chars_after_separator, \
-	contains_chars_any_order, contains_words, match_titles_or_keywords
+	contains_chars_any_order, contains_substring, contains_words, \
+	match_titles_or_keywords, matched_in_order
 from unittest import TestCase
+
+
+class MatchedInOrderTest(TestCase):
+	def test_lowercases_query_and_entry_once_and_keeps_original_text(self):
+		class CountLower(str):
+			def __new__(cls, value):
+				result = super().__new__(cls, value)
+				result.lower_calls = 0
+				return result
+			def lower(self):
+				self.lower_calls += 1
+				return super().lower()
+
+		query = CountLower('AB')
+		text = CountLower('Abc')
+		rows = matched_in_order(
+			(contains_substring,), [(text, 'value')], query,
+			lambda value, original, highlight: (value, original, highlight)
+		)
+		self.assertEqual([('value', 'Abc', [0, 1])], rows)
+		self.assertEqual(1, query.lower_calls)
+		self.assertEqual(1, text.lower_calls)
 
 class ContainsCharsAfterSeparatorTest(TestCase):
 	def test_simple(self):

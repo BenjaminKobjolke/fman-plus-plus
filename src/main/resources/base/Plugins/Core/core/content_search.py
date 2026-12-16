@@ -13,11 +13,9 @@ NUL byte in the first chunk), so every hit can be opened at its line there.
 No fman import (like file_mention_index.py), so it is testable without Qt.
 """
 from collections import namedtuple
-from core.file_mention_index import REFRESH_INTERVAL_SECONDS
+from core.index_scan import IndexScan
 from core.quicksearch_matchers import contains_words
 from core.textviewer_io import SNIFF_BYTES, decode_for_display, read_capped
-from threading import Event, Lock, Thread
-from time import monotonic
 
 ContentHit = namedtuple(
 	'ContentHit', ('path', 'rel_path', 'line_number', 'text', 'highlight')
@@ -30,8 +28,7 @@ SNIPPET_LENGTH = 160
 # Characters kept in front of a hit that is too far right to show otherwise.
 SNIPPET_LEAD_IN = 20
 ELLIPSIS = '…'
-# How long the scan waits for the still-running walk to list more files.
-CATCH_UP_SECONDS = 0.05
+
 
 def read_searchable(path):
 	"""The text of `path`, or None when the viewer would not show it."""
@@ -88,83 +85,27 @@ def snippet(line, highlight):
 	shifted = [i + shift for i in highlight if len(prefix) <= i + shift < len(text)]
 	return text, shifted
 
-class ContentSearch:
+class ContentSearch(IndexScan):
 	"""
 	Holds the hits for the latest query. Each new query bumps a generation;
 	the thread drops the scan of an older one and starts over from the first
 	file. One thread per popup, ended by stop().
 	"""
 	def __init__(self, index):
-		self._index = index
-		self._lock = Lock()
-		self._generation = 0
-		self._words = ()
 		self._hits = []
-		self._done = True
-		self._wake = Event()
-		self._stop = Event()
-		self._refresh = None
-		self._last_refresh = 0
-		self._thread = Thread(target=self._run, daemon=True)
-		self._thread.start()
-	def search(self, query):
+		super().__init__(index)
+	def _parse(self, query):
 		words = tuple(query.lower().split())
-		with self._lock:
-			if words == self._words:
-				return
-			self._words = words
-			self._generation += 1
-			self._hits = []
-			self._done = not words
-		self._wake.set()
-	def snapshot(self):
-		with self._lock:
-			return list(self._hits)
-	@property
-	def done(self):
-		"""Whether the latest query's scan has finished."""
-		return self._done
-	def set_refresh(self, fn):
-		self._refresh = fn
-	def stop(self):
-		self._stop.set()
-		self._wake.set()
-	def _run(self):
-		while True:
-			self._wake.wait()
-			self._wake.clear()
-			if self._stop.is_set():
-				return
-			with self._lock:
-				generation, words = self._generation, self._words
-			if words:
-				self._scan(generation, words)
-	def _scan(self, generation, words):
+		return words or None
+	def _reset(self):
+		self._hits = []
+	def _scan_entry(self, generation, entry, words):
 		# shortcut: files are re-read for every query and the OS file cache
 		# keeps that fast; add an in-memory cache if large repositories feel
 		# slow.
-		position = 0
-		while True:
-			walk_done = self._index.done
-			entries = self._index.snapshot()
-			for entry in entries[position:]:
-				if self._is_stale(generation):
-					return
-				if not entry.is_dir and not self._search_file(
-					generation, entry, words
-				):
-					return
-			position = len(entries)
-			if walk_done:
-				break
-			if self._stop.wait(CATCH_UP_SECONDS):
-				return
-		with self._lock:
-			if generation == self._generation:
-				self._done = True
-		self._notify(force=True)
-	def _search_file(self, generation, entry, words):
-		# False when the scan has to end: a newer query or the result limit.
+		# False when the result limit ends this scan.
+		if entry.is_dir:
+			return True
 		text = read_searchable(entry.path)
 		lines = find_lines(text, words) if text is not None else []
 		query = ' '.join(words)
@@ -182,12 +123,3 @@ class ContentSearch:
 		if lines:
 			self._notify(force=full)
 		return not full
-	def _is_stale(self, generation):
-		return self._stop.is_set() or generation != self._generation
-	def _notify(self, force=False):
-		now = monotonic()
-		if not force and now - self._last_refresh < REFRESH_INTERVAL_SECONDS:
-			return
-		self._last_refresh = now
-		if self._refresh is not None:
-			self._refresh()

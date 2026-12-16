@@ -4,15 +4,17 @@ Like the @ picker of coding agents. The input starts with `@`, the way the
 command palette's starts with `>`; deleting it switches to Go To, and typing
 `@` in Go To switches here (see core/palette_switch.py). The rows come from
 a FileMentionIndex that walks the folder level by level while the popup is
-open, so near hits show up first and the list grows as the walk goes on.
+open, so near hits show up first and the list grows as the walk goes on. A
+MentionSearch filters that index on a background thread, keeping matching off
+the GUI thread.
 """
 from core.commands.util import is_file_url
 from core.file_mention_index import FileMentionIndex
+from core.mention_search import MentionSearch, RESULT_LIMIT, \
+	_MATCHERS as _MATCHERS, rank_mentions
 from core.palette_switch import FILE_MENTION, GO_TO, MENTION_PREFIX, \
 	mention_query_exit, run_palette_switch, strip_mention_prefix, \
 	switch_exit_keys
-from core.quicksearch_matchers import basename_contains_chars, \
-	basename_starts_with, contains_substring, contains_words, matched_in_order
 from core.settings import SETTINGS_FILE, get_setting
 from fman import DirectoryPaneCommand, QuicksearchExit, QuicksearchItem, \
 	show_quicksearch, show_status_message, translate
@@ -25,12 +27,7 @@ __all__ = ['FileMention']
 
 # The default list ships in Core Settings.json, so it lives in one place.
 SETTING_KEY = 'file_mention_excluded'
-# Rows are rebuilt per keystroke on the GUI thread; nobody scrolls past this.
-RESULT_LIMIT = 200
-_MATCHERS = (
-	basename_starts_with, contains_substring, contains_words,
-	basename_contains_chars
-)
+
 
 class FileMention(DirectoryPaneCommand):
 	def __call__(self, query='', continue_typing=False):
@@ -41,11 +38,18 @@ class FileMention(DirectoryPaneCommand):
 		shown_query = MENTION_PREFIX + strip_mention_prefix(query)
 		index = FileMentionIndex(as_human_readable(url), excluded_folders())
 		index.start()
+		search = MentionSearch(index)
+		def get_items(text):
+			search.search(strip_mention_prefix(text))
+			return [
+				_make_row(entry, rel_path, highlight)
+				for entry, rel_path, highlight in search.snapshot()
+			]
 		try:
 			result = show_quicksearch(
-				lambda text: suggest_mentions(index.snapshot(), text),
+				get_items,
 				query=shown_query, title=translate(FILE_MENTION_TITLE),
-				set_refresh=index.set_refresh,
+				set_refresh=search.set_refresh,
 				exit_keys=switch_exit_keys(FILE_MENTION, GO_TO),
 				query_exit=mention_query_exit,
 				select_from=(
@@ -53,6 +57,7 @@ class FileMention(DirectoryPaneCommand):
 				)
 			)
 		finally:
+			search.stop()
 			index.stop()
 		if not result:
 			return
@@ -72,11 +77,12 @@ def jump_to(pane, url, is_dir):
 
 def suggest_mentions(entries, query):
 	"""Rows for `query` over IndexEntry `entries`, best matches first."""
-	rows = matched_in_order(
-		_MATCHERS, ((entry.rel_path, entry) for entry in entries),
-		strip_mention_prefix(query), _make_row
-	)
-	return rows[:RESULT_LIMIT]
+	return [
+		_make_row(entry, rel_path, highlight)
+		for entry, rel_path, highlight in rank_mentions(
+			entries, strip_mention_prefix(query), result_limit=RESULT_LIMIT
+		)
+	]
 
 def _make_row(entry, rel_path, highlight):
 	# Highlight indices stay valid: replacing os.sep keeps the length.

@@ -14,11 +14,13 @@ def matched_in_order(matchers, entries, query, make_item):
 	not import.
 	"""
 	buckets = [[] for _ in matchers]
-	for text, value in entries:
+	query = query.lower()
+	for original_text, value in entries:
+		text = original_text.lower()
 		for i, matcher in enumerate(matchers):
-			highlight = matcher(text.lower(), query.lower())
+			highlight = matcher(text, query)
 			if highlight is not None:
-				buckets[i].append(make_item(value, text, highlight))
+				buckets[i].append(make_item(value, original_text, highlight))
 				break
 	return list(chain.from_iterable(buckets))
 
@@ -26,12 +28,12 @@ def matched_in_order(matchers, entries, query, make_item):
 def path_starts_with(path, query):
 	# We do want to return ~/Downloads when query is ~/Downloads/:
 	query = query.rstrip(os.sep)
-	if path.lower().startswith(query.lower()):
+	if path.startswith(query):
 		return list(range(len(query)))
 
 def basename_starts_with(path, query):
-	name = basename(path.lower())
-	if name.startswith(query.lower()):
+	name = basename(path)
+	if name.startswith(query):
 		offset = len(path) - len(name)
 		return [i + offset for i in range(len(query))]
 

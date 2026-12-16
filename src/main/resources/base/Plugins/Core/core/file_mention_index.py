@@ -4,8 +4,9 @@ Indexes the files and folders below one folder for the @ file mention popup
 
 Level by level - the folder itself, then every subfolder's first level, and
 so on - rather than depth-first: the popup shows hits while the walk runs,
-and the near ones are what the user is most likely after. A depth-first
-walk would first sink into the first subfolder's whole tree.
+and the near ones are what the user is most likely after. MentionSearch
+filters new entries on a background thread rather than on the GUI thread. A
+depth-first walk would first sink into the first subfolder's whole tree.
 
 No fman import (like quicksearch_matchers.py), so the walk is testable
 without Qt. The JustSearch plugin's scanner._scan_dir walks the same way;
@@ -20,8 +21,7 @@ import os
 
 IndexEntry = namedtuple('IndexEntry', ('path', 'rel_path', 'is_dir'))
 
-# Hard safety cap for huge trees (a drive root), not a setting: the popup
-# filters the whole list per keystroke on the GUI thread.
+# Hard safety cap for huge trees (a drive root), not a setting.
 MAX_ENTRIES = 200_000
 REFRESH_INTERVAL_SECONDS = 0.15
 
