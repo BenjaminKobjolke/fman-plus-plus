@@ -40,7 +40,7 @@ _COMMAND_MODULES = (
 	'overwrite_details',
 	'read_only_overwrite', 'reset_settings',
 	'navigation', 'network_shares', 'open_with', 'opening', 'pack', 'palette',
-	'pane_view', 'pane_size', 'swap_panes',
+	'pane_view', 'pane_size', 'pane_terminal', 'swap_panes',
 	'places', 'plugins', 'plugin_updates', 'release_notes', 'rename', 'run_as_admin',
 	'selection',
 	'selection_summary',

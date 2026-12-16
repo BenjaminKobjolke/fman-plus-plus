@@ -393,7 +393,7 @@ class DemoPlayer(QObject):
 		settings_path = os.path.join(os.getcwd(), step.settings_file)
 		with open(settings_path, 'r') as settings_file:
 			settings = json.load(settings_file)
-		settings.setdefault('terminal', {})['new_console'] = True
+		settings.setdefault('native_file_manager', {})['new_console'] = True
 		with open(settings_path, 'w') as settings_file:
 			json.dump(settings, settings_file, indent=2)
 			settings_file.write('\n')
@@ -411,14 +411,15 @@ class DemoPlayer(QObject):
 		)
 		with open(base_path, 'r') as base_file:
 			defaults = json.load(base_file)
-		new_console = settings.get('terminal', {}).get(
-			'new_console', defaults['terminal']['new_console'],
+		new_console = settings.get('native_file_manager', {}).get(
+			'new_console',
+			defaults['native_file_manager'].get('new_console', False),
 		)
 		font_size = settings['pane_font_size']
 		self._settings_dialog = QMessageBox(self._window)
 		self._settings_dialog.setWindowTitle('Saved Core settings')
 		self._settings_dialog.setText(
-			'pane_font_size: %s\nterminal.new_console: %s'
+			'pane_font_size: %s\nnative_file_manager.new_console: %s'
 			% (font_size, str(new_console).lower())
 		)
 		self._settings_dialog.setStandardButtons(QMessageBox.NoButton)

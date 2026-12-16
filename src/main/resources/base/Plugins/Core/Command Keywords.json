@@ -86,6 +86,8 @@
 	"minimize_to_tray": ["minimize to system tray", "notification area"],
 	"open_or_view": ["open (internal viewer for files)"],
 	"open_terminal": ["shell", "open terminal", "open shell", "console"],
+	"select_terminal": ["terminal", "shell", "console", "choose terminal", "windows terminal", "powershell", "cmd"],
+	"toggle_terminal_in_pane": ["terminal", "shell", "console", "embedded terminal", "pane terminal", "pty"],
 	"open_with_system_default": ["system default", "default app", "windows default", "file type action"],
 	"open_with_editor": ["editor", "modify"],
 	"pack": [

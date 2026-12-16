@@ -1,0 +1,130 @@
+"""Shell selection and process lifecycle for an in-pane terminal."""
+import os
+import ntpath
+import threading
+from typing import Callable
+from urllib.parse import unquote, urlsplit
+
+import psutil
+from fman import PLATFORM
+from fman.url import as_url
+from shutil import which
+
+from core.pane_terminal.conpty import PseudoConsole
+
+
+_PWSH_PROMPT_WRAPPER = (
+	'$__fmanPrompt = $function:prompt; '
+	'function global:prompt { '
+	'$l = Get-Location -PSProvider FileSystem; '
+	'if ($l) { [Environment]::CurrentDirectory = $l.ProviderPath }; '
+	'& $__fmanPrompt '
+	'}'
+)
+
+
+def shell_command(dir_path: str, pwsh_path: str | None) -> tuple[list[str], str | None]:
+	"""Return the preferred shell command and its initial working directory."""
+	if pwsh_path:
+		return [pwsh_path, '-NoExit', '-Command', _PWSH_PROMPT_WRAPPER], dir_path
+	if dir_path.startswith(('\\\\', '//')):
+		return ['cmd.exe', '/k', 'pushd', '"%s"' % dir_path], None
+	return ['cmd.exe'], dir_path
+
+
+def follow_target(
+	pane_path: str, cwd: str, exists: Callable[[str], bool] = os.path.exists,
+) -> str | None:
+	"""Return a pane URL when cwd is a different existing directory."""
+	if not cwd or not exists(cwd):
+		return None
+	if PLATFORM == 'Windows':
+		parsed = urlsplit(pane_path)
+		if parsed.netloc and len(parsed.netloc) == 2 and parsed.netloc[1] == ':':
+			pane_dir = parsed.netloc + unquote(parsed.path)
+		elif parsed.netloc:
+			pane_dir = '\\\\' + parsed.netloc + unquote(parsed.path).replace('/', '\\')
+		else:
+			pane_dir = unquote(parsed.path)
+			if len(pane_dir) >= 3 and pane_dir[0] == '/' and pane_dir[2] == ':':
+				pane_dir = pane_dir[1:]
+		same = ntpath.normcase(ntpath.normpath(cwd)) == ntpath.normcase(
+			ntpath.normpath(pane_dir))
+	else:
+		same = as_url(cwd) == pane_path
+	return None if same else as_url(cwd)
+
+
+class TerminalSession:
+	"""Owns a ConPTY shell, its output reader and process cleanup."""
+
+	def __init__(
+		self, dir_path: str, on_output: Callable[[bytes], None],
+		on_exit: Callable[[], None],
+	) -> None:
+		argv, cwd = shell_command(dir_path, which('pwsh.exe'))
+		self._console = PseudoConsole(argv, cwd, 80, 24)
+		self._on_output = on_output
+		self._on_exit = on_exit
+		self._last_cwd = ''
+		self._terminating = False
+		self._reader = threading.Thread(target=self._read_output, daemon=True)
+		self._reader.start()
+
+	@property
+	def pid(self) -> int:
+		return self._console.pid
+
+	@property
+	def last_cwd(self) -> str:
+		return self._last_cwd
+
+	def cwd(self) -> str:
+		try:
+			return psutil.Process(self.pid).cwd()
+		except psutil.Error:
+			return ''
+
+	def write(self, data: bytes) -> None:
+		self._console.write(data)
+
+	def resize(self, cols: int, rows: int) -> None:
+		self._console.resize(cols, rows)
+
+	def terminate(self) -> None:
+		if self._terminating:
+			return
+		self._terminating = True
+		threading.Thread(target=self._terminate, daemon=True).start()
+
+	def _read_output(self) -> None:
+		try:
+			while True:
+				chunk = self._console.read(4096)
+				if not chunk:
+					break
+				self._on_output(chunk)
+		finally:
+			cwd = self.cwd()
+			if cwd:
+				self._last_cwd = cwd
+			self._console.close()
+			self._on_exit()
+
+	def _terminate(self) -> None:
+		try:
+			try:
+				process = psutil.Process(self.pid)
+				for child in process.children(recursive=True):
+					try:
+						child.kill()
+					except psutil.NoSuchProcess:
+						pass
+			except psutil.NoSuchProcess:
+				pass
+			try:
+				self._console.terminate_process()
+			except OSError:
+				pass
+		finally:
+			self._console.close()

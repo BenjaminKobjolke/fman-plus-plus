@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from core.os_ import _run_app_from_setting, open_terminal_in_directory
+from core.terminals import PRESETS
 
 
 class WindowsTerminalSettingsTest(unittest.TestCase):
@@ -15,12 +16,13 @@ class WindowsTerminalSettingsTest(unittest.TestCase):
 		with settings_path.open(encoding='utf-8') as file:
 			settings = json.load(file)
 
-		terminal = settings['terminal']
-		self.assertEqual(terminal['args'], [
+		self.assertEqual(settings['terminal'], 'auto')
+		command_prompt = PRESETS[-1][2]
+		self.assertEqual(command_prompt['args'], [
 			'C:\\Windows\\System32\\cmd.exe', '/k', 'pushd', '{curr_dir}',
 		])
-		self.assertTrue(terminal['new_console'])
-		self.assertNotEqual('{curr_dir}', terminal.get('cwd'))
+		self.assertTrue(command_prompt['new_console'])
+		self.assertNotEqual('{curr_dir}', command_prompt.get('cwd'))
 
 	@patch('core.os_.Popen')
 	def test_new_console_setting_requests_a_separate_console(self, popen):

@@ -22,6 +22,7 @@ TREE_COMMANDS = frozenset({
 	'create_directory', 'copy_paths_to_clipboard', 'copy_file_name',
 	'copy_file_path', 'copy_to_clipboard', 'cut', 'paste', 'paste_cut',
 	'undo', 'pack', 'open_terminal', 'open_native_file_manager',
+	'toggle_terminal_in_pane',
 	'show_explorer_properties', 'find_locking_processes', 'edit_comment',
 	'pin_folder_to_taskbar', 'unpin_folder_from_taskbar', 'open_in_right_pane',
 	'open_in_left_pane', 'add_pane', 'remove_pane', 'widen_active_pane',

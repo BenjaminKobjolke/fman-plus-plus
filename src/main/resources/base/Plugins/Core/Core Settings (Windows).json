@@ -1,8 +1,5 @@
 {
-	"terminal": {
-		"args": ["C:\\Windows\\System32\\cmd.exe", "/k", "pushd", "{curr_dir}"],
-		"new_console": true
-	},
+	"terminal": "auto",
 	"native_file_manager": {
 		"args": ["start", "explorer", "{curr_dir}"], "shell": true
 	}

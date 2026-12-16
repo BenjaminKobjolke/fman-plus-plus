@@ -66,6 +66,9 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 		'Seconds between network folder refreshes.',
 	'os_icons_for_executables': 'Show the real icons of programs.',
 	'pane_font_size': 'Font size of the file panes.',
+	'pane_terminal_follow_cwd':
+		'When you close the terminal in the pane (Shift+F9), '
+		'the pane goes to the shell\'s last folder.',
 	INSTALL_FROM_SOURCE_SETTING:
 		'Install the newest source commit when a plugin has no release.',
 	PLUGIN_HOSTS_SETTING: 'Extra sites to search for plugins.',
@@ -80,7 +83,9 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'shell_overlay_icons': 'Show overlay icons such as sync status.',
 	'show_overwrite_details': 'Show size and date when asking to overwrite.',
 	'taskbar_pinned_folders': 'Folders pinned to the taskbar jump list.',
-	'terminal': 'The program that opens a terminal here.',
+	'terminal': '"auto" picks the first installed of Windows Terminal, PowerShell 7, '
+		'Windows PowerShell and Command Prompt; or a full Popen dict '
+		'({curr_dir} is the folder). Use Select terminal to choose.',
 	'text_viewer_advance_same_type':
 		'Text viewer: next and previous skip other file types.',
 	'text_viewer_font_size': 'Font size of the text viewer.',

@@ -28,5 +28,6 @@
 	{ "keys": ["Ctrl+-"], "command": "decrease_pane_font_size" },
 	{ "keys": ["Ctrl+U"], "command": "swap_panes" },
 	{ "keys": ["Alt+Enter"], "command": "show_explorer_properties" },
-	{ "keys": ["Ctrl+\\"], "command": "go_to_root_of_current_drive" }
+	{ "keys": ["Ctrl+\\"], "command": "go_to_root_of_current_drive" },
+	{ "keys": ["Shift+F9"], "command": "toggle_terminal_in_pane" }
 ]

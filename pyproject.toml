@@ -15,6 +15,8 @@ dependencies = [
     "Pygments==2.20.0",
     # Not used by fman itself: plugins such as ProcessFS import it.
     "psutil==7.2.2",
+    # Core's in-pane terminal screen (core/pane_terminal).
+    "pyte==0.8.2",
     # Send2Trash 1.5.0 has no effect on Windows.
     "Send2Trash==1.8.3; sys_platform != 'darwin'",
     # adodbapi is bundled with pywin32, so we don't depend on it separately.

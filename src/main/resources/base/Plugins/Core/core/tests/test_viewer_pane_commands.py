@@ -32,6 +32,7 @@ class ViewerCommandFlagTest(TestCase):
 			'CopyPathsToClipboard',
 			'CopyFileName', 'CopyFilePath',
 			'OpenWithEditor', 'OpenTerminal', 'OpenNativeFileManager',
+			'ToggleTerminalInPane',
 			'ShowExplorerProperties', 'Pack', 'PackWithPassword', 'OpenWith',
 			'ShowConsole', 'ShowConsoleWindow', 'ShowOnlyActivePane', 'ShowAllPanes',
 			'SetTextEditor', 'DuplicateFile', 'PackHere',

@@ -1,3 +1,4 @@
+from core import terminals
 from core.util import strformat_dict_values
 from fman import links, load_json, show_alert, show_status_message, PLATFORM
 from shutil import which
@@ -31,6 +32,8 @@ def open_terminal_in_directory(dir_path):
 		dir_path = dir_path.replace('/', '\\')
 	settings = load_json('Core Settings.json', default={})
 	app = settings.get('terminal', {})
+	if PLATFORM == 'Windows':
+		app = terminals.resolve(app)
 	if app:
 		_run_app_from_setting(app, dir_path)
 	else:

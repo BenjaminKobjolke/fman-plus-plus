@@ -3,6 +3,8 @@
 Reference for fman's default keyboard shortcuts and how to add or change
 your own.
 
+For Shift+F9 and the embedded Windows terminal, see [Terminal in a pane](PANE_TERMINAL.md).
+
 ## Files and load order
 
 fman merges key bindings from several `Key Bindings.json` files, each
@@ -122,6 +124,7 @@ command palette — see
 | `F7` | `create_directory` |
 | `F8` / `Delete` / `Num+Delete` | `move_to_trash` |
 | `F9` | `open_terminal` |
+| `Shift+F9` | `toggle_terminal_in_pane` |
 | `F10` | `open_native_file_manager` |
 | `F11` | `copy_paths_to_clipboard` |
 | `Shift+F11` | `copy_file_name` |
@@ -334,7 +337,7 @@ shortcut hint, and Shift+Enter edits their global binding.
 | Copy paths to clipboard | F11 |
 | Copy file name | Shift+F11 |
 | Copy file path | Palette only (menu shows F11) |
-| Edit / Terminal / Open native file manager | F4 / F9 / F10 |
+| Edit / Terminal / Toggle terminal in pane / Open native file manager | F4 / F9 / Shift+F9 / F10 |
 | Properties | Alt+Enter (Windows) |
 | Pack to archive | Alt+F5 |
 | Open with… / Show only active pane / Show all panes | Palette only |

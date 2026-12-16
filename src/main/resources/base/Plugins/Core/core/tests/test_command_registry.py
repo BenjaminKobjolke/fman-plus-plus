@@ -60,6 +60,7 @@ EXPECTED = frozenset({
 	'OpenDataDirectory', 'OpenDirectory', 'OpenFile', 'OpenInLeftPane',
 	'OpenInRightPane', 'OpenListener', 'OpenNativeFileManager', 'OpenOrView',
 	'OpenSelectedFiles', 'OpenSettings', 'OpenTerminal', 'OpenWith', 'OpenWithEditor',
+	'SelectTerminal',
 	'OpenWithSystemDefault', 'Pack', 'PackHere', 'PackWithPassword',
 	'Paste', 'PasteCut', 'Quit', 'Reload', 'ReloadPlugins',
 	'RefreshDriveSpace', 'RefreshFolders', 'RememberSortSettings', 'RemovePane',
@@ -103,7 +104,7 @@ EXPECTED = frozenset({
 	'ToggleCommentColumn',
 	'ToggleAttributesColumn', 'ToggleCompactView', 'ToggleMillerColumnsPreviews',
 	'ToggleMillerColumnsView', 'ToggleThumbnailView',
-	'ToggleSizeColumn', 'Undo', 'UpdateWindowTitle', 'ViewFile',
+	'ToggleSizeColumn', 'ToggleTerminalInPane', 'Undo', 'UpdateWindowTitle', 'ViewFile',
 	'ViewFileInOtherPane', 'ZenOfFman', 'none'
 })
 
