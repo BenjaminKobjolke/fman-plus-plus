@@ -1043,6 +1043,17 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    picker and update confirmation in Dark and Windows 11 Light. It uses local
    Core catalog fixtures and leaves the update declined. The images assess
    visible labels and prompts, not live-host availability or restart behavior.
+   Demo 60, `visual-command-error-report`, uses the owned desktop-driver
+   recording path to raise the opt-in command-error fixture twice. Its stills
+   are `command-error-dialog`, `command-error-dismissed`,
+   `command-error-send-focused` and `command-error-sent`. The deliberate send
+   reaches only the per-session receiver on `127.0.0.1`; it cannot submit to
+   fman-api. Record with `tools\demos_record.bat --demo 60 --stills-only
+   --output <folder>`. The launcher writes validated delivery evidence to
+   `media\demos\visual-command-error-report\command-error-reports.json` by
+   default; set `FMAN_COMMAND_ERROR_EVIDENCE` to an absolute JSON path to choose
+   another destination. The app uploads Qt-rendered stills directly, so these
+   captures remain available when desktop screenshot capture is unavailable.
    Demo 49, `visual-set-text-editor`, opens Set text editor from the command
    palette and captures the available choices in a still before one is selected.
    A palette command whose flow needs seeded data or several dialogs gets a

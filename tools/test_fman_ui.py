@@ -8,6 +8,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src' / 'main' / 'python'))
 import test_fman_ui_session_reaper
 import test_fman_ui_fixtures
 import test_fman_ui_generated_fixtures
@@ -18,6 +19,8 @@ import test_fman_ui_frozen_launch
 import test_fman_ui_plugin_updates
 import test_fman_ui_binding_conflicts
 import test_fman_ui_command_errors
+import test_fman_ui_command_error_recording
+import test_fman_ui_recording_launch
 import test_fman_ui_startup_prompts
 import test_fman_ui_restart
 import test_fman_ui_build_info
@@ -212,6 +215,10 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_binding_conflicts.BindingConflictFixtureTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_command_errors.CommandErrorFixtureDriverTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_command_error_recording.CommandErrorRecordingTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_recording_launch.RecordingLaunchTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_startup_prompts.StartupPromptsTest))
 	tests.addTests(loader.loadTestsFromTestCase(

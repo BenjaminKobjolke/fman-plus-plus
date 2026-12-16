@@ -1,6 +1,7 @@
 """Command line parser for the fman UI automation driver."""
 
 import argparse
+from pathlib import Path
 
 from file_contents import DEFAULT_PREVIEW_BYTES
 from window_size import MIN_HEIGHT, MIN_WIDTH
@@ -29,6 +30,14 @@ def _nonempty_text(text: str) -> str:
 	if not text.strip():
 		raise argparse.ArgumentTypeError('must not be empty')
 	return text
+
+
+def _absolute_json_path(text: str) -> str:
+	path = Path(text)
+	if not path.is_absolute() or path.suffix.lower() != '.json':
+		raise argparse.ArgumentTypeError(
+			'must be an absolute path ending in .json')
+	return str(path)
 
 
 class _IncreasingInts(argparse.Action):
@@ -97,6 +106,18 @@ def parser():
 	launch.add_argument('--test-editor', action='store_true',
 		help=("configure a stand-in text editor that records the file "
 			"fman opens (for Edit theme); edit it with editor-file"))
+	recording = commands.add_parser(
+		'record-command-error-demo',
+		help='record the isolated command-error demo and collect local evidence')
+	recording.add_argument('--port', type=_bounded_int_range(1, 65535), required=True,
+		metavar='PORT', help='screenshot recorder event-socket port')
+	recording.add_argument('--width', type=_bounded_int_range(1280, 7680),
+		required=True, metavar='WIDTH')
+	recording.add_argument('--height', type=_bounded_int_range(768, 4320),
+		required=True, metavar='HEIGHT')
+	recording.add_argument('--evidence', type=_absolute_json_path, required=True,
+		metavar='ABSOLUTE_JSON_PATH',
+		help='absolute JSON path for the validated local receipt evidence')
 	commands.add_parser('restart').add_argument(
 		'--restore-panes', action='store_true',
 		help=("start fman without the launch folders so the saved panes "

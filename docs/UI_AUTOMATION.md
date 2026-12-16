@@ -483,6 +483,34 @@ submit reports to fman-api during this check. Completing this recipe records
 evidence for validation task #3092; implementing the fixture does not resolve
 that task by itself.
 
+### Record the command-error screenshot demo
+
+Demo 60 (`visual-command-error-report`) runs the same opt-in fixture through
+the screenshot recorder. `tools\create_media\run_fman_demo.bat` routes only
+this demo to the foreground-owned `record-command-error-demo` driver command;
+it passes the recorder port and requested capture size, then waits for receipt
+collection and owned-session cleanup. The driver saves the validated local
+receipt sequence to an absolute JSON path before cleanup. The launcher defaults
+to `media\demos\visual-command-error-report\command-error-reports.json`; set
+`FMAN_COMMAND_ERROR_EVIDENCE` to another absolute JSON path to override it.
+
+The four Qt-uploaded stills are `command-error-dialog`,
+`command-error-dismissed`, `command-error-send-focused` and
+`command-error-sent`. They show the real marked error dialog, its dismissal,
+the actual focused **Send report** control, and the active success status. Qt
+uploads each still from inside fman, which is the capture fallback when the
+desktop screenshot tool cannot capture the screen. The send targets only the
+ephemeral receiver bound to `127.0.0.1`; automatic reports and usage metrics
+remain disabled. The success status acknowledges the send attempt, while the
+JSON receipt is the independent evidence that the local receiver got it.
+
+The screenshot recorder invokes the driver with its live event socket and
+dimensions, for example:
+
+```bat
+tools\fman_ui.bat record-command-error-demo --port <port> --width 1920 --height 1080 --evidence <absolute-json-path>
+```
+
 ## Check a copied pane path: `clipboard-check`
 
 After running fman's `copy_paths_to_clipboard` command in a disposable session,

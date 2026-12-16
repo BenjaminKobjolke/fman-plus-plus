@@ -29,6 +29,7 @@ from launch_setup import (
 )
 from plugin_update_fixtures import seed_plugin_update_fixtures
 from command_error_fixture import refresh_startup_metadata
+import recording_launch
 from mapped_drive import map_drive
 from dispatch import dispatch
 from session_select import CURRENT_FILE, clear_current, select_session
@@ -107,8 +108,7 @@ def _start_fman(session, session_root, open_launch_folders=True):
 			session, environment, REPOSITORY_ROOT, _driver_python())
 		if open_launch_folders:
 			command.extend([session['left'], session['right']])
-		if 'demo' in session:
-			command.extend(['--automation-demo', str(session['demo'])])
+		command.extend(recording_launch.demo_arguments(session))
 		process = detached_popen(
 			command,
 			cwd=str(working_directory), env=environment,
@@ -127,7 +127,8 @@ def _start_fman(session, session_root, open_launch_folders=True):
 	prompts = read_startup_prompts(session, _api)
 	state['startup_prompts'] = prompts
 	session['startup_prompts'] = prompts
-	window = _api(session, 'POST', '/v1/window', WINDOW_SIZE)
+	window = _api(session, 'POST', '/v1/window',
+		session.get('requested_window', WINDOW_SIZE))
 	state['window'] = window
 	session['window'] = window
 	_write_session(session, session_root)
@@ -162,7 +163,7 @@ def _make_launch_fixtures(args, session_root, now, mapped_drive, virtual_phone,
 	return left, right, mapped_fixture, virtual_phone_storage, deep, archive
 
 
-def _launch(args):
+def _launch(args, recording_options=None):
 	(archive_large_file, core_settings, previous_version, first_start, demo,
 		plugin_info_fixtures, plugin_update_fixtures, mapped_drive,
 		virtual_phone) = validate_launch_args(args)
@@ -192,6 +193,7 @@ def _launch(args):
 		'drop_source': str(drop_source),
 		'build': describe_build(REPOSITORY_ROOT, _driver_python()).to_dict(),
 	}
+	session.update(recording_launch.session_fields(recording_options))
 	add_optional_session_data(
 		session, virtual_phone_storage, session_id, deep, archive, demo,
 		plugin_info_fixtures, plugin_update_fixtures)
@@ -221,17 +223,28 @@ def _launch(args):
 		if cleanup_error_message is not None:
 			raise RuntimeError('%s; %s' % (error, cleanup_error_message)) from error
 		raise
-	detached_popen(
-		[
-			sys.executable,
-			str(Path(__file__).with_name('session_reaper.py')),
-			str(session_root),
-	], stdin=subprocess.DEVNULL,
-		stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-		cwd=str(REPOSITORY_ROOT),
-	)
+	if recording_options is None:
+		detached_popen(
+			[
+				sys.executable,
+				str(Path(__file__).with_name('session_reaper.py')),
+				str(session_root),
+		], stdin=subprocess.DEVNULL,
+			stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+			cwd=str(REPOSITORY_ROOT),
+		)
 	_current_path().write_text(json.dumps(session, indent=2), encoding='utf-8')
 	return session
+
+
+def _launch_recording(options):
+	"""Start demo 60 as a foreground-owned command-error fixture session."""
+	return _launch(recording_launch.launch_args(), recording_options=options)
+
+
+def _close_recording_session(session):
+	close_session(Path(session['profile']).parent)
+	_clear_current(session)
 
 
 def _settle(milliseconds):
@@ -244,6 +257,9 @@ def _run(args):
 		return run_installer(args)
 	if args.action == 'launch':
 		return _launch(args)
+	if args.action == 'record-command-error-demo':
+		return recording_launch.run_recording(args, _launch_recording,
+			_close_recording_session, _api, _launched_fman_identity)
 	session = _read_current(getattr(args, 'session', None))
 	if args.action == 'close':
 		session_root = Path(session['profile']).parent

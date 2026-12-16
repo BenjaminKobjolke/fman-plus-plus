@@ -17,6 +17,7 @@ call "%~dp0..\find_build_python.bat"
 if errorlevel 1 exit /b 1
 cd /d "%~dp0..\.."
 set "PYTHONPATH=%CD%\src\main\python"
+if "%1"=="60" goto COMMAND_ERROR_RECORDING
 REM The tour chapters are ids 3-7 (TOUR_CHAPTERS in demo_scripts_tour.py,
 REM "group": "tour" in fman.json).
 set "IS_TOUR="
@@ -527,6 +528,19 @@ if "%1"=="19" if exist "%LOCK_PID%" (
 if "%1"=="19" if exist "%LOCK_READY%" del "%LOCK_READY%"
 if "%1"=="40" exit /b %DEMO40_EXIT%
 exit /b %DEMO_EXIT%
+
+:COMMAND_ERROR_RECORDING
+if not defined FMAN_COMMAND_ERROR_EVIDENCE set "FMAN_COMMAND_ERROR_EVIDENCE=%CD%\media\demos\visual-command-error-report\command-error-reports.json"
+for %%I in ("%FMAN_COMMAND_ERROR_EVIDENCE%") do set "FMAN_COMMAND_ERROR_EVIDENCE=%%~fI"
+for %%I in ("%FMAN_COMMAND_ERROR_EVIDENCE%") do if not exist "%%~dpI" mkdir "%%~dpI"
+if errorlevel 1 (
+	echo ERROR: cannot create the command-error evidence output folder.
+	exit /b 1
+)
+call "%CD%\tools\fman_ui.bat" record-command-error-demo ^
+	--port "%2" --width "%3" --height "%4" ^
+	--evidence "%FMAN_COMMAND_ERROR_EVIDENCE%"
+exit /b !ERRORLEVEL!
 
 :DEMO45
 set "DEMO45_EXIT=0"

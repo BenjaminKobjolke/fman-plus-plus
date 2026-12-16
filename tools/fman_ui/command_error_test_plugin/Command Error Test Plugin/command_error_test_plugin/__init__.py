@@ -4,7 +4,9 @@ import os
 from pathlib import Path
 
 from fman import ApplicationCommand, DATA_DIRECTORY
-from fman.impl.ui_command_error_names import FIXTURE_MARKER
+from fman.impl.ui_command_error_names import (
+	FIXTURE_MARKER, RECORDING_ERROR_MARKER,
+)
 
 
 class UiCommandErrorFixture(ApplicationCommand):
@@ -13,6 +15,6 @@ class UiCommandErrorFixture(ApplicationCommand):
 		if marker is None or Path(marker).resolve() != Path(DATA_DIRECTORY).resolve():
 			raise RuntimeError('Command-error fixture is not enabled for this profile.')
 		raise RuntimeError(
-			'UI_COMMAND_ERROR_FIXTURE synthetic failure; '
+			RECORDING_ERROR_MARKER + ' synthetic failure; '
 			'token=fake_fixture_token_20503; '
 			'email=fixture-report@example.invalid')

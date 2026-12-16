@@ -39,6 +39,9 @@ from fman.impl.demo_unpainted_window import (
 	show_unpainted_window,
 )
 from fman.impl.demo_environment import set_demo_environment_value
+from fman.impl.demo_command_error import (
+	CaptureCommandErrorState, CommandErrorDemo,
+)
 
 from automated_screenshot_connector.steps import (
 	CustomStep, InsertChar, PressReturn, SendKey, SendScreenshot, flatten,
@@ -183,6 +186,7 @@ class DemoPlayer(QObject):
 		self._screenshots = screenshots
 		self._plugin_support = plugin_support
 		self._plugin_info_dialog = None
+		self._command_error_demo = None
 		self._terminal_windows = TerminalWindows()
 		self._explorer_window_hwnd = None
 		self._unpainted_hwnd = None
@@ -223,7 +227,10 @@ class DemoPlayer(QObject):
 			self._client.send_screenshot(
 				action.name, png=self._screenshots.screenshot_png())
 		elif isinstance(action, CustomStep):
-			if isinstance(action.step, OpenContextMenu):
+			if isinstance(action.step, CaptureCommandErrorState):
+				self._capture_command_error_state(action.step)
+				return
+			elif isinstance(action.step, OpenContextMenu):
 				self._open_context_menu()
 			elif isinstance(action.step, ChooseContextMenuAction):
 				if not self._choose_context_menu_action(action.step):
@@ -294,6 +301,16 @@ class DemoPlayer(QObject):
 					self._plugin_info_dialog = None
 			# Other custom steps remain ignored; a Wait's delay already elapsed.
 		self._advance()
+
+	def _capture_command_error_state(self, step):
+		if self._command_error_demo is None:
+			self._command_error_demo = CommandErrorDemo(
+				self._window, self._client, self._screenshots,
+				self._advance, self._fail,
+			)
+		self._command_error_demo.capture(
+			step.state, step.still_name, step.timeout_s,
+		)
 
 	def _open_plugin_info_dialog(self, step):
 		from core.plugin_info_dialog import _PluginInfoDialog
