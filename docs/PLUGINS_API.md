@@ -35,6 +35,17 @@ The portable marker ships in the portable zip, not in the installer. See
 `fman.APP_NAME` is the user-visible app name (`fman++`). `fman.FMAN_VERSION`
 is the current app version.
 
+## Themes
+
+`fman.get_theme_files()` returns one theme info object per available theme.
+Each object has `name`, `user_file` (a user theme file path or `None`) and
+`bundled` (whether fman ships a file for that theme). The default Monokai
+theme may have neither file.
+
+`fman.get_editable_theme_file(name=None)` returns the user file for a theme,
+creating it from the bundled theme when needed. Omit `name` to use the active
+theme, as existing calls do.
+
 Load order is shipped → third-party → user (`impl/plugins/discover.py`). Each
 plugin directory is appended to `sys.path`, so a plugin can `import` any other
 loaded plugin's packages — including Core's.

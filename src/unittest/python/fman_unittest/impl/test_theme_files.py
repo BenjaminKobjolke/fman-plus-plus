@@ -1,6 +1,6 @@
 from fman.impl.theme_files import create_theme, export_theme, \
-	get_editable_theme_file, read_theme_file, theme_file_path, write_theme, \
-	validate_theme_name
+	get_editable_theme_file, list_theme_files, read_theme_file, \
+	theme_file_path, write_theme, validate_theme_name
 from fman.impl.themes import list_themes, load_backgrounds, load_font, \
 	load_icon_color, load_icon_set_name, load_icon_size, load_opacity, \
 	load_theme, resolve_colors
@@ -108,6 +108,44 @@ class ThemeFilePathTest(TestCase):
 			)
 	def test_none_when_missing(self):
 		self.assertIsNone(theme_file_path('Nope', [_THEMES_DIR]))
+
+class ListThemeFilesTest(TestCase):
+	def test_reports_user_only_overriding_bundled_and_bundled_only_files(self):
+		with TemporaryDirectory() as root:
+			bundled_dir = join(root, 'bundled')
+			user_dir = join(root, 'user')
+			makedirs(bundled_dir)
+			makedirs(user_dir)
+			_write(join(user_dir, 'Mine.json'), '{}')
+			_write(join(bundled_dir, 'Dracula.json'), '{}')
+			_write(join(user_dir, 'Dracula.json'), '{}')
+			_write(join(bundled_dir, 'Nord.json'), '{}')
+
+			infos = {
+				info.name: info
+				for info in list_theme_files([bundled_dir], user_dir)
+			}
+
+			self.assertEqual(join(user_dir, 'Mine.json'), infos['Mine'].user_file)
+			self.assertFalse(infos['Mine'].bundled)
+			self.assertEqual(join(user_dir, 'Dracula.json'), infos['Dracula'].user_file)
+			self.assertTrue(infos['Dracula'].bundled)
+			self.assertIsNone(infos['Nord'].user_file)
+			self.assertTrue(infos['Nord'].bundled)
+
+	def test_reports_default_theme_when_no_file_exists(self):
+		with TemporaryDirectory() as root:
+			bundled_dir = join(root, 'bundled')
+			user_dir = join(root, 'user')
+			makedirs(bundled_dir)
+			makedirs(user_dir)
+
+			infos = list_theme_files([bundled_dir], user_dir)
+
+			self.assertEqual(1, len(infos))
+			self.assertEqual('Monokai', infos[0].name)
+			self.assertIsNone(infos[0].user_file)
+			self.assertFalse(infos[0].bundled)
 
 class ValidateThemeNameTest(TestCase):
 	def test_rejects(self):

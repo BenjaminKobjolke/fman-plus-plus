@@ -91,6 +91,9 @@ shows only once you hand the choice back to the theme.
 - Put it in `%APPDATA%/fman/Themes/` (Windows; `~/Library/Application
   Support/fman/Themes` on macOS, `~/.config/fman/Themes` on Linux). A file
   there shadows a bundled theme of the same name.
+- **Manage themes** in the command palette shows bundled themes and your own
+  files, including overrides; it can revert or delete your files to the
+  Recycle Bin.
 - Bundled themes live in `src/main/resources/base/Themes/`.
 - `Monokai.json` is `{}` — the defaults *are* Monokai, so there is no second
   copy of them to drift.

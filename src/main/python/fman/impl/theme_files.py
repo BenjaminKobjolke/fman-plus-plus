@@ -44,6 +44,21 @@ NOT_AN_OBJECT = 'not a JSON object'
 ThemeFileRead = namedtuple('ThemeFileRead', 'contents error')
 ThemeFileRead.__doc__ = \
 	'A theme file\'s JSON object, or None and the reason it is unusable.'
+ThemeFileInfo = namedtuple('ThemeFileInfo', 'name user_file bundled')
+ThemeFileInfo.__doc__ = \
+	'A theme name, its user-owned file if present, and whether it is bundled.'
+
+def list_theme_files(bundled_dirs, user_dir):
+	"""Each available theme and the files that define or override it."""
+	dirs = bundled_dirs + [user_dir]
+	return [
+		ThemeFileInfo(
+			name,
+			theme_file_path(name, [user_dir]),
+			theme_file_path(name, bundled_dirs) is not None
+		)
+		for name in list_themes(dirs)
+	]
 
 def theme_file_path(name, dirs):
 	"""

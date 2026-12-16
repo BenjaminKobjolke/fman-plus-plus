@@ -44,7 +44,8 @@ _COMMAND_MODULES = (
 	'places', 'plugins', 'plugin_updates', 'release_notes', 'rename', 'run_as_admin',
 	'selection',
 	'selection_summary',
-	'symlink', 'tabs', 'taskbar', 'theme', 'theme_edit', 'transfer', 'force_transfer',
+	'symlink', 'tabs', 'taskbar', 'theme', 'theme_edit', 'theme_manager',
+	'transfer', 'force_transfer',
 	'transfer_queue', 'view_mode',
 	'undo', 'updates', 'window'
 )

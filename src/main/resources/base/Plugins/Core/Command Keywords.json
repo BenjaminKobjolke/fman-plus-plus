@@ -116,6 +116,7 @@
 	],
 	"new_theme_from_current": ["create theme", "custom theme", "copy theme"],
 	"edit_theme": ["customize theme", "theme json", "change colors"],
+	"manage_themes": ["theme manager", "delete theme", "revert theme", "reset theme", "my themes"],
 	"select_theme": [
 		"change theme", "color scheme", "appearance", "colors", "colours",
 		"dark mode", "light mode", "skin"

@@ -40,7 +40,7 @@ __all__ = [
 	'load_plugin', 'unload_plugin',
 	'is_incognito',
 	'get_themes', 'get_theme', 'set_theme', 'create_theme',
-	'get_editable_theme_file', 'has_theme_overrides',
+	'get_editable_theme_file', 'get_theme_files', 'has_theme_overrides',
 	'get_language', 'get_languages', 'set_language',
 	'translate',
 	'get_window_opacity', 'set_window_opacity', 'set_background_image',
@@ -632,15 +632,24 @@ def create_theme(name):
 	_write_theme_guide(ctxt)
 	return path
 
-def get_editable_theme_file():
+def get_theme_files():
+	"""Theme names and whether each has a user file or bundled file."""
+	ctxt = _get_app_ctxt()
+	return theme_files.list_theme_files(
+		ctxt.bundled_theme_dirs, ctxt.user_theme_dir
+	)
+
+def get_editable_theme_file(name=None):
 	"""
-	The path of the active theme's file in the user's Themes folder, which
-	shadows a bundled theme of the same name. Writes it from the bundled
-	theme first when there is no such file yet.
+	The path of `name`'s file in the user's Themes folder, which shadows a
+	bundled theme of the same name. Defaults to the active theme and writes
+	the file from its bundled theme first when there is no user file yet.
 	"""
 	ctxt = _get_app_ctxt()
+	if name is None:
+		name = ctxt.theme_controller.get_theme()
 	path = theme_files.get_editable_theme_file(
-		ctxt.theme_controller.get_theme(), ctxt.theme_dirs, ctxt.user_theme_dir
+		name, ctxt.theme_dirs, ctxt.user_theme_dir
 	)
 	_write_theme_guide(ctxt)
 	return path

@@ -28,7 +28,7 @@ def opened_message(name, has_overrides):
 	result = OPENED_MESSAGE % name
 	return result + ' ' + OVERRIDE_NOTE if has_overrides else result
 
-def _open_theme(window, name, path):
+def open_theme(window, name, path):
 	# set_theme also points the live reload at the file just written.
 	set_theme(name)
 	reload_panes(window)
@@ -56,7 +56,7 @@ class NewThemeFromCurrent(ApplicationCommand):
 		except OSError as e:
 			show_alert(WRITE_FAILED % e)
 			return
-		_open_theme(self.window, name, path)
+		open_theme(self.window, name, path)
 
 class EditTheme(ApplicationCommand):
 
@@ -68,4 +68,4 @@ class EditTheme(ApplicationCommand):
 		except OSError as e:
 			show_alert(WRITE_FAILED % e)
 			return
-		_open_theme(self.window, get_theme(), path)
+		open_theme(self.window, get_theme(), path)

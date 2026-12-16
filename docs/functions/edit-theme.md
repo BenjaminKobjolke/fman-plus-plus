@@ -33,6 +33,9 @@ bundled theme it first writes your copy into `%APPDATA%/fman/Themes/` - a
 file there shadows the bundled one, so editing it edits the theme. An
 existing copy is opened as it is.
 
+Use **Manage themes** to see your copy next to the bundled theme and revert
+the override when you no longer want it.
+
 ## Live reload
 
 While fman runs it watches the active theme's file. Save it and the window
@@ -69,4 +72,5 @@ Hidden keywords: *create theme*, *custom theme*, *copy theme* and
   shown and re-pointed by every `set_theme`
 - Theme format: [`docs/THEMES.md`](../THEMES.md)
 
-Related: [Select theme](select-theme.md).
+Related: [Select theme](select-theme.md),
+[Manage themes](manage-themes.md).
