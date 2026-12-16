@@ -10,6 +10,7 @@ from fman.impl.ui_command_error_fixture import (
 	CONFIG_NAME, FIXTURE_MARKER, SESSION_NAME, start_development_fixture,
 )
 from fman.impl.ui_error_report_server import UiErrorReportServer
+from fman.impl.util.settings import Settings
 
 
 class UiCommandErrorFixtureTest(TestCase):
@@ -92,8 +93,10 @@ class UiCommandErrorFixtureTest(TestCase):
 			server = _ServerFake()
 			reporter = MagicMock(spec=AppErrorReporter)
 			app = _AppFake()
-			settings = {'scripting_api': {'enabled': True, 'automation': True},
-				'error_reports': False, 'usage_metrics': False}
+			settings = Settings(str(profile / 'Local' / 'Settings.json'))
+			settings['scripting_api'] = {'enabled': True, 'automation': True}
+			settings['error_reports'] = False
+			settings['usage_metrics'] = False
 			with patch.dict(os.environ, {
 				FIXTURE_MARKER: str(profile), 'TEMP': str(profile.parents[2]),
 			}, clear=True), \

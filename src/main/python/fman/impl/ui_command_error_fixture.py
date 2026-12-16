@@ -87,8 +87,8 @@ def start_development_fixture(profile: str | Path, local_settings: Any,
 	automation = ScriptingApiConfig.from_settings(local_settings)
 	if not automation.enabled or not automation.automation:
 		raise RuntimeError('Command-error fixture requires scripting automation.')
-	if local_settings.get('error_reports') is not False or \
-			local_settings.get('usage_metrics') is not False:
+	if local_settings.get('error_reports', None) is not False or \
+			local_settings.get('usage_metrics', None) is not False:
 		raise RuntimeError(
 			'Command-error fixture requires reports and metrics to be disabled.')
 	server = UiErrorReportServer(config.profile, config.session_id).start()
