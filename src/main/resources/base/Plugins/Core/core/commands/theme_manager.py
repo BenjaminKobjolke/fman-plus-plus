@@ -87,7 +87,9 @@ class ManageThemes(ApplicationCommand):
 			_, info = selected
 			selected_index = names.index(info.name)
 			selected_name = info.name
-			action = show_quicksearch(_action_items(theme_actions(info, current)))
+			action = show_quicksearch(
+				lambda query: _action_items(theme_actions(info, current))
+			)
 			if action and self._run(action[1], info, current):
 				return
 
