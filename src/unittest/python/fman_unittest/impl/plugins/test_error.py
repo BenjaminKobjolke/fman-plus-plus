@@ -274,6 +274,81 @@ class PluginErrorHandlerTest(unittest.TestCase):
 			'kind': 'manual', 'message': 'details'
 		})
 
+	def test_report_sends_unhandled_error_when_reporting_is_enabled(self):
+		reporter = FakeAppErrorReporter(True)
+		handler = PluginErrorHandler(
+			Mock(), self.console_log, self.open_console,
+			app_error_reporter=reporter
+		)
+		handler.on_main_window_shown(self.window)
+		self.window.show_alert.return_value = QMessageBox.Cancel
+		exc = ValueError('details')
+
+		with patch('fman.impl.plugins.error.is_frozen', return_value=True):
+			handler.report('Command raised an error.', exc)
+
+		reporter.send.assert_called_once_with({
+			'kind': 'unhandled', 'plugin': None, 'message': 'details'
+		})
+		self.assertFalse(
+			int(self.window.show_alert.call_args.kwargs['buttons']) &
+			int(QMessageBox.Apply)
+		)
+
+	def test_report_sends_plugin_error_with_plugin_name_when_enabled(self):
+		reporter = FakeAppErrorReporter(True)
+		handler = PluginErrorHandler(
+			Mock(), self.console_log, self.open_console,
+			app_error_reporter=reporter
+		)
+		handler.on_main_window_shown(self.window)
+		self.window.show_alert.return_value = QMessageBox.Cancel
+		exc = ValueError('details')
+
+		with patch.object(
+			handler, '_get_plugin_causing_error', return_value='/plugins/Example'
+		), patch('fman.impl.plugins.error.is_frozen', return_value=True):
+			handler.report('Command raised an error.', exc)
+
+		reporter.send.assert_called_once_with({
+			'kind': 'plugin', 'plugin': 'Example', 'message': 'details'
+		})
+
+	def test_report_shows_manual_send_button_when_reporting_is_disabled(self):
+		reporter = FakeAppErrorReporter(False)
+		handler = PluginErrorHandler(
+			Mock(), self.console_log, self.open_console,
+			app_error_reporter=reporter
+		)
+		handler.on_main_window_shown(self.window)
+		self.window.show_alert.return_value = QMessageBox.Apply
+
+		with patch('fman.impl.plugins.error.is_frozen', return_value=True):
+			handler.report('Command raised an error.', ValueError('details'))
+
+		reporter.send.assert_called_once_with({
+			'kind': 'manual', 'plugin': None, 'message': 'details'
+		})
+		self.window.show_status_message.assert_called_once_with(
+			'Error report sent.', timeout_secs=3
+		)
+
+	def test_report_with_false_exception_does_not_create_or_send_report(self):
+		reporter = FakeAppErrorReporter(False)
+		handler = PluginErrorHandler(
+			Mock(), self.console_log, self.open_console,
+			app_error_reporter=reporter
+		)
+		handler.on_main_window_shown(self.window)
+
+		handler.report('No exception.', exc=False)
+
+		reporter.send.assert_not_called()
+		self.assertFalse(
+			int(self.window.show_alert.call_args.kwargs['buttons']) &
+			int(QMessageBox.Apply)
+		)
+
 	def test_core_errors_remain_silent_without_reporter(self):
 		with patch.object(
 			self.handler, '_get_plugin_causing_error', return_value='/plugins/Core'

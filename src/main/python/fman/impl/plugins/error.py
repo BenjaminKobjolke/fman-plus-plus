@@ -43,18 +43,23 @@ class PluginErrorHandler(ExceptionHandler):
 		self._plugin_dirs.append(plugin_dir)
 	def remove_dir(self, plugin_dir):
 		self._plugin_dirs.remove(plugin_dir)
-	def handle(self, exc_type, exc_value, enriched_tb):
-		causing_plugin = self._get_plugin_causing_error(enriched_tb)
+	def _create_app_report(self, exc, traceback):
+		causing_plugin = self._get_plugin_causing_error(traceback)
 		plugin = basename(causing_plugin) if causing_plugin else None
 		is_plugin_error = plugin is not None and plugin != 'Core'
 		report = None
 		if self._app_error_reporter:
 			kind = 'plugin' if is_plugin_error else 'unhandled'
 			report = self._app_error_reporter.create_report(
-				exc_value, kind=kind, plugin=plugin if is_plugin_error else None
+				exc, kind=kind, plugin=plugin if is_plugin_error else None
 			)
 			if self._app_error_reporter.is_enabled:
 				self._app_error_reporter.send(report)
+		return report, is_plugin_error, causing_plugin
+	def handle(self, exc_type, exc_value, enriched_tb):
+		report, is_plugin_error, causing_plugin = self._create_app_report(
+			exc_value, enriched_tb
+		)
 		if is_plugin_error:
 			self.report(
 				'Plugin %r raised an error.' % basename(causing_plugin),
@@ -71,6 +76,9 @@ class PluginErrorHandler(ExceptionHandler):
 	def report(self, message, exc=None, report=None):
 		if exc is None:
 			exc = sys.exc_info()[1]
+		if report is None and exc is not None and exc is not False and \
+				self._app_error_reporter:
+			report, _, _ = self._create_app_report(exc, exc.__traceback__)
 		traceback = ''
 		if exc:
 			if not is_frozen():
