@@ -5,7 +5,6 @@ import unittest
 from unittest.mock import patch
 
 from core.os_ import _run_app_from_setting, open_terminal_in_directory
-from core.terminals import PRESETS
 
 
 class WindowsTerminalSettingsTest(unittest.TestCase):
@@ -17,7 +16,15 @@ class WindowsTerminalSettingsTest(unittest.TestCase):
 			settings = json.load(file)
 
 		self.assertEqual(settings['terminal'], 'auto')
-		command_prompt = PRESETS[-1][2]
+		terminals_path = (
+			Path(__file__).resolve().parents[2] / 'Terminals (Windows).json'
+		)
+		with terminals_path.open(encoding='utf-8') as file:
+			presets = json.load(file)
+		command_prompt = next(
+			preset['terminal'] for preset in presets
+			if preset['name'] == 'Command Prompt'
+		)
 		self.assertEqual(command_prompt['args'], [
 			'C:\\Windows\\System32\\cmd.exe', '/k', 'pushd', '{curr_dir}',
 		])

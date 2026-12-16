@@ -1,0 +1,40 @@
+[
+	{
+		"name": "Windows Terminal",
+		"exe": "wt.exe",
+		"terminal": {
+			"args": ["wt.exe", "-d", "{curr_dir}"]
+		}
+	},
+	{
+		"name": "PowerShell 7",
+		"exe": "pwsh.exe",
+		"terminal": {
+			"args": ["pwsh.exe"],
+			"cwd": "{curr_dir}",
+			"new_console": true
+		}
+	},
+	{
+		"name": "Windows PowerShell",
+		"exe": "powershell.exe",
+		"terminal": {
+			"args": ["powershell.exe"],
+			"cwd": "{curr_dir}",
+			"new_console": true
+		}
+	},
+	{
+		"name": "Command Prompt",
+		"exe": "cmd.exe",
+		"terminal": {
+			"args": [
+				"C:\\Windows\\System32\\cmd.exe",
+				"/k",
+				"pushd",
+				"{curr_dir}"
+			],
+			"new_console": true
+		}
+	}
+]

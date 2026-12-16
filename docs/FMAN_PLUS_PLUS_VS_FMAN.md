@@ -89,6 +89,7 @@ fman++ is a fork of [mherrmann/fman](https://github.com/mherrmann/fman). This pa
 - **Send files to another app by dragging.** Pick a recent target app and steer the drag with the keyboard. See [Drag to app](DRAG_TO_APP.md).
 - **Open network locations in Explorer.** Launch the native file manager at a network share or computer. See [Windows network support](WINDOWS_NETWORK_SUPPORT.md).
 - **Set file type actions.** Choose a persistent app or command for a file type, with the system default as fallback. See [File type actions](FILE_TYPE_ACTIONS.md) (upstream [#146](https://github.com/mherrmann/fman/issues/146)).
+- **Choose an external terminal.** Use `Select terminal` to pick an installed Windows terminal, and let plugins add presets. See [External terminals](TERMINALS.md).
 
 ## Plugins and scripting
 

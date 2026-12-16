@@ -566,6 +566,29 @@ from core.settings import get_setting, save_setting
 save_setting('My Settings.json', 'key', value)   # value=None clears the key
 ```
 
+### Adding a terminal to Select terminal
+
+On Windows, a plugin can add a choice to Core's **Select terminal** command by
+shipping a `Terminals (Windows).json` list. Each entry supplies a name, an
+optional executable used to detect installation, and the Popen settings to use
+for F9. For example:
+
+```json
+[
+	{
+		"name": "WezTerm",
+		"exe": "wezterm.exe",
+		"terminal": {
+			"args": ["wezterm.exe", "start", "--cwd", "{curr_dir}"]
+		}
+	}
+]
+```
+
+The `{curr_dir}` placeholder is replaced with the active pane's folder. See
+[External terminals](TERMINALS.md) for executable checks, list merging and
+malformed-entry behavior.
+
 ## Translations
 
 Plugins can provide translations for their own commands, dialogs, and other
