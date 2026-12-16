@@ -35,8 +35,8 @@ over a socket so the tool can capture the window. The wiring:
   search exclusion stills, merged into `DEMOS` by `demo_scripts.py`.
 - `src/main/python/fman/impl/demo_scripts_drop.py` — focused plugin drop-claim
   stills, merged into `DEMOS` by `demo_scripts.py`.
-- `src/main/python/fman/impl/demo_scripts_terminal.py` — the focused UNC terminal
-  demo, merged into `DEMOS` by `demo_scripts.py`.
+- `src/main/python/fman/impl/demo_scripts_terminal.py` — the focused UNC and
+  pane-terminal demos, merged into `DEMOS` by `demo_scripts.py`.
 - `src/main/python/fman/impl/demo_scripts_visual_validation.py` — focused stills
   for multiword Go To suggestions, active ZIP extraction progress, saving
   settings after a shipped nested default is added, and the Core plugin-info
@@ -106,6 +106,16 @@ and captures the new console window by its handle. The terminal steps raise and
 close that window. If Windows Terminal reuses an existing window by opening a
 tab, no new top-level console window is available to capture, so the demo
 intentionally fails instead of capturing an unrelated window.
+
+Demo 59, `visual-pane-terminal`, captures four Qt stills: the active file pane
+before opening the terminal, the real shell prompt after Shift+F9, the prompt
+and `FMAN-PANE-OUTPUT` after running an echo command, and the restored file list
+after Shift+F9 closes the terminal. Record it with
+`cmd /c tools\demos_record.bat --demo 59 --stills-only --output <folder>`;
+the PNGs go in `<folder>\demos\visual-pane-terminal\`. These uploaded window
+stills show the embedded terminal and file-list restoration, but cannot establish
+that no other desktop window opened or verify frozen-app behavior; those checks
+remain part of #20499.
 
 A `ScreenStill` that targets a child window (`ExpectChildWindow`) is captured by HWND with
 `PrintWindow`; the child is brought to the front only when Windows allows it, so demos 15 and 18
@@ -440,6 +450,12 @@ composing stale inputs.
   PNGs go in `<folder>\demos\visual-theme-guide\`. These stills judge the
   generated files and saved glass value, not whether an AI agent can follow the
   guide (#20466) or whether the template is packaged in a frozen app (#20467).
+- **59 `visual-pane-terminal`** — four Qt stills show the file pane before
+  Shift+F9, the shell prompt, command output with the prompt ready again, and
+  the restored file list after closing the terminal. They show the embedded
+  terminal behavior but cannot rule out other desktop windows or verify a
+  frozen build. Record with
+  `cmd /c tools\demos_record.bat --demo 59 --stills-only --output <folder>`.
 - **15 `listing`** — stills of both panes without and with file age shading on
   backdated scratch files. It also takes `listing-file-colors` and
   `listing-file-colors-with-age` with **Toggle file coloring** on, then turns
@@ -634,7 +650,8 @@ shipped default gains a key: 40; for an unsupported plugin command: 42; for
 mapped-drive **Open with...** behavior: 43; for shell folders and `shell:`
 names in Go To: 52; for folder colours: 53; for the native window background
 shown before fman paints: 54; for the window-glass transparency warning: 55;
-for the theme guide files and glass copy: 58).
+for the theme guide files and glass copy: 58; for the in-pane Shift+F9 terminal:
+59).
 - **3–7, the `tour-*` chapters** — the README's feature tour:
 
   | id | name | shows | measured |
