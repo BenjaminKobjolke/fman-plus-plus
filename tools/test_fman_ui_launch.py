@@ -61,7 +61,7 @@ class FmanUiLaunchTest(TestCase):
 
 	def test_launch_installs_platform_test_plugin_only_when_requested(self):
 		with TemporaryDirectory() as temp, \
-			patch.object(fman_ui, 'install_platform_test_plugin') as install:
+			patch('launch_extras.install_platform_test_plugin') as install:
 			session = self._launch(temp, platform_test_plugin=True)
 			install.assert_called_once_with(
 				Path(session['profile']),
@@ -70,7 +70,7 @@ class FmanUiLaunchTest(TestCase):
 			self.assertTrue(session['platform_test_plugin'])
 
 		with TemporaryDirectory() as temp, \
-			patch.object(fman_ui, 'install_platform_test_plugin') as install:
+			patch('launch_extras.install_platform_test_plugin') as install:
 			session = self._launch(temp)
 			install.assert_not_called()
 			self.assertNotIn('platform_test_plugin', session)
@@ -93,7 +93,7 @@ class FmanUiLaunchTest(TestCase):
 
 	def test_launch_does_not_install_favorites_fixture_by_default(self):
 		with TemporaryDirectory() as temp, \
-			patch.object(fman_ui, 'install_favorites_plugin') as install:
+			patch('launch_extras.install_favorites_plugin') as install:
 			session = self._launch(temp)
 		install.assert_not_called()
 		self.assertNotIn('favorites_plugin_dir', session)
@@ -338,7 +338,7 @@ class FmanUiLaunchTest(TestCase):
 			return fixtures
 		with TemporaryDirectory() as temp, \
 			patch.object(fman_ui.os, 'name', 'nt'), \
-			patch.object(fman_ui, 'make_shortcut_fixtures', side_effect=make), \
+			patch('launch_extras.make_shortcut_fixtures', side_effect=make), \
 			patch.object(fman_ui, '_start_fman',
 				side_effect=lambda *_args: order.append(('start', None))):
 			session = self._launch(temp, shortcuts=True)
