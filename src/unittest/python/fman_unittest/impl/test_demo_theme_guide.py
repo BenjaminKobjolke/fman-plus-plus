@@ -2,6 +2,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
@@ -28,6 +29,7 @@ class ThemeGuideDemoTest(unittest.TestCase):
 				'theme-guide-source-glass',
 				'theme-guide-new-theme-prompt',
 				'theme-guide-copy-active',
+				'theme-guide-copy-file',
 				'theme-guide-copy-json',
 			],
 		)
@@ -36,6 +38,48 @@ class ThemeGuideDemoTest(unittest.TestCase):
 			and ' ' in step.text
 			for step in demo.steps
 		))
+		self.assertIn('Demo*Glass*copy.json', [
+			step.text for step in demo.steps
+			if step.__class__.__name__ == 'TypeText'
+		])
+		self.assertIn('theme.schema.json', [
+			step.text for step in demo.steps
+			if step.__class__.__name__ == 'TypeText'
+		])
+		steps = demo.steps
+		schema_filter = next(
+			index for index, step in enumerate(steps)
+			if step.__class__.__name__ == 'TypeText'
+			and step.text == 'theme.schema.json'
+		)
+		self.assertTrue(any(
+			step.__class__.__name__ == 'PressKey' and step.chord == 'Home'
+			for step in steps[schema_filter + 1:schema_filter + 4]
+		))
+		self.assertTrue(any(
+			step.__class__.__name__ == 'Command' and step.line == 'view file'
+			for step in steps[schema_filter + 1:schema_filter + 10]
+		))
+
+	def test_filterbar_wildcard_excludes_source_and_unrelated_files(self):
+		from fman.impl.widgets import FilterBar
+
+		class Model:
+			def add_filter(self, callback):
+				self.filter = callback
+			def sourceModel(self):
+				return self
+			def update(self):
+				self.updated = True
+
+		model = Model()
+		state = SimpleNamespace(_model=model)
+		FilterBar._on_text_changed(state, 'Demo*Glass*copy.json')
+		visible = [name for name in (
+			'Demo Glass.json', 'Demo Glass copy.json', 'Notes.txt'
+		) if FilterBar._accepts(state, 'file:///Themes/' + name)]
+		self.assertEqual(visible, ['Demo Glass copy.json'])
+		self.assertTrue(model.updated)
 
 	def test_recorder_config_and_fixture_are_registered(self):
 		config = json.loads(

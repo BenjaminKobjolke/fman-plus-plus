@@ -58,7 +58,9 @@ over a socket so the tool can capture the window. The wiring:
   scripts into key events.
 - `src/main/python/fman/impl/application_context.py` — `run()` enters demo mode
   when `--automation-demo` is on the command line (`_run_demo()`), and skips the
-  splash/tutorial and single-instance handoff so the recording is clean.
+  splash/tutorial and single-instance handoff so the recording is clean. Valid
+  demo startup also runs the normal theme-guide writer before plugins load, so
+  demo panes can show generated files from their isolated profile.
 - `tools/create_media/fman.json` — the tool-side config. Two halves: `demos`
   (the 1920x1080 window size, formats, which `group` a demo belongs to, the tour
   captions, and `scale_to_window_size`) and `compose` (what gets built out of
@@ -427,14 +429,17 @@ composing stale inputs.
 - **58 `visual-theme-guide`** — the batch setup clears the generated guide files
   from the demo profile's Themes folder, removes a previous copied fixture,
   seeds `Demo Glass.json` with `"glass": "medium"`, and removes the profile's
-  `window_glass` override. The seven stills show the Themes folder after
-  startup, the AGENTS.md text, the schema in `.fman`, the fixture theme with
-  glass, the New theme prompt, the copied theme active and the end of its JSON
-  with `"glass": "medium"`. Record with
+  `window_glass` override. Valid demo startup uses the normal guide writer
+  before panes load. The eight stills show the generated files, readable
+  AGENTS.md and schema text, the fixture theme with glass, the New theme prompt,
+  the copied theme active, its selected filename, and its JSON ending with
+  `"glass": "medium"`. The folder, guide, schema, prompt, filename and JSON
+  pictures use Qt rendering; the source/copy glass pair uses native desktop
+  capture and requires a Windows desktop. Record with
   `cmd /c tools\demos_record.bat --demo 58 --stills-only --output <folder>`;
   PNGs go in `<folder>\demos\visual-theme-guide\`. These stills judge the
-  generated files, guide text and preserved glass value, not whether an AI
-  agent can follow the guide (#20466).
+  generated files and saved glass value, not whether an AI agent can follow the
+  guide (#20466) or whether the template is packaged in a frozen app (#20467).
 - **15 `listing`** — stills of both panes without and with file age shading on
   backdated scratch files. It also takes `listing-file-colors` and
   `listing-file-colors-with-age` with **Toggle file coloring** on, then turns

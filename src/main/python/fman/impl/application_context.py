@@ -181,6 +181,8 @@ class DevelopmentApplicationContext(ApplicationContext):
 		sys.argv[1:] = leftover
 		self._demo_mode = True
 		self._demo_asks_consent = options.demo in CONSENT_DEMO_IDS
+		from fman import _write_theme_guide
+		_write_theme_guide(self)
 		self._load_plugins()
 		self._start_scripting_api()
 		if options.demo in LISTENING_DEMO_IDS:
