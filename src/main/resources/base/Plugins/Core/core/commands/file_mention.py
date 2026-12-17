@@ -10,6 +10,7 @@ the GUI thread.
 """
 from core.commands.util import is_file_url
 from core.file_index_db import FileIndexDb, FileIndexOptions, normalize_validate
+from core.file_mention_index import MAX_ENTRIES
 from core.file_mention_index import FileMentionIndex
 from core.mention_search import MentionSearch, RESULT_LIMIT, \
 	_MATCHERS as _MATCHERS, rank_mentions
@@ -50,6 +51,12 @@ def file_index_db():
 				)
 	return _file_index_db
 
+def file_index_max_entries():
+	value = get_setting(SETTINGS_FILE, 'file_index_max_entries', MAX_ENTRIES)
+	is_valid = isinstance(value, int) and not isinstance(value, bool) and value > 0
+	return value if is_valid else MAX_ENTRIES
+
+
 def file_index_options():
 	return FileIndexOptions(
 		normalize_validate(get_setting(
@@ -72,7 +79,8 @@ class FileMention(DirectoryPaneCommand):
 		))
 		index = FileMentionIndex(
 			as_human_readable(url), excluded_folders(),
-			db=file_index_db(), options=file_index_options()
+			db=file_index_db(), options=file_index_options(),
+			max_entries=file_index_max_entries()
 		)
 		index.start()
 		search = MentionSearch(index)

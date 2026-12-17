@@ -48,6 +48,7 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 		'Check cached file listings in the background or while walking.',
 	'file_index_check_seconds':
 		'Seconds before cached file listings are checked again.',
+	'file_index_max_entries': 'Most files and folders the @ and # search index.',
 	'file_index_max_age_days':
 		'Days before unused cached file listings are removed.',
 	'fit_name_column': 'Widen the name column to fit the pane.',

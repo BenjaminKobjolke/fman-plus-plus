@@ -646,12 +646,12 @@ provided `--left` folder. A supplied `--right` folder is left alone. The archive
 fixture keeps its separate 50,000-file limit.
 
 To check @ truncation, launch the full fixture, enter `large` in pane 0, and
-search for a filename beyond the 200,000-entry index limit. For # search
+search for a filename beyond the 1,000,000-entry index limit. Testing @ truncation now needs a fixture above 1,000,000 entries or a lower `file_index_max_entries` in the test profile. For # search
 progress, use a fresh isolated session with `--large 150000 --large-text`, enter
 `large`, and search for `needle`; the 15 sparse matches let the scan continue
 through the folder. A query absent from the fixture, such as `absent-marker`,
 can exercise a full zero-hit scan. The 150,000-file example stays below the
-200,000-entry cap so # can scan every file. An already cached index check differs
+1,000,000-entry cap so # can scan every file. An already cached index check differs
 from a cold scan; use a fresh launch/profile when observing cold indexing.
 Generating and deleting hundreds of thousands of files takes time and disk
 space.

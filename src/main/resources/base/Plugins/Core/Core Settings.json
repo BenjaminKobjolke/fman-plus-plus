@@ -25,5 +25,6 @@
 	"file_mention_excluded": [".obsidian", ".git", ".trash", ".stfolder", ".stversions", "node_modules"],
 	"file_index_validate": "background",
 	"file_index_check_seconds": 300,
-	"file_index_max_age_days": 30
+	"file_index_max_age_days": 30,
+	"file_index_max_entries": 1000000
 }

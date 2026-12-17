@@ -9,7 +9,7 @@ Enter opens the text viewer at the hit's line, or selects the commented file
 when a hit is in a descript.ion.
 """
 from core.commands.file_mention import excluded_folders, file_index_db, \
-	file_index_options, jump_to, progress_texts
+	file_index_options, file_index_max_entries, jump_to, progress_texts
 from core.commands.util import is_file_url
 from core.content_search import ContentSearch, read_searchable
 from core.descript_ion import DESCRIPT_ION, name_on_line
@@ -47,7 +47,8 @@ class SearchFileContents(DirectoryPaneCommand):
 		))
 		index = FileMentionIndex(
 			as_human_readable(url), excluded_folders(),
-			db=file_index_db(), options=file_index_options()
+			db=file_index_db(), options=file_index_options(),
+			max_entries=file_index_max_entries()
 		)
 		index.start()
 		search = ContentSearch(index)

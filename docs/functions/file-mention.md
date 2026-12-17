@@ -31,7 +31,7 @@ The index is built each time the popup opens, on a background thread, and the
 list grows while it runs. Folders are read level by level: first the current
 folder, then the first level of every subfolder, then the next level, and so
 on. Near files therefore show up first, and a deep subfolder cannot hold up
-the rest. The walk stops when the popup closes, and after 200,000 entries.
+the rest. The walk stops when the popup closes, and after the configured `file_index_max_entries` limit (1,000,000 by default).
 Junctions and symbolic links to folders are listed but not entered.
 
 The popup only works in local and network folders (`file://`), not inside
@@ -64,3 +64,5 @@ write the user's `Core Settings.json`.
 - `core/palette_switch.py`: the `@` marker and the switch to and from Go To.
 - The [content search](content-search.md) (`#`) reads the files this index
   lists, so the exclusions above apply to it as well.
+
+`file_index_max_entries` sets the maximum indexed files and folders (default 1,000,000). Changes apply the next time the popup opens.

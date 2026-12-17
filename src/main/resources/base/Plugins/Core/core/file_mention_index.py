@@ -23,20 +23,21 @@ from core.file_index_db import FileIndexOptions
 
 IndexEntry = namedtuple('IndexEntry', ('path', 'rel_path', 'is_dir'))
 
-# Hard safety cap for huge trees (a drive root), not a setting.
-MAX_ENTRIES = 200_000
+# Default for the Core setting file_index_max_entries.
+MAX_ENTRIES = 1_000_000
 REFRESH_INTERVAL_SECONDS = 0.15
 _pruned = False
 _prune_lock = Lock()
 
 class FileMentionIndex:
-	def __init__(self, root_path, excluded, db=None, options=None):
+	def __init__(self, root_path, excluded, db=None, options=None, max_entries=None):
 		# `excluded`: lower-case folder names that are neither listed nor
 		# entered.
 		self._root = root_path
 		self._excluded = excluded
 		self._db = db
 		self._options = options or FileIndexOptions('background', 300, 30)
+		self._max_entries = max_entries or MAX_ENTRIES
 		self._entries = []
 		self._groups = OrderedDict()
 		self._version = 0
@@ -148,7 +149,7 @@ class FileMentionIndex:
 		self._publish_folder(folder, rel_folder, kept_entries)
 		if self._stop.is_set():
 			return None
-		if self.count() >= MAX_ENTRIES:
+		if self.count() >= self._max_entries:
 			with self._lock:
 				self._truncated = True
 			return None
@@ -248,7 +249,7 @@ class FileMentionIndex:
 		with self._lock:
 			items = list(items)
 			self._groups[rel_folder] = items
-			room = max(0, MAX_ENTRIES - len(self._entries))
+			room = max(0, self._max_entries - len(self._entries))
 			self._entries.extend(items[:room])
 			if len(items) > room:
 				self._truncated = True
@@ -257,11 +258,11 @@ class FileMentionIndex:
 			self._groups[rel_folder] = list(items)
 			self._entries = []
 			for group in self._groups.values():
-				room = max(0, MAX_ENTRIES - len(self._entries))
+				room = max(0, self._max_entries - len(self._entries))
 				self._entries.extend(group[:room])
-				if len(self._entries) >= MAX_ENTRIES:
+				if len(self._entries) >= self._max_entries:
 					break
-			self._truncated = len(self._entries) >= MAX_ENTRIES
+			self._truncated = len(self._entries) >= self._max_entries
 			self._version += 1
 	def _notify(self, force=False):
 		now = monotonic()

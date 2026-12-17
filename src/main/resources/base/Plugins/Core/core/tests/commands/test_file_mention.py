@@ -1,5 +1,5 @@
 from core.commands.file_mention import FileMention, suggest_mentions
-from core.file_mention_index import IndexEntry
+from core.file_mention_index import IndexEntry, MAX_ENTRIES
 from core.tests.commands import FakePane
 from fman import QuicksearchExit
 from fman.url import as_url
@@ -90,6 +90,13 @@ class _StubIndex:
 		return []
 
 class FileMentionCommandTest(TestCase):
+	def test_file_index_max_entries_accepts_only_positive_int(self):
+		from core.commands import file_mention
+		with patch.object(file_mention, 'get_setting', return_value=5000):
+			self.assertEqual(5000, file_mention.file_index_max_entries())
+		for invalid in (0, -1, 'abc', True):
+			with patch.object(file_mention, 'get_setting', return_value=invalid):
+				self.assertEqual(MAX_ENTRIES, file_mention.file_index_max_entries())
 	def test_file_index_options_read_settings_on_each_call(self):
 		from core.commands import file_mention
 		with patch.object(
@@ -115,12 +122,15 @@ class FileMentionCommandTest(TestCase):
 		with patch.object(file_mention, 'file_index_db', return_value=db), \
 				patch.object(
 					file_mention, 'file_index_options', return_value=options
+				), patch.object(
+					file_mention, 'file_index_max_entries', return_value=5000
 				), \
 				patch.object(file_mention, 'FileMentionIndex') as make_index, \
 				patch.object(file_mention, 'show_quicksearch', return_value=None):
 			FileMention(_Pane(as_url(_ROOT)))()
 		make_index.assert_called_once_with(
-			_ROOT, file_mention.excluded_folders(), db=db, options=options
+			_ROOT, file_mention.excluded_folders(), db=db, options=options,
+			max_entries=5000
 		)
 
 	def test_enter_on_a_folder_opens_it(self):

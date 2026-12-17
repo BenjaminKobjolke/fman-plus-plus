@@ -88,11 +88,13 @@ class SearchFileContentsTest(TestCase):
 		db, options = object(), object()
 		with patch(_MODULE + 'file_index_db', return_value=db), \
 				patch(_MODULE + 'file_index_options', return_value=options), \
+				patch(_MODULE + 'file_index_max_entries', return_value=5000), \
 				patch(_MODULE + 'FileMentionIndex') as make_index, \
 				patch(_MODULE + 'show_quicksearch', return_value=None):
 			SearchFileContents(_Pane(as_url(_ROOT)))()
 		make_index.assert_called_once_with(
-			_ROOT, file_mention.excluded_folders(), db=db, options=options
+			_ROOT, file_mention.excluded_folders(), db=db, options=options,
+			max_entries=5000
 		)
 
 	def test_enter_on_descript_ion_hit_selects_commented_file(self):

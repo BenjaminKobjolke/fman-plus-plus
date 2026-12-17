@@ -67,6 +67,11 @@ class FileMentionIndexTest(TestCase):
 		index._run()
 		self.assertTrue(index.done)
 		self.assertTrue(calls)
+	def test_constructor_cap_truncates(self):
+		index = FileMentionIndex(self.root, frozenset(), max_entries=2)
+		index._run()
+		self.assertTrue(index.truncated)
+		self.assertEqual(2, index.count())
 	def test_stops_at_the_entry_cap(self):
 		with patch('core.file_mention_index.MAX_ENTRIES', 2):
 			self.assertEqual(2, len(self._walk(frozenset())))
