@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QApplication, QMessageBox, QWidget
 from automated_screenshot_connector.steps import (
 	Command, CustomStep, Pause, flatten,
@@ -31,6 +32,8 @@ class CommandErrorDemoTest(TestCase):
 	def setUp(self):
 		self.window = QWidget()
 		self.window.show()
+		self.window.activateWindow()
+		self.app.processEvents()
 		self.addCleanup(self.window.close)
 		self.client = MagicMock()
 		self.screenshots = MagicMock()
@@ -44,14 +47,18 @@ class CommandErrorDemoTest(TestCase):
 
 	def _dialog(self, text, send_button=True):
 		dialog = QMessageBox(self.window)
+		# Showing a QMessageBox (or sending it a QShowEvent) under a native window
+		# crashes Qt's offscreen platform: embed it unshown and fake visibility.
+		dialog.setWindowFlags(Qt.Widget)
 		dialog.setText(text)
 		if send_button:
 			dialog.setStandardButtons(QMessageBox.Apply)
-			dialog.button(QMessageBox.Apply).setText(
-				fman.translate(ERROR_REPORT_SEND),
-			)
-		dialog.show()
-		self.addCleanup(dialog.close)
+			button = dialog.button(QMessageBox.Apply)
+			button.setText(fman.translate(ERROR_REPORT_SEND))
+			button.isVisible = lambda: True
+			self.addCleanup(lambda: button)  # keeps the patched wrapper alive
+		dialog.isVisible = lambda: True
+		self.addCleanup(dialog.deleteLater)
 		self.app.processEvents()
 		return dialog
 
