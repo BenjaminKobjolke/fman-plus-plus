@@ -97,7 +97,8 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 		'({curr_dir} is the folder). Use Select terminal to choose.',
 	'text_viewer_advance_same_type':
 		'Text viewer: next and previous skip other file types.',
-	'text_viewer_font_size': 'Font size of the text viewer.',
+	'text_viewer_font_size':
+		'Font size of the text viewer. When unset, follows the pane font size.',
 	'text_viewer_line_numbers': 'Show line numbers in the text viewer.',
 	'thumbnail_locations': 'Folders that show thumbnails.',
 	'thumbnail_previews': 'Show thumbnail previews.',

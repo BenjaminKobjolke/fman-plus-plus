@@ -20,6 +20,7 @@ from PyQt5.QtGui import QFontInfo
 
 MIN_FONT_SIZE = 6
 MAX_FONT_SIZE = 40
+PANE_FONT_SIZE_KEY = 'pane_font_size'
 # What to step from when the widget cannot say what it is rendering with.
 FALLBACK_FONT_SIZE = 11 if PLATFORM == 'Mac' else 9
 
@@ -48,17 +49,26 @@ def effective_font_size(get_font, fallback=FALLBACK_FONT_SIZE):
 		return fallback
 	return size if size > 0 else fallback
 
-def current_font_size(setting_key, get_font):
+def current_font_size(setting_key, get_font, fallback_key=None):
 	# The saved override, else what the widget renders with now.
 	saved = get_saved_font_size(setting_key)
-	return effective_font_size(get_font) if saved is None else saved
+	if saved is not None:
+		return saved
+	if fallback_key is not None:
+		fallback = get_saved_font_size(fallback_key)
+		if fallback is not None:
+			return fallback
+	return effective_font_size(get_font)
 
-def change_font_size(setting_key, get_font, apply_size, delta):
+def change_font_size(setting_key, get_font, apply_size, delta,
+		fallback_key=None):
 	# Returns the size it settled on (clamping means that isn't always
 	# base + delta), for callers that report it - reading it back off the
 	# widget wouldn't work: apply_size sets a stylesheet, which get_font
 	# doesn't reflect.
-	new_size = clamp_font_size(current_font_size(setting_key, get_font), delta)
+	new_size = clamp_font_size(
+		current_font_size(setting_key, get_font, fallback_key), delta
+	)
 	save_font_size(setting_key, new_size)
 	apply_size(new_size)
 	return new_size

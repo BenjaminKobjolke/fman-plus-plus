@@ -9,8 +9,8 @@ derives from it (see docs/ICONS.md).
 from core.commands.util import get_opposite_pane
 from core.commands.hidden_files import _forget_pane_info
 from core.commands.window import _refresh_window_title
-from core.font_size import change_font_size, effective_font_size, \
-	get_saved_font_size, reset_font_size
+from core.font_size import PANE_FONT_SIZE_KEY, change_font_size, \
+	effective_font_size, get_saved_font_size, reset_font_size
 from core.folder_tree_view import FolderTreeView
 from core.pane_terminal.view import PaneTerminalView
 from core.thumbnails import change_thumbnail_size
@@ -104,7 +104,6 @@ class ShowAllPanes(DirectoryPaneCommand):
 		self.pane.focus()
 		_refresh_window_title(self.pane.window)
 
-PANE_FONT_SIZE_KEY = 'pane_font_size'
 # The read/clamp/save/apply algorithm lives in core/font_size (imported
 # above) so the text viewer's own zoom can reuse it without a circular
 # import - see that module's docstring. Only the two things below are the

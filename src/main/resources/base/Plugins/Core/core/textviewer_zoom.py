@@ -10,7 +10,8 @@ callback (new size, or None to clear the override) rather than this module
 touching stylesheets itself.
 """
 from core.font_size import change_font_size, effective_font_size, \
-	get_saved_font_size, reset_font_size, save_font_size
+	get_saved_font_size, save_font_size
+from core.font_size import PANE_FONT_SIZE_KEY
 from core.key_bindings import get_shortcuts_for_command, global_command_row
 from core.viewer_status import viewer_status
 from fman.impl.util.qt.wheel_zoom import CtrlWheelZoom
@@ -24,7 +25,8 @@ DECREASE_COMMAND = 'decrease_pane_font_size'
 RESET_COMMAND = 'text_reset_font_size'
 
 def get_saved_view_font_size():
-	return get_saved_font_size(_SETTING_KEY)
+	size = get_saved_font_size(_SETTING_KEY)
+	return size if size is not None else get_saved_font_size(PANE_FONT_SIZE_KEY)
 
 def save_view_font_size(size):
 	save_font_size(_SETTING_KEY, size)
@@ -38,7 +40,10 @@ def change_view_font_size(view, apply_size, delta):
 	viewer_status(
 		view._nav.pane,
 		'Font size %d'
-		% change_font_size(_SETTING_KEY, view.font, apply_size, delta)
+		% change_font_size(
+			_SETTING_KEY, view.font, apply_size, delta,
+			fallback_key=PANE_FONT_SIZE_KEY
+		)
 	)
 
 def wheel_zoom_for(view, apply_size):
@@ -47,7 +52,8 @@ def wheel_zoom_for(view, apply_size):
 	)
 
 def reset_view_font_size(view, apply_size):
-	reset_font_size(_SETTING_KEY, apply_size)
+	save_view_font_size(None)
+	apply_size(get_saved_view_font_size())
 	viewer_status(view._nav.pane, 'Font size reset')
 
 def zoom_step(title, command, key_bindings, run):

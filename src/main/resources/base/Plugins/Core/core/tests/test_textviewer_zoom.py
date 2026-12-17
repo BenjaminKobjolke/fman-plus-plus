@@ -1,6 +1,6 @@
 from core.textviewer_zoom import (
 	change_view_font_size, reset_view_font_size, wheel_zoom_for, zoom_actions,
-	zoom_delta_for,
+	zoom_delta_for, get_saved_view_font_size,
 )
 from core.viewer_navigation import ViewerAction
 from core.tests.viewer_stubs import StubPane
@@ -10,6 +10,39 @@ from pathlib import Path
 import json
 from unittest import TestCase
 from unittest.mock import patch
+
+class SavedViewFontSizeTest(TestCase):
+	def test_uses_pane_font_size_when_viewer_size_is_unset(self):
+		with patch('core.textviewer_zoom.get_saved_font_size',
+				side_effect=[None, 14]):
+			self.assertEqual(14, get_saved_view_font_size())
+
+	def test_returns_none_when_neither_size_is_saved(self):
+		with patch('core.textviewer_zoom.get_saved_font_size',
+				side_effect=[None, None]):
+			self.assertIsNone(get_saved_view_font_size())
+
+class ViewFontSizeFallbackTest(TestCase):
+	class _FakeView:
+		def __init__(self):
+			self._nav = type('Nav', (), {'pane': StubPane([])})()
+			self.font = lambda: None
+
+	def test_step_starts_from_saved_pane_size(self):
+		view = self._FakeView()
+		with patch('core.textviewer_zoom.change_font_size', return_value=15) as change:
+			change_view_font_size(view, lambda _size: None, +1)
+		change.assert_called_once()
+		self.assertEqual('pane_font_size', change.call_args.kwargs['fallback_key'])
+
+	def test_reset_clears_viewer_key_and_applies_pane_size(self):
+		view = self._FakeView()
+		with patch('core.textviewer_zoom.save_view_font_size') as save, \
+				patch('core.textviewer_zoom.get_saved_view_font_size', return_value=14):
+			applied = []
+			reset_view_font_size(view, applied.append)
+		save.assert_called_once_with(None)
+		self.assertEqual([14], applied)
 
 class ZoomDeltaForTest(TestCase):
 	# Fake merged Key Bindings.json content, standing in for whatever the
@@ -130,7 +163,8 @@ class ZoomStatusMessageTest(TestCase):
 
 	def test_reset_says_so(self):
 		view = self._FakeView()
-		with patch('core.textviewer_zoom.reset_font_size'):
+		with patch('core.textviewer_zoom.save_view_font_size'), \
+				patch('core.textviewer_zoom.get_saved_view_font_size'):
 			reset_view_font_size(view, lambda size: None)
 		self.assertEqual([('Font size reset', 3)], view._nav.pane.status_messages)
 
