@@ -275,16 +275,14 @@ class DemoPlayerTest(TestCase):
 
 	def test_screen_still_asks_the_recording_tool_to_capture_the_screen(self):
 		client = MagicMock(spec=DemoClient)
-		player = DemoPlayer(
-			QObject(), client,
-			DemoScript(id=99, name='test', steps=(CustomStep(ScreenStill('x')),)),
-			1, MagicMock(spec=AutomationActions), plugin_support=MagicMock(),
-		)
+		player = self._player(client, MagicMock(spec=AutomationActions))
 
 		with patch('fman.impl.demo.QTimer'):
 			player._execute(CustomStep(ScreenStill('x')))
 
-		client.send_screenshot.assert_called_once_with('x')
+		client.send_screenshot.assert_called_once_with(
+			'x', hwnd=int(self.window.winId()),
+		)
 
 	def test_screen_still_targets_the_foreground_child_window(self):
 		client = MagicMock(spec=DemoClient)
@@ -318,6 +316,18 @@ class DemoPlayerTest(TestCase):
 			)))
 
 		client.send_screenshot.assert_called_once_with('terminal', hwnd=987)
+
+	def test_screen_still_targets_the_explorer_window(self):
+		client = MagicMock(spec=DemoClient)
+		player = self._player(client, MagicMock())
+		player._explorer_window_hwnd = 654
+
+		with patch('fman.impl.demo.QTimer'):
+			player._execute(CustomStep(ScreenStill(
+				'explorer', explorer_window=True,
+			)))
+
+		client.send_screenshot.assert_called_once_with('explorer', hwnd=654)
 
 	def test_close_native_dialogs_closes_only_own_visible_shell_dialogs(self):
 		client = MagicMock(spec=DemoClient)

@@ -3,9 +3,14 @@
 fman opts into that tool's contract (see the tool repo's
 docs/AUTOMATION_INTERFACE.md): in demo mode it plays a scripted sequence of UI
 actions and reports demo_started/screenshot/demo_ended events over a socket so
-the tool can record a GIF/MP4 plus PNG stills. fman renders each still itself
-with Qt and uploads it inline; video frames and ``ScreenStill`` steps are
-captured by the tool from the screen.
+the tool can record a GIF/MP4 plus PNG stills. fman renders ``Screenshot``
+stills itself with Qt and uploads them inline. Video frames are captured from
+the screen. A plain ``ScreenStill`` asks the tool to capture the explicitly
+identified current window; special child, terminal and Explorer targets keep
+their own handles. The tool tries ``PrintWindow`` and can fall back to the
+corresponding screen region. Looking up a destroyed or stale native handle can
+yield a zero-sized rectangle, which does not by itself identify a failure in
+the desktop session.
 
 The reusable step model, socket client and CLI parser come from the stdlib-only
 core of the ``automated_screenshot_connector`` library (installed via
@@ -251,11 +256,10 @@ class DemoPlayer(QObject):
 				else:
 					hwnd = self._child_window_hwnd
 				if hwnd is None:
-					self._client.send_screenshot(action.step.name)
-				else:
-					self._client.send_screenshot(
-						action.step.name, hwnd=hwnd,
-					)
+					hwnd = int(self._window.winId())
+				self._client.send_screenshot(
+					action.step.name, hwnd=hwnd,
+				)
 			elif isinstance(action.step, ShowUnpaintedWindow):
 				self._unpainted_hwnd = show_unpainted_window(self._hwnd)
 				if self._unpainted_hwnd is None:

@@ -98,8 +98,11 @@ fman renders each `Screenshot` still itself with Qt and sends it in the
 region with pyautogui for GIF/MP4 frames. The `themes` and `dialogs` stills-only
 demos therefore work on a locked or disconnected desktop when the tool supports
 uploaded stills; an older tool ignores the field and captures the desktop as
-before. `ScreenStill` steps are captured by the tool from the screen, so they
-need an unlocked desktop.
+before. A plain `ScreenStill` names fman's current native window handle. The
+recorder tries `PrintWindow`, then falls back to the matching screen region;
+that fallback needs a visible, rendered desktop. A zero-sized window rectangle
+can also result from an invalid or stale handle and does not alone identify a
+locked or disconnected desktop.
 
 Demo 35 opens the left pane through the loopback UNC admin share, presses F9,
 and captures the new console window by its handle. The terminal steps raise and
@@ -117,9 +120,11 @@ stills show the embedded terminal and file-list restoration, but cannot establis
 that no other desktop window opened or verify frozen-app behavior; those checks
 remain part of #20499.
 
-A `ScreenStill` that targets a child window (`ExpectChildWindow`) is captured by HWND with
-`PrintWindow`; the child is brought to the front only when Windows allows it, so demos 15 and 18
-also complete on a locked or disconnected desktop.
+A `ScreenStill` that targets a child window (`ExpectChildWindow`) uses that
+child's HWND instead of fman's current window. The child is brought to the
+front only when Windows allows it. The recorder tries `PrintWindow` before its
+screen-region fallback, so successful native capture does not guarantee that
+every desktop effect is visible.
 
 ### Panes and the demo profile
 
@@ -445,7 +450,13 @@ composing stale inputs.
   the copied theme active, its selected filename, and its JSON ending with
   `"glass": "medium"`. The folder, guide, schema, prompt, filename and JSON
   pictures use Qt rendering; the source/copy glass pair uses native desktop
-  capture and requires a Windows desktop. Record with
+  capture of fman's current native window. Changing glass can destroy and
+  recreate that window, so each plain still resolves the current HWND rather
+  than reusing the startup handle. The recorder tries `PrintWindow`, then its
+  screen-region fallback. A zero-sized rectangle alone does not show whether
+  the desktop session is unavailable. Saved JSON and a selected theme establish
+  configuration only; inspect the native pair to judge the visible glass.
+  Record with
   `cmd /c tools\demos_record.bat --demo 58 --stills-only --output <folder>`;
   PNGs go in `<folder>\demos\visual-theme-guide\`. These stills judge the
   generated files and saved glass value, not whether an AI agent can follow the
