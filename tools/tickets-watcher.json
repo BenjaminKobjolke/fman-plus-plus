@@ -27,7 +27,7 @@
       "code_quality": "green"
     },
     "tools\\run_tests.bat": {
-      "test": "failed"
+      "test": "green"
     },
     "tools\\run_core_tests.bat": {
       "test": "failed"
@@ -185,11 +185,6 @@
     "src/sign/**"
   ],
   "analysis_command_failing_tests": {
-    "tools\\run_tests.bat": [
-      "fman_unittest.impl.test_demo_large_local.LargeLocalDemoTest.test_demo_registration_matches_recorder_config_and_stills",
-      "fman_unittest.impl.test_demo_large_local.LargeLocalDemoTest.test_refuses_existing_fixture_and_wrong_root",
-      "fman_unittest.impl.test_demo_large_local.LargeLocalDemoTest.test_seeds_5000_nonempty_files_without_touching_sibling"
-    ],
     "tools\\run_core_tests.bat": [
       "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_closing_with_unsaved_edits_can_save_them",
       "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_line_is_centered_in_a_long_file",
@@ -210,6 +205,9 @@
       "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_setting_off_hides_the_gutter",
       "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_setting_on_shows_the_gutter",
       "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_toggle_flips_saves_and_reports"
+    ],
+    "uv run python tools\\test_fman_ui.py": [
+      "test_fman_ui_terminal_windows.TerminalWindowObservationTest.test_detects_new_terminal_during_interval"
     ]
   }
 }
