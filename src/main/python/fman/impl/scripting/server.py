@@ -1,7 +1,7 @@
 """Serve the authenticated local HTTP interface for scripting fman."""
 
 from dataclasses import asdict
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 import hmac
 import json
 import logging
@@ -44,6 +44,7 @@ from fman.impl.scripting.external_drop import (
 )
 from fman.impl.scripting.native_readout import validate_window_position
 from fman.impl.util.qt.key_events import MODIFIERS, parse_chord
+from fman.impl.util.draining_http_server import DrainingHTTPServer
 
 
 _LOG = logging.getLogger(__name__)
@@ -530,5 +531,5 @@ class ScriptingServer:
 		return Handler
 
 
-class _ThreadingHTTPServer(ThreadingHTTPServer):
+class _ThreadingHTTPServer(DrainingHTTPServer):
 	allow_reuse_address = True

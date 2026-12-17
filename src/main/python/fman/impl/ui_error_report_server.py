@@ -2,14 +2,16 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 import json
 from pathlib import Path
 import threading
+import time
 from typing import Any
 import uuid
 
 from fman.impl.ui_command_error_names import METADATA_NAME, RECEIPTS_NAME
+from fman.impl.util.draining_http_server import DrainingHTTPServer
 
 
 MAX_REQUEST_BYTES = 128 * 1024
@@ -47,7 +49,15 @@ def _atomic_json(path: Path, value: Any) -> None:
 	temporary = path.with_name(path.name + '.' + uuid.uuid4().hex + '.tmp')
 	try:
 		temporary.write_text(json.dumps(value, ensure_ascii=False), encoding='utf-8')
-		temporary.replace(path)
+		# Windows denies the replace while another process or thread has the file open.
+		for attempts_left in range(19, -1, -1):
+			try:
+				temporary.replace(path)
+				break
+			except PermissionError:
+				if not attempts_left:
+					raise
+				time.sleep(.01)
 	finally:
 		temporary.unlink(missing_ok=True)
 
@@ -154,7 +164,7 @@ class UiErrorReportServer:
 
 	def start(self) -> 'UiErrorReportServer':
 		self.profile.mkdir(parents=True, exist_ok=True)
-		self._server = ThreadingHTTPServer(('127.0.0.1', 0), _ReportHandler)
+		self._server = DrainingHTTPServer(('127.0.0.1', 0), _ReportHandler)
 		self._server.owner = self
 		self._server.daemon_threads = True
 		try:

@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from fman.impl.app_error_report import AppErrorReporter
-from fman.impl.ui_error_report_server import UiErrorReportServer
+from fman.impl.ui_error_report_server import UiErrorReportServer, _atomic_json
 
 
 class UiErrorReportServerIntegrationTest(TestCase):
@@ -86,3 +86,12 @@ class UiErrorReportServerIntegrationTest(TestCase):
 				thread = server._thread
 				server.close()
 				self.assertFalse(thread.is_alive())
+
+
+class AtomicJsonTest(TestCase):
+	def test_retries_when_windows_denies_the_replace(self):
+		with tempfile.TemporaryDirectory() as temp:
+			with patch.object(Path, 'replace',
+					side_effect=[PermissionError(), None]) as replace:
+				_atomic_json(Path(temp) / 'snapshot.json', {})
+			self.assertEqual(2, replace.call_count)
