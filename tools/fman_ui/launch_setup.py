@@ -3,7 +3,6 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import uuid
@@ -18,7 +17,9 @@ from mapped_drive import unmap_session_drive
 from plugin_info_catalog import plugin_info_catalog
 from plugin_update_fixtures import fixture_expectations
 from command_error_fixture import FIXTURE_MARKER
-from session_reaper import SESSION_FILE, kill_process, stop_virtual_phone
+from session_reaper import (
+	SESSION_FILE, kill_process, remove_session_folder, stop_virtual_phone,
+)
 
 
 def fman_environment(session):
@@ -211,7 +212,7 @@ def cleanup_failed_launch(session, session_root):
 		if 'virtual_phone_cleanup_error' in session:
 			return stop_error_message
 	try:
-		shutil.rmtree(session_root)
+		remove_session_folder(session_root)
 	except OSError as error:
 		return 'Could not remove the failed fman session: %s' % error
 	return None

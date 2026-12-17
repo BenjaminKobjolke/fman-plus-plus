@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -23,6 +24,18 @@ VIRTUAL_MTP_ROOT = (
 	Path(__file__).resolve().parents[2].parent / 'virtual-mtp-device')
 VIRTUAL_MTP_START = VIRTUAL_MTP_ROOT / 'start.bat'
 VIRTUAL_MTP_STOP = VIRTUAL_MTP_ROOT / 'stop.bat'
+
+
+def remove_session_folder(session_root: Path) -> None:
+	def on_remove_error(function, path, error):
+		if function not in (os.unlink, os.rmdir) or not isinstance(
+				error, PermissionError):
+			raise error
+		mode = os.lstat(path).st_mode | stat.S_IWRITE
+		os.chmod(path, mode, follow_symlinks=False)
+		function(path)
+
+	shutil.rmtree(session_root, onexc=on_remove_error)
 
 
 def _run_virtual_mtp(command: Path, session_id: str, storage: Path | None = None):
@@ -147,7 +160,7 @@ def close_session(session_root):
 	except OSError:
 		removed = 0
 	try:
-		shutil.rmtree(session_root)
+		remove_session_folder(session_root)
 	except OSError as error:
 		if session_file.exists():
 			session = json.loads(session_file.read_text(encoding='utf-8'))

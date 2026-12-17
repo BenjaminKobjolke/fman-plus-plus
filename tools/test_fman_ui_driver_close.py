@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import stat
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -10,10 +11,28 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+import launch_setup
 import session_reaper
 
 
 class FmanUiCloseTest(TestCase):
+	def test_failed_launch_cleanup_removes_read_only_plugin_object(self):
+		with TemporaryDirectory() as temp:
+			session_root = Path(temp) / 'session'
+			object_file = session_root / 'profile' / 'Plugins' / 'User' / \
+				'Example' / '.git' / 'objects' / '13' / 'object'
+			object_file.parent.mkdir(parents=True)
+			object_file.write_text('git object', encoding='utf-8')
+			object_file.chmod(object_file.stat().st_mode & ~stat.S_IWRITE)
+			try:
+				with patch.object(launch_setup, 'unmap_session_drive'):
+					self.assertIsNone(launch_setup.cleanup_failed_launch(
+						{}, session_root))
+				self.assertFalse(session_root.exists())
+			finally:
+				if object_file.exists():
+					object_file.chmod(stat.S_IWRITE)
+
 	def test_close_resolves_partial_launch_and_failed_launch_clears_current(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp) / 'fman-ui'

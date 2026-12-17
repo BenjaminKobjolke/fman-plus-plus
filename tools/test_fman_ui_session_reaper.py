@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import stat
 import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -12,6 +13,72 @@ import session_reaper
 
 
 class SessionReaperTest(TestCase):
+	def _add_read_only_plugin_object(self, session_root):
+		object_file = session_root / 'profile' / 'Plugins' / 'User' / 'Example' / \
+			'.git' / 'objects' / '13' / 'object'
+		object_file.parent.mkdir(parents=True)
+		object_file.write_text('git object', encoding='utf-8')
+		object_file.chmod(object_file.stat().st_mode & ~stat.S_IWRITE)
+		return object_file
+
+	def test_close_session_removes_folder_with_read_only_plugin_object(self):
+		with TemporaryDirectory() as temp:
+			session_root = Path(temp) / 'session'
+			session_root.mkdir()
+			object_file = self._add_read_only_plugin_object(session_root)
+			try:
+				with patch.object(session_reaper, 'cleanup_session', return_value=0):
+					self.assertEqual(0, session_reaper.close_session(session_root))
+				self.assertFalse(session_root.exists())
+			finally:
+				if object_file.exists():
+					object_file.chmod(stat.S_IWRITE)
+
+	def test_close_session_reports_cleanup_error_after_retry_fails(self):
+		with TemporaryDirectory() as temp:
+			session_root = Path(temp) / 'session'
+			session_root.mkdir()
+			session_file = session_root / session_reaper.SESSION_FILE
+			session_file.write_text(json.dumps({'pid': 123, 'start_time': 4.5}),
+				encoding='utf-8')
+			object_file = self._add_read_only_plugin_object(session_root)
+			permission_error = PermissionError('still denied')
+
+			def fail_rmtree(path, *, onexc):
+				onexc(session_reaper.os.unlink, str(object_file), permission_error)
+
+			try:
+				with patch.object(session_reaper, 'kill_process'), \
+					patch.object(session_reaper, 'cleanup_session', return_value=0), \
+					patch.object(session_reaper.shutil, 'rmtree',
+						side_effect=fail_rmtree), \
+					patch.object(session_reaper.os, 'unlink',
+						side_effect=PermissionError('still denied')):
+					with self.assertRaisesRegex(RuntimeError,
+							'Could not remove fman session directory'):
+						session_reaper.close_session(session_root)
+				self.assertEqual('still denied', json.loads(
+					session_file.read_text(encoding='utf-8'))['cleanup_error'])
+				self.assertTrue(session_root.exists())
+			finally:
+				if object_file.exists():
+					object_file.chmod(stat.S_IWRITE)
+
+	def test_reap_stale_removes_folder_with_read_only_plugin_object(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp)
+			session_root = root / 'stale-session'
+			session_root.mkdir()
+			object_file = self._add_read_only_plugin_object(session_root)
+			try:
+				with patch.object(session_reaper, 'is_stale', return_value=True), \
+					patch.object(session_reaper, 'cleanup_session', return_value=0):
+					session_reaper.reap_stale(root, 100)
+				self.assertFalse(session_root.exists())
+			finally:
+				if object_file.exists():
+					object_file.chmod(stat.S_IWRITE)
+
 	def test_frozen_process_identity_ignores_python_shell_descendants(self):
 		frozen = Mock(pid=20, **{'exe.return_value': r'C:\session\app\fman.exe',
 			'create_time.return_value': 30})
