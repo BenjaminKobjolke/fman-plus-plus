@@ -315,7 +315,7 @@ def _open_video_view(pane, url, mpv_module, focus_view=True):
 		lambda: pane.run_command('switch_panes'),
 		pane, bg,
 	)
-	mount_view(pane, widget, view, focus_view=focus_view)
+	mount_view(pane, widget, view, focus_view=focus_view, location=url)
 	# Defer starting playback one event-loop tick, same technique mount_view
 	# already uses for view.setFocus() - ensures the widget's addWidget/show
 	# has actually been processed (real geometry, native window) before mpv

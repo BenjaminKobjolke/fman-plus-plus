@@ -42,14 +42,23 @@ def get_colors(pane_widget):
 		palette.color(QPalette.Text).name()
 	)
 
-def mount_widget(pane, pane_widget, view, focus=True):
+def show_mounted_location(pane_widget, url):
+	pane_widget._location_bar.set_location(url)
+	pane_widget._mounted_location = url
+
+def mount_widget(pane, pane_widget, view, focus=True, location=None):
 	"""
 	Swaps `view` into the pane's layout in place of the (hidden) file list.
 
 	focus=False mounts the widget without grabbing keyboard focus - used when
 	mounting into the *other* pane (ViewFileInOtherPane), so the pane the
 	command ran from stays focused for continued browsing.
+
+	When `location` is given, it is shown in the pane's location bar until the
+	widget is unmounted.
 	"""
+	if location is not None:
+		show_mounted_location(pane_widget, location)
 	# Keep the pane status line last so it stays at the bottom while mounted
 	# viewers and plugin widgets take the file list's place.
 	pane_widget.layout().insertWidget(
@@ -102,4 +111,7 @@ def unmount_widget(pane_widget):
 	# Restore the pane's original focus proxy (set in DirectoryPaneWidget
 	# .__init__) before the file view reclaims focus.
 	pane_widget._view_mode.restore()
+	if pane_widget._mounted_location is not None:
+		pane_widget._mounted_location = None
+		pane_widget._location_bar.set_location(pane_widget.get_location())
 	pane_widget._view_mode.visible_view().setFocus()

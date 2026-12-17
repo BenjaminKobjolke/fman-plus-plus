@@ -299,7 +299,7 @@ class DirectoryPane:
 		self._widget.deselect(file_urls, ignore_errors=True)
 	def focus(self):
 		self._widget.focus()
-	def mount_widget(self, view, focus=True):
+	def mount_widget(self, view, focus=True, location=None):
 		"""
 		Shows `view` in this pane in place of its file list. The pane's key
 		handling is the widget's own from then on - fman only puts it there.
@@ -313,8 +313,10 @@ class DirectoryPane:
 
 		focus=False mounts without grabbing keyboard focus, so the pane the
 		command ran from stays focused (see "View file in other pane").
+		location, when given, is shown in the location bar while the widget is
+		mounted; unmounting restores the pane's folder.
 		"""
-		mount_widget(self, self._widget, view, focus)
+		mount_widget(self, self._widget, view, focus, location)
 	def unmount_widget(self):
 		unmount_widget(self._widget)
 	def get_mounted_widget(self):

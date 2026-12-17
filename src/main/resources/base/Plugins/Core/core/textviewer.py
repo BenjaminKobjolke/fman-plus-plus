@@ -19,7 +19,7 @@ from core.textviewer_lines import ViewerLineNumbers
 from core.textviewer_io import MAX_VIEW_BYTES as _MAX_VIEW_BYTES, load_for_view
 from core.textviewer_pane import (
 	caret_fix_css, confirm_close, begin_new_view, mount_view,
-	close_view as close_text_viewer,
+	close_view as close_text_viewer, show_mounted_location,
 )
 from core.textviewer_reload import reload_from_disk
 from core.textviewer_save import save as save_view, save_as as save_view_as
@@ -176,6 +176,7 @@ class PaneTextView(QPlainTextEdit):
 		# builds a QFileSystemWatcher.
 		self._url = new_url
 		self._path = as_human_readable(new_url)
+		show_mounted_location(self._nav.pane._widget, new_url)
 		self._syntax._highlighter.set_path(self._path)
 		rewatch(self)
 
@@ -280,7 +281,7 @@ def _mount_new_view(pane, text, path, url, editable, focus_view=True, line=None)
 	if line is not None:
 		view._format.show_original()  # pretty printing would move the line
 	view.setPlainText(view._format.display(text))
-	mount_view(pane, widget, view, focus_view=focus_view)
+	mount_view(pane, widget, view, focus_view=focus_view, location=url)
 	if line is not None:
 		go_to_line(view, line)
 

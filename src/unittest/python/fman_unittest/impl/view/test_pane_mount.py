@@ -16,6 +16,7 @@ def _pane_widget():
 	# _mounted_widget slot declared in DirectoryPaneWidget.__init__.
 	widget = MagicMock()
 	widget._mounted_widget = None
+	widget._mounted_location = None
 	widget._view_mode = MagicMock()
 	widget._view_mode.visible_view.return_value = widget._file_view
 	return widget
@@ -63,6 +64,20 @@ class MountWidgetTest(TestCase):
 		with patch('fman.impl.view.pane_mount.QTimer'):
 			mount_widget(self.pane, self.widget, self.view)
 		self.assertIs(self.view, self.widget._mounted_widget)
+
+	def test_shows_mounted_location(self):
+		with patch('fman.impl.view.pane_mount.QTimer'):
+			mount_widget(self.pane, self.widget, self.view, location='file:///a.py')
+		self.widget._location_bar.set_location.assert_called_once_with(
+			'file:///a.py'
+		)
+		self.assertEqual('file:///a.py', self.widget._mounted_location)
+
+	def test_without_location_leaves_location_bar_alone(self):
+		with patch('fman.impl.view.pane_mount.QTimer'):
+			mount_widget(self.pane, self.widget, self.view)
+		self.widget._location_bar.set_location.assert_not_called()
+		self.assertIsNone(self.widget._mounted_location)
 
 	def test_repoints_the_focus_proxy_at_the_view(self):
 		# switch_panes() focuses the pane widget, which follows its proxy.
@@ -165,6 +180,20 @@ class UnmountWidgetTest(TestCase):
 		self.widget._view_mode.restore.assert_called_once_with()
 		self.widget._view_mode.visible_view.assert_called_once_with()
 		self.widget._file_view.setFocus.assert_called_once_with()
+
+	def test_restores_the_pane_location_after_unmount(self):
+		self.widget._mounted_location = 'file:///a.py'
+		self.widget.get_location.return_value = 'file:///folder'
+		unmount_widget(self.widget)
+		self.widget._location_bar.set_location.assert_called_once_with(
+			'file:///folder'
+		)
+		self.assertIsNone(self.widget._mounted_location)
+
+	def test_does_not_reset_location_when_none_was_mounted(self):
+		self.widget._mounted_location = None
+		unmount_widget(self.widget)
+		self.widget._location_bar.set_location.assert_not_called()
 
 	def test_restores_the_view_before_it_takes_focus(self):
 		# The view mode restores visibility and its focus proxy before focus.

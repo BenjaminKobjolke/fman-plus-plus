@@ -216,4 +216,4 @@ def show_image_viewer(pane, url, focus_view=True):
 		lambda: pane.run_command('switch_panes'),
 		pane, bg, path,
 	)
-	mount_view(pane, widget, view, focus_view=focus_view)
+	mount_view(pane, widget, view, focus_view=focus_view, location=url)

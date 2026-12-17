@@ -462,7 +462,7 @@ behavior. fman calls these methods on the main thread.
 
 | Method | Does |
 |--------|------|
-| `pane.mount_widget(view, focus=True)` | Hides the file list, shows `view`, re-points the pane's focus proxy at it |
+| `pane.mount_widget(view, focus=True, location=None)` | Hides the file list, shows `view`, re-points the pane's focus proxy at it; shows `location` in the location bar until unmounted |
 | `pane.unmount_widget()` | Removes and deletes it, restores the file list and its focus |
 | `pane.get_mounted_widget()` | The mounted widget, or `None` |
 | `pane.get_colors()` | `(background, foreground)` as hex, from the pane's live palette |

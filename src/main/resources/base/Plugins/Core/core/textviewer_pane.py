@@ -13,7 +13,7 @@ callers — and any plugin — that already use them.
 from core.textviewer_save import save as save_view
 from fman import show_alert, YES, NO, CANCEL, translate
 from fman.localization_keys import SAVE_CHANGES_BEFORE_CLOSING
-from fman.impl.view.pane_mount import unmount_widget
+from fman.impl.view.pane_mount import show_mounted_location, unmount_widget
 
 # Once the app-wide Theme.css ("* { font-size: ...pt; }", applied via
 # QApplication.setStyleSheet) touches a widget, Qt switches that widget from
@@ -74,14 +74,14 @@ def begin_new_view(pane):
 	bg, fg = pane.get_colors()
 	return pane._widget, bg, fg
 
-def mount_view(pane, widget, view, focus_view=True):
+def mount_view(pane, widget, view, focus_view=True, location=None):
 	"""
 	Shim over DirectoryPane.mount_widget, kept because the three viewers (and
 	any plugin that reached in here before the pane API existed) call it with
 	the (pane, widget) pair begin_new_view hands back. `widget` is redundant
 	now - the pane knows its own - and is ignored.
 	"""
-	pane.mount_widget(view, focus=focus_view)
+	pane.mount_widget(view, focus=focus_view, location=location)
 
 def close_view(pane_widget):
 	"""

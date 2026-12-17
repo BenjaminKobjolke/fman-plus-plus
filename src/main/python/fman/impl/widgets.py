@@ -135,6 +135,7 @@ class DirectoryPaneWidget(QWidget):
 		# The widget currently shown in place of the file list - a file
 		# viewer, or whatever a plugin mounted. See impl/view/pane_mount.py.
 		self._mounted_widget = None
+		self._mounted_location = None
 		self._controller = controller
 		self._home_cursor = None
 		self._callback_placed_cursor = False
