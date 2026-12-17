@@ -4,9 +4,12 @@ from dataclasses import asdict, dataclass
 import time
 from threading import Event, Thread
 
-from fman.impl.demo_terminal_windows import (
-	TERMINAL_WINDOW_CLASSES, TopWindow, enumerate_top_windows,
-)
+from fman_impl_loader import load_impl_module
+
+_terminal_windows = load_impl_module('demo_terminal_windows')
+TERMINAL_WINDOW_CLASSES = _terminal_windows.TERMINAL_WINDOW_CLASSES
+TopWindow = _terminal_windows.TopWindow
+enumerate_top_windows = _terminal_windows.enumerate_top_windows
 
 
 @dataclass(frozen=True)

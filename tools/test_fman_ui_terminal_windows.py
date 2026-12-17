@@ -1,16 +1,24 @@
 """Tests for bounded native terminal-window observation."""
 
+import subprocess
 import sys
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src' / 'main' / 'python'))
 
-from fman.impl.demo_terminal_windows import TopWindow
 from parser import parser
-from terminal_window_check import observe_terminal_windows
+from terminal_window_check import TopWindow, observe_terminal_windows
+
+
+class StandaloneDriverTest(TestCase):
+	def test_driver_starts_without_the_fman_package(self):
+		driver = Path(__file__).resolve().parent / 'fman_ui' / 'fman_ui.py'
+		result = subprocess.run(
+			[sys.executable, str(driver), '--help'],
+			capture_output=True, check=False, text=True)
+		self.assertEqual(0, result.returncode, result.stderr)
 
 
 class TerminalWindowParserTest(TestCase):

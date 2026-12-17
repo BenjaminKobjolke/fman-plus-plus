@@ -1,27 +1,18 @@
 """Stage and validate the safe command-error fixture for one driver session."""
 
 from dataclasses import asdict, dataclass
-import importlib.util
 import json
 from pathlib import Path
 from shutil import copytree
 from typing import Any, Callable
 
+from fman_impl_loader import load_impl_module
+
 
 PLUGIN_NAME = 'Command Error Test Plugin'
 
 
-def _load_shared_names():
-	# Loaded by path: importing the fman package would pull Qt into every command.
-	path = (Path(__file__).resolve().parents[2] / 'src' / 'main' / 'python' /
-		'fman' / 'impl' / 'ui_command_error_names.py')
-	spec = importlib.util.spec_from_file_location('ui_command_error_names', path)
-	module = importlib.util.module_from_spec(spec)
-	spec.loader.exec_module(module)
-	return module
-
-
-_names = _load_shared_names()
+_names = load_impl_module('ui_command_error_names')
 FIXTURE_MARKER = _names.FIXTURE_MARKER
 FIXTURE_COMMAND = _names.COMMAND_NAME
 CONFIG_NAME = _names.CONFIG_NAME
