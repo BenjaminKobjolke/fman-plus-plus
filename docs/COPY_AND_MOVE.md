@@ -9,9 +9,9 @@ Both commands are `FileTreeOperation` subclasses (`CopyFiles`, `MoveFiles`) in
 gathering methods are in `core/file_tree_gathering.py`. The robocopy variants
 are separate and described in [ROBOCOPY.md](ROBOCOPY.md).
 
-Core copy and move progress dialogs can be minimized with `–` and restored
-from their status bar icon. With the keyboard, Shift+Tab moves to `–` and
-Space presses it. See [Status bar](STATUSBAR.md#minimized-windows).
+Core copy and move progress dialogs can be minimized with `–` or `Ctrl+M` and
+restored from their status bar icon. See
+[Status bar](STATUSBAR.md#minimized-windows).
 
 Tab reaches an open progress dialog that does not block the window. From the
 last visible pane, or from the only pane in single-pane mode, Tab focuses the

@@ -2,7 +2,8 @@
 
 from fbs_runtime.platform import is_windows
 from fman import QuicksearchItem
-from fman.impl.tool_windows import minimize_button, place_minimize_button
+from fman.impl.tool_windows import minimize_button, minimize_key_text, \
+	place_minimize_button
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.transfer_rate import TransferRate, format_rate_line, \
 	format_time_left_line
@@ -180,7 +181,9 @@ class ProgressDialog(QProgressDialog):
 			('Cancel', 'Esc', self.request_cancel)
 		]
 		if self._options.minimizable and not self._options.keeps_focus:
-			actions.insert(len(actions) - 1, ('Minimize', '–', self.minimize))
+			actions.insert(len(actions) - 1, (
+				'Minimize', minimize_key_text(), self.minimize
+			))
 		def suggest(query):
 			# The dialog palette only needs a substring filter for its few actions.
 			return [

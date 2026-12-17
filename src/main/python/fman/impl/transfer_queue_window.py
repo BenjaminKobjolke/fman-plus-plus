@@ -1,5 +1,6 @@
 """Window and status bar button for managing queued transfers."""
 
+from fman.impl.tool_windows import minimize_button
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import (
 	QApplication, QDialog, QHBoxLayout, QListWidget, QListWidgetItem,
@@ -13,6 +14,8 @@ class TransferQueueWindow(QDialog):
 	def __init__(self, parent, queue):
 		super().__init__(parent)
 		self._queue = queue
+		self._tool_windows = parent.get_tool_windows()
+		self._tool_windows.register(self, True)
 		self.setWindowTitle('Transfer queue')
 		self.setMinimumWidth(420)
 		self._entries = QListWidget(self)
@@ -31,6 +34,9 @@ class TransferQueueWindow(QDialog):
 		for button in (self._move_up, self._move_down, self._remove, self._close):
 			controls.addWidget(button)
 		layout = QVBoxLayout(self)
+		# Created after the other buttons: Enter presses the first one.
+		layout.addWidget(
+			minimize_button(self, self.minimize), alignment=Qt.AlignRight)
 		layout.addWidget(self._entries)
 		layout.addLayout(controls)
 
@@ -39,9 +45,17 @@ class TransferQueueWindow(QDialog):
 		self._refresh(queue.entries())
 
 	def show_queue(self):
+		self._tool_windows.restore(self)
 		self.show()
 		self.raise_()
 		self.activateWindow()
+
+	def minimize(self):
+		self._tool_windows.minimize(self, self.windowTitle())
+
+	def showEvent(self, event):
+		super().showEvent(event)
+		self._tool_windows.shown(self)
 
 	def _refresh(self, entries):
 		selected = self._entries.currentItem()

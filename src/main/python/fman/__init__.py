@@ -884,7 +884,7 @@ class Task:
 	waits_for_earlier_tasks = False
 	blocks_later_tasks = False
 	keeps_focus = False
-	minimizable = False
+	minimizable = True
 	progress_in_bytes = False
 	icon = None
 

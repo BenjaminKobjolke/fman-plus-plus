@@ -66,15 +66,17 @@ for what the mode keeps out of saved history and session locations.
 
 ### Minimized windows
 
-Progress dialogs and plugin search windows with a `–` button can be minimized
-to the bar. Each one adds a permanent icon beside the Incognito marker. Its
-tooltip shows the title; click it to restore that window.
+Progress dialogs, plugin search windows and the Transfer queue window can be
+minimized to the bar. Progress dialogs that block fman until they finish
+cannot. Each minimized window adds a permanent icon beside the Incognito
+marker. Its tooltip shows the title; click it to restore that window.
 
-- In the window, press Shift+Tab until `–` has the focus, then Space.
+- In the window, press `Ctrl+M` (`Cmd+M` on Mac) or click `–`.
 - From a pane, the palette command **Minimize tool window** minimizes the most
   recently shown one.
 - **Resume tool window** restores the only minimized window directly, or lets
-  you choose by title when there are several.
+  you choose by title when there are several. Typing "restore" or "minimized"
+  in the palette also finds it.
 
 ## Turning it off
 

@@ -84,6 +84,7 @@
 	],
 	"minimize": ["minimize to taskbar", "taskbar"],
 	"minimize_to_tray": ["minimize to system tray", "notification area"],
+	"minimize_tool_window": ["hide tool window", "progress window", "search window"],
 	"open_or_view": ["open (internal viewer for files)"],
 	"open_terminal": ["shell", "open terminal", "open shell", "console"],
 	"select_terminal": ["terminal", "shell", "console", "choose terminal", "windows terminal", "powershell", "cmd"],
@@ -96,6 +97,10 @@
 	"quick_look": ["preview"],
 	"quit": ["exit", "close fman"],
 	"reload": ["refresh", "rescan"],
+	"resume_tool_window": [
+		"restore tool window", "minimized windows", "list minimized",
+		"show minimized"
+	],
 	"remove_plugin": ["uninstall plugin"],
 	"reset_font": [
 		"default font", "theme font", "reset typeface", "clear font"

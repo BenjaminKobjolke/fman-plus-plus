@@ -1,8 +1,11 @@
 """Tests for minimized task progress windows and their status-bar buttons."""
 
-from fman.impl.tool_windows import ToolWindowOptions, ToolWindows
+from fman import Task
+from fman.impl.tool_windows import ToolWindowOptions, ToolWindows, \
+	minimize_button, minimize_key_text
 from fman.impl.util.qt.thread import is_in_main_thread
-from PyQt5.QtWidgets import QApplication, QProgressDialog, QStatusBar, QToolButton
+from PyQt5.QtWidgets import QApplication, QDialog, QProgressDialog, QStatusBar, \
+	QToolButton
 from threading import Thread
 from unittest import TestCase
 
@@ -24,8 +27,19 @@ class ToolWindowOptionsTest(TestCase):
 		self.assertTrue(options.minimizable)
 		self.assertIs(icon, options.icon)
 
+	def test_tasks_are_minimizable_unless_they_opt_out(self):
+		task = Task('Packing')
+		self.assertTrue(ToolWindowOptions.of(task).minimizable)
+		task.minimizable = False
+		self.assertFalse(ToolWindowOptions.of(task).minimizable)
+
 
 class ToolWindowsTest(TestCase):
+	def test_minimize_button_names_its_key(self):
+		dialog = QDialog()
+		button = minimize_button(dialog, lambda: None)
+		self.assertIn(minimize_key_text(), button.toolTip())
+
 	def test_restore_runs_on_main_thread_when_called_from_background_thread(self):
 		windows = ToolWindows(QStatusBar())
 		dialog = _ThreadCheckingDialog()

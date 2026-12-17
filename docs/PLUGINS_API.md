@@ -695,11 +695,12 @@ delete that many entries at once. Tasks with
 hold back later tasks until they finish too.
 
 Task subclasses can also set three class attributes to control their progress
-window: `keeps_focus = True` makes it modal, `minimizable = True` adds a
-minimize button, and `icon` supplies the optional `QIcon` shown in the status
-bar while minimized. When no icon is set, fman uses its default icon. A task
-that keeps focus cannot be minimized; tasks with neither option keep the
-existing non-modal behavior.
+window: `keeps_focus = True` makes it modal, `minimizable = False` removes the
+minimize button and its `Ctrl+M` shortcut, and `icon` supplies the optional
+`QIcon` shown in the status bar while minimized. When no icon is set, fman uses
+its default icon. Tasks are minimizable by default, except those that keep the
+focus. Older versions default to `False`, so set `minimizable = True` if your
+plugin also supports them.
 
 Commands that perform file transfers can use
 `fman.run_in_transfer_queue(title, fn)` to run their operation in the shared
@@ -741,7 +742,7 @@ the open list; calling it after the quicksearch dialog has closed does nothing.
 set_refresh=None)` opens the same picker as a tool window of its own, for
 searches the user may want to keep open while working in the panes. Clicking
 a pane does not close it, Tab moves between it and the panes, and its `–`
-button minimizes it to the status bar. The parameters and the result are those
+button or `Ctrl+M` minimizes it to the status bar. The parameters and the result are those
 of `show_quicksearch`. Only the calling command waits for the result, so the
 user may have switched panes, changed folders or closed the command's pane
 meanwhile. If a window with the same `title` is already open, it comes to the

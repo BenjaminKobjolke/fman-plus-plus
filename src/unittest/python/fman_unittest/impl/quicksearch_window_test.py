@@ -143,6 +143,15 @@ class QuicksearchWindowTest(TestCase):
 		self.assertEqual('abc', search._query.text())
 		self.assertIs(search._query, QApplication.focusWidget())
 
+	def test_ctrl_m_minimizes_and_keeps_the_query(self):
+		call, search = self._open()
+		QTest.keyClicks(search._query, 'abc')
+		QTest.keyClick(search._query, Qt.Key_M, Qt.ControlModifier)
+		self.assertEqual(
+			[(search, _TITLE)], self.window.get_tool_windows().minimized())
+		self.assertEqual('abc', search._query.text())
+		self.assertTrue(call.thread.is_alive())
+
 	def test_hits_that_arrive_while_minimized_show_after_restore(self):
 		call, search = self._open()
 		search.minimize()

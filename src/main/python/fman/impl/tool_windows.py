@@ -1,9 +1,13 @@
-"""Minimization support for task progress dialogs and search windows."""
+"""Minimization support for progress, search and transfer queue windows."""
 
 from dataclasses import dataclass
 from fman.impl.util.qt.thread import run_in_main_thread
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QApplication, QPushButton, QStyle, QToolButton
+from PyQt5.QtGui import QKeySequence
+from PyQt5.QtWidgets import QApplication, QPushButton, QShortcut, QStyle, \
+	QToolButton
+
+MINIMIZE_KEY = 'Ctrl+M'
 
 
 @dataclass(frozen=True)
@@ -23,11 +27,18 @@ class ToolWindowOptions:
 		)
 
 
+def minimize_key_text():
+	return QKeySequence(MINIMIZE_KEY).toString(QKeySequence.NativeText)
+
+
 def minimize_button(dialog, on_click):
 	button = QPushButton('–', dialog)
 	button.setObjectName('tool-window-minimize')
 	button.setFocusPolicy(Qt.TabFocus)
+	button.setToolTip('Minimize (%s)' % minimize_key_text())
 	button.clicked.connect(on_click)
+	# A shortcut gets the key before the focused input or list does.
+	QShortcut(QKeySequence(MINIMIZE_KEY), dialog).activated.connect(on_click)
 	return button
 
 

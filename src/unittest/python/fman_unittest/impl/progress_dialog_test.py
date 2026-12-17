@@ -139,6 +139,24 @@ class WorkersLabelTest(TestCase):
 			button, Qt.Key_P, Qt.ControlModifier | Qt.ShiftModifier
 		)
 		self.assertTrue(dialog.was_canceled())
+	def test_ctrl_m_minimizes_the_dialog(self):
+		tool_windows = ToolWindows(QStatusBar())
+		dialog = self._dialog(
+			options=ToolWindowOptions(False, True, None),
+			tool_windows=tool_windows
+		)
+		self._press_ctrl_m(dialog)
+		self.assertEqual([(dialog, 'Copying')], tool_windows.minimized())
+		self.assertFalse(dialog.was_canceled())
+	def test_ctrl_m_does_nothing_in_a_dialog_that_keeps_focus(self):
+		dialog = self._dialog(options=ToolWindowOptions(True, True, None))
+		self._press_ctrl_m(dialog)
+		self.assertTrue(dialog.isVisible())
+	def _press_ctrl_m(self, dialog):
+		dialog.show()
+		dialog.activateWindow()
+		QApplication.processEvents()
+		QTest.keyClick(dialog._cancel_button, Qt.Key_M, Qt.ControlModifier)
 	def test_dialog_matches_hidden_main_window_title_bar(self):
 		dialog = QWidget()
 		MainWindow._match_title_bar(_FakeMainWindow(False), dialog)

@@ -118,6 +118,13 @@ class BuiltinPaneStatusCommandsTest(TestCase):
 			['pane messages in status bar', 'copy pane messages',
 			 'status bar pane messages'],
 			keywords['toggle_pane_messages_in_status_bar'])
+		self.assertEqual(
+			['restore tool window', 'minimized windows', 'list minimized',
+			 'show minimized'],
+			keywords['resume_tool_window'])
+		self.assertEqual(
+			['hide tool window', 'progress window', 'search window'],
+			keywords['minimize_tool_window'])
 
 	def test_resume_command_restores_the_only_minimized_dialog_directly(self):
 		commands = self._application_commands()
