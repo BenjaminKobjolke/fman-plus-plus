@@ -5,13 +5,17 @@ import ntpath
 import posixpath
 import time
 from typing import Callable
+from urllib.error import URLError
 from urllib.parse import unquote, urlsplit
 from urllib.request import url2pathname
+
+from session_api import DEFAULT_REQUEST_TIMEOUT
 
 
 LISTING_PATH = '/v1/listing'
 POLL_INTERVAL_MS = 250
 MAX_SAMPLES = 5
+MAX_REQUEST_ERROR_LENGTH = 200
 
 
 @dataclass(frozen=True)
@@ -45,6 +49,7 @@ class ListingCheckResult:
 	samples: tuple[str, ...]
 	elapsed_ms: int
 	timeout_reason: str | None
+	last_request_error: str | None
 
 	def to_dict(self) -> dict:
 		return {
@@ -69,21 +74,72 @@ def run_listing_check(*, pane: int, expected_path: str, expected_count: int,
 	started = monotonic()
 	deadline = started + wait_ms / 1000
 	observed = None
+	last_request_error = None
+	first_attempt = True
 	while True:
-		response = api(session, 'GET', '%s?pane=%d' % (LISTING_PATH, pane))
+		remaining = deadline - monotonic()
+		if not first_attempt and remaining <= 0:
+			return _timed_out_result(
+				expected_path, expected_count, started, monotonic,
+				observed, last_request_error)
+		request_timeout = DEFAULT_REQUEST_TIMEOUT
+		if wait_ms > 0:
+			request_timeout = min(request_timeout, max(remaining, 0.000001))
+		first_attempt = False
+		try:
+			response = api(
+				session, 'GET', '%s?pane=%d' % (LISTING_PATH, pane),
+				timeout=request_timeout)
+		except (TimeoutError, URLError) as error:
+			if not _is_request_timeout(error):
+				raise
+			last_request_error = _timeout_message(error)
+			if wait_ms == 0 or deadline - monotonic() <= 0:
+				return _timed_out_result(
+					expected_path, expected_count, started, monotonic,
+					observed, last_request_error)
+			remaining = deadline - monotonic()
+			sleep(min(POLL_INTERVAL_MS / 1000, remaining))
+			continue
 		observed = ListingSnapshot.from_response(response)
+		last_request_error = None
 		elapsed_ms = max(0, round((monotonic() - started) * 1000))
-		if _same_path(observed.path, expected_path) and \
-				observed.row_count == expected_count:
-			return ListingCheckResult(
-				True, expected_path, expected_count, observed.path,
-				observed.row_count, observed.samples, elapsed_ms, None)
+		ready = _same_path(observed.path, expected_path) and \
+			observed.row_count == expected_count
+		if wait_ms == 0 or monotonic() <= deadline:
+			if ready:
+				return ListingCheckResult(
+					True, expected_path, expected_count, observed.path,
+					observed.row_count, observed.samples, elapsed_ms, None, None)
 		remaining = deadline - monotonic()
 		if remaining <= 0:
-			return ListingCheckResult(
-				False, expected_path, expected_count, observed.path,
-				observed.row_count, observed.samples, elapsed_ms, 'timed_out')
+			return _timed_out_result(
+				expected_path, expected_count, started, monotonic,
+				observed, last_request_error)
 		sleep(min(POLL_INTERVAL_MS / 1000, remaining))
+
+
+def _timed_out_result(expected_path, expected_count, started, monotonic,
+		observed, last_request_error):
+	return ListingCheckResult(
+		False, expected_path, expected_count,
+		observed.path if observed else None,
+		observed.row_count if observed else None,
+		observed.samples if observed else (),
+		max(0, round((monotonic() - started) * 1000)), 'timed_out',
+		last_request_error)
+
+
+def _is_request_timeout(error):
+	return isinstance(error, TimeoutError) or (
+		isinstance(error, URLError) and isinstance(error.reason, TimeoutError))
+
+
+def _timeout_message(error):
+	if isinstance(error, URLError):
+		error = error.reason
+	message = str(error).strip() or type(error).__name__
+	return message[:MAX_REQUEST_ERROR_LENGTH]
 
 
 def _same_path(observed: str, expected: str) -> bool:

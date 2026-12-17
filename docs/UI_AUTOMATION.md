@@ -681,10 +681,21 @@ omits the override and keeps the shipped default. Both set
 `quicksearch_progress` to `count`.
 
 The `listing-check` command distinguishes a folder that is still loading from
-one whose visible row count is zero. It polls compact snapshots every 250 ms,
-up to 600,000 ms; timeout returns `ready: false` with the last path and count.
-Authentication, transport and malformed-response failures are reported as
-command errors. `files` remains an immediate full-list read.
+one whose visible row count is zero. It reports `ready: true` only when one
+compact snapshot has both the requested path and exact row count. The check
+polls at most every 250 ms, up to 600,000 ms, and caps each request timeout by
+the remaining wait budget. A request timeout is retried while time remains;
+authentication, HTTP errors, refused connections and malformed responses
+remain immediate command errors. When the wait expires, `ready` is false and
+`timeout_reason` is `timed_out`; `path` and `row_count` contain the last valid
+snapshot, or are null when no snapshot arrived. `last_request_error` contains
+the most recent request timeout when one occurred. The deadline bounds socket
+operations and polling, but is not a hard real-time cancellation guarantee.
+
+`--wait 0` makes one request with the normal three-second request timeout and
+does not retry or sleep. Check `ready` before beginning any progress
+observation, so a slow request cannot leave that observation starting from an
+unconfirmed folder state. `files` remains an immediate full-list read.
 
 For an @ truncation check, independently count the generated files, enter the
 folder, and wait for the exact visible row count before searching. `--large-text`

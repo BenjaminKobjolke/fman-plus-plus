@@ -1,4 +1,5 @@
 import unittest
+from urllib.error import URLError
 from unittest.mock import Mock
 
 from listing_check import ListingSnapshot, run_listing_check
@@ -6,6 +7,19 @@ from parser import parser
 
 
 class ListingCheckTest(unittest.TestCase):
+	@staticmethod
+	def _snapshot(path=r'C:\fixture\large', row_count=250000):
+		return {'path': path, 'row_count': row_count, 'samples': []}
+
+	@staticmethod
+	def _clock():
+		now = [0.0]
+		def monotonic():
+			return now[0]
+		def sleep(seconds):
+			now[0] += seconds
+		return now, monotonic, sleep
+
 	def test_parser_defaults_and_bounds(self):
 		args = parser().parse_args([
 			'listing-check', '--path', r'C:\fixture\large', '--count', '7',
@@ -21,7 +35,7 @@ class ListingCheckTest(unittest.TestCase):
 				'samples': ['file:///C:/fixture/large/a.txt']},
 		])
 		now = [0.0]
-		api = Mock(side_effect=lambda *_args: next(observations))
+		api = Mock(side_effect=lambda *_args, **_kwargs: next(observations))
 		def sleep(seconds):
 			now[0] += seconds
 		result = run_listing_check(
@@ -71,6 +85,150 @@ class ListingCheckTest(unittest.TestCase):
 		self.assertEqual(0, result.row_count)
 		self.assertEqual('timed_out', result.timeout_reason)
 		self.assertEqual('file:///C:/fixture/large', result.path)
+
+	def test_timeout_then_ready_for_large_folder(self):
+		now, monotonic, sleep = self._clock()
+		api = Mock(side_effect=[TimeoutError('slow'),
+			self._snapshot('file:///C:/fixture/large')])
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=2000, api=api,
+			monotonic=monotonic, sleep=sleep)
+		self.assertTrue(result.ready)
+		self.assertEqual(250000, result.row_count)
+		self.assertEqual(2, api.call_count)
+		self.assertEqual(250, result.elapsed_ms)
+
+	def test_url_error_with_timeout_reason_is_retried(self):
+		now, monotonic, sleep = self._clock()
+		api = Mock(side_effect=[URLError(TimeoutError('slow')),
+			self._snapshot()])
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=1000, api=api,
+			monotonic=monotonic, sleep=sleep)
+		self.assertTrue(result.ready)
+
+	def test_repeated_timeouts_without_snapshot_return_null_observation(self):
+		now, monotonic, sleep = self._clock()
+		api = Mock(side_effect=TimeoutError('connect timed out'))
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=500, api=api,
+			monotonic=monotonic, sleep=sleep)
+		self.assertFalse(result.ready)
+		self.assertIsNone(result.path)
+		self.assertIsNone(result.row_count)
+		self.assertEqual((), result.samples)
+		self.assertEqual('timed_out', result.timeout_reason)
+		self.assertEqual('connect timed out', result.last_request_error)
+		self.assertEqual(2, api.call_count)
+
+	def test_last_valid_snapshot_survives_following_timeouts(self):
+		now, monotonic, sleep = self._clock()
+		partial = self._snapshot('file:///C:/fixture/large', 200000)
+		api = Mock(side_effect=[partial, TimeoutError('slow'),
+			TimeoutError('slow again'), TimeoutError('last request')])
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=750, api=api,
+			monotonic=monotonic, sleep=sleep)
+		self.assertFalse(result.ready)
+		self.assertEqual(200000, result.row_count)
+		self.assertEqual(partial['path'], result.path)
+		self.assertEqual('slow again', result.last_request_error)
+
+	def test_recovery_after_multiple_timeouts(self):
+		now, monotonic, sleep = self._clock()
+		api = Mock(side_effect=[TimeoutError('one'), URLError(TimeoutError('two')),
+			self._snapshot()])
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=2000, api=api,
+			monotonic=monotonic, sleep=sleep)
+		self.assertTrue(result.ready)
+		self.assertIsNone(result.last_request_error)
+		self.assertEqual(3, api.call_count)
+
+	def test_positive_wait_caps_request_timeout_and_rejects_late_success(self):
+		now, monotonic, sleep = self._clock()
+		def api(*_args, **kwargs):
+			self.assertEqual(0.5, kwargs['timeout'])
+			now[0] += 0.6
+			return self._snapshot()
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=500, api=api,
+			monotonic=monotonic, sleep=sleep)
+		self.assertFalse(result.ready)
+		self.assertEqual('timed_out', result.timeout_reason)
+		self.assertEqual(250000, result.row_count)
+
+	def test_zero_wait_makes_one_attempt_with_default_timeout(self):
+		api = Mock(return_value=self._snapshot())
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=0, api=api,
+			monotonic=lambda: 0, sleep=Mock())
+		self.assertTrue(result.ready)
+		self.assertEqual(1, api.call_count)
+		self.assertEqual('/v1/listing?pane=0', api.call_args.args[2])
+		self.assertEqual({'timeout': 3}, api.call_args.kwargs)
+		timed_out_api = Mock(side_effect=TimeoutError('request timed out'))
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=0, api=timed_out_api,
+			monotonic=lambda: 0, sleep=Mock())
+		self.assertFalse(result.ready)
+		self.assertEqual(1, timed_out_api.call_count)
+
+	def test_last_request_error_is_bounded(self):
+		_, monotonic, sleep = self._clock()
+		api = Mock(side_effect=TimeoutError('x' * 300))
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=1, api=api,
+			monotonic=monotonic, sleep=sleep)
+		self.assertEqual(200, len(result.last_request_error))
+
+	def test_wait_expiry_during_poll_sleep_starts_no_extra_request(self):
+		now, monotonic, _ = self._clock()
+		def sleep(seconds):
+			now[0] += seconds
+		api = Mock(return_value=self._snapshot(row_count=1))
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\fixture\large',
+			expected_count=250000, wait_ms=250, api=api,
+			monotonic=monotonic, sleep=sleep)
+		self.assertFalse(result.ready)
+		self.assertEqual(1, api.call_count)
+
+	def test_wrong_count_path_and_zero_count_readiness(self):
+		for path, row_count, expected, ready in (
+			(r'C:\fixture\other', 250000, 250000, False),
+			(r'C:\fixture\large', 249999, 250000, False),
+			(r'C:\fixture\large', 250001, 250000, False),
+			(r'C:\fixture\large', 0, 0, True),
+		):
+			with self.subTest(path=path, row_count=row_count):
+				result = run_listing_check(
+					pane=0, expected_path=r'C:\fixture\large',
+					expected_count=expected, wait_ms=0,
+					api=Mock(return_value=self._snapshot(path, row_count)),
+					monotonic=lambda: 0, sleep=Mock())
+				self.assertEqual(ready, result.ready)
+
+	def test_error_classes_other_than_timeout_are_not_retried(self):
+		for error in (RuntimeError('HTTP 401'), OSError('refused'),
+			URLError(OSError('connection refused'))):
+			with self.subTest(error=error):
+				api = Mock(side_effect=error)
+				with self.assertRaises(type(error)):
+					run_listing_check(
+						pane=0, expected_path=r'C:\fixture\large',
+						expected_count=1, wait_ms=1000, api=api,
+						monotonic=lambda: 0, sleep=Mock())
+				self.assertEqual(1, api.call_count)
 
 	def test_api_failure_is_not_an_empty_listing(self):
 		api = Mock(side_effect=RuntimeError('HTTP 503'))
