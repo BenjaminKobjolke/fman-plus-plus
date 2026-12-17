@@ -1,9 +1,10 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pyte
 from PyQt5.QtWidgets import QApplication
 
+from core.commands import pane_view
 from core.pane_terminal.snapshot import TerminalSnapshot
 from core.pane_terminal.view import PaneTerminalView
 
@@ -113,3 +114,51 @@ class PaneTerminalSnapshotTest(unittest.TestCase):
 		self.assertTrue(snapshot.truncated)
 		self.assertEqual(1, len(snapshot.rows))
 		self.assertTrue(snapshot.rows[0].startswith('雪'))
+
+
+class PaneTerminalFontSizeTest(unittest.TestCase):
+
+	@classmethod
+	def setUpClass(cls):
+		cls.app = QApplication.instance() or QApplication([])
+
+	def make_view(self, font_size=None):
+		with patch('core.pane_terminal.view.TerminalSession'):
+			return PaneTerminalView(
+				None, 'file:///C:/work', '#101010', '#eeeeee', lambda: None,
+				font_size,
+			)
+
+	def test_opens_at_given_size(self):
+		self.assertEqual(20, self.make_view(20)._font.pointSize())
+
+	def test_bigger_font_fits_fewer_rows_and_resizes_shell(self):
+		view = self.make_view(10)
+		view.resize(400, 300)
+		view._fit_grid()
+		lines, height = view._screen.lines, view._cell_height
+		view.set_font_size(30)
+		self.assertGreater(view._cell_height, height)
+		self.assertLess(view._screen.lines, lines)
+		view._session.resize.assert_called_with(
+			view._screen.columns, view._screen.lines
+		)
+
+
+class ApplyPaneFontSizeToTerminalTest(unittest.TestCase):
+
+	def setUp(self):
+		previous = pane_view._base_pane_font_size
+		self.addCleanup(setattr, pane_view, '_base_pane_font_size', previous)
+		pane_view._base_pane_font_size = 9
+		self.terminal = Mock(spec=PaneTerminalView)
+		self.pane = Mock()
+		self.pane.get_mounted_widget.return_value = self.terminal
+
+	def test_zoom_resizes_terminal(self):
+		pane_view._apply_pane_font_size(self.pane, 16)
+		self.terminal.set_font_size.assert_called_once_with(16)
+
+	def test_reset_returns_terminal_to_theme_size(self):
+		pane_view._apply_pane_font_size(self.pane, None)
+		self.terminal.set_font_size.assert_called_once_with(9)

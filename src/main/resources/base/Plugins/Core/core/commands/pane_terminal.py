@@ -1,4 +1,6 @@
 """Commands for mounting the Windows ConPTY terminal in a pane."""
+from core.commands.pane_view import PANE_FONT_SIZE_KEY, pane_font
+from core.font_size import current_font_size
 from core.pane_terminal.view import PaneTerminalView
 from core.settings import SETTINGS_FILE, get_setting
 from core.textviewer_pane import begin_new_view
@@ -36,7 +38,8 @@ if PLATFORM == 'Windows':
 				return
 			_widget, bg, fg = view_data
 			view = PaneTerminalView(
-				pane, url, bg, fg, lambda: pane.unmount_widget()
+				pane, url, bg, fg, lambda: pane.unmount_widget(),
+				current_font_size(PANE_FONT_SIZE_KEY, lambda: pane_font(pane)),
 			)
 			pane.mount_widget(view)
 

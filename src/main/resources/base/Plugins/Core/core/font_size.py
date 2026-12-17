@@ -48,15 +48,17 @@ def effective_font_size(get_font, fallback=FALLBACK_FONT_SIZE):
 		return fallback
 	return size if size > 0 else fallback
 
+def current_font_size(setting_key, get_font):
+	# The saved override, else what the widget renders with now.
+	saved = get_saved_font_size(setting_key)
+	return effective_font_size(get_font) if saved is None else saved
+
 def change_font_size(setting_key, get_font, apply_size, delta):
 	# Returns the size it settled on (clamping means that isn't always
 	# base + delta), for callers that report it - reading it back off the
 	# widget wouldn't work: apply_size sets a stylesheet, which get_font
 	# doesn't reflect.
-	base = get_saved_font_size(setting_key)
-	if base is None:
-		base = effective_font_size(get_font)
-	new_size = clamp_font_size(base, delta)
+	new_size = clamp_font_size(current_font_size(setting_key, get_font), delta)
 	save_font_size(setting_key, new_size)
 	apply_size(new_size)
 	return new_size

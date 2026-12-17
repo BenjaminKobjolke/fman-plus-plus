@@ -3,7 +3,6 @@ from core.pane_terminal.keys import CTRL, SHIFT, vt_sequence
 from core.pane_terminal.session import TerminalSession, follow_target
 from core.pane_terminal.snapshot import TerminalSnapshot, limit_snapshot_rows
 from core.settings import SETTINGS_FILE, get_setting
-from core.textviewer_zoom import get_saved_view_font_size
 from core.viewer_pane_commands import pane_command_for
 from fman import DirectoryPane
 from fman.impl.util.qt.thread import run_in_main_thread
@@ -36,7 +35,7 @@ class PaneTerminalView(QWidget):
 
 	def __init__(
 		self, pane: DirectoryPane, url: str, bg: str, fg: str,
-		on_close: Callable[[], None],
+		on_close: Callable[[], None], font_size: int | None = None,
 	) -> None:
 		super().__init__()
 		self._pane = pane
@@ -46,17 +45,10 @@ class PaneTerminalView(QWidget):
 		self._on_close = on_close
 		self._closing = False
 		self._selection = None
-		self._font = QFontDatabase.systemFont(QFontDatabase.FixedFont)
-		font_size = get_saved_view_font_size()
-		if font_size is not None:
-			self._font.setPointSize(font_size)
-		self.setFont(self._font)
 		self.setFocusPolicy(Qt.StrongFocus)
 		self.setStyleSheet(
 			'PaneTerminalView { color: %s; background-color: %s; }' % (fg, bg)
 		)
-		self._cell_width = self.fontMetrics().horizontalAdvance('M')
-		self._cell_height = self.fontMetrics().height()
 		self._screen = pyte.HistoryScreen(80, 24, history=5000)
 		self._stream = pyte.ByteStream(self._screen)
 		self._last_cwd = ''
@@ -67,6 +59,18 @@ class PaneTerminalView(QWidget):
 		self._session = TerminalSession(
 			self._path_from_url(url), self._receive_output, self._shell_exited
 		)
+		self.set_font_size(font_size)
+
+	def set_font_size(self, size: int | None) -> None:
+		"""Zoom with the panes; None means the system fixed font's own size."""
+		self._font = QFontDatabase.systemFont(QFontDatabase.FixedFont)
+		if size is not None:
+			self._font.setPointSize(size)
+		self.setFont(self._font)
+		self._cell_width = self.fontMetrics().horizontalAdvance('M')
+		self._cell_height = self.fontMetrics().height()
+		self._fit_grid()
+		self.update()
 
 	@property
 	def session(self) -> TerminalSession:
@@ -213,6 +217,9 @@ class PaneTerminalView(QWidget):
 
 	def resizeEvent(self, event: QResizeEvent) -> None:
 		super().resizeEvent(event)
+		self._fit_grid()
+
+	def _fit_grid(self) -> None:
 		cols = max(1, self.width() // max(1, self._cell_width))
 		rows = max(1, self.height() // max(1, self._cell_height))
 		self._screen.resize(lines=rows, columns=cols)

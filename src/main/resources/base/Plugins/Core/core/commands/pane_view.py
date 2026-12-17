@@ -12,6 +12,7 @@ from core.commands.window import _refresh_window_title
 from core.font_size import change_font_size, effective_font_size, \
 	get_saved_font_size, reset_font_size
 from core.folder_tree_view import FolderTreeView
+from core.pane_terminal.view import PaneTerminalView
 from core.thumbnails import change_thumbnail_size
 from fman import DirectoryPaneCommand, DirectoryPaneListener
 # Not in fman's __all__, so a star import would not bring these in - the same
@@ -138,6 +139,9 @@ def _apply_pane_font_size(pane, size):
 	mounted = pane.get_mounted_widget()
 	if isinstance(mounted, FolderTreeView):
 		mounted.set_font_size(size)
+	elif isinstance(mounted, PaneTerminalView):
+		# No stylesheet to clear: reset means the theme's pane size.
+		mounted.set_font_size(_base_pane_font_size if size is None else size)
 
 def _remember_base_pane_font_size(pane):
 	# Call before applying an override to `pane`: afterwards the view reports
