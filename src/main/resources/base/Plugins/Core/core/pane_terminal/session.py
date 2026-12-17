@@ -11,6 +11,8 @@ from fman.url import as_url
 from shutil import which
 
 from core.pane_terminal.conpty import PseudoConsole
+from core.settings import SETTINGS_FILE, get_setting
+from core.terminals import AUTO, resolve
 
 
 _PWSH_PROMPT_WRAPPER = (
@@ -23,10 +25,23 @@ _PWSH_PROMPT_WRAPPER = (
 )
 
 
-def shell_command(dir_path: str, pwsh_path: str | None) -> tuple[list[str], str | None]:
+def pane_powershell(
+	terminal: object, find: Callable[[str], str | None] = which,
+) -> str | None:
+	"""Return the PowerShell to run for the chosen terminal; None means cmd.exe."""
+	args = terminal.get('args') if isinstance(terminal, dict) else None
+	exe = ntpath.basename(args[0]).lower() if isinstance(args, list) and args else ''
+	if exe == 'cmd.exe':
+		return None
+	return find('powershell.exe' if exe == 'powershell.exe' else 'pwsh.exe')
+
+
+def shell_command(
+	dir_path: str, powershell_path: str | None,
+) -> tuple[list[str], str | None]:
 	"""Return the preferred shell command and its initial working directory."""
-	if pwsh_path:
-		return [pwsh_path, '-NoExit', '-Command', _PWSH_PROMPT_WRAPPER], dir_path
+	if powershell_path:
+		return [powershell_path, '-NoExit', '-Command', _PWSH_PROMPT_WRAPPER], dir_path
 	if dir_path.startswith(('\\\\', '//')):
 		return ['cmd.exe', '/k', 'pushd', '"%s"' % dir_path], None
 	return ['cmd.exe'], dir_path
@@ -62,7 +77,8 @@ class TerminalSession:
 		self, dir_path: str, on_output: Callable[[bytes], None],
 		on_exit: Callable[[], None],
 	) -> None:
-		argv, cwd = shell_command(dir_path, which('pwsh.exe'))
+		terminal = resolve(get_setting(SETTINGS_FILE, 'terminal', AUTO))
+		argv, cwd = shell_command(dir_path, pane_powershell(terminal))
 		self._console = PseudoConsole(argv, cwd, 80, 24)
 		self._on_output = on_output
 		self._on_exit = on_exit

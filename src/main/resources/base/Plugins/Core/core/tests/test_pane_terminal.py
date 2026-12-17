@@ -37,6 +37,28 @@ class TerminalKeysTest(unittest.TestCase):
 
 
 class TerminalSessionHelpersTest(unittest.TestCase):
+	def test_pane_powershell_uses_chosen_plain_shell(self):
+		paths = {
+			'powershell.exe': r'C:\Windows\System32\powershell.exe',
+			'pwsh.exe': r'C:\Program Files\PowerShell\7\pwsh.exe',
+		}
+		find = paths.get
+		self.assertIsNone(session.pane_powershell({
+			'args': [r'C:\Windows\System32\cmd.exe', '/k', 'pushd', '{curr_dir}']
+		}, find))
+		self.assertEqual(session.pane_powershell({'args': ['powershell.exe']}, find),
+			paths['powershell.exe'])
+		for terminal in (
+			{'args': ['pwsh.exe']}, {'args': ['wt.exe', '-d', '{curr_dir}']},
+			{'args': [r'C:\Program Files\ConEmu\ConEmu64.exe']}, {},
+		):
+			with self.subTest(terminal=terminal):
+				self.assertEqual(
+					session.pane_powershell(terminal, find), paths['pwsh.exe'])
+
+	def test_pane_powershell_returns_none_when_pwsh_is_missing(self):
+		self.assertIsNone(
+			session.pane_powershell({'args': ['pwsh.exe']}, lambda _: None))
 
 	def test_follow_target_requires_existing_different_directory(self):
 		self.assertEqual(

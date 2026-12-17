@@ -94,7 +94,8 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'taskbar_pinned_folders': 'Folders pinned to the taskbar jump list.',
 	'terminal': '"auto" picks the first installed of Windows Terminal, PowerShell 7, '
 		'Windows PowerShell and Command Prompt; or a full Popen dict '
-		'({curr_dir} is the folder). Use Select terminal to choose.',
+		'({curr_dir} is the folder). Use Select terminal to choose. '
+		'The pane terminal uses its shell when it is PowerShell or Command Prompt.',
 	'text_viewer_advance_same_type':
 		'Text viewer: next and previous skip other file types.',
 	'text_viewer_font_size':
