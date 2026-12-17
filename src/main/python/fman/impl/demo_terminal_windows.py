@@ -78,6 +78,13 @@ def _enumerate_top_windows() -> list[TopWindow]:
 	return windows
 
 
+def enumerate_top_windows() -> list[TopWindow]:
+	"""Enumerate visible top-level windows or raise when observation is unavailable."""
+	if win32gui is None or win32process is None:
+		raise OSError('Windows window enumeration requires pywin32.')
+	return _enumerate_top_windows()
+
+
 class TerminalWindows:
 	"""Raise and close only terminal windows opened during the current demo."""
 

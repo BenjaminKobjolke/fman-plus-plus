@@ -23,6 +23,7 @@ from listing_check import run_listing_check
 from window_size import capture_screenshot, png_size
 from plugin_update_fixtures import advance_plugin_update_release
 from command_error_fixture import command_error_reports
+from terminal_window_check import observe_terminal_windows
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,26 @@ def dispatch(args, session, api, settle):
 	if handler is None:
 		raise RuntimeError('Unknown command.')
 	return handler(_Call(args, session, api, settle, state))
+
+
+def _terminal_window_check(call):
+	args, session = call.args, call.session
+	if args.interval > args.duration:
+		raise RuntimeError('--interval must not exceed --duration.')
+	pid = session.get('fman_pid')
+	created = session.get('fman_start_time')
+	if not isinstance(pid, int) or created is None:
+		raise RuntimeError('Session has no verified fman process identity.')
+	window = session.get('window') or {}
+	hwnd = window.get('hwnd')
+	if not isinstance(hwnd, int):
+		raise RuntimeError('Session has no visible fman window identity.')
+	result = observe_terminal_windows(
+		lambda: call.api(session, 'POST', '/v1/keys', {'keys': [args.key]}),
+		target_pid=pid, target_created=created,
+		target_identity=lambda: (pid, created), duration_ms=args.duration,
+		interval_ms=args.interval, visible_fman_hwnd=hwnd)
+	return result.to_dict()
 
 
 def _command(call):
@@ -228,6 +249,7 @@ _HANDLERS = {
 	'command': _command,
 	'keys': lambda call: call.post_and_settle(
 		'/v1/keys', {'keys': call.args.chords}),
+	'terminal-window-check': _terminal_window_check,
 	'frames': lambda call: run_frames(
 		call.args, call.session, call.api),
 	'key-down': lambda call: call.post_and_settle(

@@ -41,6 +41,7 @@ import test_fman_ui_status_check
 import test_fman_ui_session_select
 import test_fman_ui_test_editor
 import test_fman_ui_frames
+import test_fman_ui_terminal_windows
 import test_fman_ui_theme_reload
 from parser import parser
 import fman_ui
@@ -248,6 +249,10 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_frames.FrameCaptureTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_frames.FrameBurstTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_terminal_windows.TerminalWindowParserTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_terminal_windows.TerminalWindowObservationTest))
 	for case in (
 			test_fman_ui_test_editor.TestEditorSettingTest,
 			test_fman_ui_test_editor.TestEditorRecordTest,

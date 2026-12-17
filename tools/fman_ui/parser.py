@@ -186,6 +186,10 @@ def parser():
 	keys = commands.add_parser('keys')
 	keys.add_argument('chords', nargs='+')
 	keys.add_argument('--settle', type=int, default=500)
+	terminal_check = commands.add_parser('terminal-window-check')
+	terminal_check.add_argument('--key', choices=('Shift+F9', 'F9'), required=True)
+	terminal_check.add_argument('--duration', type=_bounded_int_range(100, 60000), default=15000)
+	terminal_check.add_argument('--interval', type=_bounded_int_range(10, 1000), default=50)
 	frames = commands.add_parser(
 		'frames', help='capture screen frames while performing one UI step')
 	step = frames.add_mutually_exclusive_group(required=True)
@@ -274,7 +278,7 @@ def parser():
 	for name, command in commands.choices.items():
 		if name not in ('launch', 'installer'):
 			command.add_argument('--session', dest='session',
-				required=name == 'plugin-update-release',
+				required=name in ('plugin-update-release', 'terminal-window-check'),
 				help=("session_id from the launch result; required when "
 					"several sessions run"))
 	return parser
