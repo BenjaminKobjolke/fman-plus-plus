@@ -2,7 +2,8 @@ from fman.impl.view import ProxyStyle
 from PyQt5.QtCore import QRect, Qt
 from PyQt5.QtGui import QImage, QPainter, QStandardItemModel
 from PyQt5.QtWidgets import (
-	QApplication, QProxyStyle, QStyle, QStyleOptionHeader, QStyleOptionViewItem,
+	QApplication, QProxyStyle, QStyle, QStyleOption, QStyleOptionHeader,
+	QStyleOptionViewItem,
 	QTableView, QStyleFactory,
 )
 from unittest import TestCase
