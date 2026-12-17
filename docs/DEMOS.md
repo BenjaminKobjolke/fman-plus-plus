@@ -1126,3 +1126,36 @@ files and captures `large-local-folder-top` and `large-local-folder-bottom`.
 The stills show file names, populated Size and Modified columns, and navigation
 from the first to the last row. They help visual review judge large-list
 rendering; they do not measure listing speed.
+
+# FileMention limit stills
+
+Demos 62 (`visual-file-mention-limit`) and 63
+(`visual-file-mention-default`) cover the @ file-search result that the large
+folder listing stills cannot show. Both create 250,000 real fixture files
+after fman connects to the recorder, wait for the pane to display exactly
+250,000 rows, then open Go To and type `@file_`. Demo 62 uses a fresh profile
+with `quicksearch_progress=count` and `file_index_max_entries=200000`; demo 63
+uses the same progress setting and leaves the shipped 1,000,000-entry default
+in place.
+
+Record them with `cmd /c tools\demos_record.bat --demo 62 --stills-only
+--output <folder>` and the same command with `--demo 63`. The isolated profile
+is created under `%TEMP%\fman-file-mention-<id>-<unique suffix>`; an existing
+profile is refused. `file-mention-limit-listing` and
+`file-mention-default-listing` show the populated pane. The matching
+`file-mention-limit-goto` and `file-mention-default-goto` stills show Go To
+before typing. The corresponding
+`*-result` still is uploaded only after the visible FileMention title, `@file_`
+query and localized progress text settle, with the busy indicator hidden.
+Waiting heartbeats reuse `file-mention-limit-waiting` or
+`file-mention-default-waiting`; a missing settled result produces
+`file-mention-limit-timeout` or `file-mention-default-timeout` and fails the
+recording.
+
+Pane rows, the index count and settled completion are different facts. A
+`checking` count can appear even with a fresh profile and does not prove that a
+stored cache was used. The screenshots establish visible state only; they do
+not establish indexing speed. The app uploads Qt-rendered stills directly, so
+the focused captures remain available when native screen capture is
+unavailable. The earlier large-folder listing demo remains focused on list
+rendering and navigation.

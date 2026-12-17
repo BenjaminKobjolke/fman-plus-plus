@@ -1,11 +1,9 @@
 """Prepare real large-folder fixtures for focused FileMention recordings."""
 
-import importlib.util
 import json
 import os
 from pathlib import Path
 import sys
-import time
 
 FILE_COUNT = 250_000
 CAP = 200_000
@@ -13,21 +11,46 @@ DEMO_IDS = (62, 63)
 PROFILE_PREFIX = 'fman-file-mention-'
 
 
-def seed(demo_id: int, root: Path, profile: Path) -> None:
+def make_empty_files(root: Path, count: int) -> None:
+	"""Seed names needed by the recording without per-file timestamp writes."""
+	target = root / 'large'
+	target.mkdir()
+	for index in range(count):
+		(target / f'file_{index:05d}.txt').touch()
+
+
+def _checked_paths(
+	demo_id: int, root: Path, profile: Path,
+) -> tuple[Path, Path]:
+	"""Resolve both folders, refusing anything but the launcher's own."""
 	if demo_id not in DEMO_IDS:
 		raise ValueError('Unsupported FileMention demo')
-	if root.is_symlink() or root.name != f'{demo_id}-left':
-		raise ValueError('Expected the disposable demo left folder')
+	if root.is_symlink():
+		raise ValueError('Fixture root must not be a symlink')
+	if root.name != f'{demo_id}-left':
+		raise ValueError(
+			'Expected the disposable demo left folder, got %r' % str(root)
+		)
 	if profile.is_symlink():
 		raise ValueError('Profile must not be a symlink')
 	root = root.resolve(strict=True)
 	profile = profile.resolve(strict=True)
-	temp = Path(os.environ['TEMP']).resolve(strict=True)
+	profile_root = Path(
+		os.environ['FMAN_FILE_MENTION_PROFILE_ROOT']
+	).resolve(strict=True)
 	if not root.is_dir() or not profile.is_dir():
 		raise ValueError('Fixture root and profile must be directories')
-	if profile.parent != temp or not profile.name.startswith(
-			f'{PROFILE_PREFIX}{demo_id}-'):
-		raise ValueError('Expected a disposable recording profile in TEMP')
+	if profile.parent != profile_root:
+		raise ValueError(
+			'Profile parent %s is outside the launcher temp folder %s' % (
+				profile.parent, profile_root))
+	if not profile.name.startswith(f'{PROFILE_PREFIX}{demo_id}-'):
+		raise ValueError('Unexpected disposable profile name: %s' % profile.name)
+	return root, profile
+
+
+def seed(demo_id: int, root: Path, profile: Path) -> None:
+	root, profile = _checked_paths(demo_id, root, profile)
 	target = root / 'large'
 	settings = profile / 'Plugins/User/Settings/Core Settings.json'
 	manifest = profile / 'Local/file-mention-demo.json'
@@ -41,13 +64,7 @@ def seed(demo_id: int, root: Path, profile: Path) -> None:
 		expected['file_index_max_entries'] = CAP
 	if values != expected:
 		raise ValueError('Unexpected disposable Core settings')
-	source = Path(__file__).resolve().parents[1] / 'fman_ui/fixtures.py'
-	spec = importlib.util.spec_from_file_location('mention_demo_fixtures', source)
-	if spec is None or spec.loader is None:
-		raise RuntimeError('Cannot load the existing fixture generator')
-	fixtures = importlib.util.module_from_spec(spec)
-	spec.loader.exec_module(fixtures)
-	fixtures.make_large_folder(root, FILE_COUNT, time.time())
+	make_empty_files(root, FILE_COUNT)
 	disk_count = sum(1 for entry in target.iterdir() if entry.is_file())
 	if disk_count != FILE_COUNT:
 		raise RuntimeError('Incomplete large-folder fixture')

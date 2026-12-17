@@ -31,6 +31,22 @@ REM re-recording matches the first one. Redirecting APPDATA would do it too,
 REM but that is also where pip --user puts PyQt5 and fbs_runtime - hence
 REM fman's own FMAN_DATA_DIRECTORY override.
 set "FMAN_DATA_DIRECTORY=%TEMP%\fman-demo-profile"
+if "%1"=="62" set "FMAN_FILE_MENTION_PROFILE_ROOT=%TEMP%"
+if "%1"=="63" set "FMAN_FILE_MENTION_PROFILE_ROOT=%TEMP%"
+if "%1"=="62" set "FMAN_DATA_DIRECTORY=%TEMP%\fman-file-mention-62-%RANDOM%-%RANDOM%"
+if "%1"=="63" set "FMAN_DATA_DIRECTORY=%TEMP%\fman-file-mention-63-%RANDOM%-%RANDOM%"
+if "%1"=="62" if exist "%FMAN_DATA_DIRECTORY%" (
+	echo ERROR: refusing to reuse the existing FileMention demo profile.
+	exit /b 1
+)
+if "%1"=="63" if exist "%FMAN_DATA_DIRECTORY%" (
+	echo ERROR: refusing to reuse the existing FileMention demo profile.
+	exit /b 1
+)
+if "%1"=="62" mkdir "%FMAN_DATA_DIRECTORY%"
+if "%1"=="62" if errorlevel 1 exit /b 1
+if "%1"=="63" mkdir "%FMAN_DATA_DIRECTORY%"
+if "%1"=="63" if errorlevel 1 exit /b 1
 REM Isolate the OS credential store too: profile isolation alone would still
 REM read a signed-in recordist's real account and could sync their plugins/settings.
 set "PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring"
@@ -224,6 +240,12 @@ REM After the scratch switch, so demos 3+ open their scratch copy, not the examp
 set "LAUNCH_LEFT=%LEFT%"
 set "LAUNCH_RIGHT=%RIGHT%"
 if "%1"=="61" set "LAUNCH_LEFT=%LEFT%\large"
+if "%1"=="62" set "FILE_MENTION_SETTINGS=%FMAN_DATA_DIRECTORY%\Plugins\User\Settings\Core Settings.json"
+if "%1"=="63" set "FILE_MENTION_SETTINGS=%FMAN_DATA_DIRECTORY%\Plugins\User\Settings\Core Settings.json"
+if "%1"=="62" powershell -NoProfile -Command "$p=$env:FILE_MENTION_SETTINGS; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null; $s=[ordered]@{quicksearch_progress='count'; file_index_max_entries=200000}; [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Compress), [System.Text.UTF8Encoding]::new($false))"
+if "%1"=="62" if errorlevel 1 exit /b 1
+if "%1"=="63" powershell -NoProfile -Command "$p=$env:FILE_MENTION_SETTINGS; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null; $s=[ordered]@{quicksearch_progress='count'}; [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Compress), [System.Text.UTF8Encoding]::new($false))"
+if "%1"=="63" if errorlevel 1 exit /b 1
 if "%1"=="58" set "LAUNCH_RIGHT=%FMAN_DATA_DIRECTORY%\Themes"
 if "%1"=="18" mkdir "%LEFT%\opened-by-new-instance"
 if "%1"=="18" >"%LEFT%\opened-by-new-instance\demo.txt" echo Separate window

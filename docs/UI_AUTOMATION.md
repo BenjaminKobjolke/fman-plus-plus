@@ -675,11 +675,16 @@ fixture keeps its separate 50,000-file limit.
 
 The FileMention index defaults to 1,000,000 entries. To exercise the same cap
 with the driver's 250,000-file fixture, set a private profile override to
-200,000. The `listing-check` command distinguishes a folder that is still
-loading from one whose visible row count is zero. It polls compact snapshots
-every 250 ms, up to 600,000 ms; timeout returns `ready: false` with the last
-path and count. Authentication, transport and malformed-response failures are
-reported as command errors. `files` remains an immediate full-list read.
+200,000. The focused recordings in demos 62 and 63 use that fixture with a
+fresh profile: demo 62 sets `file_index_max_entries` to 200,000, while demo 63
+omits the override and keeps the shipped default. Both set
+`quicksearch_progress` to `count`.
+
+The `listing-check` command distinguishes a folder that is still loading from
+one whose visible row count is zero. It polls compact snapshots every 250 ms,
+up to 600,000 ms; timeout returns `ready: false` with the last path and count.
+Authentication, transport and malformed-response failures are reported as
+command errors. `files` remains an immediate full-list read.
 
 For an @ truncation check, independently count the generated files, enter the
 folder, and wait for the exact visible row count before searching. `--large-text`
@@ -704,12 +709,28 @@ finally {
 }
 ```
 
-For the default-profile comparison, launch a separate fresh session with
-`--large 250000` and no Core settings override. Repeat the disk count, folder
-entry and `listing-check`, then confirm that FileMention does not show the
-1,000,000-entry limit indication. Close both sessions in their own `finally`
-blocks. The override tests the production cap without generating over a million
-files.
+The focused recording demos open FileMention after `listing-check`-equivalent
+pane readiness and capture its settled progress label. Record either with
+`cmd /c tools\demos_record.bat --demo 62 --stills-only --output <folder>` or
+the same command with `--demo 63`. Each uses an isolated profile named
+`%TEMP%\fman-file-mention-<id>-<unique suffix>` and the existing disposable
+left/right fixture folders. The launcher refuses an existing profile. Fixture
+generation starts only after the recorder has connected to fman.
+
+The pane listing count (250,000 visible rows), the FileMention index count,
+and a settled completion label are separate observations. A `checking` label
+is not completion and does not prove a stored index was used. Demo 62 succeeds
+only on the localized 200,000 limit label; demo 63 succeeds only on the
+localized 250,000 files label, with the busy indicator hidden. During waits,
+the app uploads `file-mention-limit-waiting` or
+`file-mention-default-waiting` as a heartbeat. Success uploads the matching
+`*-listing` and `*-result` stills; a missing result uploads `*-timeout` and
+fails the recording. Qt-rendered still uploads are the fallback when native
+screen capture is unavailable; the pictures do not measure indexing speed.
+
+The older driver workflow above can still establish disk and pane counts, but
+an unsettled progress label is inconclusive for the index cap. The override
+tests the production cap without generating over a million files.
 
 For # progress, use a separate fresh session with `--large 150000 --large-text`,
 enter `large`, and search for `needle`; its 15 sparse matches let the scan

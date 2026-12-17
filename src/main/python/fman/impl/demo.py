@@ -47,6 +47,8 @@ from fman.impl.demo_environment import set_demo_environment_value
 from fman.impl.demo_command_error import (
 	CaptureCommandErrorState, CommandErrorDemo,
 )
+from fman.impl.demo_file_mention_limit import FileMentionLimitDemo
+from fman.impl.demo_file_mention_steps import FILE_MENTION_STEPS
 
 from automated_screenshot_connector.steps import (
 	CustomStep, InsertChar, PressReturn, SendKey, SendScreenshot, flatten,
@@ -192,6 +194,7 @@ class DemoPlayer(QObject):
 		self._plugin_support = plugin_support
 		self._plugin_info_dialog = None
 		self._command_error_demo = None
+		self._file_mention_demo = None
 		self._terminal_windows = TerminalWindows()
 		self._explorer_window_hwnd = None
 		self._unpainted_hwnd = None
@@ -232,7 +235,10 @@ class DemoPlayer(QObject):
 			self._client.send_screenshot(
 				action.name, png=self._screenshots.screenshot_png())
 		elif isinstance(action, CustomStep):
-			if isinstance(action.step, CaptureCommandErrorState):
+			if isinstance(action.step, FILE_MENTION_STEPS):
+				self._run_file_mention_step(action.step)
+				return
+			elif isinstance(action.step, CaptureCommandErrorState):
 				self._capture_command_error_state(action.step)
 				return
 			elif isinstance(action.step, OpenContextMenu):
@@ -305,6 +311,14 @@ class DemoPlayer(QObject):
 					self._plugin_info_dialog = None
 			# Other custom steps remain ignored; a Wait's delay already elapsed.
 		self._advance()
+
+	def _run_file_mention_step(self, step):
+		if self._file_mention_demo is None:
+			self._file_mention_demo = FileMentionLimitDemo(
+				self._window, self._client, self._screenshots,
+				self._advance, self._fail, self._plugin_support,
+			)
+		self._file_mention_demo.run(step)
 
 	def _capture_command_error_state(self, step):
 		if self._command_error_demo is None:
@@ -595,6 +609,8 @@ class DemoPlayer(QObject):
 
 	def _fail(self):
 		"""Close a failed recording instead of raising from a timer callback."""
+		if self._file_mention_demo is not None:
+			self._file_mention_demo.stop()
 		self._close_unpainted_window()
 		self._terminal_windows.close_new()
 		self._terminate_children()
@@ -637,6 +653,8 @@ class DemoPlayer(QObject):
 		post_chord(self._target(), chord)
 
 	def _finish(self):
+		if self._file_mention_demo is not None:
+			self._file_mention_demo.stop()
 		self._terminal_windows.close_new()
 		self._terminate_children()
 		self._client.send_ended(self._script.id)
