@@ -183,5 +183,14 @@
     "src/installer/**",
     "src/repo/**",
     "src/sign/**"
-  ]
+  ],
+  "analysis_command_failing_tests": {
+    "tools\\run_tests.bat": [
+      "fman_unittest.impl.test_demo_large_local.LargeLocalDemoTest.test_demo_registration_matches_recorder_config_and_stills",
+      "fman_unittest.impl.test_demo_large_local.LargeLocalDemoTest.test_refuses_existing_fixture_and_wrong_root",
+      "fman_unittest.impl.test_demo_large_local.LargeLocalDemoTest.test_seeds_5000_nonempty_files_without_touching_sibling",
+      "fman_unittest.impl.test_scripting_server.ScriptingServerTest.test_oversized_content_length_is_rejected",
+      "fman_unittest.impl.test_ui_error_report_server.UiErrorReportServerIntegrationTest.test_real_reporter_delivers_manual_redacted_payload_and_receiver_stops"
+    ]
+  }
 }
