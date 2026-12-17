@@ -16,9 +16,15 @@ from unittest.mock import patch
 _APP = QApplication.instance() or QApplication([])
 
 
+class _LocationBar:
+	def set_location(self, location):
+		self.location = location
+
+
 class _Pane:
 	def __init__(self):
 		self._widget = QWidget()
+		self._widget._location_bar = _LocationBar()
 		self._mounted = None
 		self.status_messages = []
 
@@ -31,8 +37,11 @@ class _Pane:
 	def get_colors(self):
 		return '#ffffff', '#000000'
 
-	def mount_widget(self, view, focus=True):
+	def mount_widget(self, view, focus=True, location=None):
 		self._mounted = view
+		if location is not None:
+			self._widget._location_bar.set_location(location)
+			self._widget._mounted_location = location
 
 	def show_status_message(self, text, timeout_secs=None):
 		self.status_messages.append(text)
@@ -50,8 +59,8 @@ class _HostedPane(_Pane):
 		QVBoxLayout(self.host)
 		self.host.show()
 
-	def mount_widget(self, view, focus=True):
-		super().mount_widget(view, focus)
+	def mount_widget(self, view, focus=True, location=None):
+		super().mount_widget(view, focus, location)
 		self.host.layout().addWidget(view)
 
 
@@ -151,12 +160,15 @@ class TextViewerIntegrationTest(TestCase):
 			pane = _Pane()
 			show_text_viewer(pane, as_url(str(path)))
 			view = pane._mounted
+			self.assertEqual(as_url(str(path)), pane._widget._location_bar.location)
 
 			new_path = Path(folder) / 'sample.unknownext'
-			view._on_renamed(as_url(str(new_path)))
+			new_url = as_url(str(new_path))
+			view._on_renamed(new_url)
 
 			self.assertEqual(str(new_path), view._syntax._highlighter._path)
 			self.assertEqual([], view._syntax._highlighter._spans)
+			self.assertEqual(new_url, pane._widget._location_bar.location)
 
 	def test_line_is_centered_in_a_long_file(self):
 		view = self._open_hosted_line(200)
