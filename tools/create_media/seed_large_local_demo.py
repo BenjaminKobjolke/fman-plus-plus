@@ -4,9 +4,9 @@ from pathlib import Path
 import sys
 import time
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'fman_ui'))
 
-from fman_ui.fixtures import LARGE_FOLDER, make_large_folder
+from fixtures import LARGE_FOLDER, make_large_folder
 
 FILE_COUNT = 5000
 ROOT_NAME = '61-left'
