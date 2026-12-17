@@ -95,13 +95,16 @@ def _canonical_path(value: str) -> tuple[str, str]:
 		return 'file', ntpath.normcase(ntpath.normpath(value))
 	parsed = urlsplit(value)
 	if parsed.scheme.casefold() == 'file':
-		path = url2pathname(unquote(parsed.path))
+		url_path = unquote(parsed.path)
+		if len(parsed.netloc) == 2 and parsed.netloc[1] == ':':
+			url_path = parsed.netloc + url_path
+		path = url2pathname(url_path)
 		if path.startswith('\\') and len(path) > 2 and path[2] == ':':
 			path = path[1:]
 		return 'file', ntpath.normcase(ntpath.normpath(path))
 	if parsed.scheme:
 		return parsed.scheme.casefold(), posixpath.normpath(
-			'//' + parsed.netloc.casefold() + '/' + unquote(parsed.path)).casefold()
+			'//' + parsed.netloc.casefold() + '/' + unquote(parsed.path))
 	return 'file', posixpath.normpath(value).casefold()
 
 

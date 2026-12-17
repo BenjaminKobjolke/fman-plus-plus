@@ -32,6 +32,30 @@ class ListingCheckTest(unittest.TestCase):
 		self.assertEqual(250, result.elapsed_ms)
 		self.assertEqual(2, api.call_count)
 
+	def test_windows_file_url_matches_local_path(self):
+		result = run_listing_check(
+			pane=0, expected_path=r'D:\fixture\large', expected_count=1,
+			wait_ms=0,
+			api=Mock(return_value={
+				'path': 'file://D:/fixture/large', 'row_count': 1,
+				'samples': ['file://D:/fixture/large/a.txt'],
+			}), monotonic=lambda: 0, sleep=Mock())
+		self.assertTrue(result.ready)
+
+	def test_non_file_url_ignores_case_of_scheme_and_host_only(self):
+		for expected_path, ready in (
+			('MTP://phone/Folder', True), ('mtp://Phone/folder', False),
+		):
+			with self.subTest(expected_path=expected_path):
+				result = run_listing_check(
+					pane=0, expected_path=expected_path, expected_count=0,
+					wait_ms=0,
+					api=Mock(return_value={
+						'path': 'mtp://Phone/Folder', 'row_count': 0,
+						'samples': [],
+					}), monotonic=lambda: 0, sleep=Mock())
+				self.assertEqual(ready, result.ready)
+
 	def test_timeout_keeps_last_observation(self):
 		now = [0.0]
 		api = Mock(return_value={
