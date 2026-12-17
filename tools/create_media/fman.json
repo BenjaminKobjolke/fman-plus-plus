@@ -151,6 +151,8 @@
     {"id": 62, "name": "visual-file-mention-limit", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 63, "name": "visual-file-mention-default", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 64, "name": "visual-goto-network", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

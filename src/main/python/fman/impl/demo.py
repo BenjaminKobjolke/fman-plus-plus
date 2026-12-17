@@ -49,6 +49,8 @@ from fman.impl.demo_command_error import (
 )
 from fman.impl.demo_file_mention_limit import FileMentionLimitDemo
 from fman.impl.demo_file_mention_steps import FILE_MENTION_STEPS
+from fman.impl.demo_goto_network import NetworkGoToDemo
+from fman.impl.demo_goto_network_steps import NETWORK_DEMO_STEPS
 
 from automated_screenshot_connector.steps import (
 	CustomStep, InsertChar, PressReturn, SendKey, SendScreenshot, flatten,
@@ -66,6 +68,10 @@ from fman.impl.demo_terminal_windows import (
 START_DELAY_MS = 500
 # Hold the final state briefly so the recording doesn't end abruptly.
 END_HOLD_MS = 1000
+TERMINAL_STEPS = (
+	RememberTerminalWindows, RaiseNewTerminalWindows, CloseNewTerminalWindows,
+)
+
 @dataclass(frozen=True)
 class OpenContextMenu:
 	"""Open the file context menu for the cursor's row, like the Menu key."""
@@ -195,6 +201,7 @@ class DemoPlayer(QObject):
 		self._plugin_info_dialog = None
 		self._command_error_demo = None
 		self._file_mention_demo = None
+		self._network_goto_demo = None
 		self._terminal_windows = TerminalWindows()
 		self._explorer_window_hwnd = None
 		self._unpainted_hwnd = None
@@ -235,82 +242,75 @@ class DemoPlayer(QObject):
 			self._client.send_screenshot(
 				action.name, png=self._screenshots.screenshot_png())
 		elif isinstance(action, CustomStep):
-			if isinstance(action.step, FILE_MENTION_STEPS):
-				self._run_file_mention_step(action.step)
+			if not self._run_custom_step(action.step):
 				return
-			elif isinstance(action.step, CaptureCommandErrorState):
-				self._capture_command_error_state(action.step)
-				return
-			elif isinstance(action.step, OpenContextMenu):
-				self._open_context_menu()
-			elif isinstance(action.step, ChooseContextMenuAction):
-				if not self._choose_context_menu_action(action.step):
-					return
-			elif isinstance(action.step, (
-					RememberTerminalWindows, RaiseNewTerminalWindows,
-					CloseNewTerminalWindows,
-			)):
-				if not self._terminal_step(action.step):
-					return
-			elif isinstance(action.step, DropCursorFile):
-				drop_cursor_file(self._plugin_support, action.step)
-			elif isinstance(action.step, ScreenStill):
-				if action.step.terminal_window:
-					hwnd = self._terminal_windows.first_new_handle()
-				elif action.step.explorer_window:
-					hwnd = self._explorer_window_hwnd
-				else:
-					hwnd = self._child_window_hwnd
-				if hwnd is None:
-					hwnd = int(self._window.winId())
-				self._client.send_screenshot(
-					action.step.name, hwnd=hwnd,
-				)
-			elif isinstance(action.step, ShowUnpaintedWindow):
-				self._unpainted_hwnd = show_unpainted_window(self._hwnd)
-				if self._unpainted_hwnd is None:
-					self._fail()
-					return
-				self._client.send_screenshot(
-					action.step.name, hwnd=self._unpainted_hwnd,
-				)
-			elif isinstance(action.step, CloseUnpaintedWindow):
-				self._close_unpainted_window()
-			elif isinstance(action.step, WaitForOverwriteQuestion):
-				self._wait_for_overwrite_question(action.step)
-				return
-			elif isinstance(action.step, CloseNativeDialogs):
-				self._close_native_dialogs()
-				return
-			elif isinstance(action.step, RaiseNativeDialogs):
-				raise_native_dialogs()
-			elif isinstance(action.step, RaiseExplorerWindow):
-				if not self._raise_explorer_window(action.step):
-					return
-			elif isinstance(action.step, OpenExplorerWindow):
-				subprocess.Popen(['explorer.exe', action.step.path])
-			elif isinstance(action.step, LaunchFman):
-				self._launch_fman(action.step)
-			elif isinstance(action.step, ExpectChildWindow):
-				self._expect_child_window(action.step)
-				return
-			elif isinstance(action.step, ExpectForwarded):
-				self._expect_forwarded(action.step)
-				return
-			elif isinstance(action.step, AddNewConsoleDefault):
-				self._add_new_console_default(action.step)
-			elif isinstance(action.step, ShowSavedSettings):
-				self._show_saved_settings()
-			elif isinstance(action.step, ChangeDemoEnvironmentValue):
-				self._change_demo_environment_value()
-			elif isinstance(action.step, OpenPluginInfoDialog):
-				self._open_plugin_info_dialog(action.step)
-			elif isinstance(action.step, ClosePluginInfoDialog):
-				if self._plugin_info_dialog is not None:
-					self._plugin_info_dialog.close()
-					self._plugin_info_dialog = None
-			# Other custom steps remain ignored; a Wait's delay already elapsed.
 		self._advance()
+
+	def _run_custom_step(self, step):
+		"""Run `step`. Return False when it advances or fails the script itself."""
+		for step_types, run in self._self_advancing_steps():
+			if isinstance(step, step_types):
+				run(step)
+				return False
+		for step_types, run in self._immediate_steps():
+			if isinstance(step, step_types):
+				# Only a step that failed the script returns False.
+				return run(step) is not False
+		# Other custom steps remain ignored; a Wait's delay already elapsed.
+		return True
+
+	def _self_advancing_steps(self):
+		return (
+			(NETWORK_DEMO_STEPS, self._run_network_goto_step),
+			(FILE_MENTION_STEPS, self._run_file_mention_step),
+			(CaptureCommandErrorState, self._capture_command_error_state),
+			(WaitForOverwriteQuestion, self._wait_for_overwrite_question),
+			(CloseNativeDialogs, lambda _: self._close_native_dialogs()),
+			(ExpectChildWindow, self._expect_child_window),
+			(ExpectForwarded, self._expect_forwarded),
+		)
+
+	def _immediate_steps(self):
+		return (
+			(OpenContextMenu, lambda _: self._open_context_menu()),
+			(ChooseContextMenuAction, self._choose_context_menu_action),
+			(TERMINAL_STEPS, self._terminal_step),
+			(DropCursorFile,
+				lambda step: drop_cursor_file(self._plugin_support, step)),
+			(ScreenStill, self._send_screen_still),
+			(ShowUnpaintedWindow, self._show_unpainted_window),
+			(CloseUnpaintedWindow, lambda _: self._close_unpainted_window()),
+			(RaiseNativeDialogs, lambda _: raise_native_dialogs()),
+			(RaiseExplorerWindow, self._raise_explorer_window),
+			(OpenExplorerWindow,
+				lambda step: subprocess.Popen(['explorer.exe', step.path])),
+			(LaunchFman, self._launch_fman),
+			(AddNewConsoleDefault, self._add_new_console_default),
+			(ShowSavedSettings, lambda _: self._show_saved_settings()),
+			(ChangeDemoEnvironmentValue,
+				lambda _: self._change_demo_environment_value()),
+			(OpenPluginInfoDialog, self._open_plugin_info_dialog),
+			(ClosePluginInfoDialog, lambda _: self._close_plugin_info_dialog()),
+		)
+
+	def _send_screen_still(self, step):
+		if step.terminal_window:
+			hwnd = self._terminal_windows.first_new_handle()
+		elif step.explorer_window:
+			hwnd = self._explorer_window_hwnd
+		else:
+			hwnd = self._child_window_hwnd
+		if hwnd is None:
+			hwnd = int(self._window.winId())
+		self._client.send_screenshot(step.name, hwnd=hwnd)
+
+	def _show_unpainted_window(self, step):
+		self._unpainted_hwnd = show_unpainted_window(self._hwnd)
+		if self._unpainted_hwnd is None:
+			self._fail()
+			return False
+		self._client.send_screenshot(step.name, hwnd=self._unpainted_hwnd)
+		return True
 
 	def _run_file_mention_step(self, step):
 		if self._file_mention_demo is None:
@@ -319,6 +319,14 @@ class DemoPlayer(QObject):
 				self._advance, self._fail, self._plugin_support,
 			)
 		self._file_mention_demo.run(step)
+
+	def _run_network_goto_step(self, step):
+		if self._network_goto_demo is None:
+			self._network_goto_demo = NetworkGoToDemo(
+				self._window, self._client, self._screenshots,
+				self._advance, self._fail, self._plugin_support,
+			)
+		self._network_goto_demo.run(step)
 
 	def _capture_command_error_state(self, step):
 		if self._command_error_demo is None:
@@ -339,6 +347,11 @@ class DemoPlayer(QObject):
 			step.title, step.markdown, font_pts, self._window,
 		)
 		self._plugin_info_dialog.show()
+
+	def _close_plugin_info_dialog(self):
+		if self._plugin_info_dialog is not None:
+			self._plugin_info_dialog.close()
+			self._plugin_info_dialog = None
 
 	def _choose_context_menu_action(self, step):
 		menu = QApplication.activePopupWidget()
@@ -611,6 +624,8 @@ class DemoPlayer(QObject):
 		"""Close a failed recording instead of raising from a timer callback."""
 		if self._file_mention_demo is not None:
 			self._file_mention_demo.stop()
+		if self._network_goto_demo is not None:
+			self._network_goto_demo.stop()
 		self._close_unpainted_window()
 		self._terminal_windows.close_new()
 		self._terminate_children()
@@ -655,6 +670,8 @@ class DemoPlayer(QObject):
 	def _finish(self):
 		if self._file_mention_demo is not None:
 			self._file_mention_demo.stop()
+		if self._network_goto_demo is not None:
+			self._network_goto_demo.stop()
 		self._terminal_windows.close_new()
 		self._terminate_children()
 		self._client.send_ended(self._script.id)

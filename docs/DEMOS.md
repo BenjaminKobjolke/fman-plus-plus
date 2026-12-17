@@ -425,6 +425,13 @@ composing stale inputs.
   `cmd /c tools\demos_record.bat --demo 53 --stills-only --output <folder>`.
   Use the last two stills to check that Find by colour selects the result in its
   parent instead of opening the folder.
+- **64 `visual-goto-network`** — synthetic network discovery, both bare-root
+  spellings, selected-server shares, a remembered share, an unreachable-server
+  alert and retained history. Record it with `cmd /c tools\demos_record.bat
+  --demo 64 --stills-only --output <folder>`. Its fixture is confined to the
+  disposable demo profile, creates no shares or credentials, and demonstrates
+  UI routing rather than real SMB connectivity. Demo 8 (`feature-goto`) has no
+  still events and should not be selected for screenshot validation.
 - **54 `visual-window-background`** — in Dark and in Windows 11 Light, a
   still of an unpainted window of fman's own native class laid over the main
   window: the color Windows shows before fman paints, as while restoring from
