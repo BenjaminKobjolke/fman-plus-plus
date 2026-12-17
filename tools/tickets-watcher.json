@@ -51,7 +51,7 @@
       "test": "green"
     },
     "uv run python tools\\test_fman_ui.py": {
-      "test": "failed"
+      "test": "green"
     },
     "tools\\run_automation_tests.bat": {
       "test": "green"
@@ -205,9 +205,6 @@
       "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_setting_off_hides_the_gutter",
       "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_setting_on_shows_the_gutter",
       "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_toggle_flips_saves_and_reports"
-    ],
-    "uv run python tools\\test_fman_ui.py": [
-      "test_fman_ui_terminal_windows.TerminalWindowObservationTest.test_detects_new_terminal_during_interval"
     ]
   }
 }
