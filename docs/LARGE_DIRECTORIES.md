@@ -195,3 +195,13 @@ None of these measures time. To check the effect by hand, open a folder with
 tens of thousands of entries, then move the cursor, type, and use the other
 pane while and after it fills. Repeat with the pane sorted by modified date,
 and after switching away from fman and back.
+# Visual coverage
+
+Demo 61 (`visual-large-local-folder`) captures the first and last rows of a
+5,000-file local fixture. Its `large-local-folder-top` and
+`large-local-folder-bottom` stills show names and populated Size/Modified
+columns. The focused cache-reuse regression test establishes that metadata
+reads avoid fallback stat calls after listing. Neither the test nor the images
+establish a measured wall-clock speedup; the existing directory profile
+measures direct `listdir`/`stat` calls rather than `LocalFileSystem.iterdir`.
+Same-drive move validation remains with source todo #20522's validation task.

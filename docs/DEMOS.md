@@ -1119,3 +1119,10 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
 
 Full step reference: the connector repo's `docs/WRITING_DEMOS.md`; full
 app-side contract: the tool repo's `docs/AUTOMATION_INTERFACE.md`.
+# Large local folder stills
+
+Demo 61, `visual-large-local-folder`, seeds a disposable local folder with 5,000
+files and captures `large-local-folder-top` and `large-local-folder-bottom`.
+The stills show file names, populated Size and Modified columns, and navigation
+from the first to the last row. They help visual review judge large-list
+rendering; they do not measure listing speed.

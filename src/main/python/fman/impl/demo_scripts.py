@@ -42,6 +42,7 @@ from fman.impl.demo_scripts_narrow_columns import NARROW_COLUMNS_CLIPS
 from fman.impl.demo_scripts_tour import TOUR_CHAPTERS
 from fman.impl.demo_scripts_terminal import TERMINAL_CLIPS
 from fman.impl.demo_scripts_visual_validation import VISUAL_VALIDATION_CLIPS
+from fman.impl.demo_scripts_large_local import LARGE_LOCAL_CLIPS
 from fman.impl.demo_scripts_folder_colors import FOLDER_COLOR_CLIPS
 from fman.impl.demo_scripts_window_background import WINDOW_BACKGROUND_CLIPS
 from fman.impl.demo_scripts_window_glass import WINDOW_GLASS_CLIPS
@@ -205,6 +206,7 @@ DEMOS.update(DELETE_PROGRESS_CLIPS)
 DEMOS.update(NARROW_COLUMNS_CLIPS)
 DEMOS.update(TERMINAL_CLIPS)
 DEMOS.update(VISUAL_VALIDATION_CLIPS)
+DEMOS.update(LARGE_LOCAL_CLIPS)
 # Folder-colour stills let the visual check judge coloured folder names.
 DEMOS.update(FOLDER_COLOR_CLIPS)
 # Window-background stills let the visual check judge what Windows paints

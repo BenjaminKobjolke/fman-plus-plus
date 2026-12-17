@@ -145,6 +145,8 @@
     {"id": 59, "name": "visual-pane-terminal", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 60, "name": "visual-command-error-report", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 61, "name": "visual-large-local-folder", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

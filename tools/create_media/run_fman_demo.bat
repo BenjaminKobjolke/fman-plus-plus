@@ -215,9 +215,15 @@ if %1 GEQ 3 (
 	xcopy /q /y "%CD%\examples\left_pane\*" "!LEFT!\" >nul
 	xcopy /q /y "%CD%\examples\right_pane\*" "!LEFT!\" >nul
 )
+if "%1"=="61" (
+	set "FMAN_DEMO_ID=61"
+	"%FMAN_PYTHON%" "%CD%\tools\create_media\seed_large_local_demo.py" "!LEFT!"
+	if errorlevel 1 exit /b 1
+)
 REM After the scratch switch, so demos 3+ open their scratch copy, not the examples.
 set "LAUNCH_LEFT=%LEFT%"
 set "LAUNCH_RIGHT=%RIGHT%"
+if "%1"=="61" set "LAUNCH_LEFT=%LEFT%\large"
 if "%1"=="58" set "LAUNCH_RIGHT=%FMAN_DATA_DIRECTORY%\Themes"
 if "%1"=="18" mkdir "%LEFT%\opened-by-new-instance"
 if "%1"=="18" >"%LEFT%\opened-by-new-instance\demo.txt" echo Separate window
