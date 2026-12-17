@@ -289,6 +289,15 @@ class ScriptingAutomationTest(TestCase):
 		self.assertEqual(
 			['file:///second', 'file:///first'], actions.get_visible_files(0))
 
+	def test_listing_readout_snapshots_path_count_and_bounded_samples(self):
+		pane = _Pane(_Rows(['file:///second', 'file:///first']))
+		pane.get_path = lambda: 'file:///fixture'
+		actions = AutomationActions(_Window(), _PluginSupport(pane))
+		readout = actions.get_listing_readout(0)
+		self.assertEqual('file:///fixture', readout.path)
+		self.assertEqual(2, readout.row_count)
+		self.assertEqual(('file:///second', 'file:///first'), readout.samples)
+
 	def test_get_viewer_returns_none_when_no_widget_is_mounted(self):
 		pane = _Pane(_Rows([]))
 		pane.get_mounted_widget = lambda: None

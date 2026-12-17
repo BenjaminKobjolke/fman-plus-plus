@@ -645,38 +645,53 @@ option requires a positive `--large` count and cannot be combined with a caller
 provided `--left` folder. A supplied `--right` folder is left alone. The archive
 fixture keeps its separate 50,000-file limit.
 
-To check @ truncation, launch the full fixture, enter `large` in pane 0, and
-search for a filename beyond the 1,000,000-entry index limit. Testing @ truncation now needs a fixture above 1,000,000 entries or a lower `file_index_max_entries` in the test profile. For # search
-progress, use a fresh isolated session with `--large 150000 --large-text`, enter
-`large`, and search for `needle`; the 15 sparse matches let the scan continue
-through the folder. A query absent from the fixture, such as `absent-marker`,
-can exercise a full zero-hit scan. The 150,000-file example stays below the
-1,000,000-entry cap so # can scan every file. An already cached index check differs
-from a cold scan; use a fresh launch/profile when observing cold indexing.
-Generating and deleting hundreds of thousands of files takes time and disk
-space.
+The FileMention index defaults to 1,000,000 entries. To exercise the same cap
+with the driver's 250,000-file fixture, set a private profile override to
+200,000. The `listing-check` command distinguishes a folder that is still
+loading from one whose visible row count is zero. It polls compact snapshots
+every 250 ms, up to 600,000 ms; timeout returns `ready: false` with the last
+path and count. Authentication, transport and malformed-response failures are
+reported as command errors. `files` remains an immediate full-list read.
 
-Always keep the returned session id on every later driver command and close the
-session in `finally`, including when a check fails. For example:
+For an @ truncation check, independently count the generated files, enter the
+folder, and wait for the exact visible row count before searching. `--large-text`
+is optional for @ checks.
 
 ```powershell
-$launch = tools\fman_ui.bat launch --large 150000 --large-text | ConvertFrom-Json
+$launch = tools\fman_ui.bat launch --large 250000 `
+  --core-settings '{"file_index_max_entries":200000,"quicksearch_progress":"count"}' |
+  ConvertFrom-Json
 $session = $launch.session_id
+$large = Join-Path $launch.left 'large'
 try {
+  $diskCount = (Get-ChildItem -LiteralPath $large -File | Measure-Object).Count
+  $sample = Get-ChildItem -LiteralPath $large -File | Select-Object -First 5 -ExpandProperty Name
   tools\fman_ui.bat click --file large --double --pane 0 --session $session
-  # Open quicksearch with the @ or # prefix, type the query, and record its
-  # count/progress readout while the isolated scan runs.
-  tools\fman_ui.bat state --session $session
+  tools\fman_ui.bat listing-check --pane 0 --path $large --count $diskCount `
+    --wait 120000 --session $session
+  # Open FileMention and record its visible count and limit indication.
+  tools\fman_ui.bat screenshot tickets\20591\attach\limit-check.png --session $session
 }
 finally {
   tools\fman_ui.bat close --session $session
 }
 ```
 
-For the @ limit case, launch with
-`tools\fman_ui.bat launch --large 250000 --large-text`, enter `large` and search
-for a filename beyond the index limit. For a cold observation, close that
-session and launch a fresh fixture/profile before repeating the check.
+For the default-profile comparison, launch a separate fresh session with
+`--large 250000` and no Core settings override. Repeat the disk count, folder
+entry and `listing-check`, then confirm that FileMention does not show the
+1,000,000-entry limit indication. Close both sessions in their own `finally`
+blocks. The override tests the production cap without generating over a million
+files.
+
+For # progress, use a separate fresh session with `--large 150000 --large-text`,
+enter `large`, and search for `needle`; its 15 sparse matches let the scan
+continue through the folder. An absent query such as `absent-marker` can
+exercise a full zero-hit scan. Wait for 150,000 visible rows with
+`listing-check` before starting the search. Keep the explicit session id on
+every command and close it in `finally`. An already cached @ index differs from
+a cold scan, so use a fresh launch/profile for cold indexing. Generating and
+deleting hundreds of thousands of files takes time and disk space.
 
 `--previous-version` writes the supplied version into the isolated profile's
 saved session, so startup shows the update message and its Changelog link.

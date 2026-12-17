@@ -22,6 +22,7 @@ from fman.impl.scripting.config import (
 	DROP_PATH,
 	DIALOG_PATH,
 	FILES_PATH,
+	LISTING_PATH,
 	HOVER_PATH,
 	LINKS_PATH,
 	NATIVE_WINDOWS_PATH,
@@ -165,6 +166,17 @@ class ScriptingServer:
 						self._send_error(400, str(error) or 'pane must be an integer.')
 					else:
 						self._send_json(200, {'pane': pane, 'files': files})
+				elif path.path == LISTING_PATH:
+					if not self._automation_enabled():
+						return
+					query = parse_qs(path.query, keep_blank_values=True)
+					try:
+						pane = _pane_index(query)
+						readout = server._automation_actions.get_listing_readout(pane)
+					except (ValueError, InvalidPane) as error:
+						self._send_error(400, str(error) or 'pane must be an integer.')
+					else:
+						self._send_json(200, {'pane': pane, **asdict(readout)})
 				elif path.path == VIEWER_PATH:
 					if not self._automation_enabled():
 						return

@@ -161,6 +161,13 @@ def parser():
 	file_contents.add_argument('--pane', type=int, default=0)
 	file_contents.add_argument('--bytes', type=int, default=DEFAULT_PREVIEW_BYTES,
 		help='how many leading bytes to return as text')
+	listing_check = commands.add_parser(
+		'listing-check', help='wait for a pane path and row count to be ready')
+	listing_check.add_argument('--pane', type=_bounded_int(0), default=0)
+	listing_check.add_argument('--path', required=True, type=_nonempty_text)
+	listing_check.add_argument('--count', required=True, type=_bounded_int(0))
+	listing_check.add_argument('--wait', type=_bounded_int_range(0, 600000),
+		default=120000, metavar='MS')
 	viewer = commands.add_parser('viewer')
 	viewer.add_argument('--pane', type=int, default=0)
 	clipboard_check = commands.add_parser(

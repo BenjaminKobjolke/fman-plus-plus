@@ -19,6 +19,7 @@ from fixtures import (
 from session_reaper import SESSION_FILE
 from session_select import CURRENT_FILE, refresh_current
 from status_check import run_status_check
+from listing_check import run_listing_check
 from window_size import capture_screenshot, png_size
 from plugin_update_fixtures import advance_plugin_update_release
 from command_error_fixture import command_error_reports
@@ -208,6 +209,10 @@ _HANDLERS = {
 	'state': lambda call: call.get('/v1/state'),
 	'commands': lambda call: call.get('/v1/commands'),
 	'files': lambda call: call.get('/v1/files?pane=%d' % call.args.pane),
+	'listing-check': lambda call: run_listing_check(
+		pane=call.args.pane, expected_path=call.args.path,
+		expected_count=call.args.count, wait_ms=call.args.wait,
+		api=call.api, session=call.session).to_dict(),
 	'dialog': lambda call: call.get('/v1/dialog'),
 	'links': lambda call: call.get('/v1/links'),
 	'status': lambda call: call.get('/v1/status'),

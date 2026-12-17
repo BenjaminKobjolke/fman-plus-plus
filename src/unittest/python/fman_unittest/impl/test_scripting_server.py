@@ -14,6 +14,7 @@ from fman.impl.scripting.automation import (
 	AutomationActions, FileListHidden, UnknownFile, UnknownScreen, UnsafeDrag,
 	WindowSize,
 )
+from fman.impl.scripting.listing_readout import ListingReadout
 from fman.impl.scripting.clipboard_check import ClipboardCheck
 from fman.impl.scripting.config import ScriptingApiConfig
 from fman.impl.scripting.external_drop import DropRequest, DropResult
@@ -290,6 +291,29 @@ class ScriptingServerTest(TestCase):
 			actions.get_status_snapshot.assert_not_called()
 		finally:
 			server.stop()
+
+	def test_listing_route_returns_readout_and_validates_pane(self):
+		config = replace(
+			ScriptingApiConfig.from_settings(_Settings({})), port=0,
+			automation=True,
+		)
+		actions = MagicMock(spec=AutomationActions)
+		actions.get_listing_readout.return_value = ListingReadout(
+			'file:///fixture', 2,
+			('file:///fixture/a', 'file:///fixture/b'))
+		server = ScriptingServer(config, self.TOKEN, self.actions, actions)
+		server.start()
+		try:
+			base_url = 'http://127.0.0.1:%s' % server.port
+			self.assertEqual({
+				'pane': 0, 'path': 'file:///fixture', 'row_count': 2,
+				'samples': ['file:///fixture/a', 'file:///fixture/b'],
+			}, self._request_at(base_url, 'GET', '/v1/listing'))
+			self.assertEqual(400, self._request_error_at(
+				base_url, 'GET', '/v1/listing?pane=bad'))
+		finally:
+			server.stop()
+		actions.get_listing_readout.assert_called_once_with(0)
 
 	def test_enabled_automation_routes_dispatch_and_return_binary_screenshot(self):
 		config = replace(

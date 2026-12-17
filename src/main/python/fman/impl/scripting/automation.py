@@ -13,6 +13,7 @@ from fman.impl.overlay import Overlay
 from fman.impl.scripting.actions import get_pane
 from fman.impl.scripting.clipboard_check import ClipboardCheck, check_clipboard
 from fman.impl.scripting.native_readout import NativeReadout
+from fman.impl.scripting.listing_readout import ListingReadout
 from fman.impl.status_message_state import StatusMessageSnapshot
 from fman.impl.scripting.dialog_details import (
 	dialog_details, overlay_details, rename_editor_details,
@@ -97,6 +98,16 @@ class AutomationActions:
 		pane = get_pane(self._plugin_support, self._main_window, pane_index)
 		model = pane._widget.get_file_view().model()
 		return [model.url(model.index(row, 0)) for row in range(model.rowCount())]
+
+	@run_in_main_thread
+	def get_listing_readout(self, pane_index: int) -> ListingReadout:
+		pane = get_pane(self._plugin_support, self._main_window, pane_index)
+		model = pane._widget.get_file_view().model()
+		row_count = model.rowCount()
+		samples = tuple(
+			model.url(model.index(row, 0))
+			for row in range(min(row_count, 5)))
+		return ListingReadout(pane.get_path(), row_count, samples)
 
 	@run_in_main_thread
 	def get_viewer(self, pane_index: int) -> dict[str, object] | None:

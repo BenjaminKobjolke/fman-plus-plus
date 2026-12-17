@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fixtures
+from listing_check import ListingSnapshot
 
 
 class GeneratedFixturesTest(TestCase):
@@ -105,6 +106,20 @@ class GeneratedFixturesTest(TestCase):
 					now - (index % 400) * fixtures.DAY_SECONDS,
 					path.stat().st_mtime, delta=1,
 				)
+
+	def test_populated_fixture_matches_listing_snapshot_contract(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'fixture'
+			fixtures.make_large_folder(root, 3, 1_800_000_000)
+			large = root / fixtures.LARGE_FOLDER
+			files = sorted(large.iterdir())
+			readout = ListingSnapshot.from_response({
+				'path': large.as_uri(),
+				'row_count': len(files),
+				'samples': [path.as_uri() for path in files[:5]],
+			})
+			self.assertEqual(3, readout.row_count)
+			self.assertEqual(3, len(readout.samples))
 
 	def test_large_count_accepts_boundary_values_without_creating_fixtures(self):
 		for count in (0, 50001, 200001, 250000):
