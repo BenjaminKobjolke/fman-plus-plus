@@ -30,7 +30,7 @@
       "test": "green"
     },
     "tools\\run_core_tests.bat": {
-      "test": "failed"
+      "test": "green"
     },
     "tools\\run_robocopy_tests.bat": {
       "test": "green"
@@ -183,28 +183,5 @@
     "src/installer/**",
     "src/repo/**",
     "src/sign/**"
-  ],
-  "analysis_command_failing_tests": {
-    "tools\\run_core_tests.bat": [
-      "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_closing_with_unsaved_edits_can_save_them",
-      "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_line_is_centered_in_a_long_file",
-      "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_line_near_the_start_stays_at_its_place",
-      "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_line_past_the_end_goes_to_the_last_line",
-      "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_line_selects_and_shows_that_line",
-      "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_line_shows_json_in_its_original_formatting",
-      "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_open_edit_and_save_json_keeps_pretty_text",
-      "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_rename_updates_syntax_lexer_for_new_extension",
-      "core.tests.test_textviewer_integration.TextViewerIntegrationTest.test_save_writes_the_copy_back_into_its_archive",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_go_to_line_clamps",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_go_to_line_default_still_selects_the_line",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_go_to_line_places_the_cursor_without_selection",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_go_to_line_rejects_text",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_gutter_grows_with_the_line_count",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_gutter_grows_with_the_zoom",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_listed_in_view_and_edit_mode",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_setting_off_hides_the_gutter",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_setting_on_shows_the_gutter",
-      "core.tests.test_textviewer_lines.ViewerLineNumbersTest.test_toggle_flips_saves_and_reports"
-    ]
-  }
+  ]
 }
