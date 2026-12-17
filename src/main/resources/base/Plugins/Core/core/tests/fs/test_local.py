@@ -66,6 +66,31 @@ class LocalFileSystemTest(TestCase):
 			self.assertEqual(['broken-link'], self._fs.iterdir(parent_path))
 			link_path = _urlpath(broken_link)
 			self.assertTrue(S_ISLNK(self._fs.stat(link_path).st_mode))
+	def test_iterdir_metadata_reads_reuse_cached_stats(self):
+		with TemporaryDirectory() as tmp_dir:
+			file = Path(tmp_dir, 'file.txt')
+			file.write_text('contents')
+			subfolder = Path(tmp_dir, 'subfolder')
+			subfolder.mkdir()
+			parent_path = _urlpath(tmp_dir)
+			children = self._fs.iterdir(parent_path)
+			with patch.object(self._fs, '_os_stat', side_effect=AssertionError(
+				'cached listing metadata must not fall back to os.stat'
+			)) as os_stat:
+				for child in children:
+					path = Path(tmp_dir, child)
+					child_path = _urlpath(path)
+					stat = os.stat(path)
+					self.assertEqual(stat.st_size, self._fs.size_bytes(child_path))
+					# datetime keeps microseconds only, so compare at that precision.
+					self.assertAlmostEqual(
+						stat.st_mtime,
+						self._fs.modified_datetime(child_path).timestamp(),
+						places=5
+					)
+					self._fs.created_datetime(child_path)
+					self.assertEqual(path.is_dir(), self._fs.is_dir(child_path))
+				os_stat.assert_not_called()
 	def test_iterdir_root_cache_paths(self):
 		roots = ['C:'] if PLATFORM == 'Windows' else ['/']
 		class Entry:
