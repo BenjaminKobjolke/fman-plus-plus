@@ -32,7 +32,8 @@ __all__ = [
 	'show_alert', 'show_input', 'show_prompt', 'show_text_input',
 	'show_status_message', 'clear_status_message',
 	'show_file_open_dialog',
-	'show_quicksearch', 'end_quicksearch_handoff', 'QuicksearchItem',
+	'show_quicksearch', 'show_quicksearch_window', 'end_quicksearch_handoff',
+	'QuicksearchItem',
 	'QuicksearchExit',
 	'get_application_commands', 'run_application_command',
 	'log',
@@ -544,6 +545,14 @@ def show_quicksearch(
 		set_refresh=set_refresh, title=title, exit_keys=exit_keys,
 		query_exit=query_exit, select_from=select_from,
 		get_progress=get_progress
+	)
+
+def show_quicksearch_window(
+	get_items, title, query='', item=0, alt_accept=False, set_refresh=None
+):
+	return _get_ui().show_quicksearch_window(
+		get_items, title, query=query, item=item, alt_accept=alt_accept,
+		set_refresh=set_refresh
 	)
 
 def end_quicksearch_handoff():

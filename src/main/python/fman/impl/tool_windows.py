@@ -1,9 +1,9 @@
-"""Minimization support for task progress dialogs."""
+"""Minimization support for task progress dialogs and search windows."""
 
 from dataclasses import dataclass
 from fman.impl.util.qt.thread import run_in_main_thread
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QApplication, QStyle, QToolButton
+from PyQt5.QtWidgets import QApplication, QPushButton, QStyle, QToolButton
 
 
 @dataclass(frozen=True)
@@ -23,8 +23,21 @@ class ToolWindowOptions:
 		)
 
 
+def minimize_button(dialog, on_click):
+	button = QPushButton('–', dialog)
+	button.setObjectName('tool-window-minimize')
+	button.setFocusPolicy(Qt.TabFocus)
+	button.clicked.connect(on_click)
+	return button
+
+
+def place_minimize_button(dialog, button):
+	side = max(button.sizeHint().width(), button.sizeHint().height())
+	button.setGeometry(dialog.width() - side - 8, 4, side, side)
+
+
 class ToolWindows:
-	"""Tracks active progress dialogs and their minimized status buttons."""
+	"""Tracks open tool windows and their minimized status buttons."""
 
 	def __init__(self, status_bar):
 		self._status_bar = status_bar

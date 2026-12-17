@@ -455,11 +455,14 @@ ProgressDialog {
 QPushButton#tool-window-minimize {
 	color: $bright_fg;
 	background: transparent;
-	border: none;
+	/* Undo the platform's dialog button size. The border is always there, so focus does not resize the button. */
+	min-width: 0;
+	padding: 0;
+	border: 1px solid transparent;
 }
 
 QPushButton#tool-window-minimize:focus {
-	border: 1px solid $bright_fg;
+	border-color: $bright_fg;
 }
 
 /* Glass chrome keeps each bar's theme colors at the file list's strength. */

@@ -287,6 +287,9 @@ def main(argv=None):
 		args = _parser().parse_args(argv)
 		result = _run(args)
 		print(json.dumps(result))
+		if isinstance(result, dict) and \
+				result.get('status') == 'inconclusive':
+			return 1
 		return 0
 	except (OSError, ValueError, RuntimeError, URLError) as error:
 		print(json.dumps({'error': str(error)}))

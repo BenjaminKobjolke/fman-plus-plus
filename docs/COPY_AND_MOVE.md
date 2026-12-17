@@ -10,18 +10,21 @@ gathering methods are in `core/file_tree_gathering.py`. The robocopy variants
 are separate and described in [ROBOCOPY.md](ROBOCOPY.md).
 
 Core copy and move progress dialogs can be minimized with `–` and restored
-from their status bar icon.
+from their status bar icon. With the keyboard, Shift+Tab moves to `–` and
+Space presses it. See [Status bar](STATUSBAR.md#minimized-windows).
 
 Tab reaches an open progress dialog that does not block the window. From the
 last visible pane, or from the only pane in single-pane mode, Tab focuses the
-dialog instead of going back to the first pane. Tab in the dialog returns to
-the first visible pane, and Shift+Tab moves between its buttons. Without such
-a dialog, Tab only switches panes. A dialog that blocks the window
+dialog instead of going back to the first pane. Tab in the dialog goes to the
+next open tool window, if there is one, then to the first visible pane, and
+Shift+Tab moves between its buttons. Search windows that plugins open with
+`show_quicksearch_window` are part of the same cycle. Without such a window,
+Tab only switches panes. A dialog that blocks the window
 (`keeps_focus`) already has the focus and is not part of this cycle.
 `SwitchPanes` in `core/commands/pane_view.py` calls
-`MainWindow.focus_progress_dialog()`. The way back is
+`MainWindow.focus_next_tool_window()`. The way back is
 `ProgressDialog.focusNextPrevChild()`, which calls
-`MainWindow.focus_first_pane()`.
+`MainWindow.focus_after_tool_window()`.
 
 ## Drag and drop
 

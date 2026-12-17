@@ -252,7 +252,11 @@ def load_tests(loader, tests, pattern):
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_terminal_windows.TerminalWindowParserTest))
 	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_terminal_windows.TerminalWindowDispatchTest))
+	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_terminal_windows.TerminalWindowObservationTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_terminal_windows.TerminalWindowWindowsIntegrationTest))
 	for case in (
 			test_fman_ui_test_editor.TestEditorSettingTest,
 			test_fman_ui_test_editor.TestEditorRecordTest,

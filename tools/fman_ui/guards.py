@@ -12,7 +12,7 @@ from fixtures import VIRTUAL_PHONE_DEVICE_NAME, VIRTUAL_PHONE_MTP_ROOT
 FENCED_ACTIONS = frozenset((
 	'keys', 'key-down', 'key-up', 'type', 'click', 'drag', 'drop',
 	'drag-file', 'command',
-	'read-check', 'clipboard-check',
+	'read-check', 'clipboard-check', 'terminal-window-check',
 ))
 PROGRESS_DIALOG_TYPE = 'QProgressDialog'
 NON_MODAL_DIALOG_TYPES = frozenset((PROGRESS_DIALOG_TYPE, 'Overlay'))
@@ -205,7 +205,7 @@ def guard_input(session, args, api):
 		return None
 	state = api(session, 'GET', '/v1/state')
 	check_inside_fixtures(state, fence_roots(session), args, session)
-	if args.action == 'command':
+	if args.action in ('command', 'terminal-window-check'):
 		dialog = api(session, 'GET', '/v1/dialog').get('dialog')
 		check_no_open_dialog(dialog)
 	return state

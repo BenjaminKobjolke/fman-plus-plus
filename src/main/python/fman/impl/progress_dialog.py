@@ -2,6 +2,7 @@
 
 from fbs_runtime.platform import is_windows
 from fman import QuicksearchItem
+from fman.impl.tool_windows import minimize_button, place_minimize_button
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.transfer_rate import TransferRate, format_rate_line, \
 	format_time_left_line
@@ -41,10 +42,7 @@ class ProgressDialog(QProgressDialog):
 			self.setWindowModality(Qt.WindowModal)
 		self._minimize_button = None
 		if options.minimizable and not options.keeps_focus:
-			self._minimize_button = QPushButton('–', self)
-			self._minimize_button.setObjectName('tool-window-minimize')
-			self._minimize_button.setFocusPolicy(Qt.TabFocus)
-			self._minimize_button.clicked.connect(self.minimize)
+			self._minimize_button = minimize_button(self, self.minimize)
 		self._title = title
 		self._size = self.maximum()
 		self._text = ''
@@ -197,7 +195,7 @@ class ProgressDialog(QProgressDialog):
 		# Tab leaves a non-modal dialog for the panes, closing the cycle that
 		# SwitchPanes opens. Shift+Tab still moves between the buttons.
 		if next and not self.isModal() and self.parent() is not None:
-			self.parent().focus_first_pane()
+			self.parent().focus_after_tool_window(self)
 			return True
 		return super().focusNextPrevChild(next)
 	def showEvent(self, e):
@@ -218,9 +216,7 @@ class ProgressDialog(QProgressDialog):
 				self._bar, self._cancel_button
 			)
 		if self._minimize_button is not None:
-			self._minimize_button.move(
-				self.width() - self._minimize_button.sizeHint().width() - 8, 4
-			)
+			place_minimize_button(self, self._minimize_button)
 	def _update(self):
 		if self.wasCanceled():
 			return

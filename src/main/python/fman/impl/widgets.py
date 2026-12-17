@@ -17,13 +17,14 @@ from fman.impl.status_message_state import StatusMessageSnapshot, \
 	StatusMessageState
 from fman.impl.tool_windows import ToolWindows
 from fman.impl.quicksearch import Quicksearch
+from fman.impl.quicksearch_window import QuicksearchWindow
 from fman.impl.prompt_popup import Prompt
 from fman.impl.text_input_popup import TextInputPrompt
 from fman.impl.util.qt import disable_window_animations_mac, Key_Escape, \
 	NoFocus, Key_Backspace, DisplayRole, connect_once
 from fman.impl.util.qt.wheel_zoom import CtrlWheelZoom
 from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
-from fman.impl.util.qt.thread import run_in_main_thread
+from fman.impl.util.qt.thread import is_in_main_thread, run_in_main_thread
 from fman.impl.view.active_pane_marker import ActivePaneMarker
 from fman.impl.view.backgrounds import PAINTER, apply_chrome, glass_free_region, \
 	paint_tab_bar_gaps, tinted
@@ -945,6 +946,35 @@ class MainWindow(QMainWindow):
 			set_refresh(dialog.request_refresh)
 		self.exec_dialog(dialog)
 		return dialog.get_result()
+	def show_quicksearch_window(
+		self, get_items, title, query='', item=0, alt_accept=False,
+		set_refresh=None
+	):
+		if is_in_main_thread():
+			raise RuntimeError(
+				'show_quicksearch_window(...) would block the main thread.')
+		window = self._open_quicksearch_window(
+			get_items, title, query, item, alt_accept, set_refresh)
+		if window is not None:
+			# Only the calling command waits. The panes stay usable meanwhile.
+			window.closed.wait()
+			return window.get_result()
+		return None
+	@run_in_main_thread
+	def _open_quicksearch_window(
+		self, get_items, title, query, item, alt_accept, set_refresh
+	):
+		if QuicksearchWindow.bring_back(self, title):
+			return None
+		window = QuicksearchWindow(
+			self, self._app, self._theme.get_quicksearch_item_css(), get_items,
+			title, query, item, alt_accept, self._quicksearch_width
+		)
+		if set_refresh is not None:
+			set_refresh(window.request_refresh)
+		self._match_title_bar(window)
+		window.open_over(self)
+		return window
 	def _match_title_bar(self, dialog):
 		# Dialogs that are always frameless, e.g. Quicksearch, keep their look.
 		if not self.is_title_bar_visible() and \
@@ -961,16 +991,19 @@ class MainWindow(QMainWindow):
 	def get_tool_windows(self):
 		return self._tool_windows
 	@run_in_main_thread
-	def focus_progress_dialog(self):
-		dialogs = [
-			dialog for dialog in self.findChildren(ProgressDialog)
-			if dialog.isVisible() and not dialog.isModal()
-		]
+	def focus_next_tool_window(self, after=None):
+		windows = self.findChildren((ProgressDialog, QuicksearchWindow))
+		dialogs = [w for w in windows if w.isVisible() and not w.isModal()]
+		if after is not None:
+			dialogs = dialogs[dialogs.index(after) + 1:]
 		if not dialogs:
 			return False
-		dialogs[-1].raise_()
-		dialogs[-1].activateWindow()
+		dialogs[0].raise_()
+		dialogs[0].activateWindow()
 		return True
+	def focus_after_tool_window(self, dialog):
+		if not self.focus_next_tool_window(after=dialog):
+			self.focus_first_pane()
 	def focus_first_pane(self):
 		self.raise_()
 		self.activateWindow()

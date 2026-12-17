@@ -736,3 +736,31 @@ cursor at the end without selecting text. `QuicksearchExit.from_text` is
 Pass `set_refresh=f` to receive a thread-safe function that re-runs `get_items`
 for the current query text. Call it when asynchronous results arrive to update
 the open list; calling it after the quicksearch dialog has closed does nothing.
+
+`show_quicksearch_window(get_items, title, query='', item=0, alt_accept=False,
+set_refresh=None)` opens the same picker as a tool window of its own, for
+searches the user may want to keep open while working in the panes. Clicking
+a pane does not close it, Tab moves between it and the panes, and its `–`
+button minimizes it to the status bar. The parameters and the result are those
+of `show_quicksearch`. Only the calling command waits for the result, so the
+user may have switched panes, changed folders or closed the command's pane
+meanwhile. If a window with the same `title` is already open, it comes to the
+front and the new call returns `None`, as it does when the user cancels. Call
+it from a command: on the main thread it raises `RuntimeError`.
+
+Older versions do not have this function. `show_quicksearch` accepts the same
+keyword arguments, so a plugin can fall back to it:
+
+```python
+import fman
+
+class FindNote(fman.DirectoryPaneCommand):
+	def __call__(self):
+		show = getattr(fman, 'show_quicksearch_window', fman.show_quicksearch)
+		result = show(find_notes, title='Find note')
+		if result and result[1]:
+			panes = self.pane.window.get_panes()
+			pane = self.pane if self.pane in panes else panes[0]
+			pane.focus()
+			pane.set_path(result[1])
+```

@@ -120,8 +120,12 @@ After touching `src/main/python/fman/impl/in_window_dialog.py`, `exec_dialog`,
 or focus/result handling in `Prompt` or `Quicksearch`, run
 `tools\run_in_window_dialog_tests.bat`.
 
-After touching `quicksearch.py`, `edge_grip.py` or `quicksearch_elide.py`, run
+After touching `quicksearch.py`, `quicksearch_window.py`, `edge_grip.py` or
+`quicksearch_elide.py`, run
 `tools\run_quicksearch_tests.bat`.
+
+After touching `src/main/python/fman/impl/tool_windows.py`, run
+`tools\run_progress_dialog_tests.bat` and `tools\run_quicksearch_tests.bat`.
 
 After touching `shell_icons.py`, `shell_overlays.py`, `overlay_compose.py`, or
 `shell_change_notices.py`, run `tools\run_icon_tests.bat`.

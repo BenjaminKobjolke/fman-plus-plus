@@ -15,6 +15,7 @@ from fman.impl.demo_terminal_windows import (
 	RememberTerminalWindows,
 	TerminalWindows,
 	TopWindow,
+	enumerate_top_windows,
 	new_terminal_windows,
 )
 
@@ -51,6 +52,24 @@ class NewTerminalWindowsTest(TestCase):
 
 
 class TerminalWindowsTest(TestCase):
+	def test_strict_enumeration_raises_when_pywin32_is_unavailable(self):
+		with patch('fman.impl.demo_terminal_windows.win32gui', None), \
+			patch('fman.impl.demo_terminal_windows.win32process', None):
+			with self.assertRaisesRegex(OSError, 'requires pywin32'):
+				enumerate_top_windows()
+			self.assertEqual([],
+				__import__('fman.impl.demo_terminal_windows',
+					fromlist=['_enumerate_top_windows'])._enumerate_top_windows())
+
+	def test_strict_enumeration_propagates_windows_api_failures(self):
+		from fman.impl import demo_terminal_windows
+		gui = SimpleNamespace(EnumWindows=lambda *_args: (_ for _ in ()).throw(
+			OSError('desktop unavailable')))
+		with patch.object(demo_terminal_windows, 'win32gui', gui), \
+			patch.object(demo_terminal_windows, 'win32process', SimpleNamespace()):
+			with self.assertRaisesRegex(OSError, 'desktop unavailable'):
+				enumerate_top_windows()
+
 	def test_close_new_closes_only_windows_retained_by_raise_new(self):
 		windows = TerminalWindows(own_pid=10)
 		before = [TopWindow(1, 'ConsoleWindowClass', 20, True)]

@@ -120,5 +120,11 @@ Bind it like any other command
   dialogs follow the window while separate dialogs stay opaque.
 - `src/main/python/fman/impl/in_window_dialog.py` — the embedded dialog loop,
   resize handling and `Scrim`.
+- `src/main/python/fman/impl/quicksearch_window.py` — `QuicksearchWindow`, the
+  non-modal search window behind
+  [`show_quicksearch_window`](PLUGINS_API.md). It does not use `exec_dialog`,
+  so nothing is dimmed.
+- `src/main/python/fman/impl/tool_windows.py` — minimizing progress dialogs and
+  search windows to the [status bar](STATUSBAR.md#minimized-windows).
 - `src/main/resources/base/styles.qss` — the `Scrim` rule that gives it its
   `$scrim_bg` color.

@@ -86,14 +86,14 @@ unknown. Keep this identity with validation evidence. A binary built before
 the terminal readout was added cannot provide `viewer.terminal`, even though
 the driver itself is current.
 
-Run the bounded check once with the default checkout launch and once with a
-fresh frozen build containing the terminal readout. Replace the frozen path
-and evidence directory below. Use only disposable local fixture folders and
-harmless commands: the fixture path fence does not sandbox arbitrary shell
-commands. The example's `echo` marker works in the standard Windows command
-shell and PowerShell. Each command after launch carries that launch's session
-id, and `finally` attempts to close a session whenever launch returned its id,
-including a launch that reported a later startup error.
+Run the check once with the default checkout launch and once with the fresh
+frozen build named in `tickets/20595/build-artifact.md`. Use only disposable
+local fixture folders and harmless commands: the fixture path fence does not
+sandbox arbitrary shell commands. The example's `echo` marker works in the
+standard Windows command shell and PowerShell. Each command after launch
+carries that launch's session id, and `finally` attempts to close a session
+whenever launch returned its id, including a launch that reported a later
+startup error.
 
 ```powershell
 function Invoke-FmanDriver([string[]] $Arguments) {
@@ -111,6 +111,7 @@ function Test-PaneTerminal([string] $Mode, [string] $FrozenExecutable) {
     $launchArgs = @('launch')
     if ($FrozenExecutable) { $launchArgs += @('--frozen-exe', $FrozenExecutable) }
     $sessionId = $null
+    $launch = $null
     try {
         # Parse a launch result even on failure, so a returned id is still closed.
         $output = & tools\fman_ui.bat @launchArgs
@@ -129,7 +130,20 @@ function Test-PaneTerminal([string] $Mode, [string] $FrozenExecutable) {
         $initialFiles.files | ConvertTo-Json -Depth 4
         $initialPath = $initialState.panes[0].path
 
-        Invoke-FmanDriver @('keys', 'Shift+F9', '--session', $id) | Out-Null
+        $observationOutput = & tools\fman_ui.bat terminal-window-check `
+            --key Shift+F9 --session $id
+        $observationExit = $LASTEXITCODE
+        $observation = ($observationOutput -join [Environment]::NewLine) | ConvertFrom-Json
+        $observation | ConvertTo-Json -Depth 8
+        if ($observation.status -eq 'inconclusive' -or $observationExit -ne 0) {
+            throw "Native terminal observation was inconclusive for $Mode."
+        }
+        if ($observation.status -eq 'detected') {
+            Write-Output 'A recognized terminal window appeared during shortcut observation.'
+        }
+        if ($observation.status -eq 'not_observed') {
+            Write-Output 'No recognized separate terminal window was seen in this interval.'
+        }
         $deadline = [DateTime]::UtcNow.AddSeconds(15)
         $terminal = $null
         do {
@@ -144,7 +158,7 @@ function Test-PaneTerminal([string] $Mode, [string] $FrozenExecutable) {
         }
         $terminal | ConvertTo-Json -Depth 8
 
-        $marker = "fman-ui-terminal-20507-$Mode"
+        $marker = "fman-ui-terminal-3095-$Mode"
         Invoke-FmanDriver @('type', "echo $marker", '--session', $id) | Out-Null
         Invoke-FmanDriver @('keys', 'Return', '--session', $id) | Out-Null
         $deadline = [DateTime]::UtcNow.AddSeconds(10)
@@ -181,11 +195,25 @@ Test-PaneTerminal 'checkout' $null
 Test-PaneTerminal 'frozen' 'C:\path\to\fresh-unpacked-build\fman.exe'
 ```
 
-If the shell exits instead of closing with Shift+F9, wait for the viewer to
-return to `null` and confirm the same fixture path and file rows are restored.
-The terminal readout and Qt screenshot describe fman's pane; they do not prove
-that no separate native terminal window opened. Report that condition as
-unconfirmed unless it was checked independently.
+`terminal-window-check` records a baseline, starts sampling before sending the
+shortcut once through the authenticated keys route, and samples for the
+requested interval. `detected` means a recognized console or Windows Terminal
+window appeared during that interval; it establishes timing only and does not
+prove fman caused a concurrently opened window. `not_observed` means no
+recognized separate window was seen during that recorded interval. It does
+not cover another tab in an existing terminal window, unsupported terminal
+hosts, another desktop, or windows that exist only between sampling intervals.
+Unknown new windows, missing samples, or observation failures are
+`inconclusive`; retain the returned JSON and do not treat it as a negative
+observation. The terminal readout and screenshot describe fman's pane and do
+not replace this observation.
+
+For a positive control, use a separate disposable session with an explicitly
+configured terminal preset that starts a new console window, then run
+`terminal-window-check --key F9 --session <session-id>`. Do not close or
+terminate pre-existing desktop terminals. The existing `native-windows` and
+`close-native-windows` commands retain their existing fman-owned dialog
+meanings.
 
 ### Shortcut fixtures (validation task #2920)
 

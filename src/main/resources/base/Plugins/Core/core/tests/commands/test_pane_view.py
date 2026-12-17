@@ -28,11 +28,11 @@ class _FakeWidget:
 class _FakeWindowWidget:
 	def __init__(self):
 		self.title = ''
-		self.has_progress_dialog = False
-		self.progress_dialog_focused = False
-	def focus_progress_dialog(self):
-		self.progress_dialog_focused = self.has_progress_dialog
-		return self.has_progress_dialog
+		self.has_tool_window = False
+		self.tool_window_focused = False
+	def focus_next_tool_window(self):
+		self.tool_window_focused = self.has_tool_window
+		return self.has_tool_window
 	def setWindowTitle(self, title):
 		self.title = title
 
@@ -99,25 +99,25 @@ class SwitchPanesTest(TestCase):
 		SwitchPanes(active)(pane_index=2)
 		self.assertFalse(active.focused)
 		self.assertFalse(other.focused)
-	def test_last_pane_switches_to_open_progress_dialog(self):
+	def test_last_pane_switches_to_open_tool_window(self):
 		window, first, last = _two_pane_window()
-		window._widget.has_progress_dialog = True
+		window._widget.has_tool_window = True
 		SwitchPanes(last)()
-		self.assertTrue(window._widget.progress_dialog_focused)
+		self.assertTrue(window._widget.tool_window_focused)
 		self.assertFalse(first.focused)
-	def test_first_pane_switches_to_next_pane_despite_progress_dialog(self):
+	def test_first_pane_switches_to_next_pane_despite_tool_window(self):
 		window, first, last = _two_pane_window()
-		window._widget.has_progress_dialog = True
+		window._widget.has_tool_window = True
 		SwitchPanes(first)()
 		self.assertTrue(last.focused)
-		self.assertFalse(window._widget.progress_dialog_focused)
-	def test_single_pane_mode_switches_to_open_progress_dialog(self):
+		self.assertFalse(window._widget.tool_window_focused)
+	def test_single_pane_mode_switches_to_open_tool_window(self):
 		window, active, other = _two_pane_window()
 		ShowOnlyActivePane(active)()
-		window._widget.has_progress_dialog = True
+		window._widget.has_tool_window = True
 		SwitchPanes(active)()
-		self.assertTrue(window._widget.progress_dialog_focused)
-	def test_last_pane_wraps_to_first_without_progress_dialog(self):
+		self.assertTrue(window._widget.tool_window_focused)
+	def test_last_pane_wraps_to_first_without_tool_window(self):
 		window, first, last = _two_pane_window()
 		SwitchPanes(last)()
 		self.assertTrue(first.focused)

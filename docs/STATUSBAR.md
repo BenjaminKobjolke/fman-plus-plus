@@ -64,11 +64,17 @@ replace it. Turning incognito on or off also shows `Incognito on.` or
 status bar is hidden. See [Incognito mode](functions/go-to.md#incognito-mode)
 for what the mode keeps out of saved history and session locations.
 
-Each minimized progress dialog adds a permanent icon beside the Incognito
-marker. Its tooltip shows the task title; click it to restore that dialog.
-The **Resume tool window** palette command restores the only minimized dialog
-directly, or lets you choose by title when there are several. **Minimize tool
-window** minimizes the most recently shown eligible dialog.
+### Minimized windows
+
+Progress dialogs and plugin search windows with a `–` button can be minimized
+to the bar. Each one adds a permanent icon beside the Incognito marker. Its
+tooltip shows the title; click it to restore that window.
+
+- In the window, press Shift+Tab until `–` has the focus, then Space.
+- From a pane, the palette command **Minimize tool window** minimizes the most
+  recently shown one.
+- **Resume tool window** restores the only minimized window directly, or lets
+  you choose by title when there are several.
 
 ## Turning it off
 

@@ -17,6 +17,7 @@ from fixtures import (
 	MAPPED_DRIVE_RECEIPT,
 )
 from session_reaper import SESSION_FILE
+from session_reaper import fman_process_identity
 from session_select import CURRENT_FILE, refresh_current
 from status_check import run_status_check
 from listing_check import run_listing_check
@@ -76,8 +77,11 @@ def _terminal_window_check(call):
 	result = observe_terminal_windows(
 		lambda: call.api(session, 'POST', '/v1/keys', {'keys': [args.key]}),
 		target_pid=pid, target_created=created,
-		target_identity=lambda: (pid, created), duration_ms=args.duration,
-		interval_ms=args.interval, visible_fman_hwnd=hwnd)
+		target_identity=lambda: fman_process_identity(
+			session.get('pid'), session.get('frozen_executable'), created),
+		duration_ms=args.duration,
+		interval_ms=args.interval, visible_fman_hwnd=hwnd,
+		session_id=session.get('session_id', ''), key=args.key)
 	return result.to_dict()
 
 
