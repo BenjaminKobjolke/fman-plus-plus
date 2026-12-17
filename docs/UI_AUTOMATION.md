@@ -658,9 +658,8 @@ folder, and wait for the exact visible row count before searching. `--large-text
 is optional for @ checks.
 
 ```powershell
-$launch = tools\fman_ui.bat launch --large 250000 `
-  --core-settings '{"file_index_max_entries":200000,"quicksearch_progress":"count"}' |
-  ConvertFrom-Json
+$launchJson = tools\fman_ui.bat --% launch --large 250000 --core-settings "{""file_index_max_entries"":200000,""quicksearch_progress"":""count""}"
+$launch = $launchJson | ConvertFrom-Json
 $session = $launch.session_id
 $large = Join-Path $launch.left 'large'
 try {
