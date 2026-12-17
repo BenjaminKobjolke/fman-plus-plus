@@ -110,6 +110,24 @@ close that window. If Windows Terminal reuses an existing window by opening a
 tab, no new top-level console window is available to capture, so the demo
 intentionally fails instead of capturing an unrelated window.
 
+Demo 9, `feature-tail`, uploads three Qt stills: `tail-initial` shows the
+seeded log at its end, `tail-open-writer-flushed` shows a distinctive appended
+line while the demo still owns the open, flushed writer handle, and
+`tail-recreated` shows distinct content after the log was deleted and recreated
+without reopening the viewer. The launcher seeds 40 deterministic lines so the
+initial position has a visible scrollbar. The asynchronous demo step checks the
+mounted viewer's displayed text and end position, keeps the deleted path absent
+for more than one 500 ms polling interval, and closes its writer and timers on
+success, failure or application shutdown. Record just these stills with
+`cmd /c tools\demos_record.bat --demo 9 --stills-only --output <folder>`; the
+PNG files go in `<folder>\demos\feature-tail\`.
+
+The stills are image evidence. The open-handle check and the viewer text checks
+are runtime evidence from the recording; none of them measures a 500 ms refresh
+guarantee. The polling interval and Core watcher tests cover that timing
+behavior. Because these are Qt uploads, still capture does not require native
+desktop screenshot capture; video frames still use the desktop recorder.
+
 Demo 59, `visual-pane-terminal`, captures four Qt stills: the active file pane
 before opening the terminal, the real shell prompt after Shift+F9, the prompt
 and `FMAN-PANE-OUTPUT` after running an echo command, and the restored file list
@@ -195,7 +213,7 @@ cannot be shown without it:
 | id | extra |
 |----|-------|
 | 8 | `projects\alpha`, `projects\beta` and `reports` in the left folder, plus a 5-entry `Visited Paths.json` in the demo profile — see [Chapter 8 records a suggestion list](#chapter-8-records-a-suggestion-list---check-it) |
-| 9 | `service.log` in the left folder, plus a background PowerShell appender that adds a line every 1.5 s for 60 s, so tail mode has something to follow |
+| 9 | `service.log` in the left folder with 40 deterministic seed lines; demo 9 owns the later open-writer and delete/recreate phases |
 | 10 | the MatrixRain plugin copied in from `%APPDATA%`, and the example text files in the *right* folder too — see [DEMOS_PLUGINS.md](DEMOS_PLUGINS.md) |
 | 16 | the DemoAccount fake-account plugin in `Plugins\User` |
 | 24 | a `Viewer Key Bindings.json` binding Ctrl+J to `viewer_next_file` in the demo profile's Settings plugin |
@@ -879,7 +897,7 @@ every risky step landed:
 | 6 `tour-d-video` | `Core Settings (Windows).json` has `video_viewer_volume` — written only from the video viewer's own key handler, so it proves the viewer had keyboard focus |
 | 7 `tour-e-archives` | `images.zip` in the left folder holds three JPEGs, and the right folder holds the one copied back out |
 | 8 `feature-goto` | the left pane ends on `projects\alpha` — and `Visited Paths.json` in the demo profile lists only `D:\fman-demo\8-*` paths |
-| 9 `feature-tail` | `service.log` is longer than the 12 seeded lines (the appender adds ~40 more over a minute) |
+| 9 `feature-tail` | the demo appends one flushed marker while holding its writer open, then shows distinct recreated-file content at the viewer's end |
 | 10 `plugin-matrix-rain` | `Matrix Rain (Windows).json` in the demo profile's `Plugins\User\Settings` holds `"transparency": 70` - which proves the palette query resolved, the prompt took the typed value, and the rain re-mounted |
 
 **Estimate a script's length** without running it. The connector does the

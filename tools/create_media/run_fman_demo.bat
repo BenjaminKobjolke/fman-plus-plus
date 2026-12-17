@@ -327,12 +327,14 @@ if "%1"=="26" powershell -NoProfile -Command "1..40 | ForEach-Object { Set-Conte
 if "%1"=="8" set "SETTINGS_DIR=%FMAN_DATA_DIRECTORY%\Plugins\User\Settings"
 if "%1"=="8" powershell -NoProfile -Command "$s=$env:SETTINGS_DIR; New-Item -ItemType Directory -Force -Path $s | Out-Null; $l=$env:LEFT; $p=Join-Path $l 'projects'; $h=[ordered]@{}; $h[$l]=5; $h[$p]=4; $h[(Join-Path $p 'alpha')]=3; $h[(Join-Path $p 'beta')]=2; $h[(Join-Path $l 'reports')]=1; [System.IO.File]::WriteAllText((Join-Path $s 'Visited Paths.json'), ($h | ConvertTo-Json))"
 
-REM Chapter 9 (tail mode) needs a log that actually GROWS while the viewer is
-REM open - a static file cannot show the view following the end. Append a line
-REM every 1.5 s for 60 s in the background, then stop on its own.
+REM Chapter 9 starts with enough deterministic lines to make the viewer scroll.
+REM The demo itself owns the open writer and delete/recreate phases.
 if "%1"=="9" set "LOGFILE=%LEFT%\service.log"
-if "%1"=="9" powershell -NoProfile -Command "1..12 | ForEach-Object { Add-Content -LiteralPath $env:LOGFILE -Value ('{0:HH:mm:ss}  service started, worker {1} ready' -f (Get-Date), $_) }"
-if "%1"=="9" start "" /b powershell -NoProfile -Command "1..40 | ForEach-Object { Add-Content -LiteralPath $env:LOGFILE -Value ('{0:HH:mm:ss}  request {1} handled in {2} ms' -f (Get-Date), $_, (Get-Random -Minimum 4 -Maximum 90)); Start-Sleep -Milliseconds 1500 }"
+if "%1"=="9" powershell -NoProfile -Command "$lines=1..40 | ForEach-Object { 'service started, worker {0:D2} ready' -f $_ }; [System.IO.File]::WriteAllLines($env:LOGFILE, $lines, [System.Text.UTF8Encoding]::new($false))"
+if "%1"=="9" if errorlevel 1 (
+	echo ERROR: cannot seed the tail demo service.log.
+	exit /b 1
+)
 
 REM Demo 12 films Edit link target, which is visible only on a link. A junction
 REM needs no admin rights; a file symlink would.

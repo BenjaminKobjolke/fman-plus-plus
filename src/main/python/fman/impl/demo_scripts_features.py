@@ -7,6 +7,7 @@ Split out of ``demo_scripts.py`` to keep both under the 300-line limit. See
 from automated_screenshot_connector import (
 	Command, DemoScript, Pause, PressKey, TypeText,
 )
+from fman.impl.demo_textviewer_tail import TailDemoPhase
 
 # Standalone feature clips for the README's feature index. Deliberately NOT
 # named tour-*: build_tour.py picks up every tour-* demo, so a tour-* name here
@@ -55,10 +56,9 @@ FEATURE_CLIPS = {
 			# 'Enable tail mode (follow end)'.
 			PressKey('Ctrl+Shift+P'), Pause(1.2),
 			Command('tail'), Pause(2.0),
-			# run_fman_demo.bat is appending a line every 1.5 s in the
-			# background, so this hold is the whole point of the chapter:
-			# the view follows the end of the file while it grows.
-			Pause(8.0),
+			# The owned observer keeps one append handle open across the flush,
+			# then verifies delete/recreate through the real viewer polling timer.
+			TailDemoPhase.CAPTURE,
 			PressKey('Escape'), Pause(1.5),
 		),
 	),

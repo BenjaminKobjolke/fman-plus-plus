@@ -51,6 +51,7 @@ from fman.impl.demo_file_mention_limit import FileMentionLimitDemo
 from fman.impl.demo_file_mention_steps import FILE_MENTION_STEPS
 from fman.impl.demo_goto_network import NetworkGoToDemo
 from fman.impl.demo_goto_network_steps import NETWORK_DEMO_STEPS
+from fman.impl.demo_textviewer_tail import ObserveTailDemo, TailDemoPhase
 
 from automated_screenshot_connector.steps import (
 	CustomStep, InsertChar, PressReturn, SendKey, SendScreenshot, flatten,
@@ -202,6 +203,7 @@ class DemoPlayer(QObject):
 		self._command_error_demo = None
 		self._file_mention_demo = None
 		self._network_goto_demo = None
+		self._tail_demo = None
 		self._terminal_windows = TerminalWindows()
 		self._explorer_window_hwnd = None
 		self._unpainted_hwnd = None
@@ -264,6 +266,7 @@ class DemoPlayer(QObject):
 			(NETWORK_DEMO_STEPS, self._run_network_goto_step),
 			(FILE_MENTION_STEPS, self._run_file_mention_step),
 			(CaptureCommandErrorState, self._capture_command_error_state),
+			(TailDemoPhase, self._run_tail_demo_step),
 			(WaitForOverwriteQuestion, self._wait_for_overwrite_question),
 			(CloseNativeDialogs, lambda _: self._close_native_dialogs()),
 			(ExpectChildWindow, self._expect_child_window),
@@ -337,6 +340,14 @@ class DemoPlayer(QObject):
 		self._command_error_demo.capture(
 			step.state, step.still_name, step.timeout_s,
 		)
+
+	def _run_tail_demo_step(self, step):
+		if self._tail_demo is None:
+			self._tail_demo = ObserveTailDemo(
+				self._window, self._client, self._screenshots,
+				self._advance, self._fail, self._plugin_support,
+			)
+		self._tail_demo.run(step)
 
 	def _open_plugin_info_dialog(self, step):
 		from core.plugin_info_dialog import _PluginInfoDialog
@@ -626,6 +637,8 @@ class DemoPlayer(QObject):
 			self._file_mention_demo.stop()
 		if self._network_goto_demo is not None:
 			self._network_goto_demo.stop()
+		if self._tail_demo is not None:
+			self._tail_demo.close()
 		self._close_unpainted_window()
 		self._terminal_windows.close_new()
 		self._terminate_children()
@@ -672,6 +685,8 @@ class DemoPlayer(QObject):
 			self._file_mention_demo.stop()
 		if self._network_goto_demo is not None:
 			self._network_goto_demo.stop()
+		if self._tail_demo is not None:
+			self._tail_demo.close()
 		self._terminal_windows.close_new()
 		self._terminate_children()
 		self._client.send_ended(self._script.id)
