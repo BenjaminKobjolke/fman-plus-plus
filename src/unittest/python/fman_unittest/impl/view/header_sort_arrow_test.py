@@ -1,13 +1,15 @@
 from fman.impl.view import ProxyStyle
 from PyQt5.QtCore import QRect, Qt
-from PyQt5.QtGui import QStandardItemModel
+from PyQt5.QtGui import QImage, QPainter, QStandardItemModel
 from PyQt5.QtWidgets import (
-	QApplication, QProxyStyle, QStyle, QStyleOptionHeader, QTableView,
-	QStyleFactory,
+	QApplication, QProxyStyle, QStyle, QStyleOptionHeader, QStyleOptionViewItem,
+	QTableView, QStyleFactory,
 )
 from unittest import TestCase
 
-from fman.impl.view.header_sort_arrow import SortArrowPosition
+from fman.impl.view.header_sort_arrow import SortArrowPosition, as_header_option
+from PyQt5 import sip
+import ctypes
 
 
 class RecordingStyle(QProxyStyle):
@@ -91,3 +93,60 @@ class HeaderSortArrowTest(TestCase):
 					SortArrowPosition.EDGE, stylesheet
 				)
 				self.assertGreater(arrow.left() + arrow.width(), section_midpoint)
+
+	def _stale_header_option(self):
+		header = QStyleOptionHeader()
+		header.text = 'Name'
+		header.sortIndicator = QStyleOptionHeader.SortUp
+		address = sip.unwrapinstance(header)
+		type_field = ctypes.c_int.from_address(
+			address + ctypes.sizeof(ctypes.c_int)
+		)
+		type_field.value = QStyleOption.SO_ViewItem
+		stale = sip.wrapinstance(address, QStyleOptionViewItem)
+		type_field.value = QStyleOption.SO_Header
+		return header, stale
+
+	def test_as_header_option_recovers_stale_wrapper(self):
+		header, stale = self._stale_header_option()
+		self.assertIs(type(stale), QStyleOptionViewItem)
+		self.assertEqual(stale.type, QStyleOption.SO_Header)
+		actual = as_header_option(stale)
+		self.assertIsInstance(actual, QStyleOptionHeader)
+		self.assertEqual(actual.text, header.text)
+		self.assertEqual(actual.sortIndicator, header.sortIndicator)
+
+	def test_as_header_option_rejects_view_item(self):
+		self.assertIsNone(as_header_option(QStyleOptionViewItem()))
+
+	def test_stale_header_option_paint_hooks_do_not_raise(self):
+		header, stale = self._stale_header_option()
+		view = QTableView()
+		style = ProxyStyle(QStyleFactory.create(QApplication.style().objectName()))
+		style.setParent(view)
+		view.setStyle(style)
+		painter = QPainter()
+		image = QImage(100, 40, QImage.Format_ARGB32)
+		painter.begin(image)
+		try:
+			style.drawPrimitive(QStyle.PE_IndicatorHeaderArrow, stale, painter, view.horizontalHeader())
+			style.drawControl(
+				QStyle.CE_HeaderLabel, stale, painter, view.horizontalHeader()
+			)
+			style.drawControl(QStyle.CE_Header, stale, painter, view.horizontalHeader())
+		finally:
+			painter.end()
+		view.close()
+
+	def test_view_item_header_arrow_falls_through(self):
+		view = QTableView()
+		style = ProxyStyle(QStyleFactory.create(QApplication.style().objectName()))
+		option = QStyleOptionViewItem()
+		painter = QPainter()
+		image = QImage(100, 40, QImage.Format_ARGB32)
+		painter.begin(image)
+		try:
+			style.drawPrimitive(QStyle.PE_IndicatorHeaderArrow, option, painter, view)
+		finally:
+			painter.end()
+		view.close()

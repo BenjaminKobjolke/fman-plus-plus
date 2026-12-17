@@ -17,7 +17,7 @@ from fman.impl.view.single_row_mode import SingleRowMode
 from fman.impl.view.right_button_selection import RightButtonSelection
 from fman.impl.view.drag_range_selection import DragRangeSelection
 from fman.impl.view.header_sort_arrow import HeaderSortArrow, SortArrowPosition, \
-	place_sort_arrow
+	place_sort_arrow, as_header_option
 from PyQt5.QtCore import QEvent, QItemSelection, QItemSelectionModel as QISM, \
 	QRect, Qt, pyqtSignal, QRectF
 from PyQt5.QtGui import QPen, QContextMenuEvent, QKeySequence, QPainter, \
@@ -428,9 +428,15 @@ class ProxyStyle(QProxyStyle):
 
 	def drawPrimitive(self, element, option, painter, widget):
 		if element == QStyle.PE_IndicatorHeaderArrow:
-			option = QStyleOptionHeader(option)
-			option.rect = self._header_sort_arrow.arrow_rect(self, option, widget)
-			super().drawPrimitive(element, option, painter, widget)
+			header_option = as_header_option(option)
+			if header_option is not None:
+				header_option = QStyleOptionHeader(header_option)
+				header_option.rect = self._header_sort_arrow.arrow_rect(
+					self, header_option, widget
+				)
+				super().drawPrimitive(element, header_option, painter, widget)
+			else:
+				super().drawPrimitive(element, option, painter, widget)
 			return
 		if element == QStyle.PE_FrameFocusRect:
 			# Prevent the ugly dotted border around focused elements on Windows:
@@ -484,15 +490,16 @@ class ProxyStyle(QProxyStyle):
 		painter: QPainter,
 		widget: Optional[QWidget] = None
 	) -> None:
+		header_option = as_header_option(option)
 		if element == QStyle.CE_Header and \
-			isinstance(option, QStyleOptionHeader) and \
-			option.sortIndicator != QStyleOptionHeader.None_ and \
+			header_option is not None and \
+			header_option.sortIndicator != QStyleOptionHeader.None_ and \
 			isinstance(widget, QHeaderView) and \
 			widget.orientation() == Qt.Horizontal and \
 			self._header_sort_arrow.position != SortArrowPosition.EDGE:
-			section_option = QStyleOptionHeader(option)
+			section_option = QStyleOptionHeader(header_option)
 			section_option.rect = self._header_sort_arrow.section_option(
-				option, widget
+				header_option, widget
 			).rect
 			label_rect = widget.style().subElementRect(
 				QStyle.SE_HeaderLabel, section_option, widget
@@ -501,7 +508,7 @@ class ProxyStyle(QProxyStyle):
 				QStyle.SE_HeaderArrow, section_option, widget
 			)
 			gap = self.pixelMetric(QStyle.PM_HeaderMargin, option, widget)
-			text_width = widget.fontMetrics().horizontalAdvance(option.text)
+			text_width = widget.fontMetrics().horizontalAdvance(header_option.text)
 			placement = place_sort_arrow(
 				self._header_sort_arrow.position,
 				label_rect,
@@ -524,8 +531,13 @@ class ProxyStyle(QProxyStyle):
 			)
 			return
 		if element == QStyle.CE_HeaderLabel:
-			option = QStyleOptionHeader(option)
-			option.rect = self._header_sort_arrow.label_rect(self, option, widget)
+			header_option = as_header_option(option)
+			if header_option is not None:
+				header_option = QStyleOptionHeader(header_option)
+				header_option.rect = self._header_sort_arrow.label_rect(
+					self, header_option, widget
+				)
+				option = header_option
 		super().drawControl(element, option, painter, widget)
 	def pixelMetric(self, metric, option=None, widget=None):
 		return super().pixelMetric(metric, option, widget) + \

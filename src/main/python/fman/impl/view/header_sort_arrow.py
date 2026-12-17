@@ -5,13 +5,21 @@ keep the arrow beside the text when a column changes width.
 """
 
 from enum import Enum
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
+from PyQt5 import sip
 from PyQt5.QtCore import QRect, Qt
-from PyQt5.QtWidgets import QHeaderView, QStyle, QStyleOptionHeader
+from PyQt5.QtWidgets import QHeaderView, QStyle, QStyleOption, QStyleOptionHeader
 
 
 SORT_ARROW_SETTING = 'sort_arrow_position'
+
+
+def as_header_option(option: QStyleOption) -> Optional[QStyleOptionHeader]:
+	if option.type != QStyleOption.SO_Header:
+		return None
+	# sip can return a stale wrapper of another class for a reused stack address.
+	return sip.wrapinstance(sip.unwrapinstance(option), QStyleOptionHeader)
 
 
 class SortArrowPosition(Enum):
