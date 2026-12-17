@@ -6,7 +6,7 @@ from errno import ENOENT
 from fman import PLATFORM, Task
 from fman.fs import FileSystem, cached
 from fman.impl.util.qt.thread import run_in_main_thread
-from fman.url import as_url, splitscheme, as_os_path, as_human_readable
+from fman.url import as_url, splitscheme, as_os_path, as_human_readable, join
 from os import remove, rmdir
 from os.path import islink, samestat, isabs, normpath, splitdrive
 from pathlib import Path
@@ -57,14 +57,26 @@ class LocalFileSystem(LocalTransfers, FileSystem):
 		os_path = self._url_to_os_path(path)
 		if not self._isabs(os_path):
 			raise filenotfounderror(path)
-		# Use os.listdir(...) instead of Path(...).iterdir() for performance:
-		return os.listdir(os_path)
+		location = as_url(path)
+		names = []
+		with os.scandir(os_path) as entries:
+			for entry in entries:
+				names.append(entry.name)
+				try:
+					stat_result = entry.stat()
+				except OSError:
+					continue
+				child_path = splitscheme(join(location, entry.name))[1]
+				self.cache.put(child_path, 'stat', stat_result)
+		return names
 	def is_dir(self, existing_path):
 		# Like Python's isdir(...) except raises FileNotFoundError if the file
 		# does not exist and OSError if there is another error.
 		return S_ISDIR(self.stat(existing_path).st_mode)
 	@cached
 	def stat(self, path):
+		return self._os_stat(path)
+	def _os_stat(self, path):
 		os_path = self._url_to_os_path(path)
 		if not self._isabs(os_path):
 			raise filenotfounderror(path)
@@ -208,8 +220,8 @@ class LocalFileSystem(LocalTransfers, FileSystem):
 				raise
 		return as_url(path)
 	def samefile(self, path1, path2):
-		s1 = self.stat(path1)
-		s2 = self.stat(path2)
+		s1 = self._os_stat(path1)
+		s2 = self._os_stat(path2)
 		if s1.st_ino and s1.st_dev:
 			return samestat(s1, s2)
 		# samestat(...) above simply compares .st_ino and .st_dev.

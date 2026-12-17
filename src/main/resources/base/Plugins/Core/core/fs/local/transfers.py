@@ -38,12 +38,13 @@ class LocalTransfers:
 			expected_st_dev = {}
 		src_path, dst_path = self._check_transfer_precnds(src_url, dst_url)
 		if use_rename:
-			src_stat = self.stat(src_path)
+			# Cached stats from os.scandir lack device numbers on Windows.
+			src_stat = self._os_stat(src_path)
 			dst_par_path = splitscheme(dirname(dst_url))[1]
 			try:
 				dst_par_dev = expected_st_dev[dst_par_path]
 			except KeyError:
-				dst_par_dev = self.stat(dst_par_path).st_dev
+				dst_par_dev = self._os_stat(dst_par_path).st_dev
 			if src_stat.st_dev == dst_par_dev:
 				task = Task(
 					'Moving ' + basename(src_url), size=1,
@@ -63,7 +64,7 @@ class LocalTransfers:
 			try:
 				expected_st_dev[dst_path] = expected_st_dev[dst_par_path]
 			except KeyError:
-				expected_st_dev[dst_path] = self.stat(dst_par_path).st_dev
+				expected_st_dev[dst_path] = self._os_stat(dst_par_path).st_dev
 			for name in self.iterdir(src_path):
 				try:
 					yield from self._prepare_move(

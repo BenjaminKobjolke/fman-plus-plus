@@ -28,7 +28,7 @@ is described in [WINDOWS_NETWORK_SUPPORT.md](WINDOWS_NETWORK_SUPPORT.md).
 
 ## What keeps it responsive
 
-Four things, all in the GUI thread's path. The numbers are for 37,000 rows.
+Five things, all in the GUI thread's path. The numbers are for 37,000 rows.
 
 ### The vertical header is `Fixed`
 
@@ -88,6 +88,21 @@ later row, in a Python loop: O(n) per call, and 91% of the time when thousands
 of rows were inserted one after the other. An insert or removal now just drops
 the dictionary; `find(...)` rebuilds it the next time someone asks.
 
+### The listing fills the stat cache
+
+`LocalFileSystem.iterdir(...)` uses `os.scandir` and stores each entry's stat
+result in the cache used by the file columns and filters. On Windows 11 with
+Python 3.14, for `C:\Windows\System32` (~5k entries):
+
+| Method | Time |
+|---|---:|
+| `os.listdir` + `os.stat` per entry | 0.58 s |
+| `os.scandir` + `DirEntry.stat()` | 0.006 s |
+
+Windows does not provide usable `st_dev` and `st_ino` values in these cached
+results. `_prepare_move(...)` and `samefile(...)` use `_os_stat(...)` when they
+need those real device and inode numbers.
+
 ## Shell icons are fetched by the worker
 
 On Windows, `QFileIconProvider.icon()` returns a lazy icon. The actual shell
@@ -128,13 +143,6 @@ that every materialized 16 px image matches Qt's lazy icon.
 Not fixed, because none of them blocks the GUI thread for long. Measure before
 changing any of them: `python -m fman.main --profile`.
 
-- **One `os.stat` per entry.** `LocalFileSystem.iterdir(...)` uses
-  `os.listdir`, which throws away the attributes Windows returns while
-  enumerating. Listing the reference folder is 0.14 s; the stats that follow
-  are 2.6 s. `os.scandir` would deliver both in 0.2 s, but on Windows
-  `DirEntry.stat()` reports `st_dev` and `st_ino` as 0, and the cached `stat`
-  feeds the same-device check in `_prepare_move(...)` and `samefile(...)`.
-  Filling the cache from it would silently turn renames into copy + delete.
 - **Every row is loaded in the background**, visible or not. Several seconds of
   worker time, competing with the GUI thread for the interpreter lock.
 - **Every pane reloads when fman becomes the active window** — the stand-in for
@@ -155,10 +163,17 @@ changing any of them: `python -m fman.main --profile`.
 - `src/main/python/fman/impl/model/table.py` — `Rows`, the lazy `_keys`.
 - `src/main/python/fman/impl/model/shell_icons.py` — materializes Windows shell
   icons in the pane worker.
+- `src/main/resources/base/Plugins/Core/core/fs/local/__init__.py` — lists local
+  folders and fills the stat cache.
+- `src/main/resources/base/Plugins/Core/core/fs/local/transfers.py` — uses real
+  device numbers for same-drive move decisions.
 - `tools/profile_directory_phases.py` — measures directory loading and icon
   painting phases.
 
 ## Tests
+
+- `src/main/resources/base/Plugins/Core/core/tests/fs/test_local.py` — stat
+  cache prefill, stat fallbacks, same-file checks and same-drive moves.
 
 ```bash
 powershell -Command "cd 'D:\GIT\BenjaminKobjolke\fman'; cmd /c '.\tools\run_model_tests.bat'"

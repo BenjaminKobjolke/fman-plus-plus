@@ -4,7 +4,7 @@ from fman.url import join, as_url, splitscheme, as_os_path
 from core import LocalFileSystem
 from core.fs.local.transfers import COPY_BUFFER_SIZE
 from pathlib import Path
-from stat import S_IWRITE
+from stat import S_IWRITE, S_ISLNK
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipIf
 from unittest.mock import patch
@@ -39,6 +39,49 @@ class LocalFileSystemTest(TestCase):
 		path = root + 'nonexistent'
 		with self.assertRaises(FileNotFoundError):
 			next(iter(self._fs.iterdir(path)))
+	def test_iterdir_populates_stat_cache(self):
+		with TemporaryDirectory() as tmp_dir:
+			file = Path(tmp_dir, 'file.txt')
+			file.write_text('contents')
+			subfolder = Path(tmp_dir, 'subfolder')
+			subfolder.mkdir()
+			parent_path = _urlpath(tmp_dir)
+			self.assertCountEqual(
+				['file.txt', 'subfolder'], self._fs.iterdir(parent_path)
+			)
+			file_path = _urlpath(file)
+			subfolder_path = _urlpath(subfolder)
+			self.assertIsNotNone(self._fs.cache.get(file_path, 'stat'))
+			self.assertIsNotNone(self._fs.cache.get(subfolder_path, 'stat'))
+			self.assertEqual(os.stat(file).st_size, self._fs.size_bytes(file_path))
+			self.assertTrue(self._fs.is_dir(subfolder_path))
+	def test_iterdir_stat_failure_uses_lazy_fallback(self):
+		with TemporaryDirectory() as tmp_dir:
+			broken_link = Path(tmp_dir, 'broken-link')
+			try:
+				broken_link.symlink_to('missing-target')
+			except (NotImplementedError, OSError) as exc:
+				self.skipTest('Cannot create a symlink: %s' % exc)
+			parent_path = _urlpath(tmp_dir)
+			self.assertEqual(['broken-link'], self._fs.iterdir(parent_path))
+			link_path = _urlpath(broken_link)
+			self.assertTrue(S_ISLNK(self._fs.stat(link_path).st_mode))
+	def test_iterdir_root_cache_paths(self):
+		roots = ['C:'] if PLATFORM == 'Windows' else ['/']
+		class Entry:
+			name = 'child'
+			def stat(self):
+				return os.stat(__file__)
+		for root in roots:
+			with self.subTest(root=root), patch(
+				'core.fs.local.os.scandir'
+			) as scandir:
+				scandir.return_value.__enter__.return_value = [Entry()]
+				self.assertEqual(['child'], self._fs.iterdir(root))
+				child_path = root.rstrip('/') + '/child'
+				self.assertIsNotNone(
+					self._fs.cache.get(child_path, 'stat')
+				)
 	def test_empty_path_does_not_exist(self):
 		self.assertFalse(self._fs.exists(''))
 	def test_relative_paths(self):
@@ -115,6 +158,17 @@ class LocalFileSystemTest(TestCase):
 			self._fs.cache.put(a_path, 'stat', fake_statresult(0, 0))
 			self._fs.cache.put(b_path, 'stat', fake_statresult(0, 0))
 			self.assertFalse(self._fs.samefile(a_path, b_path))
+	def test_samefile_after_listing(self):
+		with TemporaryDirectory() as tmp_dir:
+			a = Path(tmp_dir, 'a')
+			a.touch()
+			b = Path(tmp_dir, 'b')
+			b.touch()
+			self._fs.iterdir(_urlpath(tmp_dir))
+			a_path = _urlpath(a)
+			b_path = _urlpath(b)
+			self.assertTrue(self._fs.samefile(a_path, a_path))
+			self.assertFalse(self._fs.samefile(a_path, b_path))
 	def test_delete_readonly_file(self):
 		with TemporaryDirectory() as tmp_dir:
 			path = Path(tmp_dir, 'file')
@@ -190,6 +244,36 @@ class LocalFileSystemTest(TestCase):
 			self.assertFalse(Path(str(dst) + '.fman-partial').exists())
 	def test_move_file(self):
 		self._test_transfer_file(self._fs.move, deletes_src=True)
+	def test_prepare_move_uses_real_source_device_after_listing(self):
+		with TemporaryDirectory() as tmp_dir:
+			src_parent = Path(tmp_dir, 'src')
+			src_parent.mkdir()
+			src = src_parent / 'file.txt'
+			src.write_text('contents')
+			dst_parent = Path(tmp_dir, 'dst')
+			dst_parent.mkdir()
+			self._fs.iterdir(_urlpath(src_parent))
+			src_url = as_url(src)
+			dst_url = as_url(dst_parent / src.name)
+			tasks = list(self._fs.prepare_move(src_url, dst_url))
+			self.assertEqual(1, len(tasks))
+			self.assertEqual((src_url, dst_url), tasks[0].moved_urls)
+	def test_prepare_move_uses_real_destination_device_after_listing(self):
+		with TemporaryDirectory() as tmp_dir:
+			src_parent = Path(tmp_dir, 'src')
+			src_parent.mkdir()
+			src = src_parent / 'file.txt'
+			src.write_text('contents')
+			dst_grandparent = Path(tmp_dir, 'destination')
+			dst_grandparent.mkdir()
+			dst_parent = dst_grandparent / 'dst'
+			dst_parent.mkdir()
+			self._fs.iterdir(_urlpath(dst_grandparent))
+			src_url = as_url(src)
+			dst_url = as_url(dst_parent / src.name)
+			tasks = list(self._fs.prepare_move(src_url, dst_url))
+			self.assertEqual(1, len(tasks))
+			self.assertEqual((src_url, dst_url), tasks[0].moved_urls)
 	def _test_transfer_file(self, transfer_fn, deletes_src):
 		with TemporaryDirectory() as tmp_dir:
 			src = Path(tmp_dir, 'src')
