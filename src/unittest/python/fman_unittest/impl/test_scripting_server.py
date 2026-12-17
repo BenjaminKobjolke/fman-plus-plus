@@ -311,6 +311,8 @@ class ScriptingServerTest(TestCase):
 			}, self._request_at(base_url, 'GET', '/v1/listing'))
 			self.assertEqual(400, self._request_error_at(
 				base_url, 'GET', '/v1/listing?pane=bad'))
+			self.assertEqual(401, self._request_error_at(
+				base_url, 'GET', '/v1/listing', token=None))
 		finally:
 			server.stop()
 		actions.get_listing_readout.assert_called_once_with(0)
