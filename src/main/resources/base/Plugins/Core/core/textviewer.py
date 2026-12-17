@@ -172,8 +172,7 @@ class PaneTextView(QPlainTextEdit):
 		# file by path after loading it - Save would otherwise write the
 		# buffer back under the old name. Same bookkeeping Save as… does
 		# (core/textviewer_save.py). Marshalled onto the main thread because
-		# the rename itself runs off it (core/viewer_file_ops.py) and rewatch
-		# builds a QFileSystemWatcher.
+		# the rename runs off it (core/viewer_file_ops.py), rewatch builds a QTimer.
 		self._url = new_url
 		self._path = as_human_readable(new_url)
 		show_mounted_location(self._nav.pane._widget, new_url)

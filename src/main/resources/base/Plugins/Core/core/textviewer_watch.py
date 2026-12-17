@@ -10,28 +10,40 @@ from core.textviewer_reload import reload_from_disk, scroll_to_end
 from core.viewer_status import viewer_status
 import os
 
-from PyQt5.QtCore import QFileSystemWatcher
+from PyQt5.QtCore import QTimer
+
+_POLL_INTERVAL_MS = 500
 
 def start_watch(path, on_changed, parent):
 	"""
-	Watches `path` and calls `on_changed()` (no args) whenever it changes.
-	`parent` should be the QObject that owns the watcher's lifetime (e.g. the
-	viewer widget), so the watcher is destroyed automatically when its parent
-	is - no separate teardown needed. Returns the QFileSystemWatcher, or None
-	if path is falsy.
+	Polls `path` and calls `on_changed()` when its modification time or size
+	changes. `parent` owns the timer's lifetime. Returns the started QTimer, or
+	None if path is falsy.
 	"""
 	if not path:
 		return None
-	watcher = QFileSystemWatcher([path], parent)
-	def _handle(_changed_path):
-		# Many editors save via atomic rename (write temp file, rename over
-		# the original), which drops the watched path from Qt's watch list -
-		# re-add it so subsequent saves keep firing.
-		if os.path.exists(path) and path not in watcher.files():
-			watcher.addPath(path)
-		on_changed()
-	watcher.fileChanged.connect(_handle)
-	return watcher
+	try:
+		stat = os.stat(path)
+		last_signature = (stat.st_mtime_ns, stat.st_size)
+	except OSError:
+		last_signature = None
+	timer = QTimer(parent)
+	timer.setInterval(_POLL_INTERVAL_MS)
+	def _poll():
+		nonlocal last_signature
+		try:
+			stat = os.stat(path)
+			signature = (stat.st_mtime_ns, stat.st_size)
+		except OSError:
+			return
+		if last_signature is None:
+			last_signature = signature
+		elif signature != last_signature:
+			last_signature = signature
+			on_changed()
+	timer.timeout.connect(_poll)
+	timer.start()
+	return timer
 
 def toggle_auto_reload(view):
 	if view._watcher is not None and not view._tail:
@@ -68,12 +80,12 @@ def _watch_view(view):
 
 def rewatch(view):
 	"""
-	Re-points an active watcher at view._path, for when the file is renamed
-	under it (core/viewer_file_ops.py) - QFileSystemWatcher watches the path,
-	not the file. A no-op when nothing is being watched.
+	Re-points an active timer at view._path after a rename. A no-op when
+	nothing is being watched.
 	"""
 	if view._watcher is None:
 		return
+	view._watcher.stop()
 	view._watcher.deleteLater()
 	view._watcher = _watch_view(view)
 
@@ -86,6 +98,7 @@ def start_auto_reload(view, tail):
 		scroll_to_end(view)
 
 def stop_auto_reload(view):
+	view._watcher.stop()
 	view._watcher.deleteLater()
 	view._watcher = None
 	view._tail = False
@@ -96,5 +109,5 @@ def on_file_changed(view):
 		viewer_status(view._nav.pane, 'File changed on disk (not reloaded)')
 		return
 	if not os.path.exists(view._path):
-		return  # Transient during an atomic save (temp file not yet renamed).
+		return  # The file may be temporarily missing during replacement.
 	reload_from_disk(view, tail=view._tail)

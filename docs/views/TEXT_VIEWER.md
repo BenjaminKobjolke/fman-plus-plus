@@ -157,8 +157,11 @@ Notes:
   and reports `File no longer editable - now read-only` instead of the plain
   reload confirmation.
 - **Auto-reload** is an opt-in, per-view toggle (*Enable/Disable auto-reload*
-  in the palette): once enabled, the viewer watches the open file on disk and
-  reloads automatically whenever it changes, still preserving scroll
+  in the palette): once enabled, the viewer checks the open file twice a
+  second and reloads automatically when it changes, still preserving scroll
+  position. This also follows files that another program keeps open while
+  writing, including logs flushed by a long-running process, and files deleted
+  and recreated at the same path.
   position. It's session-only — every newly opened file starts with
   auto-reload off, and closing the viewer forgets the setting.
 - **Tail mode** (*Enable/Disable tail mode (follow end)*) is the log-following
@@ -546,12 +549,10 @@ genuinely separate concerns (reading a file vs. the Qt widget vs. zoom):
     and the palette/bindable entries in both modes.
 - `src/main/resources/base/Plugins/Core/core/textviewer_watch.py` — auto-reload
   and tail mode, also split out to stay under the 300-line cap:
-  - `start_watch(path, on_changed, parent)` — wraps `QFileSystemWatcher`,
-    parented to `parent` (the viewer widget) so it's destroyed automatically
-    when the widget is, with no separate teardown path. Re-adds `path` to the
-    watch list on every change, since many editors save via atomic rename
-    (write a temp file, rename over the original), which silently drops Qt's
-    watch on the original path.
+  - `start_watch(path, on_changed, parent)` — starts a `QTimer` parented to
+    `parent` (the viewer widget), polling file modification time and size
+    every 500 ms. Missing files are skipped, so a recreated path is detected
+    on a later tick.
   - `toggle_auto_reload(view)` / `toggle_tail(view)` — the two palette
     actions; each starts/stops watching depending on whether that specific
     mode (plain vs. tail) is already active, so switching from one to the
@@ -559,7 +560,7 @@ genuinely separate concerns (reading a file vs. the Qt widget vs. zoom):
   - `start_auto_reload(view, tail)` / `stop_auto_reload(view)` — the shared
     start/stop logic behind both toggles, plus a status message
     (`Auto-reload on`/`Tail mode on`/`Auto-reload off`).
-  - `on_file_changed(view)` — the `QFileSystemWatcher.fileChanged` handler:
+  - `on_file_changed(view)` — the timer's change handler:
     skips the reload with a status message
     (`File changed on disk (not reloaded)`) if `view` is mid-edit with
     unsaved changes, skips silently if the path doesn't exist yet (transient
@@ -568,7 +569,7 @@ genuinely separate concerns (reading a file vs. the Qt widget vs. zoom):
   - `PaneTextView(QPlainTextEdit)` — the viewer/editor widget. Tracks
     `_editable` (can this file be edited at all) and `_editing` (is it
     currently in edit mode) separately, plus `_watcher` (the active
-    `QFileSystemWatcher`, or `None` when auto-reload is off) and `_tail`
+    `QTimer`, or `None` when auto-reload is off) and `_tail`
     (plain auto-reload vs. tail mode) — both reset per view, so a newly
     opened file always starts with auto-reload off. `keyPressEvent`:
     - `Ctrl+Shift+P` always opens the viewer-scoped palette: `_open_palette`
