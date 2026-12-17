@@ -17,6 +17,41 @@ import os
 
 @skipIf(PLATFORM != 'Windows', 'SMB addresses only exist on Windows')
 class GoToShareTest(TestCase):
+	def test_suggested_server_and_paths_keep_their_url_types(self):
+		command = GoTo(Mock())
+		self.assertEqual('network://srv', command._get_target_location('', r'\\srv'))
+		for path in (r'\\srv\share\a', r'C:\A'):
+			with self.subTest(path=path):
+				self.assertEqual(
+					as_url(path), command._get_target_location('', path)
+				)
+	def test_typed_network_root_opens_network_overview(self):
+		command = GoTo(Mock())
+		for query in (r'\\', '//'):
+			with self.subTest(query=query):
+				self.assertEqual(
+					'network://', command._get_target_location(query, None)
+				)
+	def test_network_root_with_server_opens_without_removing_history(self):
+		visited = {r'\\srv\share': 1}
+		pane = Mock()
+		command = GoTo(pane)
+		with patch.object(command, '_get_visited_paths', return_value=visited), \
+				patch('core.commands.goto.SuggestLocations'), \
+				patch(
+					'core.commands.goto.show_quicksearch',
+					return_value=(r'\\', r'\\srv')
+				), \
+				patch('core.commands.goto.exists', return_value=False) as exists, \
+				patch('core.commands.goto._remove_from_visited_paths') as remove:
+			command()
+		exists.assert_not_called()
+		pane.run_command.assert_called_once_with(
+			'open_directory', {'url': 'network://srv'}
+		)
+		remove.assert_not_called()
+		self.assertEqual({r'\\srv\share': 1}, visited)
+
 	def test_smb_share_and_server_addresses_resolve(self):
 		command = GoTo(Mock())
 		self.assertEqual(

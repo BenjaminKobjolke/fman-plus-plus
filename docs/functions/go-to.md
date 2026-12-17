@@ -45,6 +45,13 @@ are listed (`%SYSTEMDRIVE%` is just `C:` and `%PATH%` is a list, so neither
 shows). Typing a path with a variable in it, such as `%TEMP%\logs`, and
 pressing Enter expands it as before.
 
+### Network servers and shares (Windows)
+
+Type `\\` to list known network servers. Press **`Enter`** on a server to open
+its list of shares. Typing `\\` and pressing **`Enter`** with no server selected
+opens the Network overview. If a server is unreachable, Go To shows an alert
+and keeps that server's history.
+
 If the directory you pick has since been deleted, fman drops it from
 `Visited Paths.json` instead of showing an error, so it stops being suggested.
 

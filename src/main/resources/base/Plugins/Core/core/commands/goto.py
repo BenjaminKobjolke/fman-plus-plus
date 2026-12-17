@@ -71,34 +71,35 @@ class GoTo(DirectoryPaneCommand):
 			if url is None:
 				show_alert(UNKNOWN_SHELL_FOLDER % result[0].strip())
 				return
-			if exists(url):
-				# Use OpenDirectory because it handles errors gracefully:
+			self._open_or_forget(url, visited_paths)
+	def _open_or_forget(self, url, visited_paths):
+		if splitscheme(url)[0] == 'network://' or exists(url):
+			# Use OpenDirectory because it handles errors gracefully:
+			self.pane.run_command('open_directory', {'url': url})
+		elif PLATFORM == 'Windows':
+			from core.commands.network_shares import ShareLogin, log_in_to_share
+			result = log_in_to_share(url)
+			if result == ShareLogin.CONNECTED and exists(url):
 				self.pane.run_command('open_directory', {'url': url})
-			elif PLATFORM == 'Windows':
-				from core.commands.network_shares import ShareLogin, log_in_to_share
-				result = log_in_to_share(url)
-				if result == ShareLogin.CONNECTED and exists(url):
-					self.pane.run_command('open_directory', {'url': url})
-				elif result == ShareLogin.NOT_A_SHARE:
-					path = as_human_readable(url)
-					_remove_from_visited_paths(visited_paths, path)
-			else:
-				path = as_human_readable(url)
-				_remove_from_visited_paths(visited_paths, path)
+			elif result == ShareLogin.NOT_A_SHARE:
+				_remove_from_visited_paths(visited_paths, as_human_readable(url))
+		else:
+			_remove_from_visited_paths(visited_paths, as_human_readable(url))
 	def _get_target_location(self, query, suggested_dir):
 		if suggested_dir:
 			# The suggested_dir is for instance set when the user clicks on it
 			# with the mouse. If set, it always takes precedence. So return it:
-			return as_url(suggested_dir)
+			return _get_share_url(suggested_dir) or as_url(suggested_dir)
 		if PLATFORM == 'Windows':
-			from core.fs.local.windows.shares import parse_share_address
 			from core.known_folders import is_shell_name, resolve_shell_name
+			if query.strip() in (r'\\', '//'):
+				return 'network://'
 			if is_shell_name(query):
 				path = resolve_shell_name(query.rstrip())
 				return as_url(path) if path else None
-			address = parse_share_address(query)
-			if address is not None:
-				return address.as_fman_url()
+			share_url = _get_share_url(query)
+			if share_url:
+				return share_url
 		if '://' in query:
 			return query
 		url = as_url(expandvars(expanduser(query.rstrip())))
@@ -140,13 +141,8 @@ class GoTo(DirectoryPaneCommand):
 				if str(child) in exclude:
 					continue
 				try:
-					if child.is_dir():
-						try:
-							next(iter(child.iterdir()))
-						except StopIteration:
-							pass
-						else:
-							result.add(str(child))
+					if child.is_dir() and any(True for _ in child.iterdir()):
+						result.add(str(child))
 				except OSError:
 					pass
 		if PLATFORM == 'Linux':
@@ -187,15 +183,11 @@ class GoTo(DirectoryPaneCommand):
 				try:
 					if not os.path.isdir(file_path) or islink(file_path):
 						continue
-				except OSError:
-					continue
-				try:
 					stat = os.stat(file_path)
 				except OSError:
-					pass
-				else:
-					already_yielded.add(stat.st_ino)
-					to_visit.append((stat, file_path))
+					continue
+				already_yielded.add(stat.st_ino)
+				to_visit.append((stat, file_path))
 			to_visit.sort(key=lambda tpl: tpl[0].st_mtime)
 
 class GoToListener(DirectoryPaneListener):
@@ -235,6 +227,13 @@ class ClearGoToHistory(ApplicationCommand):
 		# Otherwise GoTo refills the emptied history with its first-run folders:
 		save_setting(SETTINGS_FILE, SEED_DEFAULT_PATHS_KEY, False)
 		show_status_message('Go To history cleared', timeout_secs=3)
+
+def _get_share_url(path):
+	if PLATFORM != 'Windows':
+		return None
+	from core.fs.local.windows.shares import parse_share_address
+	address = parse_share_address(path)
+	return None if address is None else address.as_fman_url()
 
 def _with_well_known_dirs(visited_paths):
 	# Home, Desktop, Documents and Downloads stay suggestable forever, not just
