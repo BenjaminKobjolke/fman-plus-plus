@@ -1,5 +1,6 @@
 """Exercise the Mac release handoff without Apple tools or a release-tool checkout."""
 
+import configparser
 import importlib
 import os
 import platform
@@ -294,6 +295,20 @@ def check_ci_signing():
         assert "stapler" not in calls.read_text()
 
 
+def check_ci_release_destination():
+    """The source tag builds assets for the existing distribution release."""
+    config = configparser.ConfigParser()
+    config.read(ROOT / "tools" / "release_create.ini")
+    release_repo = config["GitHubRelease"]["repo"]
+    workflow = (ROOT / ".github" / "workflows" / "macos.yml").read_text()
+    assert f"RELEASE_REPO: {release_repo}" in workflow
+    assert "tags: ['[0-9]+.[0-9]+.[0-9]+']" in workflow
+    assert "github.ref_type == 'tag'" in workflow
+    assert "GH_TOKEN: ${{ secrets.MACOS_RELEASE_TOKEN }}" in workflow
+    assert 'gh release view "$RELEASE_TAG" --repo "$RELEASE_REPO"' in workflow
+    assert '--clobber --repo "$RELEASE_REPO"' in workflow
+
+
 def check_disk_image():
     """Build a disk image from a stand-in app with the real hdiutil."""
     if sys.platform != "darwin":
@@ -328,5 +343,6 @@ if __name__ == "__main__":
     check_bash_scripts()
     check_ad_hoc_seal()
     check_ci_signing()
+    check_ci_release_destination()
     check_disk_image()
     print("Mac release checks OK")

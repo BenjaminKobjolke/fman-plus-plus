@@ -25,11 +25,12 @@ pull requests. On `macos-15` (arm64) and `macos-15-intel` (x86_64) it:
 These builds are signed ad hoc, so macOS reports them as damaged when downloaded;
 use them for testing only.
 
-When the Windows release tooling publishes a GitHub Release, the workflow builds
-that tag, signs the app with hardened runtime and the entitlements in
+When the Windows release tooling pushes a version tag to the source repository,
+the workflow builds that tag, signs the app with hardened runtime and the entitlements in
 `src/sign/mac/entitlements.plist`, notarizes and staples the app and the disk
-image (`tools/sign_mac_ci.sh`), and uploads both images to that release. To redo
-it for an existing tag, run the workflow by hand and enter the tag.
+image (`tools/sign_mac_ci.sh`), and uploads both images to the existing release in
+`BenjaminKobjolke/fman`. If that release has not been published by the time the
+build completes, run the workflow by hand with the tag after publication.
 
 ### Repository secrets
 
@@ -41,6 +42,7 @@ it for an existing tag, run the workflow by hand and enter the tag.
 | `MACOS_NOTARY_KEY_P8_BASE64` | App Store Connect API key, `.p8`, base64 encoded |
 | `MACOS_NOTARY_KEY_ID` | Key ID of that API key |
 | `MACOS_NOTARY_ISSUER_ID` | Issuer ID of that API key |
+| `MACOS_RELEASE_TOKEN` | Token with Contents write permission in the distribution repository `BenjaminKobjolke/fman` |
 
 Encode a file with `base64 -i file.p12 | pbcopy`. Without these secrets a release
 run stops before uploading: an unsigned image would only show "damaged" to users.

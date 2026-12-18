@@ -4,7 +4,7 @@
 # - Pushes and pull requests: run the test suites, freeze, build the disk
 #   images and smoke-test the frozen app on Apple Silicon and Intel. The
 #   images are kept as workflow artifacts.
-# - Publishing a GitHub Release (done by the Windows release tooling), or
+# - Pushing a version tag (done by the Windows release tooling), or
 #   running this workflow by hand with a tag: the same build at that tag,
 #   signed and notarized, then fman-arm64.dmg and fman-x86_64.dmg are added
 #   to that release.
@@ -22,9 +22,8 @@ name: macOS
 on:
   push:
     branches: [main, 'feat/**']
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
   pull_request:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -35,11 +34,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: macos-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+  group: macos-${{ inputs.tag || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 env:
-  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+  RELEASE_REPO: BenjaminKobjolke/fman
 
 jobs:
   build:
@@ -179,10 +179,8 @@ jobs:
   publish:
     name: Attach to the release
     needs: build
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Refuse unsigned disk images
         if: needs.build.outputs.signed != 'true'
@@ -198,5 +196,8 @@ jobs:
 
       - name: Upload to the release
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$RELEASE_TAG" dmg/fman-arm64.dmg dmg/fman-x86_64.dmg --clobber --repo "$GITHUB_REPOSITORY"
+          GH_TOKEN: ${{ secrets.MACOS_RELEASE_TOKEN }}
+        run: |
+          : "${GH_TOKEN:?Set MACOS_RELEASE_TOKEN with release write access to $RELEASE_REPO}"
+          gh release view "$RELEASE_TAG" --repo "$RELEASE_REPO" >/dev/null
+          gh release upload "$RELEASE_TAG" dmg/fman-arm64.dmg dmg/fman-x86_64.dmg --clobber --repo "$RELEASE_REPO"
