@@ -13,10 +13,13 @@ if [[ -z "$LABEL" ]]; then
 	exit 1
 fi
 
-ASSET="$ROOT_DIR/target/fman.dmg"
+# Every architecture built so far: fman-arm64.dmg and/or fman-x86_64.dmg.
+shopt -s nullglob
+ASSETS=("$ROOT_DIR"/target/fman-*.dmg)
+shopt -u nullglob
 NOTES="$ROOT_DIR/release_notes/$LABEL/en.json"
-if [[ ! -f "$ASSET" ]]; then
-	echo "ERROR: signed disk image not found: $ASSET" >&2
+if [[ ${#ASSETS[@]} -eq 0 ]]; then
+	echo "ERROR: no signed disk image found: $ROOT_DIR/target/fman-<arch>.dmg" >&2
 	exit 1
 fi
 if [[ ! -f "$NOTES" ]]; then
@@ -33,9 +36,8 @@ if [[ ! -d "$RELEASE_TOOL_DIR" ]]; then
 	echo "ERROR: release-tool checkout not found at '$RELEASE_TOOL_DIR'; set RELEASE_TOOL_DIR" >&2
 	exit 1
 fi
-ASSET_PATH=$(cd "$(dirname "$ASSET")" && pwd)/$(basename "$ASSET")
 NOTES_PATH=$(cd "$(dirname "$NOTES")" && pwd)/$(basename "$NOTES")
 cd "$RELEASE_TOOL_DIR"
 # The title mirrors title_format in release_create.ini; keep the two in sync.
-uv run python -m release_tool github-release "$LABEL" "$ASSET_PATH" \
+uv run python -m release_tool github-release "$LABEL" "${ASSETS[@]}" \
 	--repo BenjaminKobjolke/fman --notes-json "$NOTES_PATH" --title "fman++ $LABEL"

@@ -23,8 +23,7 @@ if is_windows():
 	from build_impl.windows import freeze, upload, sign, sign_installer, portable_zip
 	from fbs.builtin_commands import installer
 elif is_mac():
-	from build_impl.mac import freeze, sign, sign_installer, upload
-	from fbs.builtin_commands import installer
+	from build_impl.mac import freeze, installer, sign, sign_installer, upload
 elif is_linux():
 	from fbs.builtin_commands import installer
 	if is_ubuntu() or linux_distribution() == 'Debian GNU/Linux':

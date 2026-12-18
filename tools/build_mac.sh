@@ -12,10 +12,14 @@ if ! TAG_COMMIT=$(git rev-parse "$LABEL^{commit}" 2>/dev/null) || \
 	exit 1
 fi
 
+# The freeze holds the build interpreter's architecture; build_impl/mac.py
+# names the disk image after it.
+ARCH=$("$PYTHON" -c 'import platform; print(platform.machine())')
+DMG="target/fman-$ARCH.dmg"
 rm -f target/release_version.txt
 "$PYTHON" build.py release_build
-if [[ ! -f target/fman.dmg ]]; then
-	echo "ERROR: build reported success but target/fman.dmg is missing." >&2
+if [[ ! -f "$DMG" ]]; then
+	echo "ERROR: build reported success but $DMG is missing." >&2
 	exit 1
 fi
 printf '%s\n' "$LABEL" > target/release_version.txt

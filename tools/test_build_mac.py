@@ -2,6 +2,7 @@
 
 import importlib
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,7 @@ def load_mac_module():
     fbs_freeze.__path__ = []
     fbs_freeze_mac = types.ModuleType("fbs.freeze.mac")
     fbs_freeze_mac.freeze_mac = lambda: None
+    fbs.SETTINGS["display_name"] = "fman++"
     fbs_runtime = types.ModuleType("fbs_runtime")
     fbs_runtime.__path__ = []
     fbs_platform = types.ModuleType("fbs_runtime.platform")
@@ -53,7 +55,9 @@ def check_python_behavior():
     ], {"check": True})], calls
     calls.clear()
     mac.sign_installer()
-    assert calls == [(["tools/sign_mac.sh", "target/fman.dmg"], {"check": True})]
+    dmg = "target/fman-%s.dmg" % platform.machine()
+    assert mac.disk_image_path() == dmg, mac.disk_image_path()
+    assert calls == [(["tools/sign_mac.sh", dmg], {"check": True})], calls
     assert not hasattr(mac, "_run_notarytool")
     assert not hasattr(mac, "_run_codesign")
     assert not hasattr(mac, "_zip_mac")
@@ -156,7 +160,8 @@ def check_bash_scripts():
             "#!/bin/bash\n"
             "if [[ $1 == tools/release/build_number.py ]]; "
             "then echo 1.0.0; exit 0; fi\n"
-            "mkdir -p target; touch target/fman.dmg\n"
+            "if [[ $1 == -c ]]; then echo arm64; exit 0; fi\n"
+            "mkdir -p target; touch target/fman-arm64.dmg\n"
         )
         fake_python.chmod(0o755)
         git = shutil.which("git")
@@ -185,7 +190,66 @@ def check_bash_scripts():
         assert (root / "target/release_version.txt").read_text().strip() == "1.0.0"
 
 
+def check_ad_hoc_seal():
+    """Reseal a bundle that was changed after signing, with the real codesign."""
+    if sys.platform != "darwin":
+        print("ad-hoc seal check skipped (codesign needs macOS)")
+        return
+    from build_impl.mac_seal import seal_ad_hoc
+    with tempfile.TemporaryDirectory(prefix="fman-seal-") as temporary:
+        app = Path(temporary) / "fman.app"
+        (app / "Contents" / "MacOS").mkdir(parents=True)
+        executable = app / "Contents" / "MacOS" / "fman"
+        shutil.copyfile("/usr/bin/true", executable)
+        executable.chmod(0o755)
+        (app / "Contents" / "Info.plist").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>'
+            "<key>CFBundleExecutable</key><string>fman</string>"
+            "<key>CFBundleIdentifier</key><string>test.fman</string></dict></plist>")
+        subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True,
+                       capture_output=True, timeout=60)
+        # As fbs does after PyInstaller has signed:
+        (app / "Contents" / "Info.plist").write_text(
+            (app / "Contents" / "Info.plist").read_text().replace("test.fman", "x.fman"))
+        verify = ["codesign", "--verify", "--deep", "--strict", str(app)]
+        assert subprocess.run(verify, capture_output=True).returncode != 0
+        seal_ad_hoc(str(app))
+        result = subprocess.run(verify, capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+
+
+def check_disk_image():
+    """Build a disk image from a stand-in app with the real hdiutil."""
+    if sys.platform != "darwin":
+        print("disk image check skipped (hdiutil needs macOS)")
+        return
+    from build_impl.mac_dmg import create_disk_image
+    with tempfile.TemporaryDirectory(prefix="fman-dmg-") as temporary:
+        base = Path(temporary)
+        app = base / "fman.app"
+        (app / "Contents" / "MacOS").mkdir(parents=True)
+        (app / "Contents" / "MacOS" / "fman").write_text("app")
+        dmg = base / "out" / "fman-test.dmg"
+        dmg.parent.mkdir()
+        dmg.write_text("stale image from an earlier build")
+        create_disk_image(str(app), str(dmg), "fman++")
+        mount = base / "mount"
+        mount.mkdir()
+        subprocess.run(["hdiutil", "attach", "-readonly", "-nobrowse",
+                        "-mountpoint", str(mount), str(dmg)], check=True,
+                       capture_output=True, timeout=120)
+        try:
+            assert (mount / "fman.app" / "Contents" / "MacOS" / "fman").read_text() == "app"
+            assert os.readlink(mount / "Applications") == "/Applications"
+        finally:
+            subprocess.run(["hdiutil", "detach", str(mount)], check=True,
+                           capture_output=True, timeout=120)
+        assert not list(dmg.parent.glob("*.staging*")), list(dmg.parent.iterdir())
+
+
 if __name__ == "__main__":
     check_python_behavior()
     check_bash_scripts()
+    check_ad_hoc_seal()
+    check_disk_image()
     print("Mac release checks OK")

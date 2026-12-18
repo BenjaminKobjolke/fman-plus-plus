@@ -1,9 +1,12 @@
 from build_impl import copy_release_notes, copy_python_library
-from fbs import path
+from build_impl.mac_dmg import create_disk_image
+from build_impl.mac_seal import seal_ad_hoc
+from fbs import path, SETTINGS
 from fbs.cmdline import command
 from fbs.freeze.mac import freeze_mac
 from os import remove
 from os.path import basename, isdir, isfile, islink, join
+from platform import machine
 from shutil import rmtree, move
 from subprocess import run
 
@@ -39,6 +42,8 @@ def freeze():
 		path('${core_plugin_in_freeze_dir}/bin/mac/7zz'),
 		path('${freeze_dir}/Contents/MacOS')
 	)
+	# Last: every change above breaks PyInstaller's signature.
+	seal_ad_hoc(path('${freeze_dir}'))
 
 def _strip_unused_from_bundle():
 	resources = path('${freeze_dir}/Contents/Resources')
@@ -79,9 +84,20 @@ def sign():
 		path('src/sign/mac/entitlements.plist')
 	)
 
+def disk_image_path():
+	# One image per architecture, named as core/commands/updates.py expects.
+	# The build interpreter's architecture is the one the freeze contains.
+	return path('target/fman-%s.dmg' % machine())
+
+@command
+def installer():
+	create_disk_image(
+		path('${freeze_dir}'), disk_image_path(), SETTINGS['display_name']
+	)
+
 @command
 def sign_installer():
-	_sign_mac(path('target/fman.dmg'))
+	_sign_mac(disk_image_path())
 
 def _sign_mac(file_path, *args):
 	# Signing, notarization and stapling live in release-tool's mac-sign.
