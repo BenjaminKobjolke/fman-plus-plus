@@ -6,7 +6,7 @@ that import can fail (it needs pywin32), so a stand-in command that explains
 the failure takes its place - the command name has to keep existing either
 way, or key bindings pointing at it get dropped as unknown.
 """
-from fman import DirectoryPaneCommand, PLATFORM, links, show_alert
+from fman import APP_NAME, DirectoryPaneCommand, PLATFORM, links, show_alert
 from fman.url import splitscheme
 from subprocess import Popen, DEVNULL, PIPE
 
@@ -15,6 +15,13 @@ if PLATFORM == 'Mac':
 	__all__.append('GetInfo')
 elif PLATFORM == 'Windows':
 	__all__.append('ShowExplorerProperties')
+
+# Finder refuses (-1743) until the user allows fman++ to control it:
+_FINDER_REFUSED = (
+	'%s could not ask Finder to show the information window. Allow %s to '
+	'control Finder in System Settings > Privacy & Security > Automation.'
+	'\n\n%s'
+)
 
 if PLATFORM == 'Mac':
 	class GetInfo(DirectoryPaneCommand):
@@ -39,9 +46,13 @@ if PLATFORM == 'Mac':
 				args = []
 			process = Popen(
 				['osascript', '-'] + args, stdin=PIPE,
-				stdout=DEVNULL, stderr=DEVNULL
+				stdout=DEVNULL, stderr=PIPE
 			)
-			process.communicate(script.encode('ascii'))
+			_, stderr = process.communicate(script.encode('ascii'))
+			if process.returncode:
+				show_alert(_FINDER_REFUSED % (
+					APP_NAME, APP_NAME, stderr.decode('utf-8', 'replace').strip()
+				))
 elif PLATFORM == 'Windows':
 	try:
 		from .explorer_properties import ShowExplorerProperties
