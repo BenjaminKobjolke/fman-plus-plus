@@ -284,7 +284,7 @@ def show_video_viewer(pane, url, focus_view=True):
 	_open_video_view, once libmpv/mpv are confirmed available, marshals
 	onto the main thread to touch Qt widgets.
 	"""
-	if sys.platform == 'win32':
+	if sys.platform in ('win32', 'darwin'):
 		try:
 			ensure_libmpv_on_path()
 		except LibmpvDownloadDeclined:

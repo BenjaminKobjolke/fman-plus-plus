@@ -85,6 +85,16 @@ class VolumeAndMutePersistenceTest(TestCase):
 		self.assertIs(True, get_saved_mute())
 
 class ShowVideoViewerTest(TestCase):
+	def test_mac_prepares_native_library_search_before_importing_mpv(self):
+		mpv = SimpleNamespace()
+		with patch('core.videoviewer.sys.platform', 'darwin'), \
+				patch.dict(sys.modules, {'mpv': mpv}), \
+				patch('core.videoviewer.ensure_libmpv_on_path') as prepare, \
+				patch('core.videoviewer._open_video_view') as open_view:
+			show_video_viewer(None, 'file:///a/b/c.mp4')
+		prepare.assert_called_once_with()
+		open_view.assert_called_once_with(None, 'file:///a/b/c.mp4', mpv, focus_view=True)
+
 	def test_declined_libmpv_download_aborts_silently(self):
 		with patch('core.videoviewer.sys.platform', 'win32'), \
 				patch(
