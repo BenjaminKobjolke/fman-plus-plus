@@ -4,6 +4,7 @@ from core.pane_terminal.keys import SHIFT, clipboard_action, \
 from core.pane_terminal.session import TerminalSession, follow_target
 from core.pane_terminal.snapshot import TerminalSnapshot, limit_snapshot_rows
 from core.settings import SETTINGS_FILE, get_setting
+from core.textviewer_zoom import DECREASE_COMMAND, INCREASE_COMMAND
 from core.viewer_navigation import open_viewer_palette
 from core.viewer_pane_commands import pane_command_actions, pane_command_for
 from fman import DirectoryPane, PLATFORM
@@ -260,11 +261,14 @@ class PaneTerminalView(QWidget):
 		key_event = QtKeyEvent(
 			event.key(), event.modifiers(), event.nativeScanCode()
 		)
-		command = pane_command_for(self._pane, key_event)
+		is_fman_chord = self._is_fman_chord(event)
+		# The terminal shares the pane font size. Other viewers own their zoom.
+		zoom_commands = (INCREASE_COMMAND, DECREASE_COMMAND) if is_fman_chord else ()
+		command = pane_command_for(self._pane, key_event, zoom_commands)
 		if command == 'toggle_terminal_in_pane':
 			self._pane.run_command('toggle_terminal_in_pane')
 			return
-		if self._is_fman_chord(event):
+		if is_fman_chord:
 			# Like the viewers: Cmd+Shift+P opens a palette of the commands
 			# usable in a viewer, such a command's own chord runs it, and any
 			# other chord goes on to the widgets around the terminal.

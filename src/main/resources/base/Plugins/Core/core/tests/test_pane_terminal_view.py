@@ -222,6 +222,16 @@ class PaneTerminalMacShortcutTest(unittest.TestCase):
 		self.assertFalse(event.isAccepted())
 		self.view.session.write.assert_not_called()
 
+	def test_cmd_equals_runs_the_configured_pane_zoom(self):
+		from PyQt5.QtCore import QEvent, Qt
+		event = self._key_event(QEvent.KeyPress, Qt.Key_Equal, Qt.ControlModifier)
+		bindings = [{'keys': ['Cmd+='], 'command': 'increase_pane_font_size'}]
+		self.pane.get_viewer_commands.return_value = []
+		with patch('core.viewer_pane_commands.load_json', return_value=bindings):
+			self.view.keyPressEvent(event)
+		self.pane.run_command.assert_called_once_with('increase_pane_font_size')
+		self.view.session.write.assert_not_called()
+
 	def test_cmd_shift_p_opens_the_viewer_palette(self):
 		from PyQt5.QtCore import QEvent, Qt
 		event = self._key_event(
