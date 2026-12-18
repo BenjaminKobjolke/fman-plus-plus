@@ -14,6 +14,10 @@ from os.path import dirname
 from subprocess import run, PIPE
 
 import fbs.cmdline
+from build_impl import pyinstaller_environment
+import fbs.freeze
+
+pyinstaller_environment.install(fbs.freeze)
 
 if is_windows():
 	from build_impl.windows import freeze, upload, sign, sign_installer, portable_zip
