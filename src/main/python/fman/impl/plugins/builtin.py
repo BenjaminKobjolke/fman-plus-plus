@@ -10,7 +10,7 @@ from fman.impl.util import filenotfounderror
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.localization_keys import ERROR_REPORTS_ON, ERROR_REPORTS_OFF, \
 	USAGE_METRICS_ON, USAGE_METRICS_OFF
-from fbs_runtime.platform import is_mac
+from fbs_runtime.platform import is_mac, is_windows
 from PyQt5.QtCore import Qt
 
 NO_MINIMIZED_TOOL_WINDOWS = 'No minimized tool windows.'
@@ -211,6 +211,9 @@ class BuiltinPlugin(Plugin):
 
 		class ToggleFmanInPath(ApplicationCommand):
 			aliases = ('Toggle fman command in PATH',)
+			def is_visible(self):
+				# Only Windows has it (docs/FMAN_IN_PATH.md).
+				return is_windows()
 			def __call__(self):
 				self.window._widget.show_status_message(toggle_fman_in_path())
 

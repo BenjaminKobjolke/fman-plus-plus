@@ -214,6 +214,14 @@ class BuiltinPaneStatusCommandsTest(TestCase):
 		)()
 		self.assertEqual(1, dialog.minimize_count)
 
+	def test_fman_in_path_toggle_is_offered_only_on_windows(self):
+		command = self._application_commands()['ToggleFmanInPath']
+		for windows in (True, False):
+			with self.subTest(windows=windows), patch(
+				'fman.impl.plugins.builtin.is_windows', return_value=windows
+			):
+				self.assertEqual(windows, command(MagicMock()).is_visible())
+
 	def _application_commands(
 		self, tray=None, window_chrome=None, get_global_hotkey=None
 	):
