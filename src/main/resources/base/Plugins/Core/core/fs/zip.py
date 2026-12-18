@@ -764,6 +764,8 @@ class Run7ZipViaPty:
 			if env is not None:
 				os.environ = env
 			os.execlp(argv[0], *argv)
+		# Else a pane terminal's shell started meanwhile holds it open.
+		os.set_inheritable(master_fd, False)
 		return pid, master_fd
 
 class Popen7ZipWindowsWithProgress(Popen7ZipWindows):

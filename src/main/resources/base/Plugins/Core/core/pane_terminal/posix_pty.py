@@ -8,6 +8,7 @@ from typing import Optional
 import errno
 import fcntl
 import os
+import queue
 import select
 import signal
 import struct
@@ -29,36 +30,48 @@ class PseudoConsole:
 		self._closed = False
 		self._lock = threading.Lock()
 		self._exit_status = None
+		self._pending = queue.Queue()
 		error_read, error_write = os.pipe()
 		os.set_inheritable(error_write, False)
-		env = dict(os.environ, TERM='xterm-256color')
-		env.pop('TERM_PROGRAM', None)
+		env = _shell_environment()
 		pid, self._fd = pty.fork()
 		if pid == pty.CHILD:
 			# Only the exec below may run here: this is a copy of fman, and
 			# returning would run its other threads' code in the child.
+			step = b'chdir'
 			try:
 				os.close(error_read)
 				if cwd is not None:
 					os.chdir(cwd)
 				_set_size(0, cols, rows)
+				step = b'exec'
 				os.execvpe(argv[0], argv, env)
 			except OSError as e:
-				os.write(error_write, str(e.errno or errno.ENOEXEC).encode())
+				code = str(e.errno or errno.ENOEXEC).encode()
+				os.write(error_write, step + b':' + code)
 			finally:
 				os._exit(127)
 		self._pid = pid
 		os.close(error_write)
-		# Empty means exec succeeded and closed the pipe; else the errno.
+		# Empty means exec succeeded and closed the pipe; else step:errno.
 		with os.fdopen(error_read, 'rb') as reader:
 			failure = reader.read()
 		if failure:
 			self.wait(1000)
 			os.close(self._fd)
 			self._closed = True
-			code = int(failure)
-			raise OSError(code, os.strerror(code), argv[0])
+			step, code = failure.split(b':')
+			code = int(code)
+			raise OSError(
+				code, os.strerror(code), cwd if step == b'chdir' else argv[0]
+			)
+		# Not inherited, or every later shell (and 7-Zip) holds this one's
+		# terminal open and can type into it.
+		os.set_inheritable(self._fd, False)
+		# Writes must never wait for the shell: they come from the GUI thread.
+		os.set_blocking(self._fd, False)
 		_set_size(self._fd, cols, rows)
+		threading.Thread(target=self._write_pending, daemon=True).start()
 
 	@property
 	def pid(self) -> int:
@@ -78,6 +91,8 @@ class PseudoConsole:
 					continue
 				try:
 					return os.read(self._fd, n)
+				except BlockingIOError:
+					continue
 				except OSError as e:
 					# macOS and Linux report a hung-up terminal as EIO.
 					if e.errno in (errno.EIO, errno.EBADF):
@@ -85,12 +100,37 @@ class PseudoConsole:
 					raise
 
 	def write(self, data: bytes) -> None:
-		with self._lock:
-			if self._closed:
-				raise OSError(errno.EBADF, 'The terminal is closed')
-			view = memoryview(data)
+		"""
+		Queue data for the shell and return at once. A large paste fills the
+		terminal's input queue and the echo its output; waiting for that in
+		the GUI thread, which also holds up the reader, froze fman.
+		"""
+		if self._closed:
+			raise OSError(errno.EBADF, 'The terminal is closed')
+		self._pending.put(bytes(data))
+
+	def _write_pending(self) -> None:
+		while True:
+			data = self._pending.get()
+			view = memoryview(data) if data is not None else None
 			while view:
-				view = view[os.write(self._fd, view):]
+				try:
+					ready = select.select([], [self._fd], [], _POLL_SECONDS)[1]
+				except (OSError, ValueError):
+					return
+				with self._lock:
+					if self._closed:
+						return
+					if not ready:
+						continue
+					try:
+						view = view[os.write(self._fd, view):]
+					except BlockingIOError:
+						continue
+					except OSError:
+						return
+			if data is None:
+				return
 
 	def resize(self, cols: int, rows: int) -> None:
 		with self._lock:
@@ -120,6 +160,7 @@ class PseudoConsole:
 				return
 			self._closed = True
 			os.close(self._fd)
+		self._pending.put(None)
 		# Closing hangs up the terminal, which ends the shell (SIGHUP). Reap
 		# it then, or every closed terminal leaves a zombie behind.
 		if not self._poll():
@@ -141,6 +182,18 @@ class PseudoConsole:
 				return False
 			self._exit_status = status
 		return True
+
+
+def _shell_environment() -> dict:
+	# A frozen fman runs with PyInstaller's _PYI_* variables set; another
+	# PyInstaller app started from the shell would read them as its own.
+	env = {
+		key: value for key, value in os.environ.items()
+		if not key.startswith('_PYI_')
+	}
+	env['TERM'] = 'xterm-256color'
+	env.pop('TERM_PROGRAM', None)
+	return env
 
 
 def _set_size(fd: int, cols: int, rows: int) -> None:

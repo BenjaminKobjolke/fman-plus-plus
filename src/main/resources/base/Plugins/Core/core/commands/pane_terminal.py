@@ -37,10 +37,18 @@ if PLATFORM in ('Windows', 'Mac'):
 			if view_data is None:
 				return
 			_widget, bg, fg = view_data
-			view = PaneTerminalView(
-				pane, url, bg, fg, lambda: pane.unmount_widget(),
-				current_font_size(PANE_FONT_SIZE_KEY, lambda: pane_font(pane)),
-			)
+			try:
+				view = PaneTerminalView(
+					pane, url, bg, fg, lambda: pane.unmount_widget(),
+					current_font_size(
+						PANE_FONT_SIZE_KEY, lambda: pane_font(pane)
+					),
+				)
+			except OSError as error:
+				# Such as a $SHELL that no longer exists, or a folder that
+				# vanished: the user can fix it, so it is not a crash report.
+				show_alert('Could not start the terminal: %s' % error)
+				return
 			pane.mount_widget(view)
 
 	__all__.append('ToggleTerminalInPane')

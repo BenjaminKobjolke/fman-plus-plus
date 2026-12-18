@@ -57,7 +57,11 @@ def posix_shell_command(
 	The user's shell as a login shell, so its profile sets PATH even when
 	fman was started from the Finder, which passes a minimal one.
 	"""
-	shell = environ.get('SHELL') or _account_shell() or '/bin/sh'
+	candidates = (environ.get('SHELL'), _account_shell())
+	shell = next(
+		(path for path in candidates if path and os.access(path, os.X_OK)),
+		'/bin/sh'
+	)
 	return [shell, '-l'], dir_path
 
 

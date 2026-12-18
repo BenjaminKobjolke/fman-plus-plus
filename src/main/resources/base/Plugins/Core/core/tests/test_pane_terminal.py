@@ -153,6 +153,13 @@ class PosixShellCommandTest(unittest.TestCase):
 			argv, _cwd = session.posix_shell_command('/tmp', {})
 		self.assertEqual(['/bin/bash', '-l'], argv)
 
+	def test_skips_a_shell_that_cannot_run(self):
+		with patch('core.pane_terminal.session._account_shell', return_value='/bin/sh'):
+			argv, _cwd = session.posix_shell_command(
+				'/tmp', {'SHELL': '/nonexistent/zsh'}
+			)
+		self.assertEqual(['/bin/sh', '-l'], argv)
+
 	def test_falls_back_to_sh_without_any_shell(self):
 		with patch('core.pane_terminal.session._account_shell', return_value=''):
 			argv, _cwd = session.posix_shell_command('/tmp', {})

@@ -122,6 +122,57 @@ class PosixPseudoConsoleTest(TestCase):
 			time.sleep(0.02)
 		self.fail('Process %d was not reaped.' % pid)
 
+	def test_large_write_does_not_block_the_caller(self):
+		# A paste of many lines while the session's reader thread drains the
+		# output, as in the pane: once the input queue and the echo fill up,
+		# a writer holding the reader's lock deadlocked the GUI thread.
+		import threading
+		console = self._start('cat')
+		received = []
+		def drain():
+			while True:
+				chunk = console.read(4096)
+				if not chunk:
+					return
+				received.append(len(chunk))
+		threading.Thread(target=drain, daemon=True).start()
+		start = time.monotonic()
+		console.write((b'x' * 200 + b'\n') * 2000)
+		self.assertLess(time.monotonic() - start, 1)
+		deadline = time.monotonic() + 5
+		while sum(received) < 10000 and time.monotonic() < deadline:
+			time.sleep(0.05)
+		self.assertGreater(sum(received), 10000)
+
+	def test_large_write_reaches_a_reading_program(self):
+		console = self._start('wc -c')
+		data = (b'y' * 199 + b'\n') * 500
+		console.write(data)
+		console.write(b'\x04')
+		self.assertIn(b'100000', _read_until(console, b'100000', timeout=10))
+
+	def test_write_after_close_raises(self):
+		console = self._start('sleep 10')
+		console.close()
+		with self.assertRaises(OSError):
+			console.write(b'x')
+
+	def test_master_is_not_inherited_by_later_programs(self):
+		console = self._start('sleep 10')
+		self.assertFalse(os.get_inheritable(console._fd))
+
+	def test_frozen_app_environment_does_not_reach_the_shell(self):
+		os.environ['_PYI_ARCHIVE_FILE'] = '/Applications/fman.app'
+		self.addCleanup(os.environ.pop, '_PYI_ARCHIVE_FILE', None)
+		console = self._start('echo "pyi:${_PYI_ARCHIVE_FILE}:end"')
+		self.assertIn(b'pyi::end', _read_until(console, b':end'))
+
+	def test_missing_folder_is_named_in_the_error(self):
+		missing = os.path.join(self.cwd, 'gone')
+		with self.assertRaises(FileNotFoundError) as context:
+			PseudoConsole(['/bin/sh'], missing, 80, 24)
+		self.assertEqual(missing, context.exception.filename)
+
 	def test_missing_program_raises(self):
 		with self.assertRaises(OSError):
 			PseudoConsole(['/no/such/shell'], self.cwd, 80, 24)
