@@ -4,6 +4,8 @@ __pycache__/
 cache/
 venv/
 target/
+# Stray frozen-bundle copy from a validation build; preserved builds live in target/validation/
+/app/
 .DS_Store
 coding-rules.json
 tools/analyze_code_config.bat
