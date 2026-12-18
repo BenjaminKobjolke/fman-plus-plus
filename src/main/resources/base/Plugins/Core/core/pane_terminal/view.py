@@ -4,7 +4,8 @@ from core.pane_terminal.keys import SHIFT, clipboard_action, \
 from core.pane_terminal.session import TerminalSession, follow_target
 from core.pane_terminal.snapshot import TerminalSnapshot, limit_snapshot_rows
 from core.settings import SETTINGS_FILE, get_setting
-from core.viewer_pane_commands import pane_command_for
+from core.viewer_navigation import open_viewer_palette
+from core.viewer_pane_commands import pane_command_actions, pane_command_for
 from fman import DirectoryPane, PLATFORM
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.util.qt.key_event import QtKeyEvent
@@ -228,9 +229,24 @@ class PaneTerminalView(QWidget):
 
 	def event(self, event: QEvent) -> bool:
 		if event.type() == QEvent.ShortcutOverride:
+			if self._is_fman_chord(event):
+				# Not claimed, so app shortcuts such as Cmd+Q still work.
+				return super().event(event)
 			event.accept()
 			return True
 		return super().event(event)
+
+	@staticmethod
+	def _is_fman_chord(event: QKeyEvent) -> bool:
+		"""
+		A macOS Cmd chord other than copy and paste: the shell never sees
+		Cmd (terminal_modifiers), so it belongs to fman.
+		"""
+		if PLATFORM != 'Mac':
+			return False
+		modifiers = int(event.modifiers())
+		return terminal_modifiers(modifiers, True) is None and \
+			clipboard_action(event.key(), modifiers, True) is None
 
 	def focusNextPrevChild(self, _next: bool) -> bool:
 		return False
@@ -239,8 +255,23 @@ class PaneTerminalView(QWidget):
 		key_event = QtKeyEvent(
 			event.key(), event.modifiers(), event.nativeScanCode()
 		)
-		if pane_command_for(self._pane, key_event) == 'toggle_terminal_in_pane':
+		command = pane_command_for(self._pane, key_event)
+		if command == 'toggle_terminal_in_pane':
 			self._pane.run_command('toggle_terminal_in_pane')
+			return
+		if self._is_fman_chord(event):
+			# Like the viewers: Cmd+Shift+P opens a palette of the commands
+			# usable in a viewer, such a command's own chord runs it, and any
+			# other chord goes on to the widgets around the terminal.
+			if event.key() == Qt.Key_P and \
+					event.modifiers() & Qt.ShiftModifier:
+				open_viewer_palette(lambda: pane_command_actions(
+					self._pane, self._pane.run_command
+				))
+			elif command is None:
+				event.ignore()
+			else:
+				self._pane.run_command(command)
 			return
 		modifiers = int(event.modifiers())
 		mac = PLATFORM == 'Mac'

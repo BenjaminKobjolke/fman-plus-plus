@@ -17,7 +17,10 @@ The terminal accepts normal shell input, including navigation, function and
 modifier keys. Use **Ctrl+Shift+C** and **Ctrl+Shift+V** to copy and paste text
 (**Cmd+C** and **Cmd+V** on macOS). On macOS, the Control key sends control
 characters such as Control+C, Option types the character it shows on your
-keyboard layout, and other Cmd shortcuts are not passed to the shell.
+keyboard layout, and Cmd shortcuts stay with fman: **Cmd+Shift+P** opens the
+palette of commands usable in a viewer (as in the text and image viewers), a
+key bound to one of those runs it, and app shortcuts such as Cmd+Q keep
+working.
 When the shell enables bracketed paste, pasted text is wrapped in the terminal's
 bracketed-paste markers. Use **Shift+Page Up**, **Shift+Page Down**, or the mouse
 wheel to scroll through terminal history. Drag with the left mouse button to

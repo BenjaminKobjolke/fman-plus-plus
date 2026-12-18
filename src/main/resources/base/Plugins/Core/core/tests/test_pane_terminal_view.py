@@ -147,6 +147,11 @@ class PaneTerminalFontSizeTest(unittest.TestCase):
 
 class ApplyPaneFontSizeToTerminalTest(unittest.TestCase):
 
+	@classmethod
+	def setUpClass(cls):
+		# _apply_pane_font_size runs in the main thread, which needs one.
+		cls.app = QApplication.instance() or QApplication([])
+
 	def setUp(self):
 		previous = pane_view._base_pane_font_size
 		self.addCleanup(setattr, pane_view, '_base_pane_font_size', previous)
@@ -162,3 +167,72 @@ class ApplyPaneFontSizeToTerminalTest(unittest.TestCase):
 	def test_reset_returns_terminal_to_theme_size(self):
 		pane_view._apply_pane_font_size(self.pane, None)
 		self.terminal.set_font_size.assert_called_once_with(9)
+
+
+class PaneTerminalMacShortcutTest(unittest.TestCase):
+	# On macOS, Cmd chords belong to fman, not to the shell.
+
+	@classmethod
+	def setUpClass(cls):
+		cls.app = QApplication.instance() or QApplication([])
+
+	def setUp(self):
+		patcher = patch('core.pane_terminal.view.PLATFORM', 'Mac')
+		patcher.start()
+		self.addCleanup(patcher.stop)
+		self.pane = Mock()
+		with patch('core.pane_terminal.view.TerminalSession'):
+			self.view = PaneTerminalView(
+				self.pane, 'file:///tmp', '#101010', '#eeeeee', lambda: None
+			)
+
+	def _key_event(self, kind, key, modifiers):
+		from PyQt5.QtGui import QKeyEvent
+		return QKeyEvent(kind, key, modifiers, '')
+
+	def test_cmd_chord_is_not_claimed_from_shortcuts(self):
+		from PyQt5.QtCore import QEvent, Qt
+		event = self._key_event(QEvent.ShortcutOverride, Qt.Key_Q, Qt.ControlModifier)
+		event.ignore()
+		self.view.event(event)
+		self.assertFalse(event.isAccepted())
+
+	def test_control_chord_stays_with_the_shell(self):
+		from PyQt5.QtCore import QEvent, Qt
+		event = self._key_event(QEvent.ShortcutOverride, Qt.Key_C, Qt.MetaModifier)
+		event.ignore()
+		self.view.event(event)
+		self.assertTrue(event.isAccepted())
+
+	def test_cmd_chord_runs_its_pane_command(self):
+		from PyQt5.QtCore import QEvent, Qt
+		event = self._key_event(QEvent.KeyPress, Qt.Key_P, Qt.ControlModifier)
+		with patch('core.pane_terminal.view.pane_command_for',
+				return_value='show_console'):
+			self.view.keyPressEvent(event)
+		self.pane.run_command.assert_called_once_with('show_console')
+		self.view.session.write.assert_not_called()
+
+	def test_unbound_cmd_chord_is_passed_on_not_typed(self):
+		from PyQt5.QtCore import QEvent, Qt
+		event = self._key_event(QEvent.KeyPress, Qt.Key_K, Qt.ControlModifier)
+		event.accept()
+		with patch('core.pane_terminal.view.pane_command_for', return_value=None):
+			self.view.keyPressEvent(event)
+		self.assertFalse(event.isAccepted())
+		self.view.session.write.assert_not_called()
+
+	def test_cmd_shift_p_opens_the_viewer_palette(self):
+		from PyQt5.QtCore import QEvent, Qt
+		event = self._key_event(
+			QEvent.KeyPress, Qt.Key_P, Qt.ControlModifier | Qt.ShiftModifier
+		)
+		with patch('core.pane_terminal.view.pane_command_for', return_value=None), \
+				patch('core.pane_terminal.view.open_viewer_palette') as palette, \
+				patch('core.pane_terminal.view.pane_command_actions',
+					return_value=['action']) as actions:
+			self.view.keyPressEvent(event)
+			get_actions = palette.call_args.args[0]
+			self.assertEqual(['action'], get_actions())
+		actions.assert_called_once_with(self.pane, self.pane.run_command)
+		self.view.session.write.assert_not_called()
