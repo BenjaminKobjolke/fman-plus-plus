@@ -30,7 +30,7 @@
       "test": "green"
     },
     "tools\\run_core_tests.bat": {
-      "test": "failed"
+      "test": "green"
     },
     "tools\\run_robocopy_tests.bat": {
       "test": "green"
@@ -183,12 +183,5 @@
     "src/installer/**",
     "src/repo/**",
     "src/sign/**"
-  ],
-  "analysis_command_failing_tests": {
-    "tools\\run_core_tests.bat": [
-      "core.tests.test_pane_terminal.PosixShellCommandTest.test_falls_back_to_the_account_shell",
-      "core.tests.test_pane_terminal.PosixShellCommandTest.test_runs_the_users_shell_as_a_login_shell_in_the_folder",
-      "core.tests.test_pane_terminal_view.PaneTerminalMacShortcutTest.test_cmd_equals_runs_the_configured_pane_zoom"
-    ]
-  }
+  ]
 }
