@@ -1,4 +1,5 @@
 """Command for enabling or disabling the read-only replacement question."""
+from core.commands.util import WindowsOnly
 from core.read_only_overwrite import is_enabled, SETTING_KEY
 from core.settings import save_setting, SETTINGS_FILE
 from fman import ApplicationCommand, show_status_message
@@ -7,7 +8,7 @@ from fman import ApplicationCommand, show_status_message
 __all__ = ['ToggleReadOnlyReplaceQuestion']
 
 
-class ToggleReadOnlyReplaceQuestion(ApplicationCommand):
+class ToggleReadOnlyReplaceQuestion(WindowsOnly, ApplicationCommand):
 	aliases = ('Toggle read-only replace question',)
 
 	def __call__(self):

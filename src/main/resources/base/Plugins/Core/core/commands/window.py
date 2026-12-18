@@ -5,7 +5,7 @@ navigation, so `_format_window_title` is a pure string builder kept apart from
 the Qt access around it. The icon toggles write settings the engine owns
 (`fman.impl.model.icon_provider`) and then reload the panes to redraw.
 """
-from core.commands.util import is_file_url
+from core.commands.util import is_file_url, WindowsOnly
 from core.panes import reload_panes
 from core.settings import get_setting, save_setting
 from fman import APP_NAME, ApplicationCommand, DirectoryPaneListener, \
@@ -83,7 +83,7 @@ class CenterWindow(ApplicationCommand):
 def _is_showing_icons(key):
 	return get_setting(ICON_SETTINGS_FILE, key, False)
 
-class _ToggleIconSetting(ApplicationCommand):
+class _ToggleIconSetting(WindowsOnly, ApplicationCommand):
 
 	# Underscore-prefixed so `from .window import *` skips it: the plugin
 	# loader registers every class reachable from `core`, and a base class

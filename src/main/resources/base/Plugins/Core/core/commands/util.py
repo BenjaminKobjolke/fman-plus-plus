@@ -30,6 +30,14 @@ SHORTCUT_SUFFIX = '.lnk'
 if PLATFORM == 'Windows':
 	import winreg
 
+class WindowsOnly:
+	"""
+	Mixin for a command whose feature exists only on Windows, so the
+	palette elsewhere does not list a switch that changes nothing.
+	"""
+	def is_visible(self):
+		return PLATFORM == 'Windows'
+
 # Where Explorer records the current location of the per-user folders. The
 # sibling key 'User Shell Folders' holds the same paths unexpanded
 # (%USERPROFILE% and friends); this one is already resolved, so no
