@@ -2,6 +2,13 @@ from core.commands.window import _format_window_title
 from unittest import TestCase
 from unittest.mock import patch
 
+class MinimizeAliasTest(TestCase):
+	def test_uses_the_platform_window_terminology(self):
+		from core.commands.window import Minimize
+		from fman import PLATFORM
+		expected = 'Minimize' if PLATFORM == 'Mac' else 'Minimize to taskbar'
+		self.assertEqual((expected,), Minimize(None).aliases)
+
 class FormatWindowTitleTest(TestCase):
 	def test_no_paths(self):
 		self.assertEqual('fman++', _format_window_title([]))
