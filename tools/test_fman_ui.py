@@ -10,6 +10,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src' / 'main' / 'python'))
 import test_fman_ui_session_reaper
+import test_fman_ui_session_staleness
 import test_fman_ui_fixtures
 import test_fman_ui_generated_fixtures
 import test_fman_ui_network_share
@@ -206,6 +207,8 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_recycle_cleanup.RecycleCleanupTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_session_reaper.SessionReaperTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_session_staleness.SessionStalenessTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_fixtures.FixturesTest))
 	tests.addTests(loader.loadTestsFromTestCase(
