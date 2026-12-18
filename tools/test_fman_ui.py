@@ -55,7 +55,19 @@ class FmanUiRootTest(TestCase):
 		with patch.dict(os.environ), \
 			patch.object(tempfile, 'gettempdir', return_value='system-temp'):
 			os.environ.pop('TEMP', None)
-			self.assertEqual(Path('system-temp') / 'fman-ui', fman_ui._root())
+			self.assertEqual(
+				(Path('system-temp') / 'fman-ui').resolve(), fman_ui._root())
+
+	def test_resolves_a_symlinked_temp_directory(self):
+		# macOS's $TMPDIR is under /var, a link to /private/var, and fman
+		# reports the resolved folders the driver opened.
+		with tempfile.TemporaryDirectory() as temporary:
+			real = Path(temporary).resolve() / 'real'
+			real.mkdir()
+			link = Path(temporary) / 'link'
+			link.symlink_to(real, target_is_directory=True)
+			with patch.dict(os.environ, {'TEMP': str(link)}):
+				self.assertEqual(real / 'fman-ui', fman_ui._root())
 
 
 class FmanUiParserTest(TestCase):

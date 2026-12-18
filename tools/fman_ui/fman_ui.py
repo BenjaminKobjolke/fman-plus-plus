@@ -47,7 +47,8 @@ WINDOW_SIZE = {'width': 1280, 'height': 800}
 
 
 def _root():
-	return Path(os.environ.get('TEMP') or tempfile.gettempdir()) / 'fman-ui'
+	# Resolved, so session paths match the canonical folders fman reports.
+	return (Path(os.environ.get('TEMP') or tempfile.gettempdir()) / 'fman-ui').resolve()
 
 
 def _driver_python():
