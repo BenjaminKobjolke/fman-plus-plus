@@ -263,8 +263,12 @@ class PaneTerminalView(QWidget):
 		)
 		is_fman_chord = self._is_fman_chord(event)
 		# The terminal shares the pane font size. Other viewers own their zoom.
-		zoom_commands = (INCREASE_COMMAND, DECREASE_COMMAND) if is_fman_chord else ()
-		command = pane_command_for(self._pane, key_event, zoom_commands)
+		if is_fman_chord:
+			command = pane_command_for(
+				self._pane, key_event, (INCREASE_COMMAND, DECREASE_COMMAND)
+			)
+		else:
+			command = pane_command_for(self._pane, key_event)
 		if command == 'toggle_terminal_in_pane':
 			self._pane.run_command('toggle_terminal_in_pane')
 			return
