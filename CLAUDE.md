@@ -106,6 +106,10 @@ to every choice that is genuinely open.
 
 ## Testing
 
+On macOS, use the shell equivalents of the `.bat` runners (`tools/run_tests.sh`,
+`tools/run_core_tests.sh`, `tools/run_zip_tests.sh`, `tools/fman_ui.sh`); see
+`docs/CREATE_NEW_RELEASE_MAC.md`.
+
 After touching `themes.py`, `theme.py`, `background.py`, `glass.py`,
 `theme_files.py`, `theme_guide.py` or `src/main/resources/base/ThemeGuide/**`,
 run `tools\run_theme_tests.bat`.
