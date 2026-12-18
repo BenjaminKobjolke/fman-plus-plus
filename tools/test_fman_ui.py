@@ -23,6 +23,7 @@ import test_fman_ui_command_errors
 import test_fman_ui_command_error_recording
 import test_fman_ui_recording_launch
 import test_fman_ui_startup_prompts
+import test_fman_ui_startup_fixtures
 import test_fman_ui_restart
 import test_fman_ui_build_info
 import test_fman_ui_guards
@@ -169,6 +170,8 @@ class FmanUiParserTest(TestCase):
 			with patch.object(fman_ui, 'detached_popen') as popen, \
 				patch.object(fman_ui, '_wait_for_state', return_value={}), \
 				patch.object(fman_ui, 'read_startup_prompts', return_value={}), \
+				patch.object(fman_ui, 'wait_for_fixtures',
+					side_effect=lambda session, state, *args: state), \
 				patch.object(fman_ui, '_api', return_value={}), \
 				patch.object(fman_ui, 'process_start_time', return_value=1), \
 				patch.object(fman_ui, 'fman_process_identity', return_value=None):
@@ -233,6 +236,8 @@ def load_tests(loader, tests, pattern):
 		test_fman_ui_recording_launch.RecordingLaunchTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_startup_prompts.StartupPromptsTest))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_fman_ui_startup_fixtures.StartupFixturesTest))
 	tests.addTests(loader.loadTestsFromTestCase(
 		test_fman_ui_restart.FmanUiRestartTest))
 	tests.addTests(loader.loadTestsFromTestCase(

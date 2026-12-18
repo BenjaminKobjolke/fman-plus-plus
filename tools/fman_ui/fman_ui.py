@@ -40,6 +40,7 @@ from session_reaper import (
 )
 from session_api import api as _api, reserve_port as _reserve_port
 from startup_prompts import read_startup_prompts
+from startup_fixtures import wait_for_fixtures
 from installer_session import run_installer
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 WINDOW_SIZE = {'width': 1280, 'height': 800}
@@ -110,8 +111,7 @@ def _start_fman(session, session_root, open_launch_folders=True):
 			command.extend([session['left'], session['right']])
 		command.extend(recording_launch.demo_arguments(session))
 		process = detached_popen(
-			command,
-			cwd=str(working_directory), env=environment,
+			command, cwd=str(working_directory), env=environment,
 			stdout=log, stderr=subprocess.STDOUT,
 		)
 	session.pop('fman_pid', None)
@@ -125,7 +125,7 @@ def _start_fman(session, session_root, open_launch_folders=True):
 	state = _wait_for_state(session, process, log_path)
 	refresh_startup_metadata(session, kill_process)
 	prompts = read_startup_prompts(session, _api)
-	state['startup_prompts'] = prompts
+	state = wait_for_fixtures(session, state, prompts, _api, open_launch_folders)
 	session['startup_prompts'] = prompts
 	window = _api(session, 'POST', '/v1/window',
 		session.get('requested_window', WINDOW_SIZE))
@@ -189,7 +189,7 @@ def _launch(args, recording_options=None):
 	session = {
 		'session_id': session_id, 'pid': None, 'port': port,
 		'token_path': str(token_path), 'profile': str(profile),
-		'left': str(left), 'right': str(right),
+		'left': str(left), 'right': str(right), 'first_start': first_start,
 		'drop_source': str(drop_source),
 		'build': describe_build(REPOSITORY_ROOT, _driver_python()).to_dict(),
 	}
