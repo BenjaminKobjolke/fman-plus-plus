@@ -95,6 +95,7 @@ class UnpinFolderFromTaskbarTest(TestCase):
 	def test_search_matches_every_term_as_case_insensitive_substrings(self):
 		command = UnpinFolderFromTaskbar(Mock())
 		with patch('core.commands.taskbar.PLATFORM', 'Windows'), \
+				patch('core.commands.util.PLATFORM', 'Windows'), \
 				patch(
 					'core.commands.taskbar.get_pinned_folders',
 					return_value=[r'C:\Release Builds\Nightly']

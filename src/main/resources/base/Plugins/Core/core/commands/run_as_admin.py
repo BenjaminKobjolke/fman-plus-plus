@@ -1,5 +1,6 @@
 """Use Windows' `runas` shell verb to show UAC and launch local files elevated."""
-from core.commands.util import is_dir_checked, is_file_url, NO_SELECTION
+from core.commands.util import is_dir_checked, is_file_url, NO_SELECTION, \
+	refuse_off_windows
 from fman import DirectoryPaneCommand, PLATFORM, show_alert
 from fman.fs import resolve
 from fman.url import as_human_readable, splitscheme
@@ -17,6 +18,8 @@ class RunAsAdministrator(DirectoryPaneCommand):
 	aliases = ('Run as administrator',)
 
 	def __call__(self):
+		if refuse_off_windows(self):
+			return
 		urls = self.get_chosen_files()
 		if not urls:
 			show_alert(NO_SELECTION)

@@ -1,7 +1,7 @@
 """Commands for pinning local folders to the Windows taskbar jump list."""
 import os
 
-from core.commands.util import is_file_url
+from core.commands.util import is_file_url, refuse_off_windows
 from core.quicksearch_matchers import contains_substring
 from core.taskbar_jump_list import (
 	_normalized_path, get_pinned_folders, rebuild, save_pinned_folders,
@@ -49,6 +49,8 @@ class PinFolderToTaskbar(DirectoryPaneCommand):
 		return PLATFORM == 'Windows' and is_file_url(self.pane.get_path())
 
 	def __call__(self):
+		if refuse_off_windows(self):
+			return
 		path = as_human_readable(self.pane.get_path())
 		paths = get_pinned_folders()
 		if any(_normalized_path(path) == _normalized_path(pinned)
@@ -70,6 +72,8 @@ class UnpinFolderFromTaskbar(DirectoryPaneCommand):
 		return PLATFORM == 'Windows' and bool(get_pinned_folders())
 
 	def __call__(self):
+		if refuse_off_windows(self):
+			return
 		paths = get_pinned_folders()
 		if not paths:
 			return
