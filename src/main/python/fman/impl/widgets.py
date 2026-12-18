@@ -1402,9 +1402,12 @@ class MessageBox(QMessageBox):
 		# QScrollArea does not give QMessageBox height-for-width, so its tiny
 		# minimum would otherwise clip even short messages.
 		cap = scroll_area.maximumHeight()
-		label_width = scroll_area.viewport().width()
+		label_width = max(scroll_area.viewport().width(), scroll_area.minimumWidth())
 		if label_width <= 0:
 			return
+		# Qt's own updateSize can turn wrapping off again during showEvent.
+		if label.sizeHint().width() > label_width:
+			label.setWordWrap(True)
 		if label.hasHeightForWidth():
 			content_height = label.heightForWidth(label_width)
 		else:
@@ -1421,6 +1424,13 @@ class MessageBox(QMessageBox):
 		else:
 			scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 			scroll_area.setMinimumHeight(content_height)
+		# QMessageBox may already have fixed its size using the one-line
+		# label. Grow the dialog when the measured wrapped text needs more room.
+		layout = self.layout()
+		layout.invalidate()
+		needed = layout.minimumSize().height()
+		if self.height() < needed:
+			self.setFixedHeight(needed)
 	def _fit_buttons(self):
 		"""Qt's updateSize caps the box width, which can squeeze its buttons."""
 		button_box = self.findChild(QDialogButtonBox)

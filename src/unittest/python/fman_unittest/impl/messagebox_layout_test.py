@@ -96,6 +96,22 @@ class MessageBoxLayoutTest(TestCase):
 		if label.wordWrap():
 			self.assertGreaterEqual(scroll_area.viewport().height(),
 				label.heightForWidth(width))
+	def test_long_wrapped_message_grows_the_dialog_after_show(self):
+		box = MessageBox(None)
+		box.setText('Cannot play video. ' * 20)
+		box.setStandardButtons(QMessageBox.Ok)
+		box.ensurePolished()
+		box.adjustSize()
+		self.addCleanup(box.deleteLater)
+		QApplication.sendEvent(box, QShowEvent())
+		box.layout().activate()
+		box.layout().setGeometry(box.rect())
+		# Native QMessageBox sizing may reset the label's word-wrap flag.
+		label = box.findChild(QLabel, 'qt_msgbox_label')
+		label.setWordWrap(False)
+		QApplication.processEvents()
+		self.assertTrue(label.wordWrap())
+		self.assertGreaterEqual(box.height(), box.layout().minimumSize().height())
 	def test_four_line_message_viewport_fits_without_a_scrollbar(self):
 		text = '\n'.join(['A short line.'] * 4)
 		box = self._box(text)
