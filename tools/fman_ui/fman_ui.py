@@ -12,6 +12,7 @@ from urllib.error import URLError
 import uuid
 
 from build_info import describe_build
+from atomic_files import write_json_atomic
 from frozen_launch import launch_command, launch_kind_fields
 from parser import parser as _parser
 from process_launch import detached_popen, describe_refused, log_tail
@@ -61,11 +62,10 @@ def _read_current(session_id=None):
 
 
 def _write_session(session, session_root):
-	data = json.dumps(session, indent=2)
-	Path(session_root, SESSION_FILE).write_text(data, encoding='utf-8')
+	write_json_atomic(Path(session_root, SESSION_FILE), session)
 	current_path = _current_path()
 	current_path.parent.mkdir(parents=True, exist_ok=True)
-	current_path.write_text(data, encoding='utf-8')
+	write_json_atomic(current_path, session)
 
 
 def _launched_fman_identity(pid, session):
@@ -207,8 +207,7 @@ def _launch(args, recording_options=None):
 			manifest = seed_plugin_update_fixtures(profile)
 			session['plugin_update_fixture_manifest'] = str(manifest)
 		if virtual_phone_storage is not None:
-			(session_root / SESSION_FILE).write_text(
-				json.dumps(session, indent=2), encoding='utf-8')
+			write_json_atomic(session_root / SESSION_FILE, session)
 			start_virtual_phone(session_id, virtual_phone_storage)
 		if mapped_fixture is not None:
 			mapping = map_drive(mapped_fixture.parent)
@@ -233,7 +232,7 @@ def _launch(args, recording_options=None):
 			stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
 			cwd=str(REPOSITORY_ROOT),
 		)
-	_current_path().write_text(json.dumps(session, indent=2), encoding='utf-8')
+	write_json_atomic(_current_path(), session)
 	return session
 
 

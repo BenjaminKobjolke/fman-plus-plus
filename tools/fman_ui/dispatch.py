@@ -2,20 +2,16 @@
 
 from dataclasses import dataclass
 import json
-import ntpath
 import os
 from pathlib import Path
-import time
 from urllib.error import URLError
 
 from editor_file import run_editor_file
+from atomic_files import write_json_atomic
 from file_contents import pane_path, resolve_file_url, run_file_contents
 from frame_burst import run_frames
-from guards import fence_roots, guard_drop_sources, guard_input, is_inside
-from fixtures import (
-	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_CONTENT, MAPPED_DRIVE_FILE,
-	MAPPED_DRIVE_RECEIPT,
-)
+from guards import guard_drop_sources, guard_input
+from read_check import run_read_check
 from session_reaper import SESSION_FILE
 from session_reaper import fman_process_identity
 from session_select import CURRENT_FILE, refresh_current
@@ -192,8 +188,7 @@ def _window(call):
 	}
 	session['window'] = result
 	session_file = Path(session['profile']).parent / SESSION_FILE
-	session_data = json.dumps(session, indent=2)
-	session_file.write_text(session_data, encoding='utf-8')
+	write_json_atomic(session_file, session)
 	current_file = session_file.parent.parent / CURRENT_FILE
 	refresh_current(current_file, session)
 	return result
@@ -226,7 +221,8 @@ def _plugin_update_release(call):
 
 
 _HANDLERS = {
-	'read-check': lambda call: _read_check(call.session, call.state, call.api),
+	'read-check': lambda call: run_read_check(
+		call.session, call.state, call.api),
 	'editor-file': lambda call: run_editor_file(
 		call.args, call.session, call.api),
 	'file-contents': lambda call: run_file_contents(
@@ -273,43 +269,3 @@ _HANDLERS = {
 	'plugin-update-release': _plugin_update_release,
 	'command-error-reports': lambda call: command_error_reports(call.session),
 }
-
-
-def _read_check(session, state, api):
-	file_path = session.get('mapped_drive_file')
-	if not isinstance(file_path, str):
-		raise RuntimeError('Launch with --mapped-drive before running read-check.')
-	file_url = Path(file_path).as_uri()
-	if not is_inside(file_url, fence_roots(session)):
-		raise RuntimeError('Mapped fixture file is outside the session fixture.')
-	if not state['panes'] or not is_inside(
-			state['panes'][0].get('path'), [session.get('mapped_drive_root')]):
-		raise RuntimeError('The left pane must remain in the mapped fixture folder.')
-	root = Path(session['profile']).parent.resolve()
-	receipt_path = root / MAPPED_DRIVE_RECEIPT
-	if receipt_path.parent != root:
-		raise RuntimeError('The test app receipt must stay inside the session.')
-	receipt_path.unlink(missing_ok=True)
-	api(session, 'POST', '/v1/click', {
-		'pane': 0, 'file': file_url, 'button': 'left', 'double': False,
-	})
-	api(session, 'POST', '/v1/command', {
-		'name': 'OpenWith', 'args': {'app': MAPPED_DRIVE_APP_NAME}, 'pane': 0,
-	})
-	deadline = time.monotonic() + 8
-	while time.monotonic() < deadline:
-		if receipt_path.is_file():
-			try:
-				receipt = json.loads(receipt_path.read_text(encoding='utf-8'))
-			except (OSError, ValueError):
-				receipt = None
-			if isinstance(receipt, dict) and \
-					isinstance(receipt.get('path'), str) and \
-					receipt.get('file') == MAPPED_DRIVE_FILE and \
-					receipt.get('content') == MAPPED_DRIVE_CONTENT and \
-					ntpath.normcase(receipt.get('path', '')) == \
-					ntpath.normcase(ntpath.abspath(file_path)):
-				return {'ok': True, 'file': receipt['file'],
-					'content': receipt['content']}
-		time.sleep(.1)
-	raise RuntimeError('The Open with test app did not confirm the mapped fixture.')

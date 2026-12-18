@@ -3,6 +3,8 @@
 import json
 import os
 from pathlib import Path
+
+from atomic_files import write_json_atomic
 import subprocess
 import sys
 import uuid
@@ -207,8 +209,7 @@ def cleanup_failed_launch(session, session_root):
 		except RuntimeError as stop_error:
 			stop_error_message = str(stop_error)
 			session['virtual_phone_cleanup_error'] = stop_error_message
-		(session_root / SESSION_FILE).write_text(
-			json.dumps(session, indent=2), encoding='utf-8')
+		write_json_atomic(session_root / SESSION_FILE, session)
 		if 'virtual_phone_cleanup_error' in session:
 			return stop_error_message
 	try:

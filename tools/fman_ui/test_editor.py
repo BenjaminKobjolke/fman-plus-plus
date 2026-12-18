@@ -6,14 +6,13 @@ changes the file. The driver's `editor-file` command does the editing.
 """
 
 import argparse
-import json
 import os
 from pathlib import Path
 import sys
-import tempfile
 
 from fixtures import TEST_EDITOR_RECEIPT
 from guards import regular_file_inside
+from atomic_files import write_json_atomic
 
 _IS_WINDOWS = os.name == 'nt'
 
@@ -56,24 +55,6 @@ def with_test_editor(
 def profile_file(path: Path | str, session_root: Path | str) -> Path:
 	return regular_file_inside(
 		path, Path(session_root) / 'profile', 'The test editor')
-
-
-def write_json_atomic(path: Path, data: object) -> None:
-	write_text_atomic(path, json.dumps(data, indent=2) + '\n')
-
-
-def write_text_atomic(path: Path, text: str) -> None:
-	path = Path(path)
-	with tempfile.NamedTemporaryFile(
-		mode='w', encoding='utf-8', newline='\n', dir=path.parent,
-		prefix='.%s.' % path.name, delete=False,
-	) as temporary:
-		temporary.write(text)
-		temporary_path = Path(temporary.name)
-	try:
-		os.replace(temporary_path, path)
-	finally:
-		temporary_path.unlink(missing_ok=True)
 
 
 def record_file(requested: Path | str, session_root: Path | str) -> Path:

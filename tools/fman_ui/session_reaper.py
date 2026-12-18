@@ -11,6 +11,8 @@ import time
 
 import psutil
 
+from atomic_files import write_json_atomic
+
 from mapped_drive import unmap_session_drive
 from recycle_cleanup import cleanup_session
 
@@ -128,11 +130,19 @@ def kill_process(pid, start_time):
 		raise RuntimeError('Could not stop owned fman processes: %s' % pids)
 
 
+def _read_session_metadata(session_file):
+	try:
+		return json.loads(session_file.read_text(encoding='utf-8'))
+	except json.JSONDecodeError as error:
+		raise RuntimeError('Could not read session metadata %s: %s' % (
+			session_file, error)) from error
+
+
 def close_session(session_root):
 	session_root = Path(session_root).resolve()
 	session_file = session_root / SESSION_FILE
 	if session_file.exists():
-		session = json.loads(session_file.read_text(encoding='utf-8'))
+		session = _read_session_metadata(session_file)
 		pid = session.get('fman_pid', session.get('pid'))
 		start_time = session.get('fman_start_time', session.get('start_time'))
 		if pid is not None and start_time is not None:
@@ -140,16 +150,14 @@ def close_session(session_root):
 				kill_process(pid, start_time)
 			except Exception as error:
 				session['cleanup_error'] = str(error)
-				session_file.write_text(
-					json.dumps(session, indent=2), encoding='utf-8')
+				write_json_atomic(session_file, session)
 				raise
 		if 'virtual_phone' in session:
 			try:
 				stop_virtual_phone(session['virtual_phone'])
 			except RuntimeError as error:
 				session['virtual_phone_cleanup_error'] = str(error)
-				session_file.write_text(json.dumps(session, indent=2),
-					encoding='utf-8')
+				write_json_atomic(session_file, session)
 				raise
 		try:
 			unmap_session_drive(session)
@@ -165,8 +173,7 @@ def close_session(session_root):
 		if session_file.exists():
 			session = json.loads(session_file.read_text(encoding='utf-8'))
 			session['cleanup_error'] = str(error)
-			session_file.write_text(
-				json.dumps(session, indent=2), encoding='utf-8')
+			write_json_atomic(session_file, session)
 		raise RuntimeError(
 			'Could not remove fman session directory %s: %s' % (
 				session_root, error)) from error
@@ -200,17 +207,35 @@ def reap_stale(root, now):
 	if not root.exists():
 		return
 	for session_root in root.iterdir():
-		if session_root.is_dir() and is_stale(session_root, now):
-			close_session(session_root)
+		if not session_root.is_dir():
+			continue
+		try:
+			stale = is_stale(session_root, now)
+			if stale:
+				try:
+					close_session(session_root)
+				except json.JSONDecodeError:
+					continue
+				except RuntimeError as error:
+					if isinstance(error.__cause__, json.JSONDecodeError):
+						continue
+					raise
+		except json.JSONDecodeError:
+			continue
 
 
 def watch(session_root):
 	session_root = Path(session_root)
 	while session_root.exists():
 		time.sleep(WATCH_INTERVAL_SECONDS)
-		if session_root.exists() and is_stale(session_root, time.time()):
-			close_session(session_root)
-			return
+		if session_root.exists():
+			try:
+				stale = is_stale(session_root, time.time())
+			except json.JSONDecodeError:
+				return
+			if stale:
+				close_session(session_root)
+				return
 
 
 if __name__ == '__main__':

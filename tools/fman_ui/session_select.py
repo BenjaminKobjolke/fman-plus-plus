@@ -8,6 +8,8 @@ is only rewritten or removed by the session it names.
 
 import json
 from pathlib import Path
+
+from atomic_files import write_json_atomic
 import re
 
 from session_reaper import SESSION_FILE, is_stale
@@ -32,7 +34,7 @@ def select_session(root: Path, session_id: str | None, now: float) -> dict:
 
 def refresh_current(current_path: Path, session: dict) -> None:
 	if _names_session(current_path, session):
-		Path(current_path).write_text(json.dumps(session, indent=2), encoding='utf-8')
+		write_json_atomic(Path(current_path), session)
 
 
 def clear_current(current_path: Path, session: dict) -> None:

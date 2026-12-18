@@ -2682,3 +2682,11 @@ try {
     if ($null -ne $session) { Invoke-FmanDriver @('close', '--session', $session.session_id) }
 }
 ```
+# Session metadata safety
+
+The driver preserves an abandoned session directory when its `session.json` is malformed.
+Automatic cleanup skips that directory and continues scanning other sessions; it does not infer
+process ownership from a valid JSON prefix or remove damaged contents. Select a session explicitly
+only when its metadata is readable. Session and current metadata are published with atomic
+replacement, so readers see a complete prior or new document. A successful driver launch enables
+the later UI validation; it does not establish that Shift+F9 behavior has passed.
