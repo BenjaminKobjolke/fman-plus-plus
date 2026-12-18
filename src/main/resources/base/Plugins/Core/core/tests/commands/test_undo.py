@@ -126,6 +126,13 @@ class UndoTest(TestCase):
 		self.assertIn('a.txt', alert.call_args.args[0])
 		self.assertIn('b.txt', alert.call_args.args[0])
 
+	def test_mac_names_the_trash_for_a_missing_entry(self):
+		with patch('core.commands.undo.PLATFORM', 'Mac'), \
+				patch('core.commands.undo.find_entry', return_value=None), \
+				patch('core.commands.undo.show_alert') as alert:
+			self._undo(TrashRecord(('file:///a.txt',)))()
+		self.assertIn('a.txt: Not found in the Trash', alert.call_args.args[0])
+
 	def test_move_skips_when_original_path_has_another_file(self):
 		pair = ('file:///old/a.txt', 'file:///new/a.txt')
 		with patch(

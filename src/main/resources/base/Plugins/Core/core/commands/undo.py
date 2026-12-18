@@ -57,7 +57,10 @@ class Undo(DirectoryPaneCommand):
 			try:
 				entry = find_entry(url)
 				if entry is None:
-					raise FileNotFoundError('No matching Recycle Bin entry')
+					raise FileNotFoundError(
+						'No matching Recycle Bin entry' if PLATFORM == 'Windows'
+						else 'Not found in the Trash'
+					)
 				restore_entry(entry)
 				notify_file_added(url)
 				last_restored_url = url
