@@ -284,7 +284,12 @@ class InWindowDialogTest(TestCase):
 		line_edit = prompt._query
 		observed = []
 		def type_and_accept():
-			QTest.qWait(10)
+			# Polled, like the completion below: a loaded machine applies the
+			# selection later than a fixed 10 ms wait.
+			for _ in range(40):
+				QTest.qWait(5)
+				if line_edit.hasFocus() and line_edit.selectedText():
+					break
 			observed.append((line_edit.hasFocus(), line_edit.selectedText()))
 			QTest.keyClick(line_edit, Qt.Key_Tab)
 			for _ in range(20):
