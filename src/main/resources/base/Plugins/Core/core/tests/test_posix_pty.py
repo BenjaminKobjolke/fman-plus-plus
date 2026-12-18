@@ -200,6 +200,28 @@ class PosixPseudoConsoleTest(TestCase):
 		console.write(b'\x03')
 		self.assertIn(b'003', _read_until(console, b'003'))
 
+	def test_discard_invalidates_a_write_dequeued_before_interrupt(self):
+		from queue import Queue
+		from threading import Event
+		from unittest.mock import patch
+		dequeued, resume = Event(), Event()
+		class PausedQueue(Queue):
+			def get(self, *args, **kwargs):
+				item = super().get(*args, **kwargs)
+				dequeued.set()
+				resume.wait(5)
+				return item
+		with patch('core.pane_terminal.posix_pty.queue.Queue', PausedQueue):
+			console = self._start('cat')
+		self.addCleanup(resume.set)
+		console.write(b'abandoned\n')
+		self.assertTrue(dequeued.wait(2))
+		console._discard_unsent()
+		resume.set()
+		console.write(b'kept\n')
+		output = _read_until(console, b'kept')
+		self.assertNotIn(b'abandoned', output)
+
 	def test_a_failing_size_step_blames_neither_folder_nor_shell(self):
 		from unittest.mock import patch
 		with patch('core.pane_terminal.posix_pty._set_size',

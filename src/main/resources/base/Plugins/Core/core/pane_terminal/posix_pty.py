@@ -126,7 +126,7 @@ class PseudoConsole:
 				return
 		with self._lock:
 			self._unsent += 1
-		self._pending.put(data)
+			self._pending.put((self._generation, data))
 
 	def _discard_unsent(self) -> None:
 		with self._lock:
@@ -160,10 +160,10 @@ class PseudoConsole:
 
 	def _write_pending(self) -> None:
 		while True:
-			data = self._pending.get()
-			if data is None:
+			pending = self._pending.get()
+			if pending is None:
 				return
-			generation = self._generation
+			generation, data = pending
 			view = memoryview(data)
 			while view:
 				try:
