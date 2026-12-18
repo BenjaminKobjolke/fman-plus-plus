@@ -82,7 +82,7 @@ jobs:
         run: |
           for test in test_build_mac test_build_hidden_imports test_run_tests \
               test_unittest_with_timeout test_fman_ui_frozen_launch \
-              test_fman_ui_frozen_launch_mac test_fman_ui; do
+              test_fman_ui_frozen_launch_mac test_fman_ui test_frozen_smoke_test; do
             echo "== $test"
             .venv/bin/python "tools/$test.py"
           done

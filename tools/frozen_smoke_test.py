@@ -24,12 +24,16 @@ ARCHIVE_FILES = 3
 # Fewer would mean commands failed to register.
 MIN_PALETTE_COMMANDS = 100
 SETTLE_SECONDS = 1.5
-WAIT_SECONDS = 15
+WAIT_SECONDS = 45
 TRASHED_FILE = 'visible.txt'
 USAGE = 'Usage: frozen_smoke_test.py <fman.app or fman.exe>'
 
 
 class SmokeTestFailure(Exception):
+	pass
+
+
+class SmokeTestTimeout(SmokeTestFailure):
 	pass
 
 
@@ -46,7 +50,9 @@ def driver(*args, session=None):
 			'fman_ui %s gave no result: %s%s'
 			% (args[0], completed.stdout, completed.stderr)) from error
 	if isinstance(result, dict) and result.get('error'):
-		raise SmokeTestFailure('fman_ui %s: %s' % (args[0], result['error']))
+		error = result['error']
+		failure = SmokeTestTimeout if error == 'timed out' else SmokeTestFailure
+		raise failure('fman_ui %s: %s' % (args[0], error))
 	return result
 
 
@@ -58,12 +64,22 @@ def check(condition, message):
 
 def wait_for(predicate, timeout=WAIT_SECONDS):
 	deadline = time.monotonic() + timeout
+	last_timeout = None
+	value = False
 	while time.monotonic() < deadline:
-		value = predicate()
-		if value:
-			return value
+		try:
+			value = predicate()
+			last_timeout = None
+			if value:
+				return value
+		except SmokeTestTimeout as error:
+			# The runner can briefly stall during a file operation. Keep polling
+			# read-only state, but fail if the expected result never arrives.
+			last_timeout = error
 		time.sleep(0.3)
-	return predicate()
+	if last_timeout:
+		raise last_timeout
+	return value
 
 
 def pane_names(session):
