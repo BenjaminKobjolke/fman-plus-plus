@@ -67,10 +67,17 @@ def isolated_modules(test_root: Path) -> list[str]:
 	)
 
 
+def timeout_wrapper() -> list[str]:
+	"""The command that runs unittest_with_timeout.py on the project venv."""
+	if os.name == "nt":
+		# shortcut: cmd /c strips quotes from a path with spaces; quote the
+		# line with cmd /s /c if the checkout ever moves to such a path.
+		return ["cmd", "/c", str(TOOLS / "unittest_with_timeout.bat")]
+	return [str(TOOLS / "unittest_with_timeout.sh")]
+
+
 def phase_commands(root: Path) -> list[Phase]:
-	# shortcut: cmd /c strips quotes from a path with spaces; quote the line
-	# with cmd /s /c if the checkout ever moves to such a path.
-	wrapper = ["cmd", "/c", str(TOOLS / "unittest_with_timeout.bat")]
+	wrapper = timeout_wrapper()
 	test_root = str(test_root_of(root))
 	phases = [
 		Phase(
