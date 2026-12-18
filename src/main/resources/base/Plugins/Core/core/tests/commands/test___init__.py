@@ -1,6 +1,10 @@
 import core.commands
 
+from fman import PLATFORM
 from unittest import TestCase
+
+# Helpers that import pywin32 at module level and define no commands.
+_NEEDS_PYWIN32 = {'explorer_properties', 'properties_placement'}
 
 class CompatibilitySurfaceTest(TestCase):
 
@@ -30,6 +34,7 @@ class CompatibilitySurfaceTest(TestCase):
 		command_names = (
 			name
 			for module in iter_modules(core.commands.__path__)
+			if PLATFORM == 'Windows' or module.name not in _NEEDS_PYWIN32
 			for name in getattr(
 				import_module('.' + module.name, core.commands.__name__),
 				'__all__', ()
