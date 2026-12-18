@@ -139,6 +139,13 @@ class CompactFileViewTest(TestCase):
 		)
 		self.assertEqual('', self.view.tooltip_text(self.model.index(1, 0)))
 
+	def test_toggle_selection_updates_the_shared_selection_model(self):
+		url = 'stub://name-02.txt'
+		self.view.toggle_selection(url)
+		self.assertEqual([url], self.file_view.get_selected_files())
+		self.view.toggle_selection(url)
+		self.assertEqual([], self.file_view.get_selected_files())
+
 	def test_selection_and_current_index_are_shared_with_file_view(self):
 		self.file_view.select(['stub://name-02.txt'])
 		self.assertTrue(self.view.selectionModel().isSelected(self.model.index(2, 0)))
