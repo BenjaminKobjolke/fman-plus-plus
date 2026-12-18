@@ -3,6 +3,7 @@
 import functools
 import json
 import os
+import psutil
 from pathlib import Path
 import subprocess
 import sys
@@ -252,6 +253,19 @@ def _settle(milliseconds):
 		time.sleep(milliseconds / 1000)
 
 
+def _kill_tree(pid):
+	if os.name == 'nt':
+		subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'],
+			check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+		return
+	try:
+		process = psutil.Process(pid)
+		for child in process.children(recursive=True) + [process]:
+			child.kill()
+	except psutil.Error:
+		pass
+
+
 def _run(args):
 	if args.action == 'installer':
 		return run_installer(args)
@@ -264,9 +278,7 @@ def _run(args):
 	if args.action == 'close':
 		session_root = Path(session['profile']).parent
 		if 'start_time' not in session and session.get('pid') is not None:
-			subprocess.run(['taskkill', '/PID', str(session['pid']), '/T', '/F'],
-				check=False, stdout=subprocess.DEVNULL,
-				stderr=subprocess.DEVNULL)
+			_kill_tree(session['pid'])
 		removed_entries = close_session(session_root)
 		_clear_current(session)
 		return {'ok': True, 'recycle_bin_entries_removed': removed_entries}

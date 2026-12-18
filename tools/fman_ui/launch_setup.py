@@ -99,6 +99,8 @@ def validate_launch_args(args):
 		raise ValueError('--mapped-drive is supported on Windows only.')
 	if mapped_drive and (args.left or args.right):
 		raise ValueError('--mapped-drive cannot be combined with --left or --right.')
+	if getattr(args, 'network_share', False) and os.name != 'nt':
+		raise ValueError('--network-share is supported on Windows only.')
 	shortcuts = getattr(args, 'shortcuts', False)
 	if shortcuts and os.name != 'nt':
 		raise ValueError('--shortcuts is supported on Windows only.')

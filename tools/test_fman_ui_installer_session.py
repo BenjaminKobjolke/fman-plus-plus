@@ -1,11 +1,12 @@
 """Tests for the isolated Windows installer session flow."""
 
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
@@ -16,6 +17,7 @@ from test_fman_ui_installer import FakeRegistry
 import installer_processes
 
 
+@skipUnless(os.name == 'nt', 'The installer session is Windows-only')
 class InstallerSessionTest(TestCase):
 	def test_setup_command_keeps_install_dir_last_and_uses_run_as_invoker(self):
 		command = installer_waiter.setup_command('setup.exe', 'C:/temp/app')

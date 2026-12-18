@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import ANY, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
@@ -318,6 +318,7 @@ class FmanUiLaunchTest(SkipFixtureWait, TestCase):
 			self.assertEqual(str(deep), session['deep'])
 			self.assertTrue(deep.is_dir())
 
+	@skipUnless(os.name == 'nt', 'Windows-only fixture')
 	def test_launch_creates_and_reports_network_share_when_requested(self):
 		with TemporaryDirectory() as temp, \
 			patch('network_share.Path.is_dir', return_value=True):
@@ -329,6 +330,7 @@ class FmanUiLaunchTest(SkipFixtureWait, TestCase):
 			self.assertTrue((Path(session['profile']).parent / 'share' /
 				'visible.txt').is_file())
 
+	@skipUnless(os.name == 'nt', 'Windows-only fixture')
 	def test_launch_creates_shortcut_fixtures_before_fman_starts(self):
 		order = []
 		fixtures = SimpleNamespace(to_dict=lambda: {

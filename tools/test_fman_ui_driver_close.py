@@ -7,7 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
@@ -70,6 +70,7 @@ class FmanUiCloseTest(TestCase):
 			session = {'profile': str(profile), 'pid': 123}
 			with patch.object(fman_ui, '_read_current', return_value=session), \
 				patch.object(fman_ui, '_current_path', return_value=current_path), \
+				patch.object(fman_ui, '_kill_tree'), \
 				patch.object(fman_ui, 'close_session', return_value=2) as close_session:
 				result = fman_ui._run(SimpleNamespace(action='close'))
 			close_session.assert_called_once_with(session_root)
@@ -91,6 +92,7 @@ class FmanUiCloseTest(TestCase):
 			session = {'profile': str(profile), 'pid': 123}
 			with patch.object(fman_ui, '_read_current', return_value=session), \
 				patch.object(fman_ui, '_current_path', return_value=current_path), \
+				patch.object(fman_ui, '_kill_tree'), \
 				patch.object(fman_ui, 'close_session',
 					return_value=removed_entries):
 				result = fman_ui._run(SimpleNamespace(action='close'))
@@ -114,24 +116,48 @@ class FmanUiCloseTest(TestCase):
 			other = json.dumps({'session_id': other_id})
 			current.write_text(other, encoding='utf-8')
 			with patch.object(fman_ui, '_root', return_value=root), \
+				patch.object(fman_ui, '_kill_tree'), \
 				patch.object(fman_ui, 'close_session', return_value=0) as close:
 				self.assertEqual(0, fman_ui.main(['close', '--session', own_id]))
 			close.assert_called_once_with(root / own_id)
 			self.assertEqual(other, current.read_text(encoding='utf-8'))
 
-	def test_close_old_format_session_falls_back_to_taskkill(self):
+	def test_close_old_format_session_kills_its_process_tree(self):
 		with TemporaryDirectory() as temp:
 			current_path = Path(temp) / 'current.json'
 			current_path.write_text('{}', encoding='utf-8')
 			session = {'profile': str(Path(temp) / 'session' / 'profile'), 'pid': 123}
 			with patch.object(fman_ui, '_read_current', return_value=session), \
 				patch.object(fman_ui, '_current_path', return_value=current_path), \
-				patch.object(fman_ui, 'close_session') as close_session, \
-				patch.object(fman_ui.subprocess, 'run') as run:
+				patch.object(fman_ui, '_kill_tree') as kill_tree, \
+				patch.object(fman_ui, 'close_session') as close_session:
 				fman_ui._run(SimpleNamespace(action='close'))
 			close_session.assert_called_once_with(Path(session['profile']).parent)
-			run.assert_called_once_with(
-				['taskkill', '/PID', '123', '/T', '/F'], check=False,
-				stdout=fman_ui.subprocess.DEVNULL,
-				stderr=fman_ui.subprocess.DEVNULL)
+			kill_tree.assert_called_once_with(123)
 			self.assertFalse(current_path.exists())
+
+	def test_kill_tree_uses_taskkill_on_windows(self):
+		with patch.object(fman_ui.os, 'name', 'nt'), \
+			patch.object(fman_ui.subprocess, 'run') as run:
+			fman_ui._kill_tree(123)
+		run.assert_called_once_with(
+			['taskkill', '/PID', '123', '/T', '/F'], check=False,
+			stdout=fman_ui.subprocess.DEVNULL,
+			stderr=fman_ui.subprocess.DEVNULL)
+
+	def test_kill_tree_kills_children_first_elsewhere(self):
+		child, parent = Mock(), Mock()
+		parent.children.return_value = [child]
+		order = []
+		child.kill.side_effect = lambda: order.append('child')
+		parent.kill.side_effect = lambda: order.append('parent')
+		with patch.object(fman_ui.os, 'name', 'posix'), \
+			patch.object(fman_ui.psutil, 'Process', return_value=parent):
+			fman_ui._kill_tree(123)
+		self.assertEqual(['child', 'parent'], order)
+
+	def test_kill_tree_ignores_a_process_that_is_gone(self):
+		with patch.object(fman_ui.os, 'name', 'posix'), \
+			patch.object(fman_ui.psutil, 'Process',
+				side_effect=fman_ui.psutil.NoSuchProcess(123)):
+			fman_ui._kill_tree(123)

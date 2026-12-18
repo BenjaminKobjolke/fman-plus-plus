@@ -1,11 +1,12 @@
 """Tests for mapped-drive and virtual-phone sessions of the UI driver."""
 
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
@@ -23,6 +24,7 @@ class FmanUiDeviceTest(TestCase):
 		self.assertEqual('read-check',
 			fman_ui._parser().parse_args(['read-check']).action)
 
+	@skipUnless(os.name == 'nt', 'Windows-only fixture')
 	def test_virtual_phone_launch_starts_helper_and_saves_instance_metadata(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp) / 'fman-ui'
@@ -49,6 +51,7 @@ class FmanUiDeviceTest(TestCase):
 			self.assertEqual(session,
 				json.loads(current.read_text(encoding='utf-8')))
 
+	@skipUnless(os.name == 'nt', 'Windows-only fixture')
 	def test_virtual_phone_launch_failure_stops_helper_before_removing_storage(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp) / 'fman-ui'
@@ -69,6 +72,7 @@ class FmanUiDeviceTest(TestCase):
 		self.assertEqual(helper_calls[0][3], helper_calls[1][3])
 		self.assertFalse(root.exists())
 
+	@skipUnless(os.name == 'nt', 'Windows-only fixture')
 	def test_virtual_phone_cleanup_failure_reports_both_errors_and_keeps_storage(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp) / 'fman-ui'
@@ -91,6 +95,7 @@ class FmanUiDeviceTest(TestCase):
 			self.assertEqual('phone cleanup failed',
 				session['virtual_phone_cleanup_error'])
 
+	@skipUnless(os.name == 'nt', 'Windows-only fixture')
 	def test_read_check_opens_the_mapped_fixture_and_verifies_receipt(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp) / 'session'
@@ -123,6 +128,7 @@ class FmanUiDeviceTest(TestCase):
 			'content': fixtures.MAPPED_DRIVE_CONTENT,
 		}, result)
 
+	@skipUnless(os.name == 'nt', 'Windows-only fixture')
 	def test_mapped_drive_launch_failure_removes_its_mapping(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp) / 'fman-ui'
