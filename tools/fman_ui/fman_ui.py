@@ -283,7 +283,12 @@ def _run(args):
 	if args.action == 'close':
 		session_root = Path(session['profile']).parent
 		if 'start_time' not in session and session.get('pid') is not None:
-			_kill_tree(session['pid'])
+			if sys.platform == 'darwin':
+				# An old PID alone may now belong to an unrelated process.
+				if psutil.pid_exists(session['pid']):
+					raise ValueError('Cannot establish process ownership for this session.')
+			else:
+				_kill_tree(session['pid'])
 		removed_entries = close_session(session_root)
 		_clear_current(session)
 		return {'ok': True, 'recycle_bin_entries_removed': removed_entries}
