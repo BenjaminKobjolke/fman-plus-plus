@@ -76,8 +76,11 @@ copies the bundle into that session's `app` directory, excludes its portable
 bundle is left unchanged. The frozen process uses the session's disposable
 profile, scripting token and loopback automation settings; the checkout
 `PYTHONPATH` is omitted and Core automatic updates are disabled. `restart`
-continues to use the copied executable and the same profile. This option is
-Windows-only; it does not install or build fman.
+continues to use the copied executable and the same profile. On macOS, pass
+the app bundle (`target/fman.app`) or its `Contents/MacOS/fman`: the driver
+copies the whole `.app`, keeping its symlinks so the signature stays valid,
+and reports the bundle's `CFBundleShortVersionString` as the version. The
+option does not install or build fman.
 
 The launch result's `build` object separates `driver_checkout` information
 from `frozen_artifact` information. The latter records the source executable,
@@ -2097,8 +2100,10 @@ Run `tools/fman_ui.sh` with the same commands and arguments as the Windows
 batch file. Sessions and fixtures live under `$TMPDIR/fman-ui/`. The driver
 starts fman and its watchdog in separate process sessions so they keep running
 after the shell command exits. `keys Ctrl+…` sends the Command key. The
-`hidden.txt` fixture is visible on macOS, and closing the driver does not remove
-files from the Trash.
+`hidden.txt` fixture is visible on macOS. Files fman moves to the Trash stay
+there after the session closes; `command undo` puts the latest ones back.
+`tools/frozen_smoke_test.py target/fman.app` is the quick check of a frozen
+build that the macOS workflow runs on each disk image.
 
 ## Example: check Force copy and Force move
 
