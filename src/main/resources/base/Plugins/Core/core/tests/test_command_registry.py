@@ -115,7 +115,7 @@ WINDOWS_ONLY = frozenset({
 	'GoToStartup', 'SelectTerminal', 'SetHiddenAttribute', 'ShowExplorerProperties',
 	'ToggleTerminalInPane',
 })
-MAC_ONLY = frozenset({'GetInfo', 'QuickLook'})
+MAC_ONLY = frozenset({'GetInfo', 'QuickLook', 'ToggleTerminalInPane'})
 
 def _expected():
 	if PLATFORM == 'Windows':

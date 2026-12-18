@@ -1,4 +1,4 @@
-"""Windows integration tests for terminal input and scripting readout."""
+"""Windows and macOS integration tests for terminal input and scripting readout."""
 import sys
 import time
 import unittest
@@ -15,7 +15,10 @@ from fman.impl.scripting.automation import AutomationActions
 from fman.url import as_url
 
 
-@unittest.skipUnless(sys.platform == 'win32', 'Requires a real Windows ConPTY')
+@unittest.skipUnless(
+	sys.platform in ('win32', 'darwin'),
+	'Requires a real Windows ConPTY or macOS pseudo-terminal'
+)
 class PaneTerminalAutomationIntegrationTest(unittest.TestCase):
 
 	@classmethod
@@ -81,7 +84,10 @@ class PaneTerminalAutomationIntegrationTest(unittest.TestCase):
 
 	def test_qt_input_is_read_back_and_shift_f9_restores_file_list(self):
 		self._wait_for_prompt()
-		if which('pwsh.exe'):
+		# Split so the echoed command line is not itself the marker row.
+		if sys.platform == 'darwin':
+			command = "echo FMAN-PANE-''OUTPUT"
+		elif which('pwsh.exe'):
 			command = "echo ('FMAN-PANE-' + 'OUTPUT')"
 		else:
 			command = 'echo FMAN-PANE-^OUTPUT'

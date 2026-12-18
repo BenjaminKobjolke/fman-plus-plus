@@ -1,4 +1,4 @@
-"""Commands for mounting the Windows ConPTY terminal in a pane."""
+"""Commands for mounting a terminal in a pane: ConPTY on Windows, a pty on macOS."""
 from core.commands.pane_view import PANE_FONT_SIZE_KEY, pane_font
 from core.font_size import current_font_size
 from core.pane_terminal.view import PaneTerminalView
@@ -10,7 +10,7 @@ from fman.url import splitscheme
 
 __all__ = []
 
-if PLATFORM == 'Windows':
+if PLATFORM in ('Windows', 'Mac'):
 	class ToggleTerminalInPane(DirectoryPaneCommand):
 		aliases = ('Toggle terminal in pane',)
 		usable_in_viewer = True

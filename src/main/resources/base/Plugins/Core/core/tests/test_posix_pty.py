@@ -1,0 +1,127 @@
+"""The POSIX pseudo-terminal behind the pane terminal on macOS."""
+from fman import PLATFORM
+from tempfile import TemporaryDirectory
+from unittest import TestCase, skipIf
+
+import os
+import time
+
+if PLATFORM != 'Windows':
+	from core.pane_terminal.posix_pty import PseudoConsole
+
+
+def _read_until(console, needle, timeout=5):
+	output = b''
+	deadline = time.monotonic() + timeout
+	while needle not in output and time.monotonic() < deadline:
+		chunk = console.read(4096)
+		if not chunk:
+			break
+		output += chunk
+	return output
+
+
+@skipIf(PLATFORM == 'Windows', 'Windows uses ConPTY')
+class PosixPseudoConsoleTest(TestCase):
+	def setUp(self):
+		self._dir = TemporaryDirectory()
+		self.cwd = os.path.realpath(self._dir.name)
+
+	def tearDown(self):
+		self._dir.cleanup()
+
+	def _start(self, script, cols=80, rows=24):
+		console = PseudoConsole(['/bin/sh', '-c', script], self.cwd, cols, rows)
+		self.addCleanup(console.close)
+		self.addCleanup(console.terminate_process)
+		return console
+
+	def test_runs_in_cwd_on_a_terminal_of_the_given_size(self):
+		console = self._start('pwd; stty size; test -t 0 && echo tty', 100, 30)
+		output = _read_until(console, b'tty')
+		self.assertIn(self.cwd.encode(), output)
+		self.assertIn(b'30 100', output)
+		self.assertIn(b'tty', output)
+
+	def test_input_reaches_the_shell(self):
+		console = self._start('read line; echo "got:$line"')
+		console.write(b'hello\r')
+		self.assertIn(b'got:hello', _read_until(console, b'got:hello'))
+
+	def test_ctrl_c_interrupts_the_foreground_program(self):
+		# A controlling terminal is what turns ^C into SIGINT.
+		console = self._start('echo ready; sleep 10; echo finished')
+		_read_until(console, b'ready')
+		start = time.monotonic()
+		console.write(b'\x03')
+		# Reading to the end matters: macOS keeps a closing terminal's
+		# process alive until its output has been read.
+		output = _read_until(console, b'never', timeout=5)
+		self.assertTrue(console.wait(1000))
+		self.assertLess(time.monotonic() - start, 5)
+		self.assertNotIn(b'finished', output)
+
+	def test_resize_is_seen_by_the_program(self):
+		console = self._start('echo ready; read _; stty size')
+		_read_until(console, b'ready')
+		console.resize(120, 40)
+		console.write(b'\r')
+		self.assertIn(b'40 120', _read_until(console, b'40 120'))
+
+	def test_wait_reports_exit_and_read_ends(self):
+		console = self._start('exit 0')
+		self.assertTrue(console.wait(5000))
+		_read_until(console, b'never')
+		console.close()
+		self.assertEqual(b'', console.read(4096))
+
+	def test_wait_times_out_while_running(self):
+		console = self._start('sleep 10')
+		self.assertFalse(console.wait(50))
+
+	def test_terminate_and_close_are_idempotent(self):
+		console = self._start('sleep 10')
+		console.terminate_process()
+		self.assertTrue(console.wait(5000))
+		console.terminate_process()
+		console.close()
+		console.close()
+
+	def test_close_unblocks_a_waiting_reader(self):
+		import threading
+		console = self._start('sleep 10')
+		result = []
+		reader = threading.Thread(target=lambda: result.append(console.read(10)))
+		reader.start()
+		time.sleep(0.2)
+		console.close()
+		reader.join(2)
+		self.assertFalse(reader.is_alive())
+		self.assertEqual([b''], result)
+
+	def test_close_after_exit_leaves_no_zombie(self):
+		# TerminalSession closes on EOF without waiting for the shell.
+		console = self._start('exit 0')
+		_read_until(console, b'never')
+		console.close()
+		self._assert_reaped(console.pid)
+
+	def test_close_while_running_hangs_up_and_reaps_the_shell(self):
+		console = self._start('echo ready; sleep 10')
+		_read_until(console, b'ready')
+		console.close()
+		self._assert_reaped(console.pid)
+
+	def _assert_reaped(self, pid):
+		deadline = time.monotonic() + 5
+		while time.monotonic() < deadline:
+			try:
+				os.kill(pid, 0)
+			except ProcessLookupError:
+				return
+			time.sleep(0.02)
+		self.fail('Process %d was not reaped.' % pid)
+
+	def test_missing_program_raises(self):
+		with self.assertRaises(OSError):
+			PseudoConsole(['/no/such/shell'], self.cwd, 80, 24)

@@ -1,10 +1,11 @@
-"""Qt view that paints a pyte screen and forwards input to a ConPTY shell."""
-from core.pane_terminal.keys import CTRL, SHIFT, vt_sequence
+"""Qt view that paints a pyte screen and forwards input to a pseudo-terminal shell."""
+from core.pane_terminal.keys import SHIFT, clipboard_action, \
+	terminal_modifiers, vt_sequence
 from core.pane_terminal.session import TerminalSession, follow_target
 from core.pane_terminal.snapshot import TerminalSnapshot, limit_snapshot_rows
 from core.settings import SETTINGS_FILE, get_setting
 from core.viewer_pane_commands import pane_command_for
-from fman import DirectoryPane
+from fman import DirectoryPane, PLATFORM
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.util.qt.key_event import QtKeyEvent
 from PyQt5.QtCore import QEvent, QPoint, QTimer, Qt
@@ -242,9 +243,11 @@ class PaneTerminalView(QWidget):
 			self._pane.run_command('toggle_terminal_in_pane')
 			return
 		modifiers = int(event.modifiers())
-		if modifiers & CTRL and modifiers & SHIFT and event.key() == Qt.Key_C:
+		mac = PLATFORM == 'Mac'
+		action = clipboard_action(event.key(), modifiers, mac)
+		if action == 'copy':
 			QApplication.clipboard().setText(self._selected_text())
-		elif modifiers & CTRL and modifiers & SHIFT and event.key() == Qt.Key_V:
+		elif action == 'paste':
 			text = QApplication.clipboard().text()
 			if 2004 in self._screen.mode:
 				text = '\x1b[200~' + text + '\x1b[201~'
@@ -256,7 +259,11 @@ class PaneTerminalView(QWidget):
 			self._screen.next_page()
 			self.update()
 		else:
-			self._session.write(vt_sequence(event.key(), modifiers, event.text()))
+			shell_modifiers = terminal_modifiers(modifiers, mac)
+			if shell_modifiers is not None:
+				self._session.write(vt_sequence(
+					event.key(), shell_modifiers, event.text(), mac
+				))
 
 	def _selected_text(self) -> str:
 		if self._selection is None:

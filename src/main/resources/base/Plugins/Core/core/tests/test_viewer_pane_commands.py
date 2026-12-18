@@ -37,12 +37,13 @@ class ViewerCommandFlagTest(TestCase):
 			'SetTextEditor', 'DuplicateFile', 'PackHere',
 			'SetPaneSizes', 'WidenActivePane', 'NarrowActivePane',
 		}
-		# Core defines these only on their platform (ConPTY and the Explorer
-		# properties dialog on Windows, Finder's Get Info on macOS):
+		# Core defines these only on their platform (the pane terminal on
+		# Windows and macOS, the Explorer properties dialog on Windows,
+		# Finder's Get Info on macOS):
 		if PLATFORM == 'Windows':
 			expected |= {'ToggleTerminalInPane', 'ShowExplorerProperties'}
 		elif PLATFORM == 'Mac':
-			expected.add('GetInfo')
+			expected |= {'ToggleTerminalInPane', 'GetInfo'}
 		actual = {
 			name for name in dir(core)
 			if isinstance(getattr(core, name), type)
