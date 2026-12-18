@@ -54,6 +54,20 @@ class TerminalWindowParserTest(TestCase):
 
 
 class TerminalWindowDispatchTest(TestCase):
+	def test_dispatch_rejects_invalid_window_handles_before_observing(self):
+		from dispatch import dispatch
+		args = parser().parse_args([
+			'terminal-window-check', '--key', 'F9', '--session', 'session-1'])
+		for window in ({}, {'hwnd': None}, {'hwnd': 0}, {'hwnd': True},
+				{'hwnd': '3'}):
+			with self.subTest(window=window), patch(
+				'dispatch.guard_input', return_value=None), patch(
+				'dispatch.observe_terminal_windows') as observe:
+				with self.assertRaisesRegex(RuntimeError, 'window identity'):
+					dispatch(args, {'fman_pid': 10, 'fman_start_time': 1,
+					'window': window}, lambda *_args: {}, lambda _settle: None)
+				observe.assert_not_called()
+
 	def test_dispatch_sends_the_selected_shortcut_once_and_returns_session(self):
 		from types import SimpleNamespace
 		from dispatch import dispatch

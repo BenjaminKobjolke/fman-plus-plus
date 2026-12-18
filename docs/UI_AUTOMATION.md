@@ -87,7 +87,11 @@ the terminal readout was added cannot provide `viewer.terminal`, even though
 the driver itself is current.
 
 Run the check once with the default checkout launch and once with the fresh
-frozen build named in `tickets/20595/build-artifact.md`. Use only disposable
+frozen build named in `target/validation/20754/build-artifact.md`, using its
+preserved executable path as `--frozen-exe`. Include the launch result's
+`driver_checkout` and `frozen_artifact` identities with later evidence. Sessions
+and binaries created before the window handle was added need a fresh launch and
+build. Use only disposable
 local fixture folders and harmless commands: the fixture path fence does not
 sandbox arbitrary shell commands. The example's `echo` marker works in the
 standard Windows command shell and PowerShell. Each command after launch
@@ -107,7 +111,8 @@ function Invoke-FmanDriver([string[]] $Arguments) {
     return $null
 }
 
-function Test-PaneTerminal([string] $Mode, [string] $FrozenExecutable) {
+function Test-PaneTerminal([string] $Mode, [string] $FrozenExecutable,
+        [string] $EvidenceDirectory) {
     $launchArgs = @('launch')
     if ($FrozenExecutable) { $launchArgs += @('--frozen-exe', $FrozenExecutable) }
     $sessionId = $null
@@ -170,7 +175,7 @@ function Test-PaneTerminal([string] $Mode, [string] $FrozenExecutable) {
         } while (-not $found -and [DateTime]::UtcNow -lt $deadline)
         if (-not $found) { throw "Output row '$marker' did not appear within 10 seconds." }
 
-        $evidencePath = "tickets/20507/attach/validation/pane-terminal-$Mode.png"
+        $evidencePath = Join-Path $EvidenceDirectory "pane-terminal-$Mode.png"
         Invoke-FmanDriver @('screenshot', $evidencePath, '--session', $id) | Out-Null
         Invoke-FmanDriver @('keys', 'Shift+F9', '--session', $id) | Out-Null
         $deadline = [DateTime]::UtcNow.AddSeconds(10)

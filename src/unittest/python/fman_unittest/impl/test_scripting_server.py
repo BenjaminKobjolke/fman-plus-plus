@@ -415,7 +415,7 @@ class ScriptingServerTest(TestCase):
 			self.assertEqual({
 				'ok': True, 'width': 1280, 'height': 768,
 				'available_width': 1920, 'available_height': 1080,
-				'screen_index': 0,
+				'screen_index': 0, 'hwnd': None,
 			}, self._request_at(
 				base_url, 'POST', '/v1/window', {
 					'width': 1280, 'height': 800,

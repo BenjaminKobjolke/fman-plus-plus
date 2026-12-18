@@ -1,6 +1,6 @@
 """Qt event tests for the scripting API's desktop automation actions."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
@@ -13,6 +13,7 @@ from PyQt5.QtWidgets import (
 
 from fman.impl.scripting.automation import (
 	AutomationActions, FileListHidden, UnknownFile, UnknownScreen, UnsafeDrag,
+	WindowSize,
 )
 from fman.impl.scripting.clipboard_check import check_clipboard
 from fman.impl.scripting.actions import InvalidPane
@@ -39,6 +40,32 @@ class ScriptingAutomationTest(TestCase):
 			 (QEvent.KeyPress, Qt.Key_X, 'x', int(Qt.NoModifier)),
 			 (QEvent.KeyRelease, Qt.Key_X, 'x', int(Qt.NoModifier))],
 			widget.events)
+
+	def test_resize_window_reports_main_window_handle_on_windows(self):
+		window = _ResizableWindow()
+		window.show()
+		self.addCleanup(window.close)
+		with patch(
+			'fman.impl.scripting.automation.QApplication.platformName',
+			return_value='windows',
+		):
+			result = AutomationActions(window, None).resize_window(300, 200)
+		self.assertEqual(int(window.winId()), result.hwnd)
+		self.assertGreater(result.hwnd, 0)
+		self.assertEqual(result.hwnd, asdict(result)['hwnd'])
+
+	def test_resize_window_reports_no_handle_off_windows(self):
+		window = _ResizableWindow()
+		window.show()
+		self.addCleanup(window.close)
+		with patch(
+			'fman.impl.scripting.automation.QApplication.platformName',
+			return_value='offscreen',
+		):
+			result = AutomationActions(window, None).resize_window(300, 200)
+		self.assertIsNone(result.hwnd)
+		self.assertIn('hwnd', asdict(result))
+		self.assertIsNone(WindowSize(1, 2, 3, 4).hwnd)
 
 	def test_clipboard_check_compares_actual_qt_text_without_mutating_it(self):
 		clipboard = self.app.clipboard()

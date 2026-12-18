@@ -54,6 +54,7 @@ class WindowSize:
 	available_width: int
 	available_height: int
 	screen_index: int | None = None
+	hwnd: int | None = None
 
 
 class AutomationActions:
@@ -291,10 +292,14 @@ class AutomationActions:
 			target_screen = self._main_window.screen() or QApplication.primaryScreen()
 			available = target_screen.availableGeometry()
 		size = self._main_window.size()
+		hwnd = None
+		if QApplication.platformName().lower() == 'windows':
+			hwnd = int(self._main_window.winId())
 		return WindowSize(
 			size.width(), size.height(),
 			available.width(), available.height(),
 			screens.index(target_screen) if target_screen in screens else None,
+			hwnd,
 		)
 
 	@run_in_main_thread

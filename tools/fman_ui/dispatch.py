@@ -72,7 +72,7 @@ def _terminal_window_check(call):
 		raise RuntimeError('Session has no verified fman process identity.')
 	window = session.get('window') or {}
 	hwnd = window.get('hwnd')
-	if not isinstance(hwnd, int):
+	if not isinstance(hwnd, int) or isinstance(hwnd, bool) or hwnd <= 0:
 		raise RuntimeError('Session has no visible fman window identity.')
 	result = observe_terminal_windows(
 		lambda: call.api(session, 'POST', '/v1/keys', {'keys': [args.key]}),
