@@ -87,6 +87,9 @@ class InstallModeTest(TestCase):
 	def _query_value(self, key, _name):
 		return self.values.get(key, ''), 1
 
+	# is_supported() stops off Windows before this; only Windows' normcase
+	# folds the registry path's case.
+	@skipUnless(auto_update.PLATFORM == 'Windows', 'Windows registry paths')
 	def test_detects_per_user_install(self):
 		key = (
 			self.registry.HKEY_CURRENT_USER,

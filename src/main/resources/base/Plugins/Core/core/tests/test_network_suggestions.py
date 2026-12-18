@@ -1,14 +1,18 @@
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import Mock
 
-from core.network_suggestions import (
-	NetworkLookups, NetworkSuggestion, NetworkSuggestions,
-)
-from core.fs.local.windows.shares import ShareConnection
 from core.suggest_locations import SuggestLocations
-from fman import QuicksearchItem
+from fman import PLATFORM, QuicksearchItem
+
+if PLATFORM == 'Windows':
+	# Both modules need pywin32; GoTo only offers network suggestions there.
+	from core.network_suggestions import (
+		NetworkLookups, NetworkSuggestion, NetworkSuggestions,
+	)
+	from core.fs.local.windows.shares import ShareConnection
 
 
+@skipUnless(PLATFORM == 'Windows', 'SMB network suggestions are Windows-only')
 class NetworkSuggestionsTest(TestCase):
 	class ThreadStarter:
 		def __init__(self):

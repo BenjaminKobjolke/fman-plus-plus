@@ -5,7 +5,7 @@ from core.commands.deletion import (
 from core.undo_history import TrashRecord, history
 from fman import DirectoryPane, PLATFORM, Task, YES, NO, YES_TO_ALL
 from fman.url import as_url
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
 
 class DeleteTest(TestCase):
@@ -211,6 +211,8 @@ class TrashTest(TestCase):
 		self.assertIsInstance(task, _DeleteWindowsBatch)
 		self.assertTrue(task._to_trash)
 
+	# core.trash_win needs pywin32; only Windows reaches _DeleteWindowsBatch.
+	@skipUnless(PLATFORM == 'Windows', 'Windows Recycle Bin batch')
 	def test_windows_batch_cancellation_records_only_urls_already_gone(self):
 		urls = ['file:///a.txt', 'file:///b.txt']
 		task = _DeleteWindowsBatch(urls, to_trash=True,
@@ -224,6 +226,8 @@ class TrashTest(TestCase):
 				task()
 		self.assertEqual(['file:///a.txt'], deleted_urls)
 
+	# core.trash_win needs pywin32; only Windows reaches _DeleteWindowsBatch.
+	@skipUnless(PLATFORM == 'Windows', 'Windows Recycle Bin batch')
 	def test_partial_windows_trash_records_undo_and_removes_comments(self):
 		urls = ['file:///a.txt', 'file:///b.txt']
 		with patch('core.commands.deletion.PLATFORM', 'Windows'), \

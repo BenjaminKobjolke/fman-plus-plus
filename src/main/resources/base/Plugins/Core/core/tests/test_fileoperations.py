@@ -6,7 +6,7 @@ from fman import YES, NO, OK, YES_TO_ALL, ABORT, PLATFORM, Task
 from fman.impl.overwrite_dialog import OverwriteChoice
 from fman.url import join, dirname, as_url, as_human_readable
 from tempfile import TemporaryDirectory
-from unittest import TestCase, skipIf
+from unittest import TestCase, skipIf, skipUnless
 from unittest.mock import patch
 
 import os
@@ -455,6 +455,16 @@ class FileTreeOperationAT(FailedTransferOperationsTestMixin):
 		self._expect_files({'test.txt'}, in_dir=join(self.dest, 'dir1', 'dir2'))
 	def setUp(self):
 		super().setUp()
+		# Core settings (overwrite details, date format) would build fman's
+		# application context from the gathering thread, which fbs refuses off
+		# Windows (its SIGINT handler needs the main thread), and would read
+		# the user's own settings. Use the defaults instead.
+		settings = patch(
+			'core.settings.load_json',
+			side_effect=lambda name, default=None, save_on_quit=False: default
+		)
+		settings.start()
+		self.addCleanup(settings.stop)
 		self._fs = StubFS()
 		self._progress_dialog = MockProgressDialog(self)
 		self._tmp_dir = TemporaryDirectory()
@@ -528,16 +538,12 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 	def __init__(self, methodName='runTest'):
 		super().__init__(CopyFiles, 'copy', methodName)
 	@skipIf(_is_root, 'Skip this test when run by root')
-	@skipIf(
-		PLATFORM == 'Windows',
-		'Windows replaces read-only files; see test_read_only_overwrite'
-	)
+	# Copies write a temporary file and rename it over the destination, which
+	# replaces a read-only file on Linux and macOS (as `mv` does). Windows asks
+	# first, see test_read_only_overwrite. Only Finder's "Locked" flag
+	# (UF_IMMUTABLE) still refuses the rename.
+	@skipUnless(PLATFORM == 'Mac', 'Needs the macOS "Locked" file flag')
 	def test_overwrite_locked_file(self):
-		# Would also like to have this as a test case in MoveFilesTest but the
-		# call to chmod(0o444) which we use to lock the file doesn't prevent the
-		# file from being overwritten by a move. Another solution would be to
-		# chown the file as a different user, but then the test would require
-		# root privileges. So keep it here only for now.
 		dir_ = join(self.src, 'dir')
 		self._fs.makedirs(dir_)
 		src_file = join(dir_, 'foo.txt')
@@ -546,23 +552,20 @@ class CopyFilesTest(FileTreeOperationAT, TestCase):
 		self._fs.makedirs(dest_dir)
 		locked_dest_file = join(dest_dir, 'foo.txt')
 		self._touch(locked_dest_file)
-		self._chmod(locked_dest_file, 0o444)
+		locked_path = as_human_readable(locked_dest_file)
+		os.chflags(locked_path, stat.UF_IMMUTABLE)
 		try:
 			self._expect_overwrite('foo.txt', OverwriteChoice.OVERWRITE)
-			cause = (
-				'access is denied' if PLATFORM == 'Windows'
-				else 'permission denied'
-			)
 			self._expect_alert((
 				'Copying dir: 1 file failed.\n\n'
-				'Error copying foo.txt (%s).\n\nRetry it?' % cause,
+				'Error copying foo.txt (operation not permitted).\n\n'
+				'Retry it?',
 				YES | NO, YES
 			), answer=NO)
 			self._perform_on(dir_)
 		finally:
-			# Make the file writeable again because on Windows, the temp dir
-			# containing it can't be cleaned up otherwise.
-			self._chmod(locked_dest_file, 0o777)
+			# The temp dir can't be cleaned up while the file is locked.
+			os.chflags(locked_path, 0)
 	def test_reports_file_and_directory_after_they_are_copied(self):
 		file_url = join(self.src, 'file.txt')
 		dir_url = join(self.src, 'dir')

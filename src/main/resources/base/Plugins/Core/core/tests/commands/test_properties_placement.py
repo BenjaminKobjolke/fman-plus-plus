@@ -9,8 +9,11 @@ from unittest.mock import MagicMock, patch
 from PyQt5.QtCore import QPoint, QRect
 from PyQt5.QtWidgets import QApplication, QWidget
 
-from core.commands import properties_placement as placement
 from fman import PLATFORM
+
+if PLATFORM == 'Windows':
+	# The module needs pywin32.
+	from core.commands import properties_placement as placement
 
 
 @skipUnless(PLATFORM == 'Windows', 'Windows shell command')

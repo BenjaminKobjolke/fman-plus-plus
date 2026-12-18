@@ -1,10 +1,11 @@
 import os
 import tempfile
 import zipfile
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 from core import portable_update
+from fman import PLATFORM
 
 
 class ExtractUpdateTest(TestCase):
@@ -46,6 +47,9 @@ class ExtractUpdateTest(TestCase):
 			self.assertFalse(os.path.exists(os.path.join(directory, 'outside.txt')))
 
 
+# portable_app_dir() is None off Windows, so the swap is never started there;
+# DETACHED_PROCESS and the PowerShell helper are Windows-only.
+@skipUnless(PLATFORM == 'Windows', 'Portable updates are Windows-only')
 class StartSwapTest(TestCase):
 	def test_copies_helper_to_temp_and_launches_detached_swap(self):
 		with tempfile.TemporaryDirectory() as directory:

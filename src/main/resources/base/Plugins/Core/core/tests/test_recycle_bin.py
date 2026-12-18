@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from glob import glob
-from os.path import exists, join
+from os.path import basename, exists, join
 import os
 from tempfile import TemporaryDirectory, NamedTemporaryFile
 from unittest import TestCase, skipUnless
@@ -41,8 +41,8 @@ class RecycleBinEntryTest(TestCase):
 		with TemporaryDirectory() as folder:
 			entry = self._write_and_parse(folder, 1, r'C:\source\a.txt')
 		self.assertEqual(r'C:\source\a.txt', entry.original_path)
-		self.assertEqual('$Rabc.txt', entry.data_path.rsplit('\\', 1)[-1])
-		self.assertEqual('$Iabc.txt', entry.info_path.rsplit('\\', 1)[-1])
+		self.assertEqual('$Rabc.txt', basename(entry.data_path))
+		self.assertEqual('$Iabc.txt', basename(entry.info_path))
 		self.assertEqual(3, entry.size)
 
 	def test_parses_version_2_metadata(self):
@@ -76,6 +76,8 @@ class RecycleBinEntryTest(TestCase):
 
 
 class FindEntryTest(TestCase):
+	# file://C:/... only becomes C:\... with Windows' path syntax.
+	@skipUnless(PLATFORM == 'Windows', 'Windows file URLs')
 	def test_accepts_file_url_and_looks_up_native_path(self):
 		with TemporaryDirectory() as folder:
 			entry = self._entry(folder, '$Inew', r'C:\Users\A.txt', 2)

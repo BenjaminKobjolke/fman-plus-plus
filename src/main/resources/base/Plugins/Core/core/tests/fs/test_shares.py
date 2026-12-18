@@ -1,7 +1,10 @@
-from core.fs.local.windows import shares
 from fman import PLATFORM
 from unittest import TestCase, skipIf
 from unittest.mock import Mock, patch
+
+if PLATFORM == 'Windows':
+	# The module needs pywin32.
+	from core.fs.local.windows import shares
 
 _MODULE = 'core.fs.local.windows.shares'
 

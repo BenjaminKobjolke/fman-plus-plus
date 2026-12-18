@@ -1,7 +1,10 @@
-from core.fs.local.windows.network import NetworkFileSystem, native_location
 from fman import PLATFORM
 from unittest import TestCase, skipIf
 from unittest.mock import patch
+
+if PLATFORM == 'Windows':
+	# The module needs pywin32.
+	from core.fs.local.windows.network import NetworkFileSystem, native_location
 
 _MODULE = 'core.fs.local.windows.network'
 

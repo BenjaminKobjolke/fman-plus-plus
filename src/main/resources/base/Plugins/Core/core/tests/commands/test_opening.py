@@ -5,7 +5,7 @@ from core.commands.opening import (
 from core.tests.commands import FakePane, FakeWindow
 from fman import NO, PLATFORM, YES
 from fman.url import as_url
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, gettempdir
 from unittest import TestCase, skipUnless
 from unittest.mock import MagicMock, patch
 
@@ -162,17 +162,19 @@ class OpenFileTypeActionsTest(TestCase):
 
 class OpenArchiveEntryTest(TestCase):
 	def test_open_files_hands_the_copy_to_the_os(self):
+		# A native path: C:\t\a.pdf would be one file name off Windows.
+		copy = os.path.join(gettempdir(), 'a.pdf')
 		with patch('core.commands.opening.resolve', side_effect=lambda u: u), \
 				patch(
 					'core.commands.opening.local_copy',
-					return_value=as_url('C:\\t\\a.pdf')
+					return_value=as_url(copy)
 				), \
 				patch('core.commands.opening.run_file_type_actions',
 					  side_effect=lambda paths, pane: paths), \
 				patch('core.commands.opening._open_local_files') as opener:
 			_open_files(['zip:///C:/a.zip/a.pdf'], MagicMock())
 		self.assertEqual(
-			[os.path.normpath('C:/t/a.pdf')],
+			[os.path.normpath(copy)],
 			[os.path.normpath(p) for p in opener.call_args.args[0]]
 		)
 

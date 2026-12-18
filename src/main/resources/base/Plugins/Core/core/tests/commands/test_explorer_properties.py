@@ -1,9 +1,14 @@
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
 
-from core.commands import explorer_properties
+from fman import PLATFORM
+
+if PLATFORM == 'Windows':
+	# The module needs pywin32.
+	from core.commands import explorer_properties
 
 
+@skipUnless(PLATFORM == 'Windows', 'Explorer properties are a Windows dialog')
 class ShowFilePropertiesTest(TestCase):
 	def _show(self, filenames):
 		with (

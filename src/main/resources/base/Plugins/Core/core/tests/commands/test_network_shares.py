@@ -1,9 +1,12 @@
-from core.commands import network_shares as commands
-from core.fs.local.windows import shares
 from core.tests.commands import FakePane
 from fman import PLATFORM
 from unittest import TestCase, skipIf
 from unittest.mock import patch
+
+if PLATFORM == 'Windows':
+	# Both modules need pywin32.
+	from core.commands import network_shares as commands
+	from core.fs.local.windows import shares
 
 
 @skipIf(PLATFORM != 'Windows', 'network shares only exist on Windows')
