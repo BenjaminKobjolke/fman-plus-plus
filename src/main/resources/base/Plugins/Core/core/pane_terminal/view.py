@@ -11,7 +11,8 @@ from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.util.qt.key_event import QtKeyEvent
 from PyQt5.QtCore import QEvent, QPoint, QTimer, Qt
 from PyQt5.QtGui import (
-	QColor, QFontDatabase, QKeyEvent, QMouseEvent, QPainter, QPaintEvent,
+	QColor, QFontDatabase, QFontMetrics, QKeyEvent, QMouseEvent, QPainter,
+	QPaintEvent,
 	QResizeEvent, QWheelEvent,
 )
 from PyQt5.QtWidgets import QApplication, QWidget
@@ -69,8 +70,11 @@ class PaneTerminalView(QWidget):
 		if size is not None:
 			self._font.setPointSize(size)
 		self.setFont(self._font)
-		self._cell_width = self.fontMetrics().horizontalAdvance('M')
-		self._cell_height = self.fontMetrics().height()
+		# From the painted font, not the widget's: fman's stylesheet sets a
+		# font of its own, which would size the cells for other glyphs.
+		self._metrics = QFontMetrics(self._font)
+		self._cell_width = self._metrics.horizontalAdvance('M')
+		self._cell_height = self._metrics.height()
 		self._fit_grid()
 		self.update()
 
@@ -172,7 +176,7 @@ class PaneTerminalView(QWidget):
 		painter.setFont(font)
 		painter.drawText(
 			column * self._cell_width,
-			(row + 1) * self._cell_height - self.fontMetrics().descent(),
+			(row + 1) * self._cell_height - self._metrics.descent(),
 			cell.data,
 		)
 
@@ -195,7 +199,7 @@ class PaneTerminalView(QWidget):
 			cell = self._screen.buffer.get(cursor.y, {}).get(cursor.x)
 			painter.setPen(QColor(self._bg))
 			painter.drawText(
-				x, y + self.fontMetrics().ascent(), cell.data if cell else ' '
+				x, y + self._metrics.ascent(), cell.data if cell else ' '
 			)
 		self._screen.dirty.clear()
 
@@ -213,7 +217,7 @@ class PaneTerminalView(QWidget):
 			painter.setPen(QColor('#ffffff'))
 			painter.drawText(
 				col * self._cell_width,
-				(row + 1) * self._cell_height - self.fontMetrics().descent(),
+				(row + 1) * self._cell_height - self._metrics.descent(),
 				cell.data if cell else ' ',
 			)
 

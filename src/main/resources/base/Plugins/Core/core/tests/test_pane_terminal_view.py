@@ -236,3 +236,25 @@ class PaneTerminalMacShortcutTest(unittest.TestCase):
 			self.assertEqual(['action'], get_actions())
 		actions.assert_called_once_with(self.pane, self.pane.run_command)
 		self.view.session.write.assert_not_called()
+
+
+class PaneTerminalCellSizeTest(unittest.TestCase):
+	# fman's stylesheet sets a font too; the cells must fit the font that is
+	# painted, or the text looks letter-spaced.
+
+	@classmethod
+	def setUpClass(cls):
+		cls.app = QApplication.instance() or QApplication([])
+
+	def test_cells_fit_the_painted_font_despite_a_stylesheet_font(self):
+		from PyQt5.QtGui import QFontMetrics
+		with patch('core.pane_terminal.view.TerminalSession'):
+			view = PaneTerminalView(
+				None, 'file:///tmp', '#101010', '#eeeeee', lambda: None
+			)
+		view.setStyleSheet('* { font-size: 30pt; }')
+		view.ensurePolished()
+		view.set_font_size(9)
+		metrics = QFontMetrics(view._font)
+		self.assertEqual(metrics.horizontalAdvance('M'), view._cell_width)
+		self.assertEqual(metrics.height(), view._cell_height)
