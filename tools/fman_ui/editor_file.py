@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 
 from fixtures import TEST_EDITOR_RECEIPT
-from test_editor import profile_file, write_text_atomic
+from atomic_files import write_text_atomic
+from test_editor import profile_file
 from theme_reload import status_texts, wait_for_theme_reload
 
 _MISSING = object()

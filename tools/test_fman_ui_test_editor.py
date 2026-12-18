@@ -199,7 +199,7 @@ class EditorFileTest(TestCase):
 		with TemporaryDirectory() as temp:
 			session, theme = self._opened(Path(temp))
 			with patch.object(editor_file, 'write_text_atomic',
-					wraps=test_editor.write_text_atomic) as atomic:
+					wraps=editor_file.write_text_atomic) as atomic:
 				editor_file.edit_file(session, [], [], text='{"a": 1}')
 				self.assertEqual(1, atomic.call_count)
 				result = editor_file.edit_file(
