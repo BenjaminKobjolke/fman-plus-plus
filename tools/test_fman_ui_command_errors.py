@@ -13,12 +13,13 @@ from command_error_fixture import (
 	read_receipts,
 )
 import fman_ui
+from fixture_wait_stub import SkipFixtureWait
 from launch_setup import fman_environment, validate_launch_args
 from parser import parser
 import session_reaper
 
 
-class CommandErrorFixtureDriverTest(TestCase):
+class CommandErrorFixtureDriverTest(SkipFixtureWait, TestCase):
 	def test_parser_exposes_opt_in_and_receipt_readout(self):
 		launch = parser().parse_args(['launch', '--command-error-fixture'])
 		readout = parser().parse_args([
@@ -217,7 +218,8 @@ class CommandErrorFixtureDriverTest(TestCase):
 					if action == 'close':
 						session_reaper.close_session(root)
 					else:
-						with patch.object(session_reaper, 'is_stale', return_value=True):
+						with patch.object(
+								session_reaper, 'is_stale', return_value=True):
 							session_reaper.reap_stale(Path(temp), 100)
 				self.assertFalse(root.exists())
 				self.assertFalse(profile.exists())

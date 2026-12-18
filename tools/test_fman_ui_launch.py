@@ -11,11 +11,12 @@ from unittest.mock import ANY, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+from fixture_wait_stub import SkipFixtureWait
 from fixtures import FAVORITES_PLUGIN_PACKAGE
 import session_reaper
 
 
-class FmanUiLaunchTest(TestCase):
+class FmanUiLaunchTest(SkipFixtureWait, TestCase):
 	def test_launch_publishes_current_session_before_fman_startup(self):
 		with TemporaryDirectory() as temp, \
 			patch.dict(os.environ, {'TEMP': temp}):
@@ -398,8 +399,7 @@ class FmanUiLaunchTest(TestCase):
 		self.assertEqual((1280, 768), (
 			result['window']['width'], result['window']['height']))
 		api.assert_called_once_with(session, 'POST', '/v1/window', {
-			'width': 1280, 'height': 800,
-		})
+			'width': 1280, 'height': 800})
 
 	def test_start_fman_passes_demo_argument_when_session_has_demo(self):
 		with TemporaryDirectory() as temp:

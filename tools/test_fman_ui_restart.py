@@ -11,11 +11,12 @@ from urllib.error import URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+from fixture_wait_stub import SkipFixtureWait
 import restart
 import session_reaper
 
 
-class FmanUiRestartTest(TestCase):
+class FmanUiRestartTest(SkipFixtureWait, TestCase):
 	def _session(self, root):
 		profile = root / 'profile'
 		local = profile / 'Local'

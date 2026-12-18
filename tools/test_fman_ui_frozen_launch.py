@@ -11,12 +11,13 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+from fixture_wait_stub import SkipFixtureWait
 import frozen_launch
 import launch_setup
 from parser import parser
 
 
-class FrozenLaunchTest(TestCase):
+class FrozenLaunchTest(SkipFixtureWait, TestCase):
 	def _bundle(self, root):
 		bundle = root / 'bundle with spaces'
 		(bundle / 'Plugins' / 'Core').mkdir(parents=True)

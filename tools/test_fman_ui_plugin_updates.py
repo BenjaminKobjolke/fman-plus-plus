@@ -12,13 +12,14 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+from fixture_wait_stub import SkipFixtureWait
 from parser import parser
 from plugin_update_fixtures import (
 	advance_plugin_update_release, seed_plugin_update_fixtures,
 )
 
 
-class PluginUpdateFixturesTest(TestCase):
+class PluginUpdateFixturesTest(SkipFixtureWait, TestCase):
 	def _launch(self, temp: str, enabled: bool = True) -> dict:
 		arguments = ['launch']
 		if enabled:
