@@ -84,10 +84,20 @@ from `frozen_artifact` information. The latter records the source executable,
 copied executable, Windows file version and SHA-256; its source commit is
 unknown. Keep this identity with validation evidence. A binary built before
 the terminal readout was added cannot provide `viewer.terminal`, even though
-the driver itself is current.
+the driver itself is current. The older `target/validation/20754/app/` bundle
+also lacks the collected `pyte` module and can fail to load Core; replace it
+with the artifact named in `target/validation/20779/build-artifact.md`.
 
-Run the check once with the default checkout launch and once with the fresh
-frozen build named in `target/validation/20754/build-artifact.md`, using its
+When folders are passed to `launch` or normal `restart`, startup is reported
+only after both panes show the requested folders. A startup failure includes
+the expected roots and last observed paths, then cleans up the owned process
+and session. First-start/tutorial and automation-demo dialogs keep their
+existing behavior. `--restore-panes` uses saved tabs without forcing the
+original fixture roots back. This ticket prepares fixture startup; validation
+task #3095 owns the terminal behavior verdict.
+
+Run the check once with the default checkout launch and once with the replacement
+frozen build named in `target/validation/20779/build-artifact.md`, using its
 preserved executable path as `--frozen-exe`. Include the launch result's
 `driver_checkout` and `frozen_artifact` identities with later evidence. Sessions
 and binaries created before the window handle was added need a fresh launch and
