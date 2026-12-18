@@ -176,3 +176,34 @@ class PosixPseudoConsoleTest(TestCase):
 	def test_missing_program_raises(self):
 		with self.assertRaises(OSError):
 			PseudoConsole(['/no/such/shell'], self.cwd, 80, 24)
+
+	def test_ctrl_c_interrupts_a_program_that_stopped_reading_a_paste(self):
+		# A busy program in non-canonical mode leaves a large paste unsent;
+		# Ctrl+C queued behind it would never reach the terminal.
+		import threading
+		console = self._start('stty -icanon; echo ready; sleep 15; echo late')
+		_read_until(console, b'ready')
+		threading.Thread(
+			target=lambda: [None for _ in iter(lambda: console.read(4096), b'')],
+			daemon=True,
+		).start()
+		console.write(b'x' * 5000)
+		time.sleep(0.3)
+		console.write(b'\x03')
+		self.assertTrue(console.wait(3000))
+
+	def test_ctrl_c_after_a_finished_write_is_typed_normally(self):
+		console = self._start('stty raw -echo; head -c 2 | od -c')
+		time.sleep(0.3)
+		console.write(b'a')
+		time.sleep(0.2)
+		console.write(b'\x03')
+		self.assertIn(b'003', _read_until(console, b'003'))
+
+	def test_a_failing_size_step_blames_neither_folder_nor_shell(self):
+		from unittest.mock import patch
+		with patch('core.pane_terminal.posix_pty._set_size',
+				side_effect=OSError(25, 'Inappropriate ioctl for device')):
+			with self.assertRaises(OSError) as context:
+				PseudoConsole(['/bin/sh'], self.cwd, 80, 24)
+		self.assertIsNone(context.exception.filename)

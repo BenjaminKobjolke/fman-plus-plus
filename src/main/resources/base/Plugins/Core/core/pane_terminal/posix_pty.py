@@ -18,6 +18,12 @@ import time
 
 # Long enough for a GUI-thread close to be noticed quickly by the reader.
 _POLL_SECONDS = 0.1
+# Keys the terminal turns into signals: termios c_cc index and signal.
+_SIGNAL_KEYS = {
+	b'\x03': (termios.VINTR, signal.SIGINT),
+	b'\x1c': (termios.VQUIT, signal.SIGQUIT),
+	b'\x1a': (termios.VSUSP, signal.SIGTSTP),
+}
 
 
 class PseudoConsole:
@@ -31,6 +37,9 @@ class PseudoConsole:
 		self._lock = threading.Lock()
 		self._exit_status = None
 		self._pending = queue.Queue()
+		# Writes queued but not yet fully sent; a discard bumps generation.
+		self._unsent = 0
+		self._generation = 0
 		error_read, error_write = os.pipe()
 		os.set_inheritable(error_write, False)
 		env = _shell_environment()
@@ -43,6 +52,7 @@ class PseudoConsole:
 				os.close(error_read)
 				if cwd is not None:
 					os.chdir(cwd)
+				step = b'size'
 				_set_size(0, cols, rows)
 				step = b'exec'
 				os.execvpe(argv[0], argv, env)
@@ -62,9 +72,8 @@ class PseudoConsole:
 			self._closed = True
 			step, code = failure.split(b':')
 			code = int(code)
-			raise OSError(
-				code, os.strerror(code), cwd if step == b'chdir' else argv[0]
-			)
+			filename = {b'chdir': cwd, b'exec': argv[0]}.get(step)
+			raise OSError(code, os.strerror(code), filename)
 		# Not inherited, or every later shell (and 7-Zip) holds this one's
 		# terminal open and can type into it.
 		os.set_inheritable(self._fd, False)
@@ -107,12 +116,55 @@ class PseudoConsole:
 		"""
 		if self._closed:
 			raise OSError(errno.EBADF, 'The terminal is closed')
-		self._pending.put(bytes(data))
+		data = bytes(data)
+		if data in _SIGNAL_KEYS and self._unsent:
+			# A program that stopped reading leaves a paste unsent, and the
+			# key would wait behind it. Drop the paste, as a terminal's own
+			# Ctrl+C discards typed-ahead input, and signal like the terminal.
+			self._discard_unsent()
+			if self._signal(data):
+				return
+		with self._lock:
+			self._unsent += 1
+		self._pending.put(data)
+
+	def _discard_unsent(self) -> None:
+		with self._lock:
+			self._generation += 1
+			while True:
+				try:
+					data = self._pending.get_nowait()
+				except queue.Empty:
+					break
+				if data is None:
+					# close() is waiting for the writer to stop.
+					self._pending.put(None)
+					break
+			# The write in progress is abandoned too (generation changed).
+			self._unsent = 0
+
+	def _signal(self, key: bytes) -> bool:
+		index, signal_number = _SIGNAL_KEYS[key]
+		with self._lock:
+			if self._closed:
+				return False
+			try:
+				attributes = termios.tcgetattr(self._fd)
+				if not attributes[3] & termios.ISIG or \
+						attributes[6][index] != key:
+					return False
+				os.killpg(os.tcgetpgrp(self._fd), signal_number)
+			except OSError:
+				return False
+		return True
 
 	def _write_pending(self) -> None:
 		while True:
 			data = self._pending.get()
-			view = memoryview(data) if data is not None else None
+			if data is None:
+				return
+			generation = self._generation
+			view = memoryview(data)
 			while view:
 				try:
 					ready = select.select([], [self._fd], [], _POLL_SECONDS)[1]
@@ -121,6 +173,8 @@ class PseudoConsole:
 				with self._lock:
 					if self._closed:
 						return
+					if self._generation != generation:
+						break
 					if not ready:
 						continue
 					try:
@@ -129,8 +183,9 @@ class PseudoConsole:
 						continue
 					except OSError:
 						return
-			if data is None:
-				return
+			with self._lock:
+				if self._generation == generation:
+					self._unsent -= 1
 
 	def resize(self, cols: int, rows: int) -> None:
 		with self._lock:

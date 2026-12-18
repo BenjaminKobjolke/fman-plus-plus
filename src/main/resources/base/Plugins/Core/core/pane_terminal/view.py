@@ -72,7 +72,8 @@ class PaneTerminalView(QWidget):
 		self.setFont(self._font)
 		# From the painted font, not the widget's: fman's stylesheet sets a
 		# font of its own, which would size the cells for other glyphs.
-		self._metrics = QFontMetrics(self._font)
+		# With self as the device, for the DPI of the widget's own screen.
+		self._metrics = QFontMetrics(self._font, self)
 		self._cell_width = self._metrics.horizontalAdvance('M')
 		self._cell_height = self._metrics.height()
 		self._fit_grid()
