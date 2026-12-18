@@ -260,10 +260,15 @@ def _kill_tree(pid):
 		return
 	try:
 		process = psutil.Process(pid)
-		for child in process.children(recursive=True) + [process]:
-			child.kill()
+		processes = process.children(recursive=True) + [process]
 	except psutil.Error:
-		pass
+		return
+	for each in processes:
+		try:
+			each.kill()
+		except psutil.Error:
+			# Already gone: a short-lived child must not spare the rest.
+			continue
 
 
 def _run(args):

@@ -154,10 +154,12 @@ def _canonical_path(value: str) -> tuple[str, str]:
 		# the driver runs on, and the panes' URLs are compared the same way
 		# on every OS as the plain paths below.
 		path = unquote(parsed.path)
-		if len(parsed.netloc) == 2 and parsed.netloc[1] == ':':
-			path = parsed.netloc + path
-		elif parsed.netloc:
-			return 'file', ntpath.normcase('\\\\' + parsed.netloc + ntpath.normpath(path))
+		netloc = '' if parsed.netloc.casefold() == 'localhost' \
+			else parsed.netloc
+		if len(netloc) == 2 and netloc[1] == ':':
+			path = netloc + path
+		elif netloc:
+			return 'file', ntpath.normcase('\\\\' + netloc + ntpath.normpath(path))
 		if len(path) > 2 and path[0] == '/' and path[2] == ':':
 			path = path[1:]
 		return _canonical_path(path)

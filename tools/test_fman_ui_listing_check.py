@@ -67,6 +67,14 @@ class ListingCheckTest(unittest.TestCase):
 			}), monotonic=lambda: 0, sleep=Mock())
 		self.assertTrue(result.ready)
 
+	def test_localhost_file_url_is_a_local_path(self):
+		result = run_listing_check(
+			pane=0, expected_path=r'C:\x', expected_count=0, wait_ms=0,
+			api=Mock(return_value={
+				'path': 'file://localhost/C:/x', 'row_count': 0, 'samples': [],
+			}), monotonic=lambda: 0, sleep=Mock())
+		self.assertTrue(result.ready)
+
 	def test_non_file_url_ignores_case_of_scheme_and_host_only(self):
 		for expected_path, ready in (
 			('MTP://phone/Folder', True), ('mtp://Phone/folder', False),

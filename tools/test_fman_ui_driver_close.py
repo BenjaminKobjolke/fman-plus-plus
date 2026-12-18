@@ -156,6 +156,15 @@ class FmanUiCloseTest(TestCase):
 			fman_ui._kill_tree(123)
 		self.assertEqual(['child', 'parent'], order)
 
+	def test_kill_tree_goes_on_past_a_child_that_already_exited(self):
+		gone, parent = Mock(), Mock()
+		gone.kill.side_effect = fman_ui.psutil.NoSuchProcess(456)
+		parent.children.return_value = [gone]
+		with patch.object(fman_ui.os, 'name', 'posix'), \
+			patch.object(fman_ui.psutil, 'Process', return_value=parent):
+			fman_ui._kill_tree(123)
+		parent.kill.assert_called_once_with()
+
 	def test_kill_tree_ignores_a_process_that_is_gone(self):
 		with patch.object(fman_ui.os, 'name', 'posix'), \
 			patch.object(fman_ui.psutil, 'Process',
