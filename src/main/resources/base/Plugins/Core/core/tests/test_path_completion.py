@@ -1,5 +1,6 @@
 from core.path_completion import complete_path
-from unittest import TestCase
+from fman import PLATFORM
+from unittest import TestCase, skipIf, skipUnless
 
 import os
 
@@ -32,12 +33,22 @@ class PathCompletionTest(TestCase):
 		)
 		self.assertEqual('file://C:/dest', fs.listed.rstrip('/'))
 
+	# A drive-letter path is only absolute on Windows:
+	@skipUnless(PLATFORM == 'Windows', 'Drive letters only exist on Windows')
 	def test_absolute_windows_path_preserves_typed_prefix(self):
 		fs = self._fs(('proj', True))
 		self.assertEqual(
 			['C:\\dest\\proj' + os.sep],
 			complete_path('C:\\dest\\pr', 'file://C:/other', fs=fs)
 		)
+
+	@skipIf(PLATFORM == 'Windows', 'A leading / is not absolute on Windows')
+	def test_absolute_posix_path_preserves_typed_prefix(self):
+		fs = self._fs(('proj', True))
+		self.assertEqual(
+			['/dest/proj/'], complete_path('/dest/pr', 'file:///other', fs=fs)
+		)
+		self.assertEqual('file:///dest', fs.listed.rstrip('/'))
 
 	def test_empty_partial_lists_all_folders(self):
 		fs = self._fs(('a', True), ('file.txt', False), ('b', True))

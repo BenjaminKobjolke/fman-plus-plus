@@ -1,11 +1,17 @@
 from core.key_bindings import builtin_key_active, command_for_key_event, \
 	command_for_shortcut, dispatch_bindable_command, \
 	get_shortcuts_for_command, key_hint, DO_NOTHING
+from fman import PLATFORM
 from fman.impl.util.qt.key_event import QtKeyEvent
 from PyQt5.QtCore import Qt
 import json
 import os
 from unittest import TestCase
+from unittest.mock import patch
+
+# 'Ctrl' in a binding is the physical Control key, which Qt reports as
+# MetaModifier on macOS (ControlModifier there is Cmd):
+_PHYSICAL_CTRL = Qt.MetaModifier if PLATFORM == 'Mac' else Qt.ControlModifier
 
 class CommandForKeyEventTest(TestCase):
 	_BINDINGS = [
@@ -25,7 +31,7 @@ class CommandForKeyEventTest(TestCase):
 	def test_finds_command_regardless_of_command_names_order(self):
 		# video_restart's shortcut (Ctrl+R) must resolve even when it's
 		# listed after video_mute in command_names.
-		event = QtKeyEvent(Qt.Key_R, Qt.ControlModifier)
+		event = QtKeyEvent(Qt.Key_R, _PHYSICAL_CTRL)
 		self.assertEqual(
 			'video_restart',
 			command_for_key_event(
@@ -140,6 +146,18 @@ class GetShortcutsForCommandTest(TestCase):
 		self.assertEqual(expected_shortcuts, actual)
 
 class KeyHintTest(TestCase):
+	# Which shortcuts are hinted is the same everywhere; pin the plain text
+	# form here and check the Mac key symbols in their own test below.
+	def setUp(self):
+		patcher = patch('core.key_bindings.PLATFORM', 'Windows')
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def test_mac_shows_key_symbols(self):
+		bindings = [{'keys': ['Cmd+Shift+F'], 'command': 'text_find'}]
+		with patch('core.key_bindings.PLATFORM', 'Mac'):
+			self.assertEqual('⌘⇧F, /', key_hint(bindings, 'text_find', '/'))
+
 	def test_uses_the_default_when_there_is_no_user_binding(self):
 		self.assertEqual('/', key_hint([], 'text_find', '/'))
 

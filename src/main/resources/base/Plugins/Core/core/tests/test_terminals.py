@@ -21,6 +21,13 @@ def core_presets():
 
 class InstalledPresetsTest(unittest.TestCase):
 
+	# Core ships presets for Windows only (open_terminal_in_directory resolves
+	# them only there), so read that file whatever platform the tests run on:
+	def setUp(self):
+		patcher = patch('core.terminals.PLATFORM', 'Windows')
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
 	def test_presets_are_filtered_in_preference_order(self):
 		presets = core_presets()
 		available = {'wt.exe', 'powershell.exe', 'cmd.exe'}

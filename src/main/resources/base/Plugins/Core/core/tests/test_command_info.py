@@ -1,4 +1,5 @@
 from core.command_info import info_label, show_command_info
+from core.key_bindings import format_shortcut_hint
 from fman import OK, YES
 from fman.url import as_url
 from os.path import dirname, join
@@ -62,7 +63,8 @@ class ShowCommandInfoTest(TestCase):
 		self.assertIn('Favorite', args[0])
 		self.assertIn('favorite', args[0])
 		self.assertIn('FMAN-Favorites', args[0])
-		self.assertIn('Ctrl+Shift+F', args[0])
+		# Mac shows key symbols (⌃⇧F) instead of the binding text:
+		self.assertIn(format_shortcut_hint(['Ctrl+Shift+F']), args[0])
 		self.assertIn('fav', args[0])
 		self.assertEqual(OK | YES, args[1])
 		self.assertEqual(OK, args[2])

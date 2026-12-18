@@ -3,7 +3,7 @@ from core.viewer_navigation import (
 	accepts, advance, get_same_type_only, open_viewer_palette, toggle_same_type_only,
 	ViewerAction, ViewerNavigator,
 )
-from core.key_bindings import key_hint
+from core.key_bindings import format_shortcut_hint, key_hint
 import json
 import os
 from unittest import TestCase
@@ -284,7 +284,8 @@ class ViewerPaletteSuggestionsTest(TestCase):
 				'keys': ['Ctrl+J'], 'command': 'viewer_next_file'
 			}]
 		)
-		self.assertEqual('Ctrl+J', items[0].hint)
+		# Mac hints show key symbols (⌃J) instead of the binding text:
+		self.assertEqual(format_shortcut_hint(['Ctrl+J']), items[0].hint)
 	def test_existing_hint_is_preserved_over_the_viewer_binding(self):
 		items = self._suggest(
 			[('Next file', lambda: None, 'Alt+N', 'viewer_next_file')], 'next',
