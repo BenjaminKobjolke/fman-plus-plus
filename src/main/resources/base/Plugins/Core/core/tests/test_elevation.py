@@ -5,11 +5,11 @@ from core.commands.editor import CreateAndEditFile, OpenWithEditor
 from core.commands.rename import CreateDirectory, rename_to
 from core.commands.transfer import Copy, Move
 # Not in fman's __all__, so it isn't part of the star import Core uses:
-from fman import DirectoryPane, YES
+from fman import DirectoryPane, PLATFORM, YES
 from fman.url import as_url, join
 from os.path import dirname
 from tempfile import TemporaryDirectory
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import MagicMock, patch
 
 _DIR = 'file://C:/Program Files/App'
@@ -19,15 +19,19 @@ class NeedsElevationTest(TestCase):
 	def test_writable_dir(self):
 		with TemporaryDirectory() as tmp_dir:
 			self.assertFalse(elevation.needs_elevation(as_url(tmp_dir)))
+	# The probe opens with O_TEMPORARY, which only exists on Windows:
+	@skipUnless(PLATFORM == 'Windows', 'UAC elevation is Windows-only')
 	def test_protected_dir(self):
 		with TemporaryDirectory() as tmp_dir:
 			with patch('core.elevation.os.open', side_effect=PermissionError):
 				self.assertTrue(elevation.needs_elevation(as_url(tmp_dir)))
+	@skipUnless(PLATFORM == 'Windows', 'UAC elevation is Windows-only')
 	def test_one_protected_dir_is_enough(self):
 		with TemporaryDirectory() as tmp_dir:
 			url = as_url(tmp_dir)
 			with patch('core.elevation._is_writable', side_effect=[True, False]):
 				self.assertTrue(elevation.needs_elevation(url, url))
+	@skipUnless(PLATFORM == 'Windows', 'UAC elevation is Windows-only')
 	def test_missing_dir_probes_nearest_existing_ancestor(self):
 		probed = []
 		def open_(path, flags):
@@ -51,6 +55,21 @@ class _PatchingTest(TestCase):
 		self.addCleanup(patcher.stop)
 		return patcher.start()
 
+class OtherPlatformCreateTest(TestCase):
+	def test_create_is_not_handled(self):
+		# create() is called after a PermissionError, without probing first.
+		# Off Windows there is no UAC shell to hand it to: answer "not
+		# created" so the caller alerts instead of importing pythoncom.
+		with patch('core.elevation.PLATFORM', 'Mac'), \
+			patch('core.elevation.lexists', return_value=True), \
+			patch('core.elevation._notify'), \
+			patch('core.elevation._perform') as perform:
+			self.assertFalse(elevation.create(_FILE, is_dir=False))
+		perform.assert_not_called()
+
+# The expected paths are what as_human_readable gives on Windows, and the
+# operations are calls on the Windows shell's IFileOperation:
+@skipUnless(PLATFORM == 'Windows', 'UAC elevation is Windows-only')
 class OperationsTest(_PatchingTest):
 
 	"""
