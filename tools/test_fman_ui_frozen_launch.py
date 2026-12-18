@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
@@ -35,18 +35,21 @@ class FrozenLaunchTest(SkipFixtureWait, TestCase):
 			'launch', '--frozen-exe', r'C:\build with spaces\fman.exe'])
 		self.assertEqual(r'C:\build with spaces\fman.exe', args.frozen_exe)
 		self.assertIsNone(parser().parse_args(['launch']).frozen_exe)
-		with patch.object(launch_setup.os, 'name', 'posix'):
-			with self.assertRaisesRegex(ValueError, 'Windows only'):
+		with patch.object(launch_setup, 'frozen_platform', return_value=None):
+			with self.assertRaisesRegex(ValueError, 'Windows and macOS only'):
 				launch_setup.validate_launch_args(SimpleNamespace(
 					large=0, deep=0, archive=0, core_settings=None,
 					frozen_exe='fman.exe'))
-		with patch.object(launch_setup.os, 'name', 'nt'):
+		with patch.object(launch_setup, 'frozen_platform', return_value='windows'):
 			settings = launch_setup.validate_launch_args(SimpleNamespace(
 				large=0, deep=0, archive=0,
 				core_settings='{"auto_update": true, "kept": 1}',
 				frozen_exe='fman.exe'))[1]
 		self.assertEqual({'auto_update': False, 'kept': 1}, settings)
 
+	# Faking os.name == 'nt' on POSIX breaks pathlib, so the Windows bundle
+	# checks run only on Windows; test_fman_ui_frozen_launch_mac covers macOS.
+	@skipUnless(os.name == 'nt', 'Windows build folders')
 	def test_copy_preserves_bundle_and_excludes_portable_data(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp)
@@ -72,6 +75,7 @@ class FrozenLaunchTest(SkipFixtureWait, TestCase):
 			self.assertEqual(original_hash,
 				hashlib.sha256(executable.read_bytes()).hexdigest())
 
+	@skipUnless(os.name == 'nt', 'Windows build folders')
 	def test_rejects_missing_non_executable_and_linked_bundle_content(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp)
@@ -95,14 +99,15 @@ class FrozenLaunchTest(SkipFixtureWait, TestCase):
 						frozen_launch.prepare_frozen_launch(
 							executable, root / 'session')
 
+	@skipUnless(os.name == 'nt', 'Windows build folders')
 	def test_rejects_non_windows_and_copy_failure_removes_partial_copy(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp)
 			_, executable = self._bundle(root)
 			session_root = root / 'session'
 			session_root.mkdir()
-			with patch.object(frozen_launch.os, 'name', 'posix'):
-				with self.assertRaisesRegex(ValueError, 'Windows only'):
+			with patch.object(frozen_launch, 'frozen_platform', return_value=None):
+				with self.assertRaisesRegex(ValueError, 'Windows and macOS only'):
 					frozen_launch.prepare_frozen_launch(
 						executable, session_root)
 			def fail_after_partial_copy(_source, destination, **_kwargs):

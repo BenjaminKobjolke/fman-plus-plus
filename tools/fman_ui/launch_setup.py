@@ -15,6 +15,7 @@ from fixtures import (
 	validate_archive_count, validate_deep_count, validate_large_count,
 	write_core_settings,
 )
+from frozen_launch import UNSUPPORTED_PLATFORM_MESSAGE, frozen_platform
 from mapped_drive import unmap_session_drive
 from plugin_info_catalog import plugin_info_catalog
 from plugin_update_fixtures import fixture_expectations
@@ -72,8 +73,8 @@ def _frozen_core_settings(args, core_settings):
 	"""Turn auto-update off for a frozen build; checkout launches keep theirs."""
 	if getattr(args, 'frozen_exe', None) is None:
 		return core_settings
-	if os.name != 'nt':
-		raise ValueError('--frozen-exe is supported on Windows only.')
+	if frozen_platform() is None:
+		raise ValueError(UNSUPPORTED_PLATFORM_MESSAGE)
 	return {**(core_settings or {}), 'auto_update': False}
 
 
