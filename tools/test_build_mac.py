@@ -218,6 +218,49 @@ def check_ad_hoc_seal():
         assert result.returncode == 0, result.stderr
 
 
+def check_ci_signing():
+    """sign_mac_ci.sh with the real codesign (ad hoc) and a fake notarytool."""
+    if sys.platform != "darwin":
+        print("CI signing check skipped (codesign needs macOS)")
+        return
+    with tempfile.TemporaryDirectory(prefix="fman-ci-sign-") as temporary:
+        base = Path(temporary)
+        app = base / "fman.app"
+        (app / "Contents" / "MacOS").mkdir(parents=True)
+        executable = app / "Contents" / "MacOS" / "fman"
+        shutil.copyfile("/usr/bin/true", executable)
+        executable.chmod(0o755)
+        fake_bin = base / "bin"
+        fake_bin.mkdir()
+        calls = base / "xcrun-calls"
+        (fake_bin / "xcrun").write_text(
+            "#!/bin/bash\n"
+            "echo \"$*\" >> \"$XCRUN_CALLS\"\n"
+            "if [[ $1 == notarytool ]]; then "
+            "echo \"{\\\"status\\\": \\\"$NOTARY_STATUS\\\"}\"; fi\n")
+        (fake_bin / "xcrun").chmod(0o755)
+        env = dict(os.environ, PATH=str(fake_bin) + os.pathsep + os.environ["PATH"],
+                   XCRUN_CALLS=str(calls), MACOS_SIGN_IDENTITY="-",
+                   MACOS_NOTARY_KEY_PATH="key.p8", MACOS_NOTARY_KEY_ID="id",
+                   MACOS_NOTARY_ISSUER_ID="issuer")
+        script = str(ROOT / "tools" / "sign_mac_ci.sh")
+        result = subprocess.run([script, str(app)], env=dict(env, NOTARY_STATUS="Accepted"),
+                                capture_output=True, text=True, timeout=120)
+        assert result.returncode == 0, result.stdout + result.stderr
+        flags = subprocess.run(["codesign", "-dv", str(app)], capture_output=True,
+                               text=True).stderr
+        assert "runtime" in flags, flags
+        submitted, stapled = calls.read_text().splitlines()
+        assert submitted.startswith("notarytool submit ") and \
+            submitted.split()[2].endswith("fman.zip"), submitted
+        assert stapled == "stapler staple " + str(app), stapled
+        calls.unlink()
+        result = subprocess.run([script, str(app)], env=dict(env, NOTARY_STATUS="Invalid"),
+                                capture_output=True, text=True, timeout=120)
+        assert result.returncode != 0 and "Invalid" in result.stderr, result.stderr
+        assert "stapler" not in calls.read_text()
+
+
 def check_disk_image():
     """Build a disk image from a stand-in app with the real hdiutil."""
     if sys.platform != "darwin":
@@ -251,5 +294,6 @@ if __name__ == "__main__":
     check_python_behavior()
     check_bash_scripts()
     check_ad_hoc_seal()
+    check_ci_signing()
     check_disk_image()
     print("Mac release checks OK")
