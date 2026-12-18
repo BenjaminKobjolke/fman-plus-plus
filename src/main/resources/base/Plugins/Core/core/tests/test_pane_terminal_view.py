@@ -227,7 +227,8 @@ class PaneTerminalMacShortcutTest(unittest.TestCase):
 		event = self._key_event(QEvent.KeyPress, Qt.Key_Equal, Qt.ControlModifier)
 		bindings = [{'keys': ['Cmd+='], 'command': 'increase_pane_font_size'}]
 		self.pane.get_viewer_commands.return_value = []
-		with patch('core.viewer_pane_commands.load_json', return_value=bindings):
+		with patch('core.viewer_pane_commands.load_json', return_value=bindings), \
+				patch('fman.impl.util.qt.key_event.is_mac', return_value=True):
 			self.view.keyPressEvent(event)
 		self.pane.run_command.assert_called_once_with('increase_pane_font_size')
 		self.view.session.write.assert_not_called()

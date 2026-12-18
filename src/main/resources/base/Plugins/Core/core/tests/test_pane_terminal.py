@@ -143,13 +143,19 @@ class TerminalSessionHelpersTest(unittest.TestCase):
 
 class PosixShellCommandTest(unittest.TestCase):
 	def test_runs_the_users_shell_as_a_login_shell_in_the_folder(self):
-		self.assertEqual(
-			(['/bin/zsh', '-l'], '/Users/me/work'),
-			session.posix_shell_command('/Users/me/work', {'SHELL': '/bin/zsh'})
-		)
+		with patch('core.pane_terminal.session._account_shell', return_value=''), \
+				patch('core.pane_terminal.session.os.access', return_value=True):
+			self.assertEqual(
+				(['/bin/zsh', '-l'], '/Users/me/work'),
+				session.posix_shell_command('/Users/me/work', {'SHELL': '/bin/zsh'})
+			)
 
 	def test_falls_back_to_the_account_shell(self):
-		with patch('core.pane_terminal.session._account_shell', return_value='/bin/bash'):
+		with patch(
+					'core.pane_terminal.session._account_shell',
+					return_value='/bin/bash'
+				), \
+				patch('core.pane_terminal.session.os.access', return_value=True):
 			argv, _cwd = session.posix_shell_command('/tmp', {})
 		self.assertEqual(['/bin/bash', '-l'], argv)
 
