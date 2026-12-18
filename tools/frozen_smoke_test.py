@@ -4,8 +4,9 @@ Plugins load at runtime, so a freeze can succeed while the app it produced
 cannot load Core or crashes on its first command: the macOS build once
 missed pyte, and the command palette once imported a Windows-only module.
 This starts the build in an isolated driver session and checks that Core
-loaded, that the command palette lists the commands and that the bundled
-7-Zip opens an archive.
+loaded, that the command palette lists the commands, that a file moved to
+the Trash comes back with Undo, that the terminal opens in a pane and that
+the bundled 7-Zip opens an archive.
 
 Usage: frozen_smoke_test.py <fman.app | fman.app/Contents/MacOS/fman | fman.exe>
 Exits 0 when every check passed, 1 otherwise.
@@ -23,6 +24,8 @@ ARCHIVE_FILES = 3
 # Fewer would mean commands failed to register.
 MIN_PALETTE_COMMANDS = 100
 SETTLE_SECONDS = 1.5
+WAIT_SECONDS = 15
+TRASHED_FILE = 'visible.txt'
 USAGE = 'Usage: frozen_smoke_test.py <fman.app or fman.exe>'
 
 
@@ -53,6 +56,50 @@ def check(condition, message):
 	print('ok:', message, flush=True)
 
 
+def wait_for(predicate, timeout=WAIT_SECONDS):
+	deadline = time.monotonic() + timeout
+	while time.monotonic() < deadline:
+		value = predicate()
+		if value:
+			return value
+		time.sleep(0.3)
+	return predicate()
+
+
+def pane_names(session):
+	files = driver('files', '--pane', '0', session=session)['files']
+	return {url.rsplit('/', 1)[-1] for url in files}
+
+
+def check_trash_and_undo(session):
+	driver('click', '--file', TRASHED_FILE, '--pane', '0', session=session)
+	driver('command', 'move_to_trash', '--pane', '0', session=session)
+	time.sleep(SETTLE_SECONDS)
+	# The confirmation; Return answers Yes.
+	driver('keys', 'Return', session=session)
+	check(wait_for(lambda: TRASHED_FILE not in pane_names(session)),
+		'%s was moved to the Trash' % TRASHED_FILE)
+	driver('command', 'undo', '--pane', '0', session=session)
+	check(wait_for(lambda: TRASHED_FILE in pane_names(session)),
+		'Undo put %s back' % TRASHED_FILE)
+
+
+def terminal_rows(session):
+	viewer = driver('viewer', '--pane', '0', session=session)['viewer'] or {}
+	terminal = viewer.get('terminal') or {}
+	return [row for row in terminal.get('rows', []) if row.strip()]
+
+
+def check_pane_terminal(session):
+	driver('command', 'toggle_terminal_in_pane', '--pane', '0', session=session)
+	check(wait_for(lambda: terminal_rows(session)),
+		'the terminal opened in the pane and its shell printed a prompt')
+	driver('command', 'toggle_terminal_in_pane', '--pane', '0', session=session)
+	check(wait_for(lambda: driver(
+		'viewer', '--pane', '0', session=session)['viewer'] is None),
+		'the terminal closed again')
+
+
 def run_checks(session):
 	dialog = driver('dialog', session=session)['dialog']
 	check(dialog is None, 'fman started without an error dialog (got %r)' % dialog)
@@ -66,6 +113,9 @@ def run_checks(session):
 		'the command palette lists %d commands (dialog %s)'
 		% (len(items), dialog.get('type') or dialog))
 	driver('keys', 'Escape', session=session)
+
+	check_trash_and_undo(session)
+	check_pane_terminal(session)
 
 	driver('click', '--file', 'archive.zip', '--double', '--pane', '0',
 		session=session)
