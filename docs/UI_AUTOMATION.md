@@ -93,7 +93,9 @@ only after both panes show the requested folders. A startup failure includes
 the expected roots and last observed paths, then cleans up the owned process
 and session. First-start/tutorial and automation-demo dialogs keep their
 existing behavior. `--restore-panes` uses saved tabs without forcing the
-original fixture roots back. This ticket prepares fixture startup; validation
+original fixture roots back. Fixture readiness accepts fman's native,
+unescaped Windows drive and UNC file URLs as well as standard encoded file
+URLs, comparing their path characters literally for native URLs. This ticket prepares fixture startup; validation
 task #3095 owns the terminal behavior verdict.
 
 Run the check once with the default checkout launch and once with the replacement
