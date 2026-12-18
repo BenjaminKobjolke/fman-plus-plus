@@ -17,6 +17,8 @@ elif PLATFORM == 'Windows':
 	__all__.append('ShowExplorerProperties')
 
 # Finder refuses (-1743) until the user allows fman++ to control it:
+_NOT_AUTHORIZED = '(-1743)'
+_INFO_FAILED = 'Could not show the information window.\n\n%s'
 _FINDER_REFUSED = (
 	'%s could not ask Finder to show the information window. Allow %s to '
 	'control Finder in System Settings > Privacy & Security > Automation.'
@@ -50,9 +52,11 @@ if PLATFORM == 'Mac':
 			)
 			_, stderr = process.communicate(script.encode('ascii'))
 			if process.returncode:
-				show_alert(_FINDER_REFUSED % (
-					APP_NAME, APP_NAME, stderr.decode('utf-8', 'replace').strip()
-				))
+				details = stderr.decode('utf-8', 'replace').strip()
+				if _NOT_AUTHORIZED in details:
+					show_alert(_FINDER_REFUSED % (APP_NAME, APP_NAME, details))
+				else:
+					show_alert(_INFO_FAILED % details)
 elif PLATFORM == 'Windows':
 	try:
 		from .explorer_properties import ShowExplorerProperties

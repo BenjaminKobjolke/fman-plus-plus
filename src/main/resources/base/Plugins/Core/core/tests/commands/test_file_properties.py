@@ -48,3 +48,11 @@ class GetInfoTest(TestCase):
 		message = show_alert.call_args.args[0]
 		self.assertIn('Automation', message)
 		self.assertIn('-1743', message)
+
+	def test_other_failures_are_not_blamed_on_the_permission(self):
+		show_alert = self._run(
+			1, b"execution error: Finder got an error: Can't get file. (-1728)"
+		)
+		message = show_alert.call_args.args[0]
+		self.assertNotIn('Automation', message)
+		self.assertIn('-1728', message)
