@@ -81,6 +81,21 @@ class MessageBoxLayoutTest(TestCase):
 			Qt.ScrollBarAlwaysOff,
 			scroll_area.horizontalScrollBarPolicy()
 		)
+	def test_one_line_message_fits_or_wraps_in_viewport(self):
+		box = MessageBox(None)
+		box.setText('Do you really want to move notes.txt to the Trash?')
+		box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
+		box.ensurePolished()
+		self.addCleanup(box.deleteLater)
+		label = box.findChild(QLabel, 'qt_msgbox_label')
+		QApplication.sendEvent(box, QShowEvent())
+		QApplication.processEvents()
+		scroll_area = self._scroll_area_of(label)
+		width = scroll_area.viewport().width()
+		self.assertTrue(label.wordWrap() or label.sizeHint().width() <= width)
+		if label.wordWrap():
+			self.assertGreaterEqual(scroll_area.viewport().height(),
+				label.heightForWidth(width))
 	def test_four_line_message_viewport_fits_without_a_scrollbar(self):
 		text = '\n'.join(['A short line.'] * 4)
 		box = self._box(text)

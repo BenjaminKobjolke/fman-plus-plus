@@ -1382,6 +1382,13 @@ class MessageBox(QMessageBox):
 		scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 		scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 		screen = self.screen() or QApplication.primaryScreen()
+		# Once the label is inside a scroll area, QMessageBox no longer uses
+		# its preferred width. Reserve room for it, within the screen cap.
+		width_cap = int(screen.availableGeometry().width() * self._MAX_SCREEN_SHARE)
+		text_width = label.sizeHint().width()
+		scroll_area.setMinimumWidth(min(text_width, width_cap))
+		if text_width > width_cap:
+			label.setWordWrap(True)
 		available_height = screen.availableGeometry().height()
 		parent = self.parentWidget()
 		main_window = parent.window() if parent is not None else None
@@ -1412,6 +1419,7 @@ class MessageBox(QMessageBox):
 			scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
 			scroll_area.setMinimumHeight(cap)
 		else:
+			scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 			scroll_area.setMinimumHeight(content_height)
 	def _fit_buttons(self):
 		"""Qt's updateSize caps the box width, which can squeeze its buttons."""
