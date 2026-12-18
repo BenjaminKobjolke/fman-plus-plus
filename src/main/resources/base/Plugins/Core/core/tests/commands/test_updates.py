@@ -194,11 +194,24 @@ class CheckForUpdatesTest(TestCase):
 		self.patches['sys'].exit.assert_not_called()
 
 	def test_manual_yes_on_mac_opens_downloaded_dmg(self):
-		self._download_update('Mac', self._write_download)
+		with patch('core.commands.updates.mac_architecture', return_value='arm64'):
+			self._download_update('Mac', self._write_download)
+		url = self.patches['net.download'].call_args.args[0]
 		path = self.patches['net.download'].call_args.args[1]
-		self.assertEqual('fman.dmg', os.path.basename(path))
+		self.assertEqual(
+			'https://github.com/%s/releases/download/1.8.0/fman-arm64.dmg'
+			% links.GITHUB_REPO,
+			url
+		)
+		self.assertEqual('fman-arm64.dmg', os.path.basename(path))
 		self.patches['Popen'].assert_called_once_with(['open', path])
 		self.patches['sys'].exit.assert_not_called()
+
+	def test_intel_mac_downloads_the_intel_disk_image(self):
+		with patch('core.commands.updates.mac_architecture', return_value='x86_64'):
+			self._download_update('Mac', self._write_download)
+		path = self.patches['net.download'].call_args.args[1]
+		self.assertEqual('fman-x86_64.dmg', os.path.basename(path))
 
 	def test_installer_not_started_keeps_fman_running(self):
 		self.patches['auto_update.start_installer'].return_value = False
