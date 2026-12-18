@@ -6,6 +6,7 @@ import zipfile
 from subprocess import Popen
 
 from core import auto_update, net
+from core.mac_architecture import mac_architecture
 from core.portable_update import PORTABLE_ASSET, extract_update, start_swap
 from core.updates import check_for_update
 from fman import APP_NAME, ApplicationCommand, NO, PLATFORM, Task, YES, \
@@ -22,7 +23,9 @@ __all__ = ['CheckForUpdates']
 UPDATE_CHECK_FILE = 'Update Check.json'
 CHECKING_MESSAGE = 'Checking for updates…'
 UPDATE_MESSAGE = APP_NAME + ' %s is available (installed: %s). Open the download page?'
-INSTALLER_ASSETS = {'Windows': 'fmanSetup.exe', 'Mac': 'fman.dmg'}
+INSTALLER_ASSETS = {'Windows': 'fmanSetup.exe'}
+# One disk image per architecture: fman-arm64.dmg, fman-x86_64.dmg.
+MAC_DISK_IMAGE = 'fman-%s.dmg'
 DOWNLOAD_URL = 'https://github.com/%s/releases/download/%s/%s'
 INSTALL_MESSAGE = (
 	APP_NAME + ' %s is available (installed: %s). '
@@ -73,7 +76,7 @@ class CheckForUpdates(ApplicationCommand):
 			)
 			if portable_dir is not None:
 				message = PORTABLE_INSTALL_MESSAGE
-			elif PLATFORM in INSTALLER_ASSETS:
+			elif _installer_asset() is not None:
 				message = INSTALL_MESSAGE
 			else:
 				message = UPDATE_MESSAGE
@@ -101,9 +104,14 @@ class CheckForUpdates(ApplicationCommand):
 				clear_status_message()
 
 
+def _installer_asset():
+	if PLATFORM == 'Mac':
+		return MAC_DISK_IMAGE % mac_architecture()
+	return INSTALLER_ASSETS.get(PLATFORM)
+
+
 def _install(latest, portable_dir=None, silent=False):
-	asset = PORTABLE_ASSET if portable_dir is not None else \
-		INSTALLER_ASSETS.get(PLATFORM)
+	asset = PORTABLE_ASSET if portable_dir is not None else _installer_asset()
 	if asset is None:
 		QDesktopServices.openUrl(QUrl(links.RELEASES))
 		return

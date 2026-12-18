@@ -1,5 +1,6 @@
 """Command for enabling or disabling the per-file Windows lock check."""
 from core.fs.local.locks import is_enabled, SETTING_KEY
+from core.commands.util import WindowsOnly
 from core.settings import save_setting, SETTINGS_FILE
 from fman import ApplicationCommand, show_status_message
 
@@ -7,7 +8,7 @@ from fman import ApplicationCommand, show_status_message
 __all__ = ['ToggleLockedFileCheck']
 
 
-class ToggleLockedFileCheck(ApplicationCommand):
+class ToggleLockedFileCheck(WindowsOnly, ApplicationCommand):
 	aliases = ('Toggle locked file check',)
 
 	def __call__(self):

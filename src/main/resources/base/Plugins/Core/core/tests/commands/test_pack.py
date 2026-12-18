@@ -1,6 +1,7 @@
 from core.commands.pack import _suggest_archive_name, PackHere, PackWithPassword, _Pack
 from core.fs import archive_password
 from fman import Task, YES
+from fman.url import as_human_readable
 from unittest import TestCase
 from unittest.mock import DEFAULT, MagicMock, patch
 
@@ -76,10 +77,14 @@ class PackHereTest(TestCase):
 		self.mocks['show_input'].return_value = 'file://C:/source/a.zip'
 	def tearDown(self):
 		self.patches.stop()
+	def _native(self, name):
+		# What the prompt shows and the user types is the platform's own path
+		# syntax: C:\source\a.zip on Windows, C:/source/a.zip elsewhere.
+		return as_human_readable(self.pane.get_path() + '/' + name)
 	def test_single_file_suggests_archive_in_active_pane(self):
 		self.command()
 		self.assertEqual(
-			r'C:\source\a.zip',
+			self._native('a.zip'),
 			self.mocks['show_input'].call_args.args[1]
 		)
 		self.mocks['get_opposite_pane'].assert_not_called()
@@ -87,10 +92,10 @@ class PackHereTest(TestCase):
 		self.mocks['chosen_files'].return_value = [
 			'file://C:/source/a.txt', 'file://C:/source/b.txt'
 		]
-		self.mocks['show_input'].return_value = r'C:\source\source.zip'
+		self.mocks['show_input'].return_value = self._native('source.zip')
 		self.command()
 		self.assertEqual(
-			r'C:\source\source.zip',
+			self._native('source.zip'),
 			self.mocks['show_input'].call_args.args[1]
 		)
 		self.mocks['get_opposite_pane'].assert_not_called()
@@ -106,11 +111,11 @@ class PackHereTest(TestCase):
 		self.mocks['submit_task'].assert_called_once()
 	def test_cancel_after_unsupported_extension_packs_nothing(self):
 		self.mocks['_get_handler_for_archive'].return_value = None
-		self.mocks['show_input'].side_effect = [r'C:\source\a', None]
+		self.mocks['show_input'].side_effect = [self._native('a'), None]
 		self.command()
 		self.assertIn("'a'", self.mocks['show_alert'].call_args.args[0])
 		retry = self.mocks['show_input'].call_args_list[1].args
-		self.assertEqual((r'C:\source\a', 11, 11), retry[1:4])
+		self.assertEqual((self._native('a'), 11, 11), retry[1:4])
 		self.mocks['submit_task'].assert_not_called()
 	def test_aliases(self):
 		self.assertEqual(('Pack here', 'Compress here'), PackHere.aliases)

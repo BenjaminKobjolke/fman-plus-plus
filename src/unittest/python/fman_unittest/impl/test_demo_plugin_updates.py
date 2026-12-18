@@ -131,6 +131,23 @@ class PluginUpdatesDemoTest(unittest.TestCase):
 						seeder.seed(profile)
 			self.assertEqual(list(profile.iterdir()), [])
 
+	def test_seeder_refuses_a_profile_that_links_elsewhere(self):
+		# The temp folder may be a link (macOS), but the profile in it may not.
+		seeder = _load_seeder()
+		with tempfile.TemporaryDirectory() as temporary:
+			elsewhere = Path(temporary) / 'elsewhere'
+			elsewhere.mkdir()
+			profile = Path(temporary) / 'fman-demo-profile'
+			profile.symlink_to(elsewhere, target_is_directory=True)
+			with patch('tempfile.gettempdir', return_value=temporary), \
+					patch.dict(os.environ, {
+						'FMAN_DEMO_ID': str(DEMO_ID),
+						'FMAN_DATA_DIRECTORY': str(profile),
+					}, clear=True):
+				with self.assertRaisesRegex(ValueError, 'Refusing to seed'):
+					seeder.seed(profile)
+			self.assertEqual(list(elsewhere.iterdir()), [])
+
 	def test_reseeding_restores_the_original_fixture_versions(self):
 		with tempfile.TemporaryDirectory() as temporary:
 			profile = self._profile(temporary)

@@ -1,6 +1,6 @@
 from core import elevation
 from core.archive_copies import remember_origin
-from fman import PLATFORM, show_alert, translate
+from fman import PLATFORM, show_alert, show_status_message, translate
 from fman.localization_keys import (
 	COULD_NOT_CREATE as COULD_NOT_CREATE_KEY,
 	COULD_NOT_READ as COULD_NOT_READ_KEY,
@@ -29,6 +29,27 @@ SHORTCUT_SUFFIX = '.lnk'
 
 if PLATFORM == 'Windows':
 	import winreg
+
+def refuse_off_windows(command):
+	"""
+	True, after saying why, when a Windows-only command runs elsewhere. Key
+	bindings run commands the palette hides, such as ones synced from a
+	Windows machine.
+	"""
+	if PLATFORM == 'Windows':
+		return False
+	show_status_message(
+		'%s is available only on Windows.' % command.aliases[0], timeout_secs=5
+	)
+	return True
+
+class WindowsOnly:
+	"""
+	Mixin for a command whose feature exists only on Windows, so the
+	palette elsewhere does not list a switch that changes nothing.
+	"""
+	def is_visible(self):
+		return PLATFORM == 'Windows'
 
 # Where Explorer records the current location of the per-user folders. The
 # sibling key 'User Shell Folders' holds the same paths unexpanded

@@ -6,6 +6,7 @@
 	{ "command": "move_to_trash", "caption": "Move to Trash" },
 	{ "command": "rename" },
 	{ "command": "duplicate_file", "caption": "Duplicate..." },
+	{ "command": "edit_link_target" },
 	{ "caption": "-" },
 	{ "command": "get_info", "id": "properties" },
 	{ "command": "pack", "caption": "Compress...", "id": "archive" },

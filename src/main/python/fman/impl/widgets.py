@@ -1382,6 +1382,13 @@ class MessageBox(QMessageBox):
 		scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 		scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 		screen = self.screen() or QApplication.primaryScreen()
+		# Once the label is inside a scroll area, QMessageBox no longer uses
+		# its preferred width. Reserve room for it, within the screen cap.
+		width_cap = int(screen.availableGeometry().width() * self._MAX_SCREEN_SHARE)
+		text_width = label.sizeHint().width()
+		scroll_area.setMinimumWidth(min(text_width, width_cap))
+		if text_width > width_cap:
+			label.setWordWrap(True)
 		available_height = screen.availableGeometry().height()
 		parent = self.parentWidget()
 		main_window = parent.window() if parent is not None else None
@@ -1395,9 +1402,12 @@ class MessageBox(QMessageBox):
 		# QScrollArea does not give QMessageBox height-for-width, so its tiny
 		# minimum would otherwise clip even short messages.
 		cap = scroll_area.maximumHeight()
-		label_width = scroll_area.viewport().width()
+		label_width = max(scroll_area.viewport().width(), scroll_area.minimumWidth())
 		if label_width <= 0:
 			return
+		# Qt's own updateSize can turn wrapping off again during showEvent.
+		if label.sizeHint().width() > label_width:
+			label.setWordWrap(True)
 		if label.hasHeightForWidth():
 			content_height = label.heightForWidth(label_width)
 		else:
@@ -1412,7 +1422,15 @@ class MessageBox(QMessageBox):
 			scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
 			scroll_area.setMinimumHeight(cap)
 		else:
+			scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 			scroll_area.setMinimumHeight(content_height)
+		# QMessageBox may already have fixed its size using the one-line
+		# label. Grow the dialog when the measured wrapped text needs more room.
+		layout = self.layout()
+		layout.invalidate()
+		needed = layout.minimumSize().height()
+		if self.height() < needed:
+			self.setFixedHeight(needed)
 	def _fit_buttons(self):
 		"""Qt's updateSize caps the box width, which can squeeze its buttons."""
 		button_box = self.findChild(QDialogButtonBox)

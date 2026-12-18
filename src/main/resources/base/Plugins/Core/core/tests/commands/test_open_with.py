@@ -1,4 +1,6 @@
 from core.commands.open_with import EditApp, OpenWith, _add_app, _open_files_with_app
+from core.file_type_actions import AppEntry, command_line_for
+from fman import PLATFORM
 from fman.url import as_url
 from unittest import TestCase
 from unittest.mock import patch
@@ -26,10 +28,13 @@ class OpenWithArgumentsTest(TestCase):
 			return_value=['--fullscreen', '{file}']
 		):
 			self.assertEqual('VLC', _add_app())
-		self.assertEqual(
-			{'VLC': '"C:/Program Files/VideoLAN/vlc.exe" --fullscreen {file}'},
-			self.apps,
-		)
+		# Saved in the platform's own shell syntax: CommandLineToArgvW quoting
+		# on Windows, shlex quoting elsewhere.
+		if PLATFORM == 'Windows':
+			expected = '"C:/Program Files/VideoLAN/vlc.exe" --fullscreen {file}'
+		else:
+			expected = "'C:/Program Files/VideoLAN/vlc.exe' --fullscreen '{file}'"
+		self.assertEqual({'VLC': expected}, self.apps)
 
 	def test_add_app_saves_plain_path_when_arguments_are_default(self):
 		with patch(
@@ -65,13 +70,15 @@ class OpenWithArgumentsTest(TestCase):
 			EditApp([]).on_selected('VLC')
 		dialog.assert_called_once()
 		self.assertEqual('flatpak', dialog.call_args.args[1])
-		ask.assert_called_once_with('run org.videolan.VLC {file}')
-		self.assertEqual(
-			{'Video Player': 'flatpak --new {file}'}, self.apps
+		# shlex quotes the braces off Windows; shlex.split reads them back.
+		ask.assert_called_once_with(
+			'run org.videolan.VLC {file}' if PLATFORM == 'Windows'
+			else "run org.videolan.VLC '{file}'"
 		)
-		rename.assert_called_once_with(
-			'VLC', 'Video Player', 'flatpak --new {file}'
-		)
+		saved = 'flatpak --new {file}' if PLATFORM == 'Windows' \
+			else "flatpak --new '{file}'"
+		self.assertEqual({'Video Player': saved}, self.apps)
+		rename.assert_called_once_with('VLC', 'Video Player', saved)
 
 	def test_edit_plain_app_prompts_with_file_placeholder(self):
 		self.apps['VLC'] = 'C:/Program Files/VLC/vlc.exe'
@@ -95,7 +102,36 @@ class OpenWithArgumentsTest(TestCase):
 			'core.commands.open_with.Popen'
 		) as popen:
 			_open_files_with_app(['a', 'b'], 'VLC')
-		popen.assert_called_once_with(['C:/Program Files/VLC/vlc.exe', 'a', 'b'])
+		app = 'C:/Program Files/VLC/vlc.exe'
+		# A plain Mac app is opened through LaunchServices, like a double click.
+		prefix = ['/usr/bin/open', '-a'] if PLATFORM == 'Mac' else []
+		popen.assert_called_once_with(prefix + [app, 'a', 'b'])
+
+	def test_mac_bundle_with_arguments_launches_through_open(self):
+		# A .app bundle is a folder: running it directly fails, so custom
+		# arguments go to a new instance via `open --args`.
+		self.apps['VLC'] = AppEntry.from_parts(
+			'/Applications/VLC.app', ['--fullscreen', '{file}']
+		).to_json()
+		with patch('core.file_type_actions.PLATFORM', 'Mac'), patch(
+			'core.commands.open_with.Popen'
+		) as popen:
+			_open_files_with_app(['/a', '/b'], 'VLC')
+		popen.assert_called_once_with([
+			'/usr/bin/open', '-n', '-a', '/Applications/VLC.app', '--args',
+			'--fullscreen', '/a', '/b'
+		])
+
+	def test_mac_bundle_file_type_command_line_opens_through_launch_services(self):
+		with patch('core.file_type_actions.PLATFORM', 'Mac'):
+			self.assertEqual(
+				('/usr/bin/open', '-a', '/Applications/VLC.app', '{file}'),
+				command_line_for('/Applications/VLC.app', ['{file}'])
+			)
+			self.assertEqual(
+				('/usr/local/bin/vlc', '--x', '{file}'),
+				command_line_for('/usr/local/bin/vlc', ['--x'])
+			)
 
 	def test_open_embedded_placeholder_launches_once_per_file(self):
 		self.apps['VLC'] = 'vlc --file={file}'

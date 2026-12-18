@@ -2,7 +2,7 @@
 from fman import DirectoryPaneCommand, NO, PLATFORM, YES, Task, submit_task
 from fman.url import as_human_readable
 
-from core.commands.util import chosen_files, is_file_url
+from core.commands.util import chosen_files, is_file_url, refuse_off_windows
 from core.fs.local.lock_finder import (
 	end_processes, find_locking_processes, list_files
 )
@@ -33,6 +33,8 @@ class FindLockingProcesses(DirectoryPaneCommand):
 		return PLATFORM == 'Windows' and is_file_url(self.pane.get_path())
 
 	def __call__(self):
+		if refuse_off_windows(self):
+			return
 		urls = chosen_files(self)
 		if not urls:
 			return

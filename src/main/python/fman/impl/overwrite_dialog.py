@@ -1,6 +1,7 @@
 """The overwrite prompt uses a QDialog to arrange its buttons in four rows."""
 from dataclasses import dataclass
 from enum import Enum
+from fbs_runtime.platform import is_mac
 from PyQt5.QtCore import QEvent, Qt
 from PyQt5.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, \
 	QPushButton, QVBoxLayout
@@ -149,6 +150,40 @@ class OverwriteDialog(QDialog):
 		self.choice = choice
 		self.accept()
 
+	def keyPressEvent(self, event):
+		if not self._press_mnemonic(event):
+			super().keyPressEvent(event)
+
+	def _press_mnemonic(self, event):
+		# Qt has no mnemonics on macOS, yet the theme underlines them. As in
+		# MessageBox, Cmd+letter (Qt's Control) stands in for Alt+letter:
+		# a letter of one button presses it, a letter several share moves
+		# the focus among them, as mnemonics do on Windows.
+		if not is_mac() or event.modifiers() != Qt.ControlModifier:
+			return False
+		key = event.key()
+		if not Qt.Key_A <= key <= Qt.Key_Z:
+			return False
+		letter = chr(key).lower()
+		matches = [
+			button for row in self._button_grid for button in row
+			if _mnemonic(button.text()) == letter
+		]
+		if not matches:
+			return False
+		if len(matches) == 1:
+			matches[0].click()
+		else:
+			focused = self.focusWidget()
+			index = matches.index(focused) + 1 if focused in matches else 0
+			matches[index % len(matches)].setFocus(Qt.ShortcutFocusReason)
+		return True
+
 	def reject(self):
 		self.choice = OverwriteChoice.ABORT
 		super().reject()
+
+
+def _mnemonic(label):
+	index = label.find('&')
+	return label[index + 1].lower() if 0 <= index < len(label) - 1 else ''

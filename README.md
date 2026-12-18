@@ -15,7 +15,7 @@ no license key, no trial, no nag screen
 
 Website: **[workflow-tools.com/fman-plus-plus](https://workflow-tools.com/fman-plus-plus)**
 
-*macOS: download `fman.dmg` from the [Releases page](https://github.com/BenjaminKobjolke/fman/releases/latest).*
+*macOS: download `fman-arm64.dmg` (Apple Silicon) or `fman-x86_64.dmg` (Intel) from the [Releases page](https://github.com/BenjaminKobjolke/fman/releases/latest).*
 *Linux: [build from source](#build-from-source).*
 
 [![fman++ on YouTube](media/youtube-video.jpg)](https://youtu.be/1zCDzHlxJW4)
@@ -280,7 +280,7 @@ These are the ones maintained on this account.
 | [WINDOW_TITLE_AND_BARS.md](docs/WINDOW_TITLE_AND_BARS.md) | Window title format, hiding the title bar (and, on macOS, the Help menu) |
 | [PURCHASING.md](docs/PURCHASING.md) | Why there is nothing to buy |
 | [CREATE_NEW_RELEASE.md](docs/CREATE_NEW_RELEASE.md) | Release process |
-| [CREATE_NEW_RELEASE_MAC.md](docs/CREATE_NEW_RELEASE_MAC.md) | Build and publish the macOS disk image |
+| [CREATE_NEW_RELEASE_MAC.md](docs/CREATE_NEW_RELEASE_MAC.md) | Build and publish the macOS disk images, the macOS CI workflow, and the Mac test runners |
 
 A searchable, mobile-friendly reference of all keyboard shortcuts is online at
 **[workflow-tools.com/fman-plus-plus/help](https://workflow-tools.com/fman-plus-plus/help/)**.

@@ -16,7 +16,7 @@ from core.quicksearch_matchers import bucket_count, contains_chars, \
 	contains_chars_after_separator, contains_chars_any_order, \
 	match_titles_or_keywords
 from fman import DirectoryPaneCommand, get_application_command_aliases, \
-	get_application_commands, load_json, QuicksearchItem, \
+	get_application_commands, load_json, PLATFORM, QuicksearchItem, \
 	run_application_command, show_quicksearch, translate, QuicksearchExit
 from fman.localization_keys import COMMAND_PALETTE_TITLE
 from itertools import chain
@@ -133,7 +133,7 @@ class CommandPalette(DirectoryPaneCommand):
 				cmd_name, self.pane.get_command_aliases(cmd_name),
 				self.pane.run_command
 			))
-		for cmd_name in get_application_commands():
+		for cmd_name in get_application_commands(visible_only=PLATFORM == 'Mac'):
 			result.append(_palette_row(
 				cmd_name, get_application_command_aliases(cmd_name),
 				run_application_command

@@ -81,6 +81,37 @@ class MessageBoxLayoutTest(TestCase):
 			Qt.ScrollBarAlwaysOff,
 			scroll_area.horizontalScrollBarPolicy()
 		)
+	def test_one_line_message_fits_or_wraps_in_viewport(self):
+		box = MessageBox(None)
+		box.setText('Do you really want to move notes.txt to the Trash?')
+		box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
+		box.ensurePolished()
+		self.addCleanup(box.deleteLater)
+		label = box.findChild(QLabel, 'qt_msgbox_label')
+		QApplication.sendEvent(box, QShowEvent())
+		QApplication.processEvents()
+		scroll_area = self._scroll_area_of(label)
+		width = scroll_area.viewport().width()
+		self.assertTrue(label.wordWrap() or label.sizeHint().width() <= width)
+		if label.wordWrap():
+			self.assertGreaterEqual(scroll_area.viewport().height(),
+				label.heightForWidth(width))
+	def test_long_wrapped_message_grows_the_dialog_after_show(self):
+		box = MessageBox(None)
+		box.setText('Cannot play video. ' * 20)
+		box.setStandardButtons(QMessageBox.Ok)
+		box.ensurePolished()
+		box.adjustSize()
+		self.addCleanup(box.deleteLater)
+		QApplication.sendEvent(box, QShowEvent())
+		box.layout().activate()
+		box.layout().setGeometry(box.rect())
+		# Native QMessageBox sizing may reset the label's word-wrap flag.
+		label = box.findChild(QLabel, 'qt_msgbox_label')
+		label.setWordWrap(False)
+		QApplication.processEvents()
+		self.assertTrue(label.wordWrap())
+		self.assertGreaterEqual(box.height(), box.layout().minimumSize().height())
 	def test_four_line_message_viewport_fits_without_a_scrollbar(self):
 		text = '\n'.join(['A short line.'] * 4)
 		box = self._box(text)

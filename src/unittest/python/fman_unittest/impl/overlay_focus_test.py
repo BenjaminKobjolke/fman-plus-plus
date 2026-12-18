@@ -8,6 +8,7 @@ state is what makes that suite hang (see CLAUDE.md). Run it via
 tools\\run_overlay_focus_tests.bat.
 """
 
+from fbs_runtime.platform import is_mac
 from fman.impl.overlay import Overlay
 from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
 from PyQt5.QtCore import Qt, QEvent
@@ -15,7 +16,7 @@ from PyQt5.QtGui import QKeyEvent, QKeySequence
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication, QLineEdit, QPushButton, QVBoxLayout, \
 	QWidget
-from unittest import TestCase
+from unittest import TestCase, skipIf
 
 class OverlayFocusTest(TestCase):
 	def test_arrow_key_focus_moves_in_order_and_wraps(self):
@@ -56,6 +57,9 @@ class OverlayFocusTest(TestCase):
 		QTest.keyClick(self._focused(), Qt.Key_Left)
 		QTest.keyClick(self._focused(), Qt.Key_Return)
 		self.assertEqual(['no'], self.clicked)
+	# macOS has no mnemonics, so Qt derives no shortcut from '&' there; the
+	# buttons are reached with Enter and the arrow keys as tested above.
+	@skipIf(is_mac(), 'Qt makes no mnemonic shortcuts on macOS')
 	def test_buttons_have_alt_letter_shortcuts(self):
 		# They work no matter where focus is. Delivering Alt+N here would need
 		# a truly active window, which the offscreen platform does not give us,

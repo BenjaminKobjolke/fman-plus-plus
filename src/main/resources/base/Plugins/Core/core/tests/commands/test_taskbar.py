@@ -1,5 +1,7 @@
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
+
+from fman import PLATFORM
 
 from core.commands.taskbar import (
 	PinFolderToTaskbar, TaskbarJumpListListener, UnpinFolderFromTaskbar,
@@ -18,6 +20,9 @@ class PinFolderToTaskbarTest(TestCase):
 		path.start()
 		self.addCleanup(path.stop)
 
+	# The commands are invisible off Windows; their Windows-path basename and
+	# case folding only work with Windows' os.path.
+	@skipUnless(PLATFORM == 'Windows', 'Windows taskbar paths')
 	def test_adds_current_folder_and_rebuilds_list(self):
 		with patch('core.commands.taskbar.PLATFORM', 'Windows'), \
 				patch('core.commands.taskbar.get_pinned_folders', return_value=[]), \
@@ -32,6 +37,9 @@ class PinFolderToTaskbarTest(TestCase):
 		rebuild.assert_called_once_with([r'C:\work\project'])
 		show_status.assert_called_once_with('Pinned to taskbar: project')
 
+	# The commands are invisible off Windows; their Windows-path basename and
+	# case folding only work with Windows' os.path.
+	@skipUnless(PLATFORM == 'Windows', 'Windows taskbar paths')
 	def test_second_pin_reports_already_pinned_with_normalized_path(self):
 		with patch('core.commands.taskbar.PLATFORM', 'Windows'), \
 				patch(
@@ -57,6 +65,9 @@ class PinFolderToTaskbarTest(TestCase):
 
 
 class UnpinFolderFromTaskbarTest(TestCase):
+	# The commands are invisible off Windows; their Windows-path basename and
+	# case folding only work with Windows' os.path.
+	@skipUnless(PLATFORM == 'Windows', 'Windows taskbar paths')
 	def test_removes_selected_folder(self):
 		command = UnpinFolderFromTaskbar(Mock())
 		paths = [r'C:\One', r'C:\Two']
@@ -84,6 +95,7 @@ class UnpinFolderFromTaskbarTest(TestCase):
 	def test_search_matches_every_term_as_case_insensitive_substrings(self):
 		command = UnpinFolderFromTaskbar(Mock())
 		with patch('core.commands.taskbar.PLATFORM', 'Windows'), \
+				patch('core.commands.util.PLATFORM', 'Windows'), \
 				patch(
 					'core.commands.taskbar.get_pinned_folders',
 					return_value=[r'C:\Release Builds\Nightly']

@@ -22,7 +22,10 @@ class QtKeyEventTest(TestCase):
 	def test_empty(self):
 		self.assertFalse(QtKeyEvent(0, 0).matches('a'))
 	def test_digit_shortcut_matches_physical_number_row(self):
-		with patch('fman.impl.util.qt.key_event.is_windows', return_value=True):
+		# Scan codes are Windows Set 1 codes, so play Windows throughout -
+		# including its Ctrl, which on a Mac would be Qt's MetaModifier.
+		with patch('fman.impl.util.qt.key_event.is_windows', return_value=True), \
+				patch('fman.impl.util.qt.key_event.is_mac', return_value=False):
 			for digit, scan_code in enumerate((0x0b, 0x02, 0x03, 0x04, 0x05,
 				0x06, 0x07, 0x08, 0x09, 0x0a)):
 				with self.subTest(digit=digit):

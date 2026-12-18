@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import run_tests
 from run_tests import Phase, PhaseResult
@@ -119,21 +120,34 @@ class PhaseCommandsTest(unittest.TestCase):
     def test_phases_call_the_timeout_wrapper_verbosely(self):
         root = TOOLS.parent
         test_root = str(root / "src" / "unittest" / "python")
+        wrapper = run_tests.timeout_wrapper()
 
         phases = run_tests.phase_commands(root)
 
         discover = phases[0]
         self.assertEqual(discover.name, "test*.py")
-        self.assertTrue(discover.command[2].endswith("unittest_with_timeout.bat"))
+        self.assertEqual(discover.command[:len(wrapper)], wrapper)
         self.assertEqual(
-            discover.command[3:],
+            discover.command[len(wrapper):],
             ["discover", "-v", "-s", test_root, "-t", test_root, "-p", "test*.py"],
         )
         self.assertGreater(len(phases), 1)
         for phase in phases[1:]:
             with self.subTest(phase=phase.name):
-                self.assertTrue(phase.command[2].endswith("unittest_with_timeout.bat"))
-                self.assertEqual(phase.command[3:], ["-v", phase.name])
+                self.assertEqual(phase.command[:len(wrapper)], wrapper)
+                self.assertEqual(phase.command[len(wrapper):], ["-v", phase.name])
+
+    def test_wrapper_is_the_bat_on_windows_and_the_shell_script_elsewhere(self):
+        with mock.patch.object(run_tests.os, "name", "nt"):
+            self.assertEqual(
+                run_tests.timeout_wrapper(),
+                ["cmd", "/c", str(TOOLS / "unittest_with_timeout.bat")],
+            )
+        with mock.patch.object(run_tests.os, "name", "posix"):
+            self.assertEqual(
+                run_tests.timeout_wrapper(),
+                [str(TOOLS / "unittest_with_timeout.sh")],
+            )
 
 
 class RunPhaseTest(unittest.TestCase):

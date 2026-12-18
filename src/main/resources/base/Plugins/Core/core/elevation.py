@@ -77,8 +77,10 @@ def create(url, is_dir):
 	Returns whether it now exists - the user may decline the UAC prompt.
 	"""
 	parent = dirname(url)
-	# UAC applies only to local paths, and a root has no parent to create.
-	if not _are_local([url]) or parent == url:
+	# UAC applies only to local paths on Windows, and a root has no parent to
+	# create. Elsewhere there is no shell to elevate through (#_perform needs
+	# pythoncom), so the caller reports the PermissionError instead.
+	if PLATFORM != 'Windows' or not _are_local([url]) or parent == url:
 		return False
 	# One UAC prompt per missing level, which is rare enough to live with:
 	if not lexists(_path(parent)) and not create(parent, is_dir=True):

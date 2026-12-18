@@ -112,11 +112,14 @@ class MainWindowStatusMessageTest(TestCase):
 		self.assertTrue(self.window.get_status_snapshot().visible)
 
 	def test_replacement_restarts_the_status_timeout(self):
-		self.window.show_status_message('First', 0.02)
-		QTest.qWait(10)
-		self.window.show_status_message('Replacement', 0.08)
-		QTest.qWait(30)
-		self.app.processEvents()
+		self.window.show_status_message('First', 30)
+		self.assertEqual(30000, self.window._timer.interval())
+		self.assertTrue(self.window._timer.isActive())
+		self.window.show_status_message('Replacement', 60)
+
+		self.assertEqual(60000, self.window._timer.interval())
+		self.assertTrue(self.window._timer.isActive())
+		self.assertGreater(self.window._timer.remainingTime(), 30000)
 
 		snapshot = self.window.get_status_snapshot()
 		self.assertTrue(snapshot.active)

@@ -17,10 +17,13 @@ STARTUP_SETTING = 'check_plugin_updates_on_startup'
 
 def seed(profile: Path) -> None:
 	expected = Path(tempfile.gettempdir()) / PROFILE_NAME
+	# The temp folder itself may be a link (macOS: /var -> /private/var), so
+	# resolve only it: a profile that is itself a link must still be refused.
+	resolved = Path(tempfile.gettempdir()).resolve() / PROFILE_NAME
 	supplied = profile.absolute()
 	if (os.environ.get('FMAN_DEMO_ID') != DEMO_ID
 			or supplied != expected.absolute()
-			or supplied.resolve() != expected.absolute()
+			or supplied.resolve() != resolved
 			or os.environ.get('FMAN_DATA_DIRECTORY') != str(supplied)):
 		raise ValueError('Refusing to seed outside the isolated demo profile.')
 	settings_path = supplied / 'Local' / 'Settings.json'

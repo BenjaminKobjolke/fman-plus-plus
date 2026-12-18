@@ -8,11 +8,14 @@ from core.undo_history import (
 	CopyRecord, MoveRecord, RenameRecord, TabCloseRecord, TrashRecord, history
 )
 from core.descript_ion import move_comments, restore_comments
-from core.recycle_bin import find_entry, restore_entry
 from fman import (
 	DirectoryPaneCommand, PLATFORM, Task, show_alert,
 	submit_task,
 )
+if PLATFORM == 'Mac':
+	from core.trash_mac import find_entry, restore_entry
+else:
+	from core.recycle_bin import find_entry, restore_entry
 from fman.fs import exists, notify_file_added, prepare_move, samefile
 from fman.url import basename, dirname
 
@@ -21,7 +24,8 @@ __all__ = ['Undo']
 
 _NOTHING_TO_UNDO = 'Nothing to undo.'
 _TRASH_UNSUPPORTED = (
-	'Restoring from the Trash is only supported on Windows. Nothing was restored.'
+	'Restoring from the Trash is only supported on Windows and macOS. '
+	'Nothing was restored.'
 )
 
 
@@ -43,7 +47,7 @@ class Undo(DirectoryPaneCommand):
 		ReopenClosedTab(record.pane)()
 
 	def _undo_trash(self, record):
-		if PLATFORM != 'Windows':
+		if PLATFORM not in ('Windows', 'Mac'):
 			show_alert(_TRASH_UNSUPPORTED)
 			return
 		failures = []
@@ -53,7 +57,10 @@ class Undo(DirectoryPaneCommand):
 			try:
 				entry = find_entry(url)
 				if entry is None:
-					raise FileNotFoundError('No matching Recycle Bin entry')
+					raise FileNotFoundError(
+						'No matching Recycle Bin entry' if PLATFORM == 'Windows'
+						else 'Not found in the Trash'
+					)
 				restore_entry(entry)
 				notify_file_added(url)
 				last_restored_url = url

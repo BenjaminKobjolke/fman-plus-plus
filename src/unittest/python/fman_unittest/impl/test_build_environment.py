@@ -41,6 +41,8 @@ class FbsRunPyInstallerIntegrationTest(unittest.TestCase):
 	"""Drive installed fbs' real run_pyinstaller with only process execution mocked."""
 
 	def _run_pyinstaller(self, completed):
+		# rename: on macOS fbs moves PyInstaller's target/fman.app to the
+		# freeze dir, which this mocked run never created.
 		process = Mock(return_value=completed)
 		with tempfile.TemporaryDirectory() as project_dir, \
 				patch.dict(SETTINGS, {
@@ -49,6 +51,7 @@ class FbsRunPyInstallerIntegrationTest(unittest.TestCase):
 					'main_module': 'src/main/python/main.py',
 					'freeze_dir': 'target/fman'}), \
 				patch.object(fbs.freeze, 'run', process), \
+				patch.object(fbs.freeze, 'rename'), \
 				patch.object(
 					fbs.freeze, '_fman_python_patched', False, create=True), \
 				patch.object(

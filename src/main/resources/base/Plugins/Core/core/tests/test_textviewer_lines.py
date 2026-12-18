@@ -1,6 +1,7 @@
 import os
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
+from core.key_bindings import format_shortcut_hint
 from core.settings import SETTINGS_FILE
 from core.textviewer import show_text_viewer
 from core.textviewer_cursor import go_to_line
@@ -133,7 +134,11 @@ class ViewerLineNumbersTest(TestCase):
 			action[0]: (action[2], action[3]) for action in view._get_actions()
 		}
 		self.assertEqual(('', TOGGLE_COMMAND), actions['Hide line numbers'])
-		self.assertEqual(('Ctrl+G', GO_TO_LINE_COMMAND), actions['Go to line…'])
+		# Mac hints show key symbols (⌃G) instead of the binding text:
+		self.assertEqual(
+			(format_shortcut_hint(['Ctrl+G']), GO_TO_LINE_COMMAND),
+			actions['Go to line…']
+		)
 		commands = view._bindable_commands()
 		self.assertIn(TOGGLE_COMMAND, commands)
 		self.assertIn(GO_TO_LINE_COMMAND, commands)

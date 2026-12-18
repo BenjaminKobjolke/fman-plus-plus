@@ -1,15 +1,19 @@
-"""Qt view that paints a pyte screen and forwards input to a ConPTY shell."""
-from core.pane_terminal.keys import CTRL, SHIFT, vt_sequence
+"""Qt view that paints a pyte screen and forwards input to a pseudo-terminal shell."""
+from core.pane_terminal.keys import SHIFT, clipboard_action, \
+	terminal_modifiers, vt_sequence
 from core.pane_terminal.session import TerminalSession, follow_target
 from core.pane_terminal.snapshot import TerminalSnapshot, limit_snapshot_rows
 from core.settings import SETTINGS_FILE, get_setting
-from core.viewer_pane_commands import pane_command_for
-from fman import DirectoryPane
+from core.textviewer_zoom import DECREASE_COMMAND, INCREASE_COMMAND
+from core.viewer_navigation import open_viewer_palette
+from core.viewer_pane_commands import pane_command_actions, pane_command_for
+from fman import DirectoryPane, PLATFORM
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.util.qt.key_event import QtKeyEvent
 from PyQt5.QtCore import QEvent, QPoint, QTimer, Qt
 from PyQt5.QtGui import (
-	QColor, QFontDatabase, QKeyEvent, QMouseEvent, QPainter, QPaintEvent,
+	QColor, QFontDatabase, QFontMetrics, QKeyEvent, QMouseEvent, QPainter,
+	QPaintEvent,
 	QResizeEvent, QWheelEvent,
 )
 from PyQt5.QtWidgets import QApplication, QWidget
@@ -67,8 +71,12 @@ class PaneTerminalView(QWidget):
 		if size is not None:
 			self._font.setPointSize(size)
 		self.setFont(self._font)
-		self._cell_width = self.fontMetrics().horizontalAdvance('M')
-		self._cell_height = self.fontMetrics().height()
+		# From the painted font, not the widget's: fman's stylesheet sets a
+		# font of its own, which would size the cells for other glyphs.
+		# With self as the device, for the DPI of the widget's own screen.
+		self._metrics = QFontMetrics(self._font, self)
+		self._cell_width = self._metrics.horizontalAdvance('M')
+		self._cell_height = self._metrics.height()
 		self._fit_grid()
 		self.update()
 
@@ -170,7 +178,7 @@ class PaneTerminalView(QWidget):
 		painter.setFont(font)
 		painter.drawText(
 			column * self._cell_width,
-			(row + 1) * self._cell_height - self.fontMetrics().descent(),
+			(row + 1) * self._cell_height - self._metrics.descent(),
 			cell.data,
 		)
 
@@ -193,7 +201,7 @@ class PaneTerminalView(QWidget):
 			cell = self._screen.buffer.get(cursor.y, {}).get(cursor.x)
 			painter.setPen(QColor(self._bg))
 			painter.drawText(
-				x, y + self.fontMetrics().ascent(), cell.data if cell else ' '
+				x, y + self._metrics.ascent(), cell.data if cell else ' '
 			)
 		self._screen.dirty.clear()
 
@@ -211,7 +219,7 @@ class PaneTerminalView(QWidget):
 			painter.setPen(QColor('#ffffff'))
 			painter.drawText(
 				col * self._cell_width,
-				(row + 1) * self._cell_height - self.fontMetrics().descent(),
+				(row + 1) * self._cell_height - self._metrics.descent(),
 				cell.data if cell else ' ',
 			)
 
@@ -227,9 +235,24 @@ class PaneTerminalView(QWidget):
 
 	def event(self, event: QEvent) -> bool:
 		if event.type() == QEvent.ShortcutOverride:
+			if self._is_fman_chord(event):
+				# Not claimed, so app shortcuts such as Cmd+Q still work.
+				return super().event(event)
 			event.accept()
 			return True
 		return super().event(event)
+
+	@staticmethod
+	def _is_fman_chord(event: QKeyEvent) -> bool:
+		"""
+		A macOS Cmd chord other than copy and paste: the shell never sees
+		Cmd (terminal_modifiers), so it belongs to fman.
+		"""
+		if PLATFORM != 'Mac':
+			return False
+		modifiers = int(event.modifiers())
+		return terminal_modifiers(modifiers, True) is None and \
+			clipboard_action(event.key(), modifiers, True) is None
 
 	def focusNextPrevChild(self, _next: bool) -> bool:
 		return False
@@ -238,13 +261,37 @@ class PaneTerminalView(QWidget):
 		key_event = QtKeyEvent(
 			event.key(), event.modifiers(), event.nativeScanCode()
 		)
-		if pane_command_for(self._pane, key_event) == 'toggle_terminal_in_pane':
+		is_fman_chord = self._is_fman_chord(event)
+		# The terminal shares the pane font size. Other viewers own their zoom.
+		if is_fman_chord:
+			command = pane_command_for(
+				self._pane, key_event, (INCREASE_COMMAND, DECREASE_COMMAND)
+			)
+		else:
+			command = pane_command_for(self._pane, key_event)
+		if command == 'toggle_terminal_in_pane':
 			self._pane.run_command('toggle_terminal_in_pane')
 			return
+		if is_fman_chord:
+			# Like the viewers: Cmd+Shift+P opens a palette of the commands
+			# usable in a viewer, such a command's own chord runs it, and any
+			# other chord goes on to the widgets around the terminal.
+			if event.key() == Qt.Key_P and \
+					event.modifiers() & Qt.ShiftModifier:
+				open_viewer_palette(lambda: pane_command_actions(
+					self._pane, self._pane.run_command
+				))
+			elif command is None:
+				event.ignore()
+			else:
+				self._pane.run_command(command)
+			return
 		modifiers = int(event.modifiers())
-		if modifiers & CTRL and modifiers & SHIFT and event.key() == Qt.Key_C:
+		mac = PLATFORM == 'Mac'
+		action = clipboard_action(event.key(), modifiers, mac)
+		if action == 'copy':
 			QApplication.clipboard().setText(self._selected_text())
-		elif modifiers & CTRL and modifiers & SHIFT and event.key() == Qt.Key_V:
+		elif action == 'paste':
 			text = QApplication.clipboard().text()
 			if 2004 in self._screen.mode:
 				text = '\x1b[200~' + text + '\x1b[201~'
@@ -256,7 +303,11 @@ class PaneTerminalView(QWidget):
 			self._screen.next_page()
 			self.update()
 		else:
-			self._session.write(vt_sequence(event.key(), modifiers, event.text()))
+			shell_modifiers = terminal_modifiers(modifiers, mac)
+			if shell_modifiers is not None:
+				self._session.write(vt_sequence(
+					event.key(), shell_modifiers, event.text(), mac
+				))
 
 	def _selected_text(self) -> str:
 		if self._selection is None:

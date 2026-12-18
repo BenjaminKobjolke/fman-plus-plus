@@ -1,4 +1,5 @@
 from core.folder_tree_keys import is_tree_key, tree_move_key
+from fman import PLATFORM
 from fman.impl.util.qt.key_event import QtKeyEvent
 from PyQt5.QtCore import Qt
 from unittest import TestCase
@@ -27,7 +28,10 @@ class IsTreeKeyTest(TestCase):
 class TreeMoveKeyTest(TestCase):
 	def test_maps_move_cursor_binding_to_tree_key(self):
 		bindings = [{'keys': ['Ctrl+J'], 'command': 'move_cursor_down'}]
-		event = QtKeyEvent(Qt.Key_J, Qt.ControlModifier)
+		# The shipped Ctrl+J means the physical Control key everywhere, which
+		# Qt reports as MetaModifier on macOS (ControlModifier there is Cmd):
+		control = Qt.MetaModifier if PLATFORM == 'Mac' else Qt.ControlModifier
+		event = QtKeyEvent(Qt.Key_J, control)
 
 		self.assertEqual(Qt.Key_Down, tree_move_key(event, bindings))
 

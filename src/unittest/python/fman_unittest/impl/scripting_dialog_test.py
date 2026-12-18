@@ -12,6 +12,7 @@ from PyQt5.QtWidgets import (
 	QMessageBox, QProgressDialog, QTableView, QWidget,
 )
 
+from fbs_runtime.platform import is_mac
 from fman import QuicksearchItem
 from fman.impl.overlay import Overlay
 from fman.impl.quicksearch import Quicksearch
@@ -402,7 +403,8 @@ class ScriptingDialogTest(TestCase):
 		):
 			self.assertEqual({
 				'type': 'MessageBox',
-				'title': 'Confirm deletion',
+				# Qt drops message box titles on macOS, as Apple's HIG asks.
+				'title': '' if is_mac() else 'Confirm deletion',
 				'text': 'Move this file to the Recycle Bin?',
 				'buttons': ['&Yes', '&No'],
 			}, actions.get_dialog())

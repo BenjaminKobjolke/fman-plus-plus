@@ -23,7 +23,6 @@ dependencies = [
     "pywin32==312; sys_platform == 'win32'",
     "distro==1.9.0; sys_platform == 'linux'",
     "pgi; sys_platform == 'linux'",
-    "osxtrash==1.6; sys_platform == 'darwin'",
     "pyobjc-core==12.1; sys_platform == 'darwin'",
     "keyring==25.7.0",
 ]

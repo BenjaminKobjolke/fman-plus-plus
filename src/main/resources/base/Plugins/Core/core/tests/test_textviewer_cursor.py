@@ -1,3 +1,4 @@
+from core.key_bindings import format_shortcut_hint
 from core.textviewer_cursor import ViewerCursor
 from fman.impl.util.qt.key_event import QtKeyEvent
 from PyQt5.QtCore import Qt
@@ -102,7 +103,11 @@ class ViewerCursorTest(TestCase):
 
 	def test_actions_follow_a_rebind(self):
 		self.bindings = [{'keys': ['Ctrl+Home'], 'command': 'text_go_to_top'}]
-		self.assertEqual('Ctrl+Home, Home', self.cursor_keys.actions()[0][2])
+		# Mac hints show key symbols (⌃Home) instead of the binding text:
+		self.assertEqual(
+			format_shortcut_hint(['Ctrl+Home', 'Home']),
+			self.cursor_keys.actions()[0][2]
+		)
 
 	def test_commands_bind_each_action_to_its_own_name(self):
 		# Without the default-argument capture in commands(), every entry

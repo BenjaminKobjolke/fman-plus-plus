@@ -8,7 +8,7 @@ from fman import (
 	ApplicationCommand, DirectoryPaneListener, PLATFORM, show_status_message
 )
 from fman.impl.util.qt.thread import run_in_main_thread
-from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtCore import QStorageInfo, Qt, QTimer
 from PyQt5.QtWidgets import QApplication
 from weakref import WeakSet
 
@@ -32,6 +32,8 @@ FTP = _Category(
 )
 _DEFAULT_SECONDS = 5
 _FTP_SCHEMES = ('ftp://', 'ftps://', 'sftp://')
+# The file system types macOS mounts shares with (`mount` lists them).
+_MAC_NETWORK_FILE_SYSTEMS = frozenset({'smbfs', 'afpfs', 'nfs', 'webdav'})
 _listeners = WeakSet()
 
 
@@ -54,7 +56,16 @@ def _category_of(url):
 			drive = None
 		if drive is not None and _is_remote(drive + '\\'):
 			return NETWORK
+	elif PLATFORM == 'Mac' and _is_mac_network_mount(path):
+		return NETWORK
 	return LOCAL
+
+
+def _is_mac_network_mount(path):
+	# Shares appear as ordinary folders under /Volumes, and FSEvents misses
+	# changes other computers make there; only the mount's type tells.
+	fs_type = bytes(QStorageInfo(path).fileSystemType()).decode('ascii', 'replace')
+	return fs_type in _MAC_NETWORK_FILE_SYSTEMS
 
 
 def _is_remote(path):

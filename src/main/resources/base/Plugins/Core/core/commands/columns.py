@@ -13,6 +13,7 @@ from core.column_visibility import (
 )
 from core.descript_ion import has_comments
 from core.commands.column_header_menu import install_header_menu
+from core.commands.util import WindowsOnly
 from core.settings import get_setting, save_setting
 from fman import DirectoryPaneCommand, DirectoryPaneListener, load_json, \
 	QuicksearchItem, save_json, show_quicksearch
@@ -126,7 +127,7 @@ class ToggleExtensionColumn(DirectoryPaneCommand):
 	aliases = ('Toggle extension column',)
 	def __call__(self): _toggle_column(self.pane.window, 'core.file_columns.Extension')
 
-class ToggleVersionColumn(DirectoryPaneCommand):
+class ToggleVersionColumn(WindowsOnly, DirectoryPaneCommand):
 	aliases = ('Toggle version column',)
 	def __call__(self): _toggle_column(self.pane.window, 'core.file_columns.Version')
 

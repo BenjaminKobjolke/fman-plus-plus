@@ -43,7 +43,9 @@ class ApplicationCommandRegistry(CommandRegistry):
 		except KeyError:
 			# fman's API requires us to raise ValueError, not KeyError:
 			raise ValueError('Command %r is not registered' % name) from None
-	def get_commands(self):
+	def get_commands(self, visible_only=False):
+		if visible_only:
+			return {name for name in self._commands if self.is_command_visible(name)}
 		return set(self._commands)
 	def execute_command(self, name, args=None):
 		if args is None:
@@ -59,7 +61,8 @@ class ApplicationCommandRegistry(CommandRegistry):
 		return _translate_command_aliases(command.__class__, aliases)
 	def is_command_visible(self, name):
 		command = self._commands[name]
-		return command.is_visible()
+		is_visible = getattr(command, 'is_visible', None)
+		return is_visible() if is_visible is not None else True
 	def _execute_command(self, command, args):
 		if not _is_command_supported(command):
 			show_status_message(_unsupported_command_message(command))

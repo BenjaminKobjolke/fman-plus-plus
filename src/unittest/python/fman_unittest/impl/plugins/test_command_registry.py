@@ -74,6 +74,15 @@ class ApplicationCommandRegistryPlatformTest(TestCase):
 		self.assertEqual([{}], calls)
 		self.window.show_status_message.assert_not_called()
 
+	def test_visible_commands_excludes_hidden_application_commands(self):
+		class HiddenCommand(ApplicationCommand):
+			def is_visible(self):
+				return False
+		self.registry.register_command('hidden', HiddenCommand)
+		self.registry.register_command('visible', ApplicationCommand)
+		self.assertEqual({'hidden', 'visible'}, self.registry.get_commands())
+		self.assertEqual({'visible'}, self.registry.get_commands(visible_only=True))
+
 
 class PaneCommandRegistryPlatformTest(TestCase):
 	def setUp(self):

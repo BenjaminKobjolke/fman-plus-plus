@@ -10,7 +10,10 @@ from fman import PLATFORM
 from fman.url import as_url
 from shutil import which
 
-from core.pane_terminal.conpty import PseudoConsole
+if PLATFORM == 'Windows':
+	from core.pane_terminal.conpty import PseudoConsole
+else:
+	from core.pane_terminal.posix_pty import PseudoConsole
 from core.settings import SETTINGS_FILE, get_setting
 from core.terminals import AUTO, resolve
 
@@ -47,6 +50,29 @@ def shell_command(
 	return ['cmd.exe'], dir_path
 
 
+def posix_shell_command(
+	dir_path: str, environ: dict = os.environ,
+) -> tuple[list[str], str]:
+	"""
+	The user's shell as a login shell, so its profile sets PATH even when
+	fman was started from the Finder, which passes a minimal one.
+	"""
+	candidates = (environ.get('SHELL'), _account_shell())
+	shell = next(
+		(path for path in candidates if path and os.access(path, os.X_OK)),
+		'/bin/sh'
+	)
+	return [shell, '-l'], dir_path
+
+
+def _account_shell() -> str:
+	import pwd  # Not available on Windows.
+	try:
+		return pwd.getpwuid(os.getuid()).pw_shell
+	except KeyError:
+		return ''
+
+
 def follow_target(
 	pane_path: str, cwd: str, exists: Callable[[str], bool] = os.path.exists,
 ) -> str | None:
@@ -71,14 +97,17 @@ def follow_target(
 
 
 class TerminalSession:
-	"""Owns a ConPTY shell, its output reader and process cleanup."""
+	"""Owns a pseudo-terminal shell, its output reader and process cleanup."""
 
 	def __init__(
 		self, dir_path: str, on_output: Callable[[bytes], None],
 		on_exit: Callable[[], None],
 	) -> None:
-		terminal = resolve(get_setting(SETTINGS_FILE, 'terminal', AUTO))
-		argv, cwd = shell_command(dir_path, pane_powershell(terminal))
+		if PLATFORM == 'Windows':
+			terminal = resolve(get_setting(SETTINGS_FILE, 'terminal', AUTO))
+			argv, cwd = shell_command(dir_path, pane_powershell(terminal))
+		else:
+			argv, cwd = posix_shell_command(dir_path)
 		self._console = PseudoConsole(argv, cwd, 80, 24)
 		self._on_output = on_output
 		self._on_exit = on_exit

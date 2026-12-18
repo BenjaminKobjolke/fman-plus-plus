@@ -13,6 +13,8 @@ class FormatKeyEventTest(TestCase):
 
 	def test_a_bare_key(self):
 		self.assertEqual('M', format_key_event(Qt.Key_M, Qt.NoModifier))
+	# Windows names: on Mac, ControlModifier is Cmd (see MacTest below).
+	@patch('fman.impl.shortcut_capture.PLATFORM', 'Windows')
 	def test_modifiers_come_in_one_canonical_order(self):
 		# Always the same order, so two captures of the same combination
 		# compare equal as strings - which is how bindings are compared.
@@ -56,6 +58,7 @@ class FormatKeyEventTest(TestCase):
 						'Digit%d' % digit,
 						format_key_event(Qt.Key_A, Qt.NoModifier, scan_code)
 					)
+	@patch('fman.impl.shortcut_capture.PLATFORM', 'Windows')
 	def test_unmapped_scan_code_keeps_existing_formatting(self):
 		self.assertEqual(
 			'Ctrl+M', format_key_event(Qt.Key_M, Qt.ControlModifier, 0)

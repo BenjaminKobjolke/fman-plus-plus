@@ -151,6 +151,7 @@ class FindLockingProcessesTest(TestCase):
 				as_url(r'C:\folder'), 'https://example.com/file',
 			]),
 			patch('core.commands.locking_processes.submit_task') as submit_task,
+			patch('core.commands.util.PLATFORM', 'Windows'),
 		):
 			self.command()
 

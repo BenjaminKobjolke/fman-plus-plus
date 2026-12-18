@@ -1,36 +1,15 @@
-"""
-A minimal read-only video viewer shown inside a directory pane, in place of
-the file list - the "View file" command's video counterpart to
-core/imageviewer.py's PaneImageView (see ViewFile in core/commands/opening.py,
-which routes to whichever viewer matches the file's extension via
-is_video()). Reuses core/textviewer_pane.py's pane-mounting glue
-(begin_new_view/mount_view/close_view) as-is, the same way the image viewer
-does - no shared-code changes needed.
+"""Read-only libmpv video playback inside a directory pane.
 
-Playback is backed by python-mpv (libmpv) rather than QtMultimedia so
-mp4/mkv/webm/avi/mov play identically on Windows/macOS/Linux without relying
-on OS-provided codecs.
-
-`mpv` is imported lazily (inside show_video_viewer), not at module level:
-importing it raises OSError immediately if the native libmpv binary isn't on
-the system - and since this module is imported unconditionally by
-core/commands/opening.py, an eager import would crash the whole Core plugin
-(every command, not just video viewing) on a machine without libmpv
-installed. Deferring it means is_video()/browsing files still work, and only
-actually opening a video needs the native library.
-
-show_video_viewer() itself is deliberately NOT @run_in_main_thread: fman
-already runs each DirectoryPaneCommand's __call__ (and so ViewFile, its
-caller) on its own background thread, and ensure_libmpv_on_path() needs that
-thread to show its progress dialog without freezing the Qt event loop for
-the download's multi-second duration (see core/libmpv.py). Only the actual
-Qt widget construction (_open_video_view) marshals onto the main thread.
+The native library is loaded only when opening a video so browsing still works
+when libmpv is absent. Dependency preparation runs on the command's background
+thread; widget construction and viewer recovery run on the Qt main thread.
 """
 from core.key_bindings import dispatch_bindable_command, VIEWER_KEY_BINDINGS_FILE
 from core.libmpv import LibmpvDownloadDeclined, ensure_libmpv_on_path
 from core.settings import get_setting, save_setting, SETTINGS_FILE
 from core.textviewer_pane import begin_new_view, mount_view, \
 	close_view as close_text_viewer
+from core.video_player import VideoPlaybackState, create_player, format_time
 from core.viewer_navigation import open_viewer_palette, ViewerNavigator
 from core.viewer_status import viewer_status
 from fman import show_alert, load_json
@@ -40,8 +19,7 @@ from fman.url import as_human_readable
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtWidgets import QWidget, QVBoxLayout, QLabel
 
-from dataclasses import dataclass
-from typing import Optional
+from queue import Empty, SimpleQueue
 
 import sys
 
@@ -52,14 +30,6 @@ VIDEO_EXTENSIONS = (
 
 _VOLUME_KEY = 'video_viewer_volume'
 _MUTE_KEY = 'video_viewer_muted'
-
-
-@dataclass(frozen=True)
-class VideoPlaybackState:
-	loaded: bool
-	paused: Optional[bool]
-	position: Optional[float]
-	duration: Optional[float]
 
 
 def is_video(url):
@@ -77,16 +47,6 @@ def get_saved_mute():
 def save_mute(muted):
 	save_setting(SETTINGS_FILE, _MUTE_KEY, bool(muted))
 
-def format_time(seconds):
-	if seconds is None or seconds < 0:
-		seconds = 0
-	seconds = int(seconds)
-	hours, remainder = divmod(seconds, 3600)
-	minutes, secs = divmod(remainder, 60)
-	if hours:
-		return '%d:%02d:%02d' % (hours, minutes, secs)
-	return '%d:%02d' % (minutes, secs)
-
 class PaneVideoView(QWidget):
 	def __init__(self, on_close, on_switch, pane, bg):
 		super().__init__()
@@ -97,6 +57,7 @@ class PaneVideoView(QWidget):
 		# moves to the new name.
 		self._nav = ViewerNavigator(pane, 'video', on_close)
 		self._player = None
+		self._playback_errors = SimpleQueue()
 		self._muted = False
 		layout = QVBoxLayout(self)
 		layout.setContentsMargins(0, 0, 0, 0)
@@ -129,31 +90,31 @@ class PaneVideoView(QWidget):
 		# playback beforehand embeds mpv into a surface that has no real
 		# size/visibility yet, which renders as a permanently grey box even
 		# though audio (which doesn't need the visual embed) plays fine.
-		self._player = mpv_module.MPV(
-			wid=str(int(self._surface.winId())),
-			input_default_bindings=False,
-			input_vo_keyboard=False,
-			osc=False,
-			# Default keep-open=no unloads the file at EOF - time_pos/
-			# duration go None (readout falls to 0:00/0:00) and there's
-			# no loaded file left for Space/seek to act on. keep-open=
-			# yes pauses on the last frame instead, keeping playback
-			# state alive.
-			keep_open='yes',
-		)
-		self._player.play(path)
-		# Restore last-used volume/mute (see save_volume/save_mute below) -
-		# None means nothing saved yet, so leave mpv's own default (100).
-		saved_volume = get_saved_volume()
-		if saved_volume is not None:
-			self._player.volume = saved_volume
-		self._muted = get_saved_mute()
-		self._player.mute = self._muted
-		# Capture as a local, not self, so the lambda doesn't keep this view
-		# alive via a reference cycle through its own destroyed signal.
-		player = self._player
-		self.destroyed.connect(lambda: player.terminate())
+		if self._nav.pane.get_mounted_widget() is not self:
+			return
+		try:
+			self._player = player = create_player(
+				mpv_module, self._surface.winId(), self._playback_errors
+			)
+			# Capture player locally so its destroyed callback does not retain
+			# the viewer, and arrange cleanup before any subsequent mpv calls.
+			self.destroyed.connect(lambda: player.terminate())
+			player.play(path)
+			saved_volume = get_saved_volume()
+			if saved_volume is not None:
+				player.volume = saved_volume
+			self._muted = get_saved_mute()
+			player.mute = self._muted
+		except Exception as error:
+			self._playback_failed(str(error))
+			return
 		self._timer.start(250)
+
+	def _playback_failed(self, message):
+		self._timer.stop()
+		if self._nav.pane.get_mounted_widget() is self:
+			self._on_close()
+			show_alert('Cannot play video - %s' % message)
 
 	def keyPressEvent(self, event):
 		if (event.key() == Qt.Key_P and event.modifiers() & Qt.ControlModifier
@@ -202,6 +163,13 @@ class PaneVideoView(QWidget):
 		# Polled on this Qt timer rather than an mpv property-observer,
 		# since observer callbacks fire on mpv's own thread and touching a
 		# QLabel from there is unsafe.
+		try:
+			error = self._playback_errors.get_nowait()
+		except Empty:
+			pass
+		else:
+			self._playback_failed(error)
+			return
 		pos = format_time(self._player.time_pos)
 		dur = format_time(self._player.duration)
 		self._time_label.setText('%s / %s' % (pos, dur))
@@ -284,7 +252,7 @@ def show_video_viewer(pane, url, focus_view=True):
 	_open_video_view, once libmpv/mpv are confirmed available, marshals
 	onto the main thread to touch Qt widgets.
 	"""
-	if sys.platform == 'win32':
+	if sys.platform in ('win32', 'darwin'):
 		try:
 			ensure_libmpv_on_path()
 		except LibmpvDownloadDeclined:

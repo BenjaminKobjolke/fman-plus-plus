@@ -163,27 +163,34 @@ class TerminalWindowObservationTest(TestCase):
 		baseline = [TopWindow(1, 'fman', 10, True)]
 		observed = baseline + [TopWindow(2, 'ConsoleWindowClass', 22, True)]
 		input_started, release_input = threading.Event(), threading.Event()
+		observed_while_blocked = threading.Event()
 		def input_key():
 			input_started.set()
-			release_input.wait(1)
+			if not release_input.wait(5):
+				raise TimeoutError('Test did not release the shortcut request.')
 		def enumerate_windows():
-			return observed if input_started.is_set() else baseline
+			if input_started.is_set() and not release_input.is_set():
+				observed_while_blocked.set()
+				return observed
+			return baseline
 		with patch('terminal_window_check.enumerate_top_windows',
 				side_effect=enumerate_windows):
 			result_box = []
 			def observe():
 				result_box.append(observe_terminal_windows(
 					input_key, target_pid=10, target_created=1,
-					target_identity=lambda: (10, 1), duration_ms=100,
+					target_identity=lambda: (10, 1), duration_ms=2000,
 					interval_ms=10, visible_fman_hwnd=1))
 			worker = threading.Thread(target=observe)
 			worker.start()
-			self.assertTrue(input_started.wait(1))
-			time.sleep(.03)
-			release_input.set()
-			worker.join(1)
+			try:
+				self.assertTrue(input_started.wait(5))
+				self.assertTrue(observed_while_blocked.wait(5))
+			finally:
+				release_input.set()
+				worker.join(5)
 		self.assertFalse(worker.is_alive())
-		self.assertEqual('detected', result_box[0].status)
+		self.assertEqual('detected', result_box[0].status, result_box[0].error)
 
 	def test_input_error_stops_and_joins_sampler(self):
 		baseline = [TopWindow(1, 'fman', 10, True)]

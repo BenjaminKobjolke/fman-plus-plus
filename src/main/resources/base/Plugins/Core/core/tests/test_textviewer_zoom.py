@@ -2,8 +2,10 @@ from core.textviewer_zoom import (
 	change_view_font_size, reset_view_font_size, wheel_zoom_for, zoom_actions,
 	zoom_delta_for, get_saved_view_font_size,
 )
+from core.key_bindings import format_shortcut_hint
 from core.viewer_navigation import ViewerAction
 from core.tests.viewer_stubs import StubPane
+from fman import PLATFORM
 from fman.impl.util.qt.key_event import QtKeyEvent
 from PyQt5.QtCore import Qt
 from pathlib import Path
@@ -44,6 +46,10 @@ class ViewFontSizeFallbackTest(TestCase):
 		save.assert_called_once_with(None)
 		self.assertEqual([14], applied)
 
+# Qt reports Cmd as ControlModifier on macOS, and fman's Mac binding files
+# call that key 'Cmd' ('Ctrl' there is the physical Control key):
+_CONTROL_MODIFIER = 'Cmd' if PLATFORM == 'Mac' else 'Ctrl'
+
 class ZoomDeltaForTest(TestCase):
 	# Fake merged Key Bindings.json content, standing in for whatever the
 	# user actually has configured (defaults or a rebind) - zoom_delta_for
@@ -69,7 +75,7 @@ class ZoomDeltaForTest(TestCase):
 		# The whole point: if the user rebinds the shortcut, the OLD default
 		# must stop matching and the NEW one must work instead.
 		rebound = [
-			{'keys': ['Ctrl+K'], 'command': 'increase_pane_font_size'},
+			{'keys': [_CONTROL_MODIFIER + '+K'], 'command': 'increase_pane_font_size'},
 		]
 		old_default = QtKeyEvent(Qt.Key_Up, Qt.AltModifier)
 		new_shortcut = QtKeyEvent(Qt.Key_K, Qt.ControlModifier)
@@ -78,8 +84,8 @@ class ZoomDeltaForTest(TestCase):
 
 	def test_matches_control_plus_zoom_shortcuts(self):
 		bindings = self._BINDINGS + [
-			{'keys': ['Ctrl+='], 'command': 'increase_pane_font_size'},
-			{'keys': ['Ctrl++'], 'command': 'increase_pane_font_size'},
+			{'keys': [_CONTROL_MODIFIER + '+='], 'command': 'increase_pane_font_size'},
+			{'keys': [_CONTROL_MODIFIER + '++'], 'command': 'increase_pane_font_size'},
 		]
 		for key in (Qt.Key_Equal, Qt.Key_Plus):
 			with self.subTest(key=key):
@@ -88,7 +94,7 @@ class ZoomDeltaForTest(TestCase):
 
 	def test_matches_control_minus_zoom_shortcut(self):
 		bindings = self._BINDINGS + [
-			{'keys': ['Ctrl+-'], 'command': 'decrease_pane_font_size'},
+			{'keys': [_CONTROL_MODIFIER + '+-'], 'command': 'decrease_pane_font_size'},
 		]
 		event = QtKeyEvent(Qt.Key_Minus, Qt.ControlModifier)
 		self.assertEqual(-1, zoom_delta_for(event, bindings))
@@ -135,8 +141,9 @@ class ZoomActionsTest(TestCase):
 
 	def test_step_entries_hint_at_their_configured_shortcut(self):
 		increase, decrease, _reset = self._entries()
-		self.assertEqual('Alt+Up', increase.hint)
-		self.assertEqual('Alt+Down', decrease.hint)
+		# Mac hints show key symbols (⌥↑) instead of the binding text:
+		self.assertEqual(format_shortcut_hint(['Alt+Up']), increase.hint)
+		self.assertEqual(format_shortcut_hint(['Alt+Down']), decrease.hint)
 
 	def test_reset_is_a_viewer_command_with_no_key(self):
 		_increase, _decrease, reset = self._entries()

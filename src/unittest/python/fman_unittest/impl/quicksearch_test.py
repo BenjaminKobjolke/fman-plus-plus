@@ -12,6 +12,7 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtWidgets import QLabel
 
+from fbs_runtime.platform import is_mac
 from fman import QuicksearchItem, QuicksearchExit
 from fman.impl.quicksearch import Quicksearch, QuicksearchItemRenderer
 from fman.impl.quicksearch_elide import (
@@ -22,6 +23,10 @@ from fman.impl.quicksearch_more_actions import (
 )
 from fman_unittest.impl.test_fonts import FONTS_DIR
 
+
+# Qt's ControlModifier is the Cmd key on macOS, which fman's binding files
+# name 'Cmd' there (Key Bindings (Mac).json binds go_to to Cmd+P).
+_PRIMARY = 'Cmd' if is_mac() else 'Ctrl'
 
 _CSS = {
 	'border-top-width_px': 0,
@@ -372,7 +377,7 @@ class QuicksearchTest(TestCase):
 	def test_exit_key_returns_query_and_switch_command(self):
 		dialog = Quicksearch(
 			self.parent, _StubApp(), _CSS, lambda _query: [],
-			exit_keys={'Ctrl+P': 'go_to'}
+			exit_keys={_PRIMARY + '+P': 'go_to'}
 		)
 		finished = []
 		switching = []
@@ -393,7 +398,7 @@ class QuicksearchTest(TestCase):
 	def test_exit_key_mapped_to_none_closes_without_result(self):
 		dialog = Quicksearch(
 			self.parent, _StubApp(), _CSS, lambda _query: [],
-			exit_keys={'Ctrl+Shift+P': None}
+			exit_keys={_PRIMARY + '+Shift+P': None}
 		)
 		dialog.show()
 		QTest.keyClick(

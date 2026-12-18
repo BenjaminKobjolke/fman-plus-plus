@@ -2,6 +2,7 @@
 
 from dataclasses import asdict
 
+from PyQt5 import sip
 from PyQt5.QtWidgets import (
 	QAbstractItemView, QDialogButtonBox, QLabel, QLineEdit, QListWidget,
 	QMessageBox, QPlainTextEdit, QProgressDialog, QPushButton,
@@ -102,7 +103,10 @@ def checklist_details(dialog):
 
 def rename_editor_details(window):
 	for view in window.findChildren(QAbstractItemView):
-		if view.state() != QAbstractItemView.EditingState:
+		# Views Qt creates itself, such as every table's QHeaderView, refuse
+		# the protected state() call, and none of them is fman's rename editor.
+		if not sip.ispycreated(view) or \
+				view.state() != QAbstractItemView.EditingState:
 			continue
 		editor = next((editor for editor in
 			view.viewport().findChildren(QLineEdit) if editor.isVisible()), None)

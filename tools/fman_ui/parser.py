@@ -55,7 +55,7 @@ def parser():
 	launch.add_argument('--left')
 	launch.add_argument('--right')
 	launch.add_argument('--frozen-exe', metavar='PATH',
-		help='launch an isolated copy of an unpacked Windows fman build')
+		help='launch an isolated copy of an unpacked Windows build (fman.exe) or a macOS fman.app')
 	launch.add_argument('--large', type=int, default=0,
 		help="number of files in the left fixture's large folder (max 250000)")
 	launch.add_argument('--large-text', action='store_true',

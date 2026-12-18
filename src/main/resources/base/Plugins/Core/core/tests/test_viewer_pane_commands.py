@@ -1,6 +1,6 @@
 """Viewer access to opted-in pane commands."""
 from core.tests.viewer_stubs import StubPane
-from fman import DirectoryPaneCommand
+from fman import DirectoryPaneCommand, PLATFORM
 from fman.impl.plugins.command_registry import PaneCommandRegistry
 from fman.impl.util.qt.key_event import QtKeyEvent
 from PyQt5.QtCore import Qt
@@ -32,12 +32,18 @@ class ViewerCommandFlagTest(TestCase):
 			'CopyPathsToClipboard',
 			'CopyFileName', 'CopyFilePath',
 			'OpenWithEditor', 'OpenTerminal', 'OpenNativeFileManager',
-			'ToggleTerminalInPane',
-			'ShowExplorerProperties', 'Pack', 'PackWithPassword', 'OpenWith',
+			'Pack', 'PackWithPassword', 'OpenWith',
 			'ShowConsole', 'ShowConsoleWindow', 'ShowOnlyActivePane', 'ShowAllPanes',
 			'SetTextEditor', 'DuplicateFile', 'PackHere',
 			'SetPaneSizes', 'WidenActivePane', 'NarrowActivePane',
 		}
+		# Core defines these only on their platform (the pane terminal on
+		# Windows and macOS, the Explorer properties dialog on Windows,
+		# Finder's Get Info on macOS):
+		if PLATFORM == 'Windows':
+			expected |= {'ToggleTerminalInPane', 'ShowExplorerProperties'}
+		elif PLATFORM == 'Mac':
+			expected |= {'ToggleTerminalInPane', 'GetInfo'}
 		actual = {
 			name for name in dir(core)
 			if isinstance(getattr(core, name), type)

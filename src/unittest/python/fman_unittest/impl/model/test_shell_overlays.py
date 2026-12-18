@@ -1,13 +1,17 @@
+from fbs_runtime.platform import is_windows
 from fman.impl.model.shell_overlays import ShellOverlays, _decode_overlay_index
 from threading import Lock, local
 from types import SimpleNamespace
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
 import sys
 
 
 class ShellOverlaysTest(TestCase):
 
+	# Real comctl32/shell32 calls; fman only builds ShellOverlays on Windows
+	# (application_context._get_icon_provider).
+	@skipUnless(is_windows(), 'Windows shell image lists')
 	def test_initializes_windows_image_list_apis(self):
 		overlays = ShellOverlays()
 

@@ -59,6 +59,8 @@ class CompactFileView(
 		self.setCurrentIndex(self.model().find(file_url))
 	def get_selected_files(self):
 		return self._file_view.get_selected_files()
+	def toggle_selection(self, file_url):
+		self._file_view.toggle_selection(file_url)
 
 	def setModel(self, model):
 		old_model = self.model()

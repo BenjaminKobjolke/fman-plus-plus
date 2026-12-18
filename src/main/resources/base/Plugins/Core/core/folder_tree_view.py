@@ -2,7 +2,7 @@
 from core.folder_tree import FOLLOW_CURSOR_DELAY_MS, guide_line_segments
 from core.folder_tree_keys import is_tree_key, tree_move_key
 from core.key_bindings import command_for_key_event, KEY_BINDINGS_FILE
-from fman import load_json
+from fman import PLATFORM, load_json
 from fman.url import dirname
 from fman.impl.util.qt.key_event import QtKeyEvent
 from fman.impl.util.qt.thread import run_in_main_thread
@@ -20,6 +20,9 @@ from fman.impl.view import set_selection
 from core.folder_tree_model import FolderTreeModel, URL_ROLE
 
 _COMMAND_PALETTE = 'command_palette'
+# The shipped palette key, matched even when the bindings cannot be read. On
+# macOS it is Cmd+Shift+P; 'Ctrl' there would be the physical Control key.
+_DEFAULT_PALETTE_KEY = ('Cmd' if PLATFORM == 'Mac' else 'Ctrl') + '+Shift+P'
 
 
 @dataclass
@@ -117,7 +120,7 @@ class FolderTreeView(DragAndDrop, QTreeView):
 	def _is_command_palette_key(self, key_event, key_bindings):
 		return command_for_key_event(
 			key_event, key_bindings, [_COMMAND_PALETTE]
-		) is not None or key_event.matches('Ctrl+Shift+P')
+		) is not None or key_event.matches(_DEFAULT_PALETTE_KEY)
 	def open_to(self, ancestors):
 		root = self._model.invisibleRootItem()
 		for url in ancestors:

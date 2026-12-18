@@ -80,9 +80,16 @@ def __getattr__(name):
 	from pkgutil import iter_modules
 	for submodule in iter_modules(__spec__.submodule_search_locations):
 		try:
-			return getattr(
-				_import_module('.' + submodule.name, __name__), name
-			)
+			module = _import_module('.' + submodule.name, __name__)
+		except ImportError:
+			# Windows-only helpers such as explorer_properties need pywin32;
+			# elsewhere they hold nothing to find, and hasattr() must still
+			# answer False rather than raise. Not only ModuleNotFoundError: a
+			# broken pywin32 install fails with a plain ImportError ("DLL load
+			# failed"), which file_properties expects too.
+			continue
+		try:
+			return getattr(module, name)
 		except AttributeError:
 			continue
 	raise AttributeError(

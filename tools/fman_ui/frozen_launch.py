@@ -1,4 +1,4 @@
-"""Validate and copy an unpacked Windows fman build into an isolated session."""
+"""Validate and copy an unpacked Windows or macOS fman build into a session."""
 
 from dataclasses import dataclass
 import hashlib
@@ -6,8 +6,12 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import sys
 
 from build_info import FrozenArtifactInfo, describe_build
+from mac_bundle import (
+	EXECUTABLE_IN_APP, app_root_of, read_app_version, reject_links_leaving,
+)
 from native_dialogs import read_file_version
 
 
@@ -16,6 +20,16 @@ SESSION_APP_DIRECTORY = 'app'
 PORTABLE_DATA_DIRECTORY = 'Data'
 HASH_CHUNK_SIZE = 1024 * 1024
 LINKED_BUNDLE_MESSAGE = 'The fman bundle must not contain linked or reparse content.'
+UNSUPPORTED_PLATFORM_MESSAGE = '--frozen-exe is supported on Windows and macOS only.'
+
+
+def frozen_platform() -> str | None:
+	"""'windows' or 'mac' where a frozen build can be launched, else None."""
+	if os.name == 'nt':
+		return 'windows'
+	if sys.platform == 'darwin':
+		return 'mac'
+	return None
 
 
 @dataclass(frozen=True)
@@ -56,8 +70,6 @@ def _reject_linked(path: Path, message: str) -> None:
 
 
 def _validate_bundle(executable: Path) -> tuple[Path, Path]:
-	if os.name != 'nt':
-		raise ValueError('--frozen-exe is supported on Windows only.')
 	if executable.name.lower() != FROZEN_EXECUTABLE_NAME:
 		raise ValueError('--frozen-exe must name fman.exe.')
 	if not executable.exists() and not executable.is_symlink():
@@ -88,10 +100,16 @@ def _sha256(path: Path) -> str:
 def prepare_frozen_launch(
 	executable: str | Path, session_root: str | Path,
 ) -> FrozenLaunchTarget:
-	"""Copy a validated bundle beneath the session, excluding portable Data."""
-	source_executable, bundle_root = _validate_bundle(Path(executable).expanduser())
+	"""Copy a validated build beneath the session, excluding portable Data."""
+	platform = frozen_platform()
+	if platform is None:
+		raise ValueError(UNSUPPORTED_PLATFORM_MESSAGE)
+	given = Path(executable).expanduser()
 	session_root = Path(session_root).resolve()
 	destination = session_root / SESSION_APP_DIRECTORY
+	if platform == 'mac':
+		return _prepare_mac_app(given, destination)
+	source_executable, bundle_root = _validate_bundle(given)
 	if destination.exists():
 		raise ValueError('The session app directory already exists.')
 	try:
@@ -113,6 +131,28 @@ def prepare_frozen_launch(
 		shutil.rmtree(destination, ignore_errors=True)
 		raise
 	return target
+
+
+def _prepare_mac_app(given: Path, destination: Path) -> FrozenLaunchTarget:
+	app = app_root_of(given)
+	reject_links_leaving(app)
+	if destination.exists():
+		raise ValueError('The session app directory already exists.')
+	copied_app = destination / app.name
+	try:
+		# symlinks=True keeps the frameworks' internal links as links, so the
+		# copy stays a valid, signable bundle.
+		shutil.copytree(app, copied_app, symlinks=True)
+		copied_executable = copied_app / EXECUTABLE_IN_APP
+		return FrozenLaunchTarget(
+			source_executable=(app / EXECUTABLE_IN_APP).resolve(),
+			executable=copied_executable.resolve(),
+			version=read_app_version(copied_app),
+			sha256=_sha256(copied_executable),
+		)
+	except Exception:
+		shutil.rmtree(destination, ignore_errors=True)
+		raise
 
 
 def launch_kind_fields(

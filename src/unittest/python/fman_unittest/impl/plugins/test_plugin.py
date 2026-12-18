@@ -3,12 +3,22 @@ from fman.fs import FileSystem
 from fman.impl.plugins.plugin import _get_command_name, \
 	get_command_class_name, ExternalPlugin, FileSystemWrapper, ListenerWrapper
 from fman_unittest.impl.plugins import StubErrorHandler
+from os.path import join
 from threading import Event, current_thread
 from types import ModuleType
 from unittest import TestCase
 from unittest.mock import patch
 
+import os
 import sys
+
+# Native absolute paths: collision.py compares them with os.path, which on
+# macOS would not split C:\... at the backslashes.
+_ROOT = 'C:\\' if os.name == 'nt' else '/'
+_DATA = join(_ROOT, 'Data')
+_MINE = join(_DATA, 'Plugins', 'User', 'Mine')
+_OTHER = join(_DATA, 'Plugins', 'Third-party', 'Other')
+_OUTSIDE = join(_ROOT, 'Python', 'Lib', 'pkg', '__init__.py')
 
 class IncognitoListenerTest(TestCase):
 	def test_listener_wrapper_dispatches_on_activated_on_thread(self):
@@ -126,19 +136,18 @@ class UnregisterPackageTest(TestCase):
 
 class ReportIfPackageNameTakenTest(TestCase):
 	def test_clash_between_installed_plugins_offers_removal(self):
-		self._report_clash_with(r'C:\Data\Plugins\Third-party\Other\pkg\__init__.py')
+		self._report_clash_with(join(_OTHER, 'pkg', '__init__.py'))
 		self.assertEqual([], self._error_handler.error_messages)
 		self.assertEqual([(
-			'fman_unittest_clashing_package',
-			[r'C:\Data\Plugins\Third-party\Other', r'C:\Data\Plugins\User\Mine']
+			'fman_unittest_clashing_package', [_OTHER, _MINE]
 		)], self._error_handler.collisions)
 	def test_clash_with_package_outside_plugins_is_only_reported(self):
-		self._report_clash_with(r'C:\Python\Lib\pkg\__init__.py')
+		self._report_clash_with(_OUTSIDE)
 		self.assertEqual([], self._error_handler.collisions)
 		message, = self._error_handler.error_messages
 		self.assertIn('fman_unittest_clashing_package', message)
-		self.assertIn(r'C:\Python\Lib\pkg\__init__.py', message)
-		self.assertIn(r'C:\Data\Plugins\User\Mine\pkg\__init__.py', message)
+		self.assertIn(_OUTSIDE, message)
+		self.assertIn(join(_MINE, 'pkg', '__init__.py'), message)
 	def test_name_is_free(self):
 		self._plugin._report_if_package_name_taken(
 			'fman_unittest_package_that_is_not_loaded', 'irrelevant'
@@ -149,9 +158,9 @@ class ReportIfPackageNameTakenTest(TestCase):
 		other.__file__ = other_file
 		sys.modules[other.__name__] = other
 		try:
-			with patch('fman.impl.plugins.collision.DATA_DIRECTORY', r'C:\Data'):
+			with patch('fman.impl.plugins.collision.DATA_DIRECTORY', _DATA):
 				self._plugin._report_if_package_name_taken(
-					other.__name__, r'C:\Data\Plugins\User\Mine\pkg\__init__.py'
+					other.__name__, join(_MINE, 'pkg', '__init__.py')
 				)
 		finally:
 			del sys.modules[other.__name__]
@@ -161,7 +170,7 @@ class ReportIfPackageNameTakenTest(TestCase):
 		# ExternalPlugin's constructor only stores its arguments, so the
 		# collaborators this test does not exercise can be None.
 		self._plugin = ExternalPlugin(
-			r'C:\Data\Plugins\User\Mine', None, None, None, None,
+			_MINE, None, None, None, None,
 			self._error_handler, None, None, None, None, None, None
 		)
 

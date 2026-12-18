@@ -1,0 +1,203 @@
+# Test, freeze and package fman++ for macOS, and attach the disk images to a
+# release. See docs/CREATE_NEW_RELEASE_MAC.md.
+#
+# - Pushes and pull requests: run the test suites, freeze, build the disk
+#   images and smoke-test the frozen app on Apple Silicon and Intel. The
+#   images are kept as workflow artifacts.
+# - Pushing a version tag (done by the Windows release tooling), or
+#   running this workflow by hand with a tag: the same build at that tag,
+#   signed and notarized, then fman-arm64.dmg and fman-x86_64.dmg are added
+#   to that release.
+#
+# Signing needs these repository secrets; without them a release is not
+# published, because an unsigned download is reported as damaged:
+#   MACOS_CERTIFICATE_P12_BASE64   Developer ID Application certificate (.p12)
+#   MACOS_CERTIFICATE_PASSWORD     its password
+#   MACOS_SIGN_IDENTITY            e.g. "Developer ID Application: Name (TEAMID)"
+#   MACOS_NOTARY_KEY_P8_BASE64     App Store Connect API key (.p8)
+#   MACOS_NOTARY_KEY_ID            its key ID
+#   MACOS_NOTARY_ISSUER_ID         its issuer ID
+name: macOS
+
+on:
+  push:
+    branches: [main, 'feat/**']
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and attach the disk images to
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
+  RELEASE_REPO: BenjaminKobjolke/fman
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.RELEASE_TAG || github.sha }}
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: |
+          uv run --no-project python tools/fbs_pro.py
+          uv sync --locked
+
+      - name: Check the build architecture
+        run: test "$(.venv/bin/python -c 'import platform; print(platform.machine())')" = "${{ matrix.arch }}"
+
+      - name: Unit tests
+        run: tools/run_tests.sh
+
+      - name: Core plugin tests
+        run: tools/run_core_tests.sh
+
+      - name: Archive tests
+        run: tools/run_zip_tests.sh
+
+      - name: Tool tests
+        run: |
+          for test in test_build_mac test_build_hidden_imports test_run_tests \
+              test_unittest_with_timeout test_fman_ui_frozen_launch \
+              test_fman_ui_frozen_launch_mac test_fman_ui test_frozen_smoke_test; do
+            echo "== $test"
+            .venv/bin/python "tools/$test.py"
+          done
+
+      - name: Freeze
+        run: .venv/bin/python build.py freeze
+
+      - name: Import the signing certificate
+        id: certificate
+        if: env.RELEASE_TAG != ''
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY_P8_BASE64 }}
+        run: |
+          if [[ -z "$CERTIFICATE" || -z "$NOTARY_KEY" ]]; then
+            echo "::warning::No signing secrets; the disk image stays unsigned and is not published."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD=$(uuidgen)
+          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          echo "$NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary_key.p8"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN" \
+            -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/certificate.p12"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Sign and notarize the app
+        if: steps.certificate.outputs.signed == 'true'
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          MACOS_NOTARY_KEY_PATH: ${{ runner.temp }}/notary_key.p8
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: tools/sign_mac_ci.sh target/fman.app
+
+      - name: Build the disk image
+        run: .venv/bin/python build.py installer
+
+      - name: Sign and notarize the disk image
+        if: steps.certificate.outputs.signed == 'true'
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          MACOS_NOTARY_KEY_PATH: ${{ runner.temp }}/notary_key.p8
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: tools/sign_mac_ci.sh "target/fman-${{ matrix.arch }}.dmg"
+
+      - name: Smoke-test the app from the disk image
+        run: |
+          MOUNT="$RUNNER_TEMP/fman-dmg"
+          mkdir -p "$MOUNT"
+          hdiutil attach -readonly -nobrowse -mountpoint "$MOUNT" "target/fman-${{ matrix.arch }}.dmg"
+          trap 'hdiutil detach "$MOUNT"' EXIT
+          codesign --verify --deep --strict "$MOUNT/fman.app"
+          .venv/bin/python tools/frozen_smoke_test.py "$MOUNT/fman.app"
+
+      - name: Check Gatekeeper accepts the signed app
+        if: steps.certificate.outputs.signed == 'true'
+        run: |
+          spctl -a -vv target/fman.app
+          xcrun stapler validate "target/fman-${{ matrix.arch }}.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fman-${{ matrix.arch }}-dmg
+          path: target/fman-${{ matrix.arch }}.dmg
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-logs-${{ matrix.arch }}
+          path: tmp/*.log
+          if-no-files-found: ignore
+
+      - name: Remove the signing keychain
+        if: always() && steps.certificate.outputs.signed == 'true'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -f "$RUNNER_TEMP/notary_key.p8"
+
+    outputs:
+      signed: ${{ steps.certificate.outputs.signed }}
+
+  publish:
+    name: Attach to the release
+    needs: build
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse unsigned disk images
+        if: needs.build.outputs.signed != 'true'
+        run: |
+          echo "::error::The disk images are not signed. Add the MACOS_* signing secrets, then rerun this workflow."
+          exit 1
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fman-*-dmg
+          merge-multiple: true
+          path: dmg
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.MACOS_RELEASE_TOKEN }}
+        run: |
+          : "${GH_TOKEN:?Set MACOS_RELEASE_TOKEN with release write access to $RELEASE_REPO}"
+          gh release view "$RELEASE_TAG" --repo "$RELEASE_REPO" >/dev/null
+          gh release upload "$RELEASE_TAG" dmg/fman-arm64.dmg dmg/fman-x86_64.dmg --clobber --repo "$RELEASE_REPO"

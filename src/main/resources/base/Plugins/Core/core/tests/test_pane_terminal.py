@@ -36,6 +36,48 @@ class TerminalKeysTest(unittest.TestCase):
 		self.assertEqual(keys.vt_sequence('Up', keys.CTRL), b'\x1b[1;5A')
 
 
+class MacTerminalKeysTest(unittest.TestCase):
+	# Qt's Control is Cmd on macOS and the Control key arrives as Meta.
+
+	def test_control_key_sends_control_bytes(self):
+		mods = keys.terminal_modifiers(keys.META, mac=True)
+		self.assertEqual(keys.vt_sequence('C', mods, 'c', mac=True), b'\x03')
+		self.assertEqual(keys.vt_sequence('Up', mods, mac=True), b'\x1b[1;5A')
+
+	def test_cmd_never_reaches_the_shell(self):
+		self.assertIsNone(keys.terminal_modifiers(keys.CTRL, mac=True))
+		self.assertIsNone(
+			keys.terminal_modifiers(keys.CTRL | keys.SHIFT, mac=True)
+		)
+
+	def test_option_types_its_character(self):
+		mods = keys.terminal_modifiers(keys.ALT, mac=True)
+		self.assertEqual(keys.vt_sequence('L', mods, '@', mac=True), b'@')
+		self.assertEqual(keys.vt_sequence('', mods, '€', mac=True), '€'.encode())
+
+	def test_option_arrow_keeps_the_xterm_modifier(self):
+		mods = keys.terminal_modifiers(keys.ALT, mac=True)
+		self.assertEqual(keys.vt_sequence('Left', mods, mac=True), b'\x1b[1;3D')
+
+	def test_windows_modifiers_pass_through(self):
+		self.assertEqual(
+			keys.CTRL | keys.SHIFT,
+			keys.terminal_modifiers(keys.CTRL | keys.SHIFT, mac=False)
+		)
+
+	def test_clipboard_chords(self):
+		self.assertEqual('copy', keys.clipboard_action('C', keys.CTRL, mac=True))
+		self.assertEqual('paste', keys.clipboard_action('V', keys.CTRL, mac=True))
+		self.assertEqual(
+			'copy', keys.clipboard_action('C', keys.CTRL | keys.SHIFT, mac=True)
+		)
+		self.assertIsNone(keys.clipboard_action('C', keys.META, mac=True))
+		self.assertEqual(
+			'copy', keys.clipboard_action('C', keys.CTRL | keys.SHIFT, mac=False)
+		)
+		self.assertIsNone(keys.clipboard_action('C', keys.CTRL, mac=False))
+
+
 class TerminalSessionHelpersTest(unittest.TestCase):
 	def test_pane_powershell_uses_chosen_plain_shell(self):
 		paths = {
@@ -97,6 +139,31 @@ class TerminalSessionHelpersTest(unittest.TestCase):
 			session.shell_command(r'\\server\share', None),
 			(['cmd.exe', '/k', 'pushd', '"\\\\server\\share"'], None),
 		)
+
+
+class PosixShellCommandTest(unittest.TestCase):
+	def test_runs_the_users_shell_as_a_login_shell_in_the_folder(self):
+		self.assertEqual(
+			(['/bin/zsh', '-l'], '/Users/me/work'),
+			session.posix_shell_command('/Users/me/work', {'SHELL': '/bin/zsh'})
+		)
+
+	def test_falls_back_to_the_account_shell(self):
+		with patch('core.pane_terminal.session._account_shell', return_value='/bin/bash'):
+			argv, _cwd = session.posix_shell_command('/tmp', {})
+		self.assertEqual(['/bin/bash', '-l'], argv)
+
+	def test_skips_a_shell_that_cannot_run(self):
+		with patch('core.pane_terminal.session._account_shell', return_value='/bin/sh'):
+			argv, _cwd = session.posix_shell_command(
+				'/tmp', {'SHELL': '/nonexistent/zsh'}
+			)
+		self.assertEqual(['/bin/sh', '-l'], argv)
+
+	def test_falls_back_to_sh_without_any_shell(self):
+		with patch('core.pane_terminal.session._account_shell', return_value=''):
+			argv, _cwd = session.posix_shell_command('/tmp', {})
+		self.assertEqual(['/bin/sh', '-l'], argv)
 
 
 @skipUnless(sys.platform == 'win32', 'ConPTY is available on Windows 10 1809+')

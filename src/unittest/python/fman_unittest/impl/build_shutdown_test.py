@@ -7,16 +7,24 @@ state is what makes that suite hang (see CLAUDE.md). Run it via
 tools\\run_build_shutdown_tests.bat.
 """
 
-from ctypes import addressof, windll
-from ctypes.wintypes import MSG
-from fman.impl.build_shutdown import BuildShutdownFilter, MESSAGE_NAME
+from fbs_runtime.platform import is_windows
 from PyQt5.QtWidgets import QApplication, QWidget
 from time import time
-from unittest import TestCase
+from unittest import TestCase, skipUnless
+
+# A registered window message: fman only installs the filter on Windows
+# (application_context), and ctypes has no windll elsewhere. Imported
+# conditionally rather than raising SkipTest, which a by-name run (this
+# module is run as one) reports as a crash.
+if is_windows():
+	from ctypes import addressof, windll
+	from ctypes.wintypes import MSG
+	from fman.impl.build_shutdown import BuildShutdownFilter, MESSAGE_NAME
 
 EVENT_TYPE = b'windows_generic_MSG'
 WM_CLOSE = 0x10
 
+@skipUnless(is_windows(), 'Windows build shutdown message')
 class BuildShutdownFilterTest(TestCase):
 	def test_other_messages_are_left_to_qt(self):
 		result = self._send(WM_CLOSE, 1)

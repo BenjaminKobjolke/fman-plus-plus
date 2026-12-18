@@ -3,6 +3,7 @@
 import functools
 import json
 import os
+import psutil
 from pathlib import Path
 import subprocess
 import sys
@@ -47,7 +48,8 @@ WINDOW_SIZE = {'width': 1280, 'height': 800}
 
 
 def _root():
-	return Path(os.environ.get('TEMP') or tempfile.gettempdir()) / 'fman-ui'
+	# Resolved, so session paths match the canonical folders fman reports.
+	return (Path(os.environ.get('TEMP') or tempfile.gettempdir()) / 'fman-ui').resolve()
 
 
 def _driver_python():
@@ -251,6 +253,24 @@ def _settle(milliseconds):
 		time.sleep(milliseconds / 1000)
 
 
+def _kill_tree(pid):
+	if os.name == 'nt':
+		subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'],
+			check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+		return
+	try:
+		process = psutil.Process(pid)
+		processes = process.children(recursive=True) + [process]
+	except psutil.Error:
+		return
+	for each in processes:
+		try:
+			each.kill()
+		except psutil.Error:
+			# Already gone: a short-lived child must not spare the rest.
+			continue
+
+
 def _run(args):
 	if args.action == 'installer':
 		return run_installer(args)
@@ -263,9 +283,12 @@ def _run(args):
 	if args.action == 'close':
 		session_root = Path(session['profile']).parent
 		if 'start_time' not in session and session.get('pid') is not None:
-			subprocess.run(['taskkill', '/PID', str(session['pid']), '/T', '/F'],
-				check=False, stdout=subprocess.DEVNULL,
-				stderr=subprocess.DEVNULL)
+			if sys.platform == 'darwin':
+				# An old PID alone may now belong to an unrelated process.
+				if psutil.pid_exists(session['pid']):
+					raise ValueError('Cannot establish process ownership for this session.')
+			else:
+				_kill_tree(session['pid'])
 		removed_entries = close_session(session_root)
 		_clear_current(session)
 		return {'ok': True, 'recycle_bin_entries_removed': removed_entries}

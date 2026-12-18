@@ -27,6 +27,9 @@ class LaunchArgumentsTest(TestCase):
 			)
 
 
+# os.path.normcase only folds case and backslashes on Windows, the only
+# platform with a jump list.
+@skipUnless(PLATFORM == 'Windows', 'Windows path normalization')
 class SurvivingPathsTest(TestCase):
 	def test_drops_removed_paths_case_insensitively_and_keeps_order(self):
 		saved = [r'C:\One', r'C:\Two', r'C:\Three']

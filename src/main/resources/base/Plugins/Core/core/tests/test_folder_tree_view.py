@@ -1,6 +1,7 @@
 from core.folder_tree_view import (
 	FolderTreeActions, FolderTreeModel, FolderTreeView, URL_ROLE,
 )
+from fman import PLATFORM
 from fman.impl.util.qt import CopyAction, MoveAction, get_urls, set_urls
 from PyQt5.QtCore import QEvent, QMimeData, QPersistentModelIndex, Qt
 from PyQt5.QtGui import QColor, QIcon, QKeyEvent, QPixmap
@@ -421,7 +422,26 @@ class FolderTreeModelTest(TestCase):
 		))
 
 
+# Qt reports Cmd as ControlModifier on macOS and the physical Control key
+# as MetaModifier; fman's binding files call them 'Cmd' and 'Ctrl' there.
+_PHYSICAL_CTRL = Qt.MetaModifier if PLATFORM == 'Mac' else Qt.ControlModifier
+_PALETTE_KEY = ('Cmd' if PLATFORM == 'Mac' else 'Ctrl') + '+Shift+P'
+
 class FolderTreeViewTest(TestCase):
+	def setUp(self):
+		# Keep these tests off fman's real application context: unpatched,
+		# fman.load_json (keyPressEvent) and fman.fs (the model's listing
+		# thread) build it - from a worker thread for the listing. Qt on macOS
+		# then no longer treats the test's thread as the GUI thread, and the
+		# next run_in_main_thread waits forever.
+		for target, value in (
+			('core.folder_tree_view.load_json', []),
+			('core.folder_tree_model.list_subfolders', []),
+		):
+			patcher = patch(target, return_value=value)
+			patcher.start()
+			self.addCleanup(patcher.stop)
+
 	def test_destroying_the_view_stops_its_model(self):
 		view = FolderTreeView(
 			True, FolderTreeActions(
@@ -644,7 +664,7 @@ class FolderTreeViewTest(TestCase):
 
 		with patch('core.folder_tree_view.load_json', return_value=bindings):
 			view.keyPressEvent(QKeyEvent(
-				QEvent.KeyPress, Qt.Key_J, Qt.ControlModifier
+				QEvent.KeyPress, Qt.Key_J, _PHYSICAL_CTRL
 			))
 
 		self.assertEqual(second.index(), view.currentIndex())
@@ -817,12 +837,25 @@ class FolderTreeViewTest(TestCase):
 			True, actions, False, _icon_provider()
 		)
 		with patch('core.folder_tree_view.load_json', return_value=[{
-			'keys': ['Ctrl+Shift+P'], 'command': 'command_palette'
+			'keys': [_PALETTE_KEY], 'command': 'command_palette'
 		}]):
 			view.keyPressEvent(QKeyEvent(
 				QEvent.KeyPress, Qt.Key_P,
 				Qt.ControlModifier | Qt.ShiftModifier
 			))
+
+		open_palette.assert_called_once_with()
+	def test_platform_palette_key_opens_palette_without_bindings(self):
+		# Ctrl+Shift+P, or Cmd+Shift+P on macOS (ControlModifier there),
+		# still opens the palette when the bindings cannot be read.
+		open_palette = Mock()
+		view = FolderTreeView(
+			True, FolderTreeActions(Mock(), Mock(), Mock(), Mock(), open_palette),
+			False, _icon_provider()
+		)
+		view.keyPressEvent(QKeyEvent(
+			QEvent.KeyPress, Qt.Key_P, Qt.ControlModifier | Qt.ShiftModifier
+		))
 
 		open_palette.assert_called_once_with()
 

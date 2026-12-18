@@ -1,3 +1,4 @@
+from fbs_runtime.platform import is_windows
 from fman.impl.model.drag_out import DragOutMimeData
 from fman.impl.util.qt import get_urls
 from fman.url import as_url
@@ -9,7 +10,9 @@ import os
 import shutil
 
 ENTRY = 'zip://C:/a.zip/dir/README.txt'
-LOCAL = 'file://C:/local/notes.txt'
+# An absolute path on this OS: macOS would read C:/... as relative.
+LOCAL_PATH = 'C:/local/notes.txt' if is_windows() else '/local/notes.txt'
+LOCAL = as_url(LOCAL_PATH)
 
 class DragOutMimeDataTest(TestCase):
 	def setUp(self):
@@ -37,11 +40,11 @@ class DragOutMimeDataTest(TestCase):
 		data.urls()
 		self.copy.assert_called_once_with(ENTRY, extracted)
 		self.assertEqual(
-			[os.path.join(self.tmp, 'README.txt'), 'C:/local/notes.txt'],
+			[os.path.join(self.tmp, 'README.txt'), LOCAL_PATH],
 			[os.path.normpath(p) if 'README' in p else p for p in paths]
 		)
 
 	def test_entry_that_cannot_be_extracted_is_left_out(self):
 		self.copy.side_effect = OSError('broken archive')
 		data = DragOutMimeData([ENTRY, LOCAL])
-		self.assertEqual(['C:/local/notes.txt'], [u.toLocalFile() for u in data.urls()])
+		self.assertEqual([LOCAL_PATH], [u.toLocalFile() for u in data.urls()])

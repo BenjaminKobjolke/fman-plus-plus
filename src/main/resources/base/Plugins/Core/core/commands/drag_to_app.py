@@ -15,7 +15,7 @@ from fbs_runtime.platform import is_windows
 from fman.url import as_human_readable
 
 from collections import namedtuple
-from core.commands.util import local_copy
+from core.commands.util import local_copy, refuse_off_windows
 from core.settings import SETTINGS_FILE, get_setting
 
 import ctypes
@@ -46,6 +46,8 @@ class DragToLastUsedApp(DirectoryPaneCommand):
 		return is_windows()
 
 	def __call__(self):
+		if refuse_off_windows(self):
+			return
 		cursor = self.pane.get_file_under_cursor()
 		chosen = self.pane.get_selected_files() or \
 		         ([cursor] if cursor else [])

@@ -4,6 +4,8 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
+from fman import PLATFORM
+
 from core.os_ import _run_app_from_setting, open_terminal_in_directory
 
 
@@ -31,6 +33,9 @@ class WindowsTerminalSettingsTest(unittest.TestCase):
 		self.assertTrue(command_prompt['new_console'])
 		self.assertNotEqual('{curr_dir}', command_prompt.get('cwd'))
 
+	@unittest.skipUnless(
+		PLATFORM == 'Windows', 'CREATE_NEW_CONSOLE only exists on Windows'
+	)
 	@patch('core.os_.Popen')
 	def test_new_console_setting_requests_a_separate_console(self, popen):
 		app = {
@@ -44,6 +49,17 @@ class WindowsTerminalSettingsTest(unittest.TestCase):
 			args=['cmd.exe', '/k', 'pushd', r'\\server\share'],
 			creationflags=subprocess.CREATE_NEW_CONSOLE,
 		)
+
+	@patch('core.os_.PLATFORM', 'Mac')
+	@patch('core.os_.Popen')
+	def test_new_console_setting_is_ignored_off_windows(self, popen):
+		# Popen rejects creationflags outside Windows with ValueError, so a
+		# setting copied from a Windows preset must not stop the terminal.
+		app = {'args': ['/usr/bin/open', '{curr_dir}'], 'new_console': True}
+
+		_run_app_from_setting(app, '/Users/me')
+
+		popen.assert_called_once_with(args=['/usr/bin/open', '/Users/me'])
 
 	@patch('core.os_.PLATFORM', 'Windows')
 	@patch('core.os_._run_app_from_setting')

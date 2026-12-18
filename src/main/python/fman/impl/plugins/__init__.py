@@ -51,8 +51,8 @@ class PluginSupport:
 		self._panes.remove(pane)
 	def get_panes(self):
 		return self._panes
-	def get_application_commands(self):
-		return self._appcmd_registry.get_commands()
+	def get_application_commands(self, visible_only=False):
+		return self._appcmd_registry.get_commands(visible_only=visible_only)
 	def get_application_command_aliases(self, command_name):
 		return self._appcmd_registry.get_command_aliases(command_name)
 	def get_command_plugin_dir(

@@ -7,7 +7,6 @@ import time
 from typing import Callable
 from urllib.error import URLError
 from urllib.parse import unquote, urlsplit
-from urllib.request import url2pathname
 
 from session_api import DEFAULT_REQUEST_TIMEOUT
 
@@ -151,13 +150,19 @@ def _canonical_path(value: str) -> tuple[str, str]:
 		return 'file', ntpath.normcase(ntpath.normpath(value))
 	parsed = urlsplit(value)
 	if parsed.scheme.casefold() == 'file':
-		url_path = unquote(parsed.path)
-		if len(parsed.netloc) == 2 and parsed.netloc[1] == ':':
-			url_path = parsed.netloc + url_path
-		path = url2pathname(url_path)
-		if path.startswith('\\') and len(path) > 2 and path[2] == ':':
+		# Decoded by hand, not with url2pathname: that one depends on the OS
+		# the driver runs on, and the panes' URLs are compared the same way
+		# on every OS as the plain paths below.
+		path = unquote(parsed.path)
+		netloc = '' if parsed.netloc.casefold() == 'localhost' \
+			else parsed.netloc
+		if len(netloc) == 2 and netloc[1] == ':':
+			path = netloc + path
+		elif netloc:
+			return 'file', ntpath.normcase('\\\\' + netloc + ntpath.normpath(path))
+		if len(path) > 2 and path[0] == '/' and path[2] == ':':
 			path = path[1:]
-		return 'file', ntpath.normcase(ntpath.normpath(path))
+		return _canonical_path(path)
 	if parsed.scheme:
 		return parsed.scheme.casefold(), posixpath.normpath(
 			'//' + parsed.netloc.casefold() + '/' + unquote(parsed.path))

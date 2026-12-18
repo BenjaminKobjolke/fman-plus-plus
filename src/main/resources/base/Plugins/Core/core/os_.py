@@ -101,7 +101,9 @@ def _is_ubuntu():
 
 def _run_app_from_setting(app, curr_dir):
 	popen_kwargs = strformat_dict_values(app, {'curr_dir': curr_dir})
-	if popen_kwargs.pop('new_console', False):
+	# Popen raises ValueError for creationflags outside Windows, where a
+	# terminal opens its own window anyway:
+	if popen_kwargs.pop('new_console', False) and PLATFORM == 'Windows':
 		popen_kwargs['creationflags'] = _CREATE_NEW_CONSOLE
 	Popen(**popen_kwargs)
 

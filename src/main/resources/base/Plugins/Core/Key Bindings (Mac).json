@@ -32,5 +32,6 @@
 	{ "keys": ["Cmd+U"], "command": "swap_panes" },
 	{ "keys": ["Shift+Space"], "command": "quick_look" },
 	{ "keys": ["Cmd+Enter"], "command": "open_selected_files" },
-	{ "keys": ["Cmd+Ctrl+F"], "command": "toggle_fullscreen" }
+	{ "keys": ["Cmd+Ctrl+F"], "command": "toggle_fullscreen" },
+	{ "keys": ["Shift+F9"], "command": "toggle_terminal_in_pane" }
 ]

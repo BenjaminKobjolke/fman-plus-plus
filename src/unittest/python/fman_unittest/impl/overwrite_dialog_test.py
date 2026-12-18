@@ -9,6 +9,7 @@ from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication, QDialog, QGridLayout, QLabel, QWidget
 from fman.impl.in_window_dialog import exec_in_window
 from unittest import TestCase
+from unittest.mock import patch
 
 
 _APP = QApplication.instance() or QApplication([])
@@ -182,3 +183,43 @@ class OverwriteDialogTest(TestCase):
 		self.assertIn('report.txt exists.', [
 			label.text() for label in self.dialog.findChildren(QLabel)
 		])
+
+
+class OverwriteDialogMacShortcutTest(TestCase):
+	# Qt has no mnemonics on macOS, though the theme underlines them, so
+	# Cmd+letter stands in for Alt+letter there, as in MessageBox.
+	def setUp(self):
+		patcher = patch('fman.impl.overwrite_dialog.is_mac', return_value=True)
+		patcher.start()
+		self.addCleanup(patcher.stop)
+		self.dialog = OverwriteDialog(None, 'report.txt exists.', None)
+		self.addCleanup(self.dialog.close)
+		self.dialog.show()
+		QApplication.processEvents()
+
+	def _press(self, key):
+		QTest.keyClick(QApplication.focusWidget(), key, Qt.ControlModifier)
+
+	def test_unique_letter_presses_its_button(self):
+		self._press(Qt.Key_S)
+		self.assertEqual(OverwriteChoice.SKIP, self.dialog.choice)
+		self.assertEqual(QDialog.Accepted, self.dialog.result())
+
+	def test_shared_letter_moves_focus_between_its_buttons(self):
+		buttons = self.dialog.buttons
+		self._press(Qt.Key_A)
+		self.assertTrue(buttons[OverwriteChoice.OVERWRITE_ALL].hasFocus())
+		self._press(Qt.Key_A)
+		self.assertTrue(buttons[OverwriteChoice.KEEP_BOTH_ALL].hasFocus())
+		self._press(Qt.Key_A)
+		self.assertTrue(buttons[OverwriteChoice.OVERWRITE_ALL].hasFocus())
+		self.assertTrue(self.dialog.isVisible())
+
+	def test_other_letters_do_nothing(self):
+		self._press(Qt.Key_Z)
+		self.assertTrue(self.dialog.isVisible())
+
+	def test_not_active_off_mac(self):
+		with patch('fman.impl.overwrite_dialog.is_mac', return_value=False):
+			self._press(Qt.Key_S)
+		self.assertTrue(self.dialog.isVisible())

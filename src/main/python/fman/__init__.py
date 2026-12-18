@@ -574,8 +574,8 @@ class QuicksearchItem:
 	def __repr__(self):
 		return '<%s: %s>' % (self.__class__.__name__, self.title)
 
-def get_application_commands():
-	return _get_plugin_support().get_application_commands()
+def get_application_commands(visible_only=False):
+	return _get_plugin_support().get_application_commands(visible_only=visible_only)
 
 def run_application_command(name, args=None):
 	if args is None:

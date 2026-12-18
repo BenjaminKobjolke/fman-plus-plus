@@ -64,6 +64,12 @@ class CommandPaletteSuggestionsTest(TestCase):
 		# underlines nothing.
 		self.assertEqual(['Bye'], [i.title for i in items])
 		self.assertEqual([], items[0].highlight)
+	def test_mac_palette_requests_only_visible_application_commands(self):
+		with patch('core.commands.palette.get_application_commands',
+				return_value=[]) as commands:
+			CommandPalette(self._StubPane({}))._get_all_commands()
+			from fman import PLATFORM
+			commands.assert_called_once_with(visible_only=PLATFORM == 'Mac')
 
 	def _suggest(self, query, titles=None, recent_cmd_names=None):
 		keywords = {

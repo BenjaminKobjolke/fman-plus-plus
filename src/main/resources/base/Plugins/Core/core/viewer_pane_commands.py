@@ -11,12 +11,12 @@ from fman import load_json
 from fman.fs import exists
 
 
-def pane_command_for(pane, key_event):
+def pane_command_for(pane, key_event, extra_commands=()):
 	# ponytail: binding args are not forwarded. Read the matching binding here
 	# if a flagged plugin command needs them; none of the Core ones does.
 	return command_for_key_event(
 		key_event, load_json(KEY_BINDINGS_FILE, default=[]),
-		pane.get_viewer_commands()
+		(*pane.get_viewer_commands(), *extra_commands)
 	)
 
 
