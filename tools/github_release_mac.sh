@@ -13,9 +13,18 @@ if [[ -z "$LABEL" ]]; then
 	exit 1
 fi
 
-# Every architecture built so far: fman-arm64.dmg and/or fman-x86_64.dmg.
+# Every architecture built for this version: fman-arm64.dmg and/or
+# fman-x86_64.dmg. build_mac.sh stamps each with its label; an image from an
+# older build would otherwise be uploaded as this version.
+ASSETS=()
 shopt -s nullglob
-ASSETS=("$ROOT_DIR"/target/fman-*.dmg)
+for DMG in "$ROOT_DIR"/target/fman-*.dmg; do
+	if [[ -f "$DMG.version" && $(<"$DMG.version") == "$LABEL" ]]; then
+		ASSETS+=("$DMG")
+	else
+		echo "Skipping $(basename "$DMG"): not built for $LABEL by tools/build_mac.sh." >&2
+	fi
+done
 shopt -u nullglob
 NOTES="$ROOT_DIR/release_notes/$LABEL/en.json"
 if [[ ${#ASSETS[@]} -eq 0 ]]; then

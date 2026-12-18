@@ -188,6 +188,39 @@ def check_bash_scripts():
                                 capture_output=True, text=True, timeout=30)
         assert result.returncode == 0, result.stdout + result.stderr
         assert (root / "target/release_version.txt").read_text().strip() == "1.0.0"
+        # Each disk image names its version, so the release uploads none
+        # left over from an older build of another architecture.
+        assert (root / "target/fman-arm64.dmg.version").read_text().strip() \
+            == "1.0.0"
+        check_release_skips_stale_images(bash, root, tools, env, bash_path)
+
+
+def check_release_skips_stale_images(bash, root, tools, env, bash_path):
+    shutil.copy2(ROOT / "tools" / "github_release_mac.sh",
+                 tools / "github_release_mac.sh")
+    target = root / "target"
+    (target / "fman-x86_64.dmg").write_text("old")
+    (target / "fman-x86_64.dmg.version").write_text("0.9.0\n")
+    (target / "fman-old.dmg").write_text("unstamped")
+    notes = root / "release_notes/1.0.0"
+    notes.mkdir(parents=True)
+    (notes / "en.json").write_text("{}")
+    fake_bin = Path(env["PATH"].split(os.pathsep)[0])
+    git = fake_bin / "git"
+    git.write_text("#!/bin/bash\nexit 0\n")
+    git.chmod(0o755)
+    record = Path(env["UV_ARGS"])
+    record.unlink(missing_ok=True)
+    result = subprocess.run(
+        [bash, str(tools / "github_release_mac.sh")],
+        env=dict(env, UV_EXIT="0"), capture_output=True, text=True, timeout=30,
+    )
+    git.unlink()
+    assert result.returncode == 0, result.stdout + result.stderr
+    uploaded = [line for line in record.read_text().splitlines()
+                if line.endswith(".dmg")]
+    assert uploaded == [bash_path(target / "fman-arm64.dmg")], uploaded
+    assert "fman-x86_64.dmg" in result.stderr, result.stderr
 
 
 def check_ad_hoc_seal():

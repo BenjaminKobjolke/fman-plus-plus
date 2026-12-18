@@ -84,8 +84,11 @@ Install mpv with `brew install mpv` to enable video previews.
 
    This freezes fman, signs and notarizes the app, builds `target/fman-<arch>.dmg`
    with `hdiutil` (the app plus a link to `/Applications`), signs and notarizes the
-   disk image, and records the label in `target/release_version.txt`. Each signing
-   and notarization operation runs through release-tool.
+   disk image, and records the label in `target/release_version.txt` and in
+   `target/fman-<arch>.dmg.version`. The release script uploads only the disk
+   images stamped with the release's label and names any it skips, so an image
+   left in `target/` by an older build is never published as this version.
+   Each signing and notarization operation runs through release-tool.
 
 4. Optional local checks:
 
