@@ -4,10 +4,12 @@ from core.commands.clipboard import (
 )
 from core.commands.util import NO_SELECTION
 from core.tests.commands import FakePane
-from fman import DirectoryPane
+from fman import DirectoryPane, PLATFORM
 from fman.url import as_human_readable, as_url
 from unittest import TestCase
 from unittest.mock import Mock, patch
+
+import os
 
 class CopyItemTextTest(TestCase):
 	def test_single_selected_items_copy_name_or_path(self):
@@ -178,10 +180,12 @@ class PasteVirtualFilesTest(TestCase):
 		data_object = object()
 		files = ['file://C:/temp/attachment.pdf']
 		command = Paste(pane)
-		with patch('core.commands.clipboard.clipboard.get_files', return_value=[]), \
+		with patch('core.commands.clipboard.PLATFORM', 'Windows'), \
+				patch('core.commands.clipboard.clipboard.get_files', return_value=[]), \
 				patch('core.commands.clipboard.get_clipboard_data_object',
 					return_value=data_object), \
-				patch('core.commands.clipboard.has_virtual_files', return_value=True), \
+				patch('core.commands.clipboard.has_virtual_files',
+					side_effect=lambda obj: obj is data_object), \
 				patch('core.commands.clipboard.save_virtual_files',
 					return_value=files), \
 				patch('core.commands.clipboard.clipboard.files_were_cut',
@@ -204,7 +208,10 @@ class PasteVirtualFilesTest(TestCase):
 class PastePathTest(TestCase):
 	def test_pastes_a_path_by_navigating_to_its_parent_and_selecting_it(self):
 		pane = Mock(spec=DirectoryPane)
-		path = 'file://C:/folder/file.txt'
+		# The text a user copies is a path in the platform's own syntax.
+		text = 'C:\\folder\\file.txt' if PLATFORM == 'Windows' \
+			else '/folder/file.txt'
+		path = as_url(text)
 		callback = None
 		def set_path(_parent, on_path_set=None):
 			nonlocal callback
@@ -216,7 +223,7 @@ class PastePathTest(TestCase):
 			'core.commands.clipboard.get_clipboard_data_object', return_value=None
 		), patch(
 			'core.commands.clipboard.clipboard.get_text',
-			return_value='C:\\folder\\file.txt'
+			return_value=text
 		), patch(
 			'core.commands.clipboard.exists', return_value=True
 		):
@@ -225,9 +232,27 @@ class PastePathTest(TestCase):
 			command()
 		pane.set_path.assert_called_once()
 		parent, _callback = pane.set_path.call_args.args
-		self.assertEqual('file://C:/folder', parent)
+		self.assertEqual(as_url(os.path.dirname(text)), parent)
 		callback()
 		pane.place_cursor_at.assert_called_once_with(path)
+
+	def test_mac_paste_reads_only_the_normal_clipboard(self):
+		# The OLE clipboard (pythoncom) does not exist on macOS; one raising
+		# is_visible breaks the whole command palette.
+		pane = Mock(spec=DirectoryPane)
+		with patch('core.commands.clipboard.PLATFORM', 'Mac'), patch(
+			'core.commands.clipboard.clipboard.get_files', return_value=[]
+		), patch(
+			'core.commands.clipboard.get_clipboard_data_object',
+			side_effect=ModuleNotFoundError("No module named 'pythoncom'")
+		), patch(
+			'core.commands.clipboard.clipboard.get_text', return_value=''
+		):
+			command = Paste(pane)
+			self.assertFalse(command.is_visible())
+			command()
+		pane.set_path.assert_not_called()
+		pane.run_command.assert_not_called()
 
 class ReportClipboardActionTest(TestCase):
 

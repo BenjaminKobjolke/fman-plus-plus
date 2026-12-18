@@ -1,5 +1,8 @@
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
+
+from fman import PLATFORM
+from PyQt5.QtCore import QByteArray
 
 from core.commands.folder_refresh import (
 	FTP, LOCAL, NETWORK, _category_of, _get_refresh_seconds, _is_enabled, _toggle
@@ -9,13 +12,35 @@ from core.commands.folder_refresh import (
 class CategoryOfTest(TestCase):
 	def test_classifies_local_network_and_ftp_locations(self):
 		self.assertIs(LOCAL, _category_of('file://C:/x'))
-		self.assertIs(NETWORK, _category_of('file:////server/share'))
+		if PLATFORM == 'Windows':
+			# Only Windows has UNC paths; elsewhere //server is a local folder.
+			self.assertIs(NETWORK, _category_of('file:////server/share'))
 		self.assertIs(NETWORK, _category_of('network://'))
 		for url in (
 			'ftp://host/path', 'ftps://host/path', 'sftp://host/path'
 		):
 			with self.subTest(url=url):
 				self.assertIs(FTP, _category_of(url))
+
+	def test_classifies_mac_network_mounts_by_file_system_type(self):
+		# FSEvents misses changes other computers make on a mounted share.
+		for fs_type, category in (
+			(b'smbfs', NETWORK), (b'afpfs', NETWORK), (b'nfs', NETWORK),
+			(b'webdav', NETWORK), (b'apfs', LOCAL), (b'', LOCAL),
+		):
+			with self.subTest(fs_type=fs_type), \
+					patch('core.commands.folder_refresh.PLATFORM', 'Mac'), \
+					patch(
+						'core.commands.folder_refresh.QStorageInfo'
+					) as storage:
+				storage.return_value.fileSystemType.return_value = \
+					QByteArray(fs_type)
+				self.assertIs(category, _category_of('file:///Volumes/share/x'))
+				storage.assert_called_once_with('/Volumes/share/x')
+
+	@skipUnless(PLATFORM == 'Mac', 'Reads the real root volume')
+	def test_mac_root_volume_is_local(self):
+		self.assertIs(LOCAL, _category_of('file:///'))
 
 	def test_classifies_mapped_drives_as_network_only_on_windows(self):
 		with (

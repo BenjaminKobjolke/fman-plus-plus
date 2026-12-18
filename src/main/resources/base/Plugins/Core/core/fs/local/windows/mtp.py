@@ -14,7 +14,8 @@ def _normalize_com_errors(method):
 			try:
 				import pywintypes
 			except ImportError:
-				raise
+				# A bare raise here would raise the ImportError, not error.
+				raise error from None
 			if isinstance(error, pywintypes.com_error):
 				raise _filesystem_error(error, path)
 			raise

@@ -121,7 +121,7 @@ class Paste(DirectoryPaneCommand):
 	def __call__(self):
 		files = clipboard.get_files()
 		if not files:
-			data_object = get_clipboard_data_object()
+			data_object = _virtual_files_data_object()
 			if not has_virtual_files(data_object):
 				path = _get_existing_clipboard_path()
 				if path:
@@ -138,7 +138,14 @@ class Paste(DirectoryPaneCommand):
 		self.pane.run_command('copy', {'files': files, 'dest_dir': dest})
 	def is_visible(self):
 		return bool(clipboard.get_files()) or has_virtual_files(
-			get_clipboard_data_object()) or bool(_get_existing_clipboard_path())
+			_virtual_files_data_object()) or bool(_get_existing_clipboard_path())
+
+def _virtual_files_data_object():
+	# Virtual files (such as Outlook attachments) only exist in the Windows
+	# OLE clipboard; pythoncom, which reads it, is missing elsewhere.
+	if PLATFORM != 'Windows':
+		return None
+	return get_clipboard_data_object()
 
 def _get_existing_clipboard_path():
 	text = clipboard.get_text().strip()

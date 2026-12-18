@@ -101,14 +101,23 @@ def remove_action(suffix: str) -> None:
 	_save_actions()
 
 
+def _with_placeholder(arguments: Sequence[str]) -> tuple[str, ...]:
+	if any(FILE_PLACEHOLDER in argument for argument in arguments):
+		return tuple(arguments)
+	return (*arguments, FILE_PLACEHOLDER)
+
+
 def command_line_for(program: str, arguments: Sequence[str]) -> tuple[str, ...]:
-	"""Build a command line; Mac .app bundles need their inner binary."""
-	# Shortcut: custom command lines run the picked path directly on Mac, so
-	# a .app bundle needs its inner binary; upgrade when a Mac user asks.
-	args = (program, *arguments)
-	if not any(FILE_PLACEHOLDER in argument for argument in args):
-		args += (FILE_PLACEHOLDER,)
-	return tuple(args)
+	"""Build a command line that starts program with the files."""
+	arguments = _with_placeholder(arguments)
+	if PLATFORM == 'Mac' and program.rstrip('/').lower().endswith('.app'):
+		# A bundle is a folder and cannot be executed. Only the file goes the
+		# Finder way; other arguments need a new instance (-n), because a
+		# running app drops what `open --args` passes.
+		if arguments == (FILE_PLACEHOLDER,):
+			return ('/usr/bin/open', '-a', program, FILE_PLACEHOLDER)
+		return ('/usr/bin/open', '-n', '-a', program, '--args', *arguments)
+	return (program, *arguments)
 
 
 @dataclass(frozen=True)
@@ -137,7 +146,7 @@ class AppEntry:
 	def from_parts(cls, program: str, arguments: Sequence[str]) -> 'AppEntry':
 		if not arguments or tuple(arguments) == (FILE_PLACEHOLDER,):
 			return cls(program)
-		return cls(program, command_line_for(program, arguments)[1:])
+		return cls(program, _with_placeholder(arguments))
 
 	def to_json(self) -> str:
 		if not self.arguments:

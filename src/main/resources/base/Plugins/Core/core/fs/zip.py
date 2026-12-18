@@ -733,7 +733,10 @@ class Run7ZipViaPty:
 
 	def __init__(self, args, cwd, stdin_text=None):
 		env, encoding = _get_7zip_env_encoding_unix()
-		self._pid, fd = self._spawn([SEVEN_ZIP_BINARY] + args, cwd, env)
+		self._pid, fd = self._spawn(
+			[SEVEN_ZIP_BINARY] + args, cwd, env,
+			stdin_is_terminal=stdin_text is not None
+		)
 		if stdin_text is not None:
 			os.write(fd, stdin_text.encode('utf-8'))
 		self.stdout = self.Stdout(fd, encoding=encoding)
@@ -741,13 +744,21 @@ class Run7ZipViaPty:
 		os.kill(self._pid, signal.SIGTERM)
 	def wait(self):
 		return os.waitpid(self._pid, 0)[1]
-	def _spawn(self, argv, cwd=None, env=None):
+	def _spawn(self, argv, cwd=None, env=None, stdin_is_terminal=True):
 		# Copied and adapted from pty.spawn(...).
 		import pty # <- import late because pty is not available on Windows.
 		pid, master_fd = pty.fork()
 		if pid == pty.CHILD:
 			# In some magical way, this code is executed in the forked child
 			# process.
+			if not stdin_is_terminal:
+				# An encrypted archive makes 7-Zip ask for its password on
+				# the terminal, which nobody answers: the task would hang
+				# without output, so it could not even be canceled. At EOF,
+				# 7-Zip exits with "Enter password:", a password error.
+				devnull = os.open(os.devnull, os.O_RDONLY)
+				os.dup2(devnull, 0)
+				os.close(devnull)
 			if cwd is not None:
 				os.chdir(cwd)
 			if env is not None:

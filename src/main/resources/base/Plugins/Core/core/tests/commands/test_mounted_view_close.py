@@ -4,7 +4,7 @@ from core.imageviewer import PaneImageView
 from core.textviewer import PaneTextView
 from core.videoviewer import PaneVideoView
 import core
-from fman import DirectoryPane
+from fman import DirectoryPane, PLATFORM
 from PyQt5.QtWidgets import QApplication
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
@@ -12,6 +12,13 @@ from unittest.mock import MagicMock, patch
 # The main-thread decorator needs a QApplication instance; keep it alive for
 # the duration of these command tests.
 _APP = QApplication.instance() or QApplication([])
+
+# Commands core only defines on one platform; the tree must keep working with
+# each platform's own properties command.
+_PLATFORM_COMMANDS = {
+	'show_explorer_properties': 'Windows', 'toggle_terminal_in_pane': 'Windows',
+	'get_info': 'Mac',
+}
 
 
 class CloseMountedViewOnLeaveTest(TestCase):
@@ -83,8 +90,17 @@ class CloseMountedViewOnLeaveTest(TestCase):
 
 		self.pane.unmount_widget.assert_not_called()
 
+	def test_mac_get_info_keeps_tree_mounted(self):
+		# Cmd+I in the tree shows the highlighted folder's Finder info, as
+		# Alt+Enter shows its Explorer properties on Windows.
+		self.pane.get_mounted_widget.return_value = MagicMock(spec=FolderTreeView)
+		self.listener.on_command('get_info', {})
+		self.pane.unmount_widget.assert_not_called()
+
 	def test_every_tree_command_is_exported_by_core(self):
 		for name in TREE_COMMANDS:
+			if _PLATFORM_COMMANDS.get(name, PLATFORM) != PLATFORM:
+				continue
 			with self.subTest(name=name):
 				class_name = ''.join(part.title() for part in name.split('_'))
 				self.assertTrue(hasattr(core, class_name), class_name)

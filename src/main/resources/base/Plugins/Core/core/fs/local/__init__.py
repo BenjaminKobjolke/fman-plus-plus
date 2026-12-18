@@ -84,6 +84,9 @@ class LocalFileSystem(LocalTransfers, FileSystem):
 			return os.stat(os_path)
 		except FileNotFoundError:
 			return os.stat(os_path, follow_symlinks=False)
+		except NotADirectoryError:
+			# See resolve(...): ENOTDIR off Windows means "not found".
+			raise filenotfounderror(path) from None
 		except OSError as e:
 			if getattr(e, 'winerror', None) != ERROR_CANT_ACCESS_FILE:
 				raise
@@ -213,6 +216,11 @@ class LocalFileSystem(LocalTransfers, FileSystem):
 		except FileNotFoundError:
 			if not p.exists():
 				raise
+		except NotADirectoryError:
+			# macOS and Linux report a file in the middle of the path as
+			# ENOTDIR, where Windows says the path was not found. Callers
+			# only expect the latter.
+			raise filenotfounderror(path) from None
 		except OSError as e:
 			# We for instance get errno.EINVAL ("[WinError 1]") when trying to
 			# resolve folders on Cryptomator drives on Windows. Ignore it:
