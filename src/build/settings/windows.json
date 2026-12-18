@@ -1,7 +1,6 @@
 {
 	"hidden_imports": [
 		"ctypes.wintypes",
-		"pyte",
 		"adodbapi",
 		"win32com.shell.shell",
 		"win32com.shell.shellcon",
