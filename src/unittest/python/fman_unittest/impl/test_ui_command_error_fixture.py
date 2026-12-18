@@ -13,6 +13,12 @@ from fman.impl.ui_error_report_server import UiErrorReportServer
 from fman.impl.util.settings import Settings
 
 
+def _resolved(temp):
+	# The fman-ui driver writes resolved session paths (tools/fman_ui), which
+	# fman compares exactly; macOS's temp folder is under the /var link.
+	return Path(temp).resolve()
+
+
 class UiCommandErrorFixtureTest(TestCase):
 	def test_missing_marker_does_not_create_reporter_or_server(self):
 		with patch.dict(os.environ, {}, clear=True):
@@ -24,7 +30,7 @@ class UiCommandErrorFixtureTest(TestCase):
 
 	def test_marker_must_match_profile_and_valid_session_manifest(self):
 		with tempfile.TemporaryDirectory() as temp:
-			profile = Path(temp) / 'fman-ui' / 'session-1' / 'profile'
+			profile = _resolved(temp) / 'fman-ui' / 'session-1' / 'profile'
 			profile.mkdir(parents=True)
 			with patch.dict(os.environ, {
 				FIXTURE_MARKER: str(profile), 'TEMP': str(profile.parents[2]),
@@ -34,7 +40,7 @@ class UiCommandErrorFixtureTest(TestCase):
 
 	def test_configuration_must_match_profile_and_session_manifest(self):
 		with tempfile.TemporaryDirectory() as temp:
-			profile = Path(temp) / 'fman-ui' / 'session-1' / 'profile'
+			profile = _resolved(temp) / 'fman-ui' / 'session-1' / 'profile'
 			local = profile / 'Local'
 			local.mkdir(parents=True)
 			(local / CONFIG_NAME).write_text(json.dumps({
@@ -130,7 +136,7 @@ class UiCommandErrorFixtureTest(TestCase):
 		@contextmanager
 		def fixture():
 			with tempfile.TemporaryDirectory() as temp:
-				profile = Path(temp) / 'fman-ui' / 'session-1' / 'profile'
+				profile = _resolved(temp) / 'fman-ui' / 'session-1' / 'profile'
 				local = profile / 'Local'
 				local.mkdir(parents=True)
 				fixture_data = {'session_id': 'session-1', 'profile': str(profile),

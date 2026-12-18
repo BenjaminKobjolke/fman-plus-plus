@@ -300,7 +300,9 @@ class IconSetOverlayTest(TestCase):
 		self.assertEqual([], self._overlay_source.paths)
 
 	def test_network_overlay_is_skipped_when_network_icons_are_disabled(self):
-		with patch(
+		# //server/share is a network path only on Windows (UNC), the one
+		# platform with shell overlays; elsewhere it is a plain local path.
+		with patch('fman.impl.model.icon_provider.PLATFORM', 'Windows'), patch(
 			'fman.impl.model.icon_provider.overlay_icons_enabled',
 			return_value=True
 		), patch(

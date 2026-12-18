@@ -4,12 +4,18 @@ from fman.impl.shell_change_notices import ShellChangeBatch, \
 	ShellChangeListener, _CHANGE_MESSAGE, _MSG, _SETTING_CHANGE_MESSAGE, \
 	_ShellChangeNotificationSource, \
 	_paths_from_notification
+from fbs_runtime.platform import is_windows
 from PyQt5.QtWidgets import QApplication
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
 
 
 _APP = QApplication.instance() or QApplication([])
+
+# SHChangeNotify, WM_SETTINGCHANGE and Windows paths: fman only installs
+# ShellChangeListener on Windows (application_context). The pure ctypes test
+# of _paths_from_notification still runs everywhere.
+_WINDOWS_ONLY = skipUnless(is_windows(), 'Windows shell change notifications')
 
 
 class PathsFromNotificationTest(TestCase):
@@ -57,6 +63,7 @@ class PathsFromNotificationTest(TestCase):
 		shell32.SHChangeNotification_Unlock.assert_not_called()
 
 
+@_WINDOWS_ONLY
 class ShellChangeBatchTest(TestCase):
 
 	def test_batches_changed_items_by_parent_folder(self):
@@ -90,6 +97,7 @@ class ShellChangeBatchTest(TestCase):
 		self.assertEqual(('file://C:/work',), batch.flush())
 
 
+@_WINDOWS_ONLY
 class ShellChangeListenerTest(TestCase):
 
 	def test_debounced_flush_invalidates_icons_and_reloads_matching_panes(self):
@@ -147,6 +155,7 @@ class ShellChangeListenerTest(TestCase):
 			listener.close()
 
 
+@_WINDOWS_ONLY
 class ShellChangeNotificationSourceTest(TestCase):
 	"""PyQt calls nativeEventFilter(event_type, message) and expects (bool, int)."""
 

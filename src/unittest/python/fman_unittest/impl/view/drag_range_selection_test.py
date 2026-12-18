@@ -142,7 +142,9 @@ class DragRangeSelectionTest(TestCase):
 		compact = CompactFileView(self.view)
 		compact.setModel(self.model)
 		compact.setSelectionModel(self.view.selectionModel())
-		compact.resize(320, 120)
+		# Tall enough that rows 1-3 share one column with any platform font:
+		# macOS's taller rows put row 3 in a second, off-screen column at 120.
+		compact.resize(320, 160)
 		compact.show()
 		self.app.processEvents()
 		self.addCleanup(compact.deleteLater)

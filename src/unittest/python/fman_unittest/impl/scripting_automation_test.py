@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
+from fbs_runtime.platform import is_windows
 from PyQt5.QtCore import QEvent, QPoint, Qt
 from PyQt5.QtGui import QColor, QImage, QStandardItemModel
 from PyQt5.QtWidgets import (
@@ -17,6 +18,7 @@ from fman.impl.scripting.automation import (
 )
 from fman.impl.scripting.clipboard_check import check_clipboard
 from fman.impl.scripting.actions import InvalidPane
+from fman.url import as_url
 from fman.impl.util.qt.key_events import (
 	parse_chord, post_chord, post_text,
 )
@@ -71,15 +73,17 @@ class ScriptingAutomationTest(TestCase):
 		clipboard = self.app.clipboard()
 		saved = clipboard.mimeData()
 		self.addCleanup(clipboard.setMimeData, saved)
-		clipboard.setText(r'C:\fixture\folder')
-		pane = _ClipboardPane('file://C:/fixture/folder', [])
+		# A pane shows its path the OS's way; C:/... is no path on macOS.
+		shown = r'C:\fixture\folder' if is_windows() else '/fixture/folder'
+		url = as_url(shown)
+		clipboard.setText(shown)
+		pane = _ClipboardPane(url, [])
 		with patch('fman.impl.scripting.automation.get_pane', return_value=pane):
 			result = AutomationActions(None, None).check_clipboard(1)
-		self.assertEqual((1, 'file://C:/fixture/folder',
-			'C:\\fixture\\folder', True, True, True), (
+		self.assertEqual((1, url, shown, True, True, True), (
 			result.pane, result.path, result.expected_text, result.matches,
 			result.no_chosen_files, result.ok))
-		self.assertEqual(r'C:\fixture\folder', clipboard.text())
+		self.assertEqual(shown, clipboard.text())
 
 	def test_clipboard_check_never_returns_mismatched_clipboard_text(self):
 		clipboard = self.app.clipboard()

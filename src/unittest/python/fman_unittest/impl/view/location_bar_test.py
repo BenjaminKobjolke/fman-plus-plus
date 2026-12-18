@@ -1,11 +1,16 @@
 """Location bar interaction tests use a QApplication of their own."""
 
+from fbs_runtime.platform import is_windows
 from fman.impl.view.location_bar import LocationBar
 from PyQt5.QtCore import QEvent, QPoint, QPointF, Qt
 from PyQt5.QtGui import QMouseEvent
 from PyQt5.QtWidgets import QApplication
 from unittest import TestCase
 from unittest.mock import patch
+
+# as_human_readable shows a file:// path with the OS's separator, so the
+# same URL reads C:\Users\... on Windows and C:/Users/... elsewhere.
+_SEP = '\\' if is_windows() else '/'
 
 
 class LocationBarTest(TestCase):
@@ -70,8 +75,8 @@ class LocationBarTest(TestCase):
 		self._use_deep_path()
 
 		self.assertIn('…', self.bar.text())
-		self.assertTrue(self.bar.text().startswith(r'C:\Users'))
-		self.assertTrue(self.bar.text().endswith(r'\fman\src'))
+		self.assertTrue(self.bar.text().startswith(_SEP.join(('C:', 'Users'))))
+		self.assertTrue(self.bar.text().endswith(_SEP.join(('', 'fman', 'src'))))
 
 	def test_tooltip_always_contains_the_full_human_readable_path(self):
 		path = 'zip://root/parent/current'
@@ -160,7 +165,7 @@ class LocationBarTest(TestCase):
 		self.bar.setMinimumWidth(0)
 		path = 'file://C:/Users/bob/Documents/Projects/fman/src'
 		self.bar.set_location(path)
-		shortened_path = r'C:\Users\…\fman\src'
+		shortened_path = _SEP.join(('C:', 'Users', '…', 'fman', 'src'))
 		self.bar.resize(
 			self.bar.fontMetrics().horizontalAdvance(shortened_path) + 20,
 			30,

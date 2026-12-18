@@ -1,3 +1,4 @@
+from fbs_runtime.platform import is_mac
 from fman import DirectoryPane
 from fman.impl.plugins.command_registry import PaneCommandRegistry, \
 	ApplicationCommandRegistry
@@ -6,6 +7,10 @@ from fman.impl.plugins.context_menu import sanitize_context_menu, \
 from fman.impl.plugins.key_bindings import KeyBindings
 from unittest import TestCase
 from unittest.mock import patch
+
+def _shown(other, mac):
+	# Mac menus show modifiers as symbols, as in its native menus.
+	return mac if is_mac() else other
 
 class GetContextMenuTest(TestCase):
 	def test_shortcut_source_keeps_callback_and_prefers_direct_binding(self):
@@ -20,12 +25,13 @@ class GetContextMenuTest(TestCase):
 		)
 		cases = [
 			([{'keys': ['F11'], 'command': 'multiple'}], 'F11'),
-			([{'keys': ['Ctrl+F11'], 'command': 'multiple'}], 'Ctrl+F11'),
+			([{'keys': ['Ctrl+F11'], 'command': 'multiple'}],
+				_shown('Ctrl+F11', '⌃F11')),
 			([], ''),
 			([
 				{'keys': ['F11'], 'command': 'multiple'},
 				{'keys': ['Alt+F11'], 'command': 'single'}
-			], 'Alt+F11')
+			], _shown('Alt+F11', '⌥F11'))
 		]
 		for bindings, expected_shortcut in cases:
 			with self.subTest(bindings=bindings):

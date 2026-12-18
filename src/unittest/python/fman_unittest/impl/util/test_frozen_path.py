@@ -1,8 +1,12 @@
-from unittest import TestCase
+from fbs_runtime.platform import is_windows
+from unittest import TestCase, skipUnless
 
 from fman.impl.util.frozen_path import remove_dirs_below
 
 
+# Windows PATH semantics (';', backslashes, case-insensitive); fman only cleans
+# PATH of the frozen bundle on Windows (application_context).
+@skipUnless(is_windows(), 'Windows PATH entries')
 class RemoveDirsBelowTest(TestCase):
 	def test_removes_root_and_subdirectories(self):
 		self.assertEqual(

@@ -4,9 +4,10 @@ import os
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import MagicMock, patch
 
+from fbs_runtime.platform import is_windows
 from PyQt5.QtWidgets import QApplication, QWidget
 
 from fman.url import as_url
@@ -17,6 +18,9 @@ from fman.impl.demo_goto_network_fixture import (
 )
 
 
+# The fixture stands in for SMB shares behind core.fs.local.windows, which
+# imports pywin32; the recording demos themselves drive Windows windows.
+@skipUnless(is_windows(), 'Windows network shares')
 class NetworkDemoFixtureTest(TestCase):
 	def setUp(self):
 		self.temp = tempfile.TemporaryDirectory()
