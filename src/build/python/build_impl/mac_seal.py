@@ -1,7 +1,7 @@
 """Reseal the frozen fman.app with an ad-hoc signature.
 
 PyInstaller signs the bundle ad hoc, but fbs then rewrites Info.plist and
-build_impl/mac.py removes frameworks and moves 7zz and osxtrash in. The
+build_impl/mac.py removes frameworks and moves 7zz in. The
 broken seal makes Gatekeeper call a downloaded build "damaged". A release is
 signed again with the Developer ID by release-tool's mac-sign
 (tools/sign_mac.sh); this keeps every other build, such as CI artifacts,

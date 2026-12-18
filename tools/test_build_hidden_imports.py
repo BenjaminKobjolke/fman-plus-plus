@@ -24,7 +24,7 @@ PLATFORM_ONLY = {
 	"adodbapi", "pythoncom", "pywintypes", "win32api", "win32com", "win32con",
 	"win32gui", "win32netcon", "win32security", "win32wnet", "winerror",
 	# Copied into the freeze by build_impl/windows.py and mac.py:
-	"send2trash", "osxtrash",
+	"send2trash",
 	# Linux: the system's PyGObject.
 	"gi",
 }

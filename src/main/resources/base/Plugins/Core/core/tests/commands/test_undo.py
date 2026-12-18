@@ -86,14 +86,20 @@ class UndoTest(TestCase):
 				patch('core.commands.undo.show_alert') as alert:
 			self._undo(TrashRecord(('file:///a.txt',)))()
 		alert.assert_called_once_with(
-			'Restoring from the Trash is only supported on Windows. '
+			'Restoring from the Trash is only supported on Windows and macOS. '
 			'Nothing was restored.'
 		)
 		self.assertIsNone(history.pop())
 
 	def test_windows_trash_restore_uses_recycle_bin_and_notifies_pane(self):
+		self._assert_trash_restore('Windows')
+
+	def test_mac_trash_restore_uses_its_trash_entries(self):
+		self._assert_trash_restore('Mac')
+
+	def _assert_trash_restore(self, platform):
 		entry = object()
-		with patch('core.commands.undo.PLATFORM', 'Windows'), \
+		with patch('core.commands.undo.PLATFORM', platform), \
 				patch(
 					'core.commands.undo.find_entry', return_value=entry
 				) as find, \

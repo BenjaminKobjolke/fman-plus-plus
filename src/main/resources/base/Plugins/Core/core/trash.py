@@ -3,10 +3,10 @@ from fman import PLATFORM
 from os import strerror
 
 if PLATFORM == 'Mac':
-	from osxtrash import move_to_trash as _move_to_trash
+	from core import trash_mac
 
 	def move_to_trash(*files, task=None):
-		return _move_to_trash(*files)
+		trash_mac.move_to_trash(*files)
 else:
 	def move_to_trash(*files, task=None):
 		trash_win = None

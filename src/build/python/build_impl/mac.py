@@ -1,11 +1,11 @@
-from build_impl import copy_release_notes, copy_python_library
+from build_impl import copy_release_notes
 from build_impl.mac_dmg import create_disk_image
 from build_impl.mac_seal import seal_ad_hoc
 from fbs import path, SETTINGS
 from fbs.cmdline import command
 from fbs.freeze.mac import freeze_mac
 from os import remove
-from os.path import basename, isdir, isfile, islink, join
+from os.path import isdir, isfile, islink, join
 from platform import machine
 from shutil import rmtree, move
 from subprocess import run
@@ -29,15 +29,6 @@ def freeze():
 	# Similarly for Roboto. It is only used on Windows:
 	rmtree(path('${core_plugin_in_freeze_dir}/Fonts/Roboto'))
 	_strip_unused_from_bundle()
-	copy_python_library('osxtrash', path('${core_plugin_in_freeze_dir}'))
-	import osxtrash
-	so_name = basename(osxtrash.__file__)
-	# Move the .so to Frameworks (where PyInstaller 6.x sets sys._MEIPASS),
-	# so it remains importable in the frozen app:
-	move(
-		path('${core_plugin_in_freeze_dir}/' + so_name),
-		path('${freeze_dir}/Contents/Frameworks')
-	)
 	move(
 		path('${core_plugin_in_freeze_dir}/bin/mac/7zz'),
 		path('${freeze_dir}/Contents/MacOS')
