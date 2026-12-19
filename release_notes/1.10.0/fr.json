@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "Prise en charge de macOS et flux de travail plus rapides",
+  "notes": [
+    "Nouveau : fman est désormais disponible sur macOS, avec des raccourcis natifs, des opérations sur les fichiers, des mises à jour et des téléchargements pour les Mac Apple Silicon et Intel.",
+    "Nouveau : ouvrez un terminal intégré dans le volet actif, choisissez le shell à utiliser et laissez les extensions ajouter des options de terminal.",
+    "Amélioration : les recherches avec @ et # réutilisent les listes de dossiers indexées, affichent leur progression et sont plus rapides dans les grands dossiers.",
+    "Amélioration : gérez les thèmes depuis fman en rétablissant ou en supprimant des copies de thèmes, et synchronisez les boîtes de dialogue avec le zoom de la police des volets.",
+    "Amélioration : le visualiseur de texte affiche le fichier consulté dans la barre d’emplacement et peut suivre les modifications apportées aux fichiers ; les fenêtres d’outils peuvent être réduites dans la barre d’état.",
+    "Correction : la commande « Accéder à » peut ouvrir des serveurs réseau, et les erreurs de lecture vidéo réaffichent la liste des fichiers au lieu de bloquer le volet."
+  ]
+}

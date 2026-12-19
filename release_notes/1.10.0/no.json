@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "Støtte for macOS og raskere arbeidsflyter",
+  "notes": [
+    "Nytt: fman er nå tilgjengelig på macOS, med innebygde hurtigtaster, filoperasjoner, oppdateringer og nedlastinger for både Macer med Apple Silicon og Intel.",
+    "Nytt: Åpne en innebygd terminal i den aktive ruten, velg hvilket skall du vil bruke, og la programtillegg legge til terminalalternativer.",
+    "Forbedret: Søk med @ og # bruker indekserte mappelister på nytt, viser fremdrift og oppleves raskere i store mapper.",
+    "Forbedret: Administrer temaer fra fman ved å tilbakestille eller slette temakopier, og hold dialogene synkronisert med zoomnivået for skriften i rutene.",
+    "Forbedret: Tekstviseren viser filen du ser på, i adresselinjen og kan følge filer etter hvert som de endres. Verktøyvinduer kan minimeres til statuslinjen.",
+    "Rettet: «Gå til» kan åpne nettverksservere, og feil under videoavspilling viser fillisten igjen i stedet for at ruten låser seg."
+  ]
+}

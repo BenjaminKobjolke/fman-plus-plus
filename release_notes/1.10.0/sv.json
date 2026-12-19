@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS-stöd och snabbare arbetsflöden",
+  "notes": [
+    "Nytt: fman finns nu för macOS, med inbyggda kortkommandon, filåtgärder, uppdateringar och nedladdningar för både Mac-datorer med Apple Silicon och Intel.",
+    "Nytt: Öppna en inbäddad terminal i den aktiva panelen, välj vilket skal du vill använda och låt pluginer lägga till terminalalternativ.",
+    "Förbättrat: Sökningar med @ och # återanvänder indexerade mapplistor, visar förloppet och känns snabbare i stora mappar.",
+    "Förbättrat: Hantera teman från fman genom att återställa eller ta bort temakopior, och håll dialogrutorna i synk med panelens zoomnivå för teckensnitt.",
+    "Förbättrat: Textvisaren visar den öppnade filen i adressfältet och kan följa filer när de ändras. Verktygsfönster kan minimeras till statusfältet.",
+    "Åtgärdat: Gå till kan öppna nätverksservrar, och fel vid videouppspelning återställer fillistan i stället för att låsa panelen."
+  ]
+}

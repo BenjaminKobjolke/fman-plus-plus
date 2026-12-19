@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "Obsługa macOS i szybsza praca",
+  "notes": [
+    "Nowość: fman jest już dostępny na macOS — oferuje natywne skróty klawiszowe, operacje na plikach, aktualizacje i pliki do pobrania zarówno dla komputerów Mac z układami Apple Silicon, jak i z procesorami Intel.",
+    "Nowość: Otwórz wbudowany terminal w aktywnym panelu, wybierz używaną powłokę i pozwól wtyczkom dodawać opcje terminala.",
+    "Ulepszenie: Wyszukiwanie za pomocą @ i # ponownie wykorzystuje zaindeksowane zawartości folderów, wyświetla postęp i działa szybciej w dużych folderach.",
+    "Ulepszenie: Zarządzaj motywami z poziomu fman, przywracając lub usuwając ich kopie. Okna dialogowe uwzględniają teraz powiększenie czcionki w panelach.",
+    "Ulepszenie: Przeglądarka tekstu wyświetla oglądany plik na pasku lokalizacji i może śledzić zmiany w plikach. Okna narzędzi można minimalizować do paska stanu.",
+    "Poprawka: Polecenie „Przejdź do” może otwierać serwery sieciowe, a błędy odtwarzania wideo powodują ponowne wyświetlenie listy plików zamiast zawieszenia panelu."
+  ]
+}

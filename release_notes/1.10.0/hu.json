@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS-támogatás és gyorsabb munkafolyamatok",
+  "notes": [
+    "Újdonság: Az fman már macOS-en is elérhető, natív billentyűparancsokkal és fájlműveletekkel, valamint frissítésekkel és letöltésekkel Apple Silicon és Intel alapú Mac gépekhez egyaránt.",
+    "Újdonság: Nyiss meg egy beágyazott terminált az aktív panelen, válaszd ki a használni kívánt parancsértelmezőt, és engedd, hogy a bővítmények további terminálbeállításokat adjanak hozzá.",
+    "Fejlesztés: A @ és # keresések újra felhasználják az indexelt mappalistákat, megjelenítik a folyamat állapotát, és nagy mappákban is gyorsabbnak érződnek.",
+    "Fejlesztés: Kezeld a témákat az fmanben a témamásolatok visszaállításával vagy törlésével, és tartsd összhangban a párbeszédablakokat a panelek betűméret-nagyításával.",
+    "Fejlesztés: A szövegnéző megjeleníti a megnyitott fájl helyét a helymezőben, és követni tudja a fájl változásait; az eszközablakok a státuszsávra kicsinyíthetők.",
+    "Javítva: Az Ugrás funkcióval hálózati szerverek is megnyithatók, videólejátszási hiba esetén pedig a fájllista visszaáll, így a panel nem akad be."
+  ]
+}

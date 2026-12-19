@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS-understøttelse og hurtigere arbejdsgange",
+  "notes": [
+    "Nyt: fman er nu tilgængelig på macOS med indbyggede tastaturgenveje, filhandlinger, opdateringer og downloads til både Apple Silicon- og Intel-Mac-computere.",
+    "Nyt: Åbn en indlejret terminal i den aktive rude, vælg hvilket shell-program du vil bruge, og lad plugins tilføje terminalindstillinger.",
+    "Forbedret: Søgninger med @ og # genbruger indekserede mappelister, viser status og føles hurtigere i store mapper.",
+    "Forbedret: Administrer temaer fra fman ved at gendanne eller slette temakopier, og hold dialoger synkroniseret med zoomniveauet for rudens skrifttype.",
+    "Forbedret: Tekstfremviseren viser den viste fil i placeringslinjen og kan følge filer, efterhånden som de ændres. Værktøjsvinduer kan minimeres til statuslinjen.",
+    "Rettet: Gå til kan åbne netværksservere, og fejl ved videoafspilning gendanner fillisten i stedet for at efterlade ruden fastlåst."
+  ]
+}

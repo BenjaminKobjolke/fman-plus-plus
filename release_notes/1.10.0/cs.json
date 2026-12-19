@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "Podpora macOS a rychlejší práce",
+  "notes": [
+    "Novinka: fman je nyní k dispozici pro macOS. Nabízí nativní klávesové zkratky, operace se soubory, aktualizace a stahování pro Macy s čipy Apple Silicon i procesory Intel.",
+    "Novinka: Otevřete vestavěný terminál v aktivním panelu, zvolte používaný shell a umožněte pluginům přidávat další možnosti terminálu.",
+    "Vylepšení: Vyhledávání pomocí znaků @ a # znovu využívá indexované výpisy složek, zobrazuje průběh a ve velkých složkách je rychlejší.",
+    "Vylepšení: Spravujte motivy přímo ve fmanu – obnovujte nebo odstraňujte jejich kopie. Dialogová okna se navíc přizpůsobují změně velikosti písma v panelu.",
+    "Vylepšení: Prohlížeč textu zobrazuje právě prohlížený soubor v adresním řádku a může sledovat změny souborů. Okna nástrojů lze minimalizovat na stavový řádek.",
+    "Oprava: Funkce Přejít může otevřít síťové servery a při chybě přehrávání videa se místo zaseknutí panelu obnoví seznam souborů."
+  ]
+}

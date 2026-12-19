@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS support and faster workflows",
+  "notes": [
+    "New: fman is now available on macOS, with native shortcuts, file operations, updates, and downloads for both Apple Silicon and Intel Macs.",
+    "New: Open an embedded terminal in the active pane, choose which shell to use, and let plugins add terminal options.",
+    "Improved: @ and # searches reuse indexed folder listings, show progress, and feel faster on large folders.",
+    "Improved: Manage themes from fman by reverting or deleting theme copies, and keep dialogs in step with pane font zoom.",
+    "Improved: The text viewer shows the viewed file in the location bar and can follow files as they change; tool windows can be minimized to the status bar.",
+    "Fixed: Go To can open network servers, and video playback errors restore the file list instead of leaving the pane stuck."
+  ]
+}

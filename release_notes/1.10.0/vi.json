@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "Hỗ trợ macOS và quy trình làm việc nhanh hơn",
+  "notes": [
+    "Mới: fman hiện đã có trên macOS, với các phím tắt gốc, thao tác tệp, bản cập nhật và bản tải xuống dành cho cả máy Mac dùng Apple Silicon lẫn Intel.",
+    "Mới: Mở terminal nhúng trong ngăn đang hoạt động, chọn shell muốn dùng và cho phép plugin bổ sung các tùy chọn terminal.",
+    "Cải tiến: Các tìm kiếm bằng @ và # dùng lại danh sách thư mục đã được lập chỉ mục, hiển thị tiến trình và nhanh hơn trên các thư mục lớn.",
+    "Cải tiến: Quản lý giao diện ngay trong fman bằng cách khôi phục hoặc xóa các bản sao giao diện, đồng thời giữ hộp thoại đồng bộ với mức thu phóng phông chữ trong ngăn.",
+    "Cải tiến: Trình xem văn bản hiển thị tệp đang xem trên thanh vị trí và có thể theo dõi các thay đổi của tệp; có thể thu nhỏ cửa sổ công cụ xuống thanh trạng thái.",
+    "Đã sửa: Go To có thể mở máy chủ mạng; lỗi phát video sẽ khôi phục danh sách tệp thay vì khiến ngăn bị treo."
+  ]
+}

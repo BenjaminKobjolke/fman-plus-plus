@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS palaikymas ir spartesnės darbo eigos",
+  "notes": [
+    "Nauja: fman dabar pasiekiama macOS sistemoje. Joje veikia savieji spartieji klavišai, failų operacijos, naujinimai ir atsisiuntimai, skirti tiek „Apple Silicon“, tiek „Intel“ procesorių „Mac“ kompiuteriams.",
+    "Nauja: aktyviojoje srityje atidarykite įterptąjį terminalą, pasirinkite naudojamą apvalkalą ir leiskite papildiniams pridėti terminalo parinkčių.",
+    "Patobulinta: ieškant su @ ir #, pakartotinai naudojami indeksuoti aplankų sąrašai, rodoma eigos juosta, o dideliuose aplankuose paieška vyksta greičiau.",
+    "Patobulinta: tvarkykite temas naudodami fman — atkurkite arba ištrinkite temų kopijas, o dialogų langai prisitaikys prie srities šrifto mastelio.",
+    "Patobulinta: teksto peržiūros priemonė vietos juostoje rodo peržiūrimo failo vietą ir gali sekti failų pakeitimus; įrankių langus galima sutraukti į būsenos juostą.",
+    "Ištaisyta: funkcija „Go To“ gali atidaryti tinklo serverius, o dėl vaizdo įrašų atkūrimo klaidų atkuriamas failų sąrašas, užuot palikus sritį užstrigusią."
+  ]
+}

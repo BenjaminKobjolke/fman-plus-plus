@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "Supporto per macOS e flussi di lavoro più rapidi",
+  "notes": [
+    "Novità: fman è ora disponibile su macOS, con scorciatoie native, operazioni sui file, aggiornamenti e download per i Mac con Apple Silicon e Intel.",
+    "Novità: apri un terminale incorporato nel pannello attivo, scegli quale shell usare e consenti ai plugin di aggiungere opzioni per il terminale.",
+    "Miglioramenti: le ricerche con @ e # riutilizzano gli elenchi indicizzati delle cartelle, mostrano l’avanzamento e sono più rapide nelle cartelle di grandi dimensioni.",
+    "Miglioramenti: gestisci i temi da fman ripristinando o eliminando le copie dei temi e mantieni le finestre di dialogo sincronizzate con lo zoom dei caratteri nei pannelli.",
+    "Miglioramenti: il visualizzatore di testo mostra nella barra della posizione il file visualizzato e può seguirne le modifiche; le finestre degli strumenti possono essere ridotte a icona nella barra di stato.",
+    "Correzioni: «Vai a» può aprire server di rete e gli errori di riproduzione video ripristinano l’elenco dei file, evitando che il pannello si blocchi."
+  ]
+}

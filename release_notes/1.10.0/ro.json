@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "Suport pentru macOS și fluxuri de lucru mai rapide",
+  "notes": [
+    "Nou: fman este acum disponibil pe macOS, cu comenzi rapide native, operațiuni cu fișiere, actualizări și descărcări pentru Mac-urile cu Apple Silicon și Intel.",
+    "Nou: Deschideți un terminal încorporat în panoul activ, alegeți shell-ul de utilizat și permiteți pluginurilor să adauge opțiuni pentru terminal.",
+    "Îmbunătățit: Căutările cu @ și # reutilizează listele indexate de dosare, afișează progresul și sunt mai rapide în dosarele mari.",
+    "Îmbunătățit: Gestionați temele din fman revenind la copiile anterioare ale temelor sau ștergându-le și mențineți dialogurile sincronizate cu nivelul de zoom al fontului din panou.",
+    "Îmbunătățit: Vizualizatorul de text afișează fișierul vizualizat în bara de locație și poate urmări modificările fișierelor; ferestrele instrumentelor pot fi minimizate în bara de stare.",
+    "Remediat: Go To poate deschide servere de rețea, iar erorile de redare video restabilesc lista de fișiere în loc să blocheze panoul."
+  ]
+}

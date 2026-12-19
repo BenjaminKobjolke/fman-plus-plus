@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "Podpora za macOS in hitrejši poteki dela",
+  "notes": [
+    "Novo: fman je zdaj na voljo za macOS, z izvornimi bližnjicami, operacijami z datotekami, posodobitvami in prenosi za računalnike Mac z Apple Silicon in procesorji Intel.",
+    "Novo: V aktivnem podoknu odprite vdelani terminal, izberite lupino, ki jo želite uporabljati, vtičniki pa lahko dodajo možnosti terminala.",
+    "Izboljšano: Iskanji z znakoma @ in # znova uporabita indeksirane sezname map, prikazujeta napredek in sta hitrejši tudi v velikih mapah.",
+    "Izboljšano: Teme lahko upravljate kar v fmanu, tako da povrnete ali izbrišete njihove kopije; pogovorna okna se prilagodijo povečavi pisave v podoknu.",
+    "Izboljšano: Pregledovalnik besedila v vrstici lokacije prikaže datoteko, ki si jo ogledujete, in lahko spremlja spremembe datotek; orodna okna lahko pomanjšate v vrstico stanja.",
+    "Odpravljeno: Funkcija »Pojdi na« lahko odpre omrežne strežnike, ob napakah pri predvajanju videoposnetkov pa se seznam datotek znova prikaže, namesto da bi podokno obstalo."
+  ]
+}

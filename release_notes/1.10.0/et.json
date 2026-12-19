@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS-i tugi ja kiiremad töövood",
+  "notes": [
+    "Uus: fman on nüüd saadaval macOS-is ning toetab Apple Siliconi ja Inteli Mace natiivsete kiirklahvide, failitoimingute, uuenduste ja allalaadimistega.",
+    "Uus: ava aktiivsel paanil manustatud terminal, vali kasutatav kest ja luba pistikprogrammidel terminali valikuid lisada.",
+    "Täiustatud: @- ja #-otsingud kasutavad uuesti indekseeritud kaustaloendeid, näitavad edenemist ja on suurtes kaustades kiiremad.",
+    "Täiustatud: halda teemasid fmanis, taastades või kustutades teemakoopiaid, ning sünkrooni dialoogid paani fondi suumiga.",
+    "Täiustatud: tekstivaatur kuvab vaadatava faili asukoharibal ja saab jälgida failis tehtud muudatusi; tööriistaaknaid saab minimeerida olekuribale.",
+    "Parandatud: „Mine asukohta” saab avada võrguservereid ning video esitamise tõrgete korral taastatakse faililoend, selle asemel et paan hanguma jääks."
+  ]
+}

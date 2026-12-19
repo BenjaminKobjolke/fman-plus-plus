@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS desteği ve daha hızlı iş akışları",
+  "notes": [
+    "Yeni: fman artık macOS'ta da kullanılabiliyor; Apple Silicon ve Intel Mac'ler için yerel kısayollar, dosya işlemleri, güncellemeler ve indirmeler sunuyor.",
+    "Yeni: Etkin bölmede gömülü bir terminal açın, kullanacağınız kabuğu seçin ve eklentilerin terminal seçenekleri eklemesine izin verin.",
+    "İyileştirildi: @ ve # aramalarında dizinlenmiş klasör listeleri yeniden kullanılıyor, ilerleme gösteriliyor ve büyük klasörlerde aramalar daha hızlı yanıt veriyor.",
+    "İyileştirildi: Tema kopyalarını geri alarak veya silerek temaları doğrudan fman'den yönetin; iletişim kutularının bölme yazı tipi yakınlaştırma düzeyiyle uyumlu kalmasını sağlayın.",
+    "İyileştirildi: Metin görüntüleyici, görüntülenen dosyayı konum çubuğunda gösteriyor ve dosyalardaki değişiklikleri takip edebiliyor; araç pencereleri durum çubuğuna küçültülebiliyor.",
+    "Düzeltildi: Git, ağ sunucularını açabiliyor; video oynatma hataları da bölmeyi takılı bırakmak yerine dosya listesini geri yüklüyor."
+  ]
+}

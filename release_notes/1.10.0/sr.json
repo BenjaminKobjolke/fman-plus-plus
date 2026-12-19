@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "Podrška za macOS i brži radni tokovi",
+  "notes": [
+    "Novo: fman je sada dostupan za macOS, uz izvorne prečice, operacije nad datotekama, ažuriranja i preuzimanja za Mac računare sa Apple Silicon i Intel procesorima.",
+    "Novo: Otvorite ugrađeni terminal u aktivnom oknu, izaberite ljusku koju želite da koristite i omogućite dodacima da dodaju opcije terminala.",
+    "Poboljšano: Pretrage pomoću znakova @ i # ponovo koriste indeksirane liste fascikli, prikazuju napredak i brže rade u velikim fasciklama.",
+    "Poboljšano: Upravljajte temama u fman-u tako što ćete vratiti prethodne verzije ili obrisati njihove kopije, a dijalozi će pratiti uvećanje fonta u oknu.",
+    "Poboljšano: Pregledač teksta prikazuje otvorenu datoteku u traci lokacije i može da prati izmene datoteke; prozori alatki mogu da se minimizuju u statusnu traku.",
+    "Ispravljeno: Opcija „Idi na“ može da otvori mrežne servere, a greške pri reprodukciji video-snimaka ponovo prikazuju listu datoteka umesto da zaglave okno."
+  ]
+}

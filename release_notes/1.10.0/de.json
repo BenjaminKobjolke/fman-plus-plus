@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS-Unterstützung und schnellere Arbeitsabläufe",
+  "notes": [
+    "Neu: fman ist jetzt für macOS verfügbar – mit nativen Tastenkürzeln, Dateioperationen, Updates und Downloads für Macs mit Apple Silicon und Intel-Prozessoren.",
+    "Neu: Öffne ein eingebettetes Terminal im aktiven Bereich, wähle die gewünschte Shell aus und lass Plugins zusätzliche Terminaloptionen hinzufügen.",
+    "Verbessert: Bei Suchen mit @ und # werden indexierte Ordnerlisten wiederverwendet, der Fortschritt wird angezeigt und die Suche in großen Ordnern fühlt sich schneller an.",
+    "Verbessert: Verwalte Designs direkt in fman, indem du Designkopien zurücksetzt oder löschst. Außerdem passen Dialoge jetzt die Schriftvergrößerung im Bereich mit an.",
+    "Verbessert: Der Textbetrachter zeigt die angezeigte Datei in der Pfadleiste an und kann Dateiänderungen verfolgen. Werkzeugfenster lassen sich in die Statusleiste minimieren.",
+    "Behoben: Mit „Gehe zu“ lassen sich Netzwerkserver öffnen. Bei Fehlern bei der Videowiedergabe wird jetzt wieder die Dateiliste angezeigt, statt den Bereich zu blockieren."
+  ]
+}

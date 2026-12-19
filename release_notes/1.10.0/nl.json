@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS-ondersteuning en snellere workflows",
+  "notes": [
+    "Nieuw: fman is nu beschikbaar voor macOS, met native sneltoetsen, bestandsbewerkingen, updates en downloads voor zowel Apple Silicon- als Intel-Macs.",
+    "Nieuw: open een ingebouwde terminal in het actieve deelvenster, kies welke shell je wilt gebruiken en laat plug-ins terminalopties toevoegen.",
+    "Verbeterd: zoekopdrachten met @ en # hergebruiken geïndexeerde mapoverzichten, tonen de voortgang en werken sneller in grote mappen.",
+    "Verbeterd: beheer thema's vanuit fman door themakopieën terug te zetten of te verwijderen, en zorg dat dialoogvensters gelijke tred houden met de zoominstelling van het lettertype in deelvensters.",
+    "Verbeterd: de tekstviewer toont het bekeken bestand in de locatiebalk en kan wijzigingen in bestanden volgen; gereedschapsvensters kunnen worden geminimaliseerd naar de statusbalk.",
+    "Opgelost: Go To kan netwerkservers openen en fouten bij het afspelen van video's herstellen de bestandslijst, zodat het deelvenster niet blijft hangen."
+  ]
+}

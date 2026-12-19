@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS atbalsts un ātrākas darbplūsmas",
+  "notes": [
+    "Jauns: fman tagad ir pieejams macOS ar vietējiem tastatūras īsinājumtaustiņiem, failu darbībām, atjauninājumiem un lejupielādēm gan Apple Silicon, gan Intel Mac datoriem.",
+    "Jauns: atveriet iegulto termināli aktīvajā rūtī, izvēlieties izmantojamo čaulu un ļaujiet spraudņiem pievienot termināļa opcijas.",
+    "Uzlabots: meklēšanā ar @ un # tiek atkārtoti izmantoti indeksētie mapju saraksti, rādīts progress, un meklēšana lielās mapēs šķiet ātrāka.",
+    "Uzlabots: pārvaldiet fman motīvus, atjaunojot vai dzēšot motīvu kopijas, un nodrošiniet, ka dialoglodziņu mērogojums atbilst rūts fonta mērogojumam.",
+    "Uzlabots: teksta skatītājs atrašanās vietas joslā rāda skatāmo failu un var sekot failu izmaiņām; rīku logus var minimizēt līdz statusa joslai.",
+    "Novērsts: funkcija “Doties uz” var atvērt tīkla serverus, un video atskaņošanas kļūdu gadījumā tiek atjaunots failu saraksts, nevis atstāta iestrēgusi rūts."
+  ]
+}

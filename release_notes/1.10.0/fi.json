@@ -1,0 +1,13 @@
+{
+  "version": "1.10.0",
+  "date": "2026-12-19",
+  "title": "macOS-tuki ja nopeammat työnkulut",
+  "notes": [
+    "Uutta: fman on nyt saatavilla macOS:lle. Se sisältää natiivipikanäppäimet, tiedostotoiminnot, päivitykset ja lataukset sekä Apple Silicon- että Intel-Maceille.",
+    "Uutta: Avaa upotettu pääte aktiiviseen paneeliin, valitse käytettävä komentotulkki ja anna lisäosien lisätä päätevaihtoehtoja.",
+    "Parannettu: @- ja #-haut hyödyntävät uudelleen indeksoituja kansioluetteloita, näyttävät edistymisen ja toimivat nopeammin suurissa kansioissa.",
+    "Parannettu: Hallitse teemoja fmanissa palauttamalla tai poistamalla teemakopioita. Valintaikkunat mukautuvat nyt paneelin tekstin zoomaukseen.",
+    "Parannettu: Tekstinkatselin näyttää tarkasteltavan tiedoston sijaintipalkissa ja voi seurata tiedostoon tehtyjä muutoksia. Työkaluikkunat voi pienentää tilariville.",
+    "Korjattu: Siirry-toiminnolla voi avata verkkopalvelimia, ja videon toistovirhe palauttaa tiedostoluettelon sen sijaan, että paneeli jäisi jumiin."
+  ]
+}
