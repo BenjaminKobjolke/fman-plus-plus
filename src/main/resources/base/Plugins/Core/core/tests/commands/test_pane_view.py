@@ -3,6 +3,7 @@ from core.commands import window as window_commands
 from core.commands.pane_view import ShowAllPanes, ShowOnlyActivePane, \
 	AddPane, RemovePane, SwitchPanes
 from core.folder_tree_view import FolderTreeView
+from PyQt5.QtCore import QObject, QTimer
 from PyQt5.QtGui import QFont
 from core.tests.commands import FakeWindow
 from PyQt5.QtWidgets import QApplication
@@ -305,6 +306,45 @@ class ApplyZoomScaleTest(TestCase):
 			pane_view._apply_zoom_scale(18)
 		set_icon_scale.assert_called_once_with(1.0)
 		set_font_offset.assert_called_once_with(0)
+
+class ZoomDebounceTest(TestCase):
+	def setUp(self):
+		self.saved = {'pane_font_size': 10}
+		self.window = FakeWindow([Mock()])
+		self.window._widget = QObject()
+		for patcher in (
+			patch.object(pane_view, '_base_pane_font_size', 9),
+			patch(
+				'core.font_size.get_setting',
+				side_effect=lambda _json, key: self.saved.get(key)
+			),
+			patch(
+				'core.font_size.save_setting',
+				side_effect=lambda _json, key, value:
+					self.saved.update({key: value})
+			),
+		):
+			patcher.start()
+			self.addCleanup(patcher.stop)
+		patcher = patch.object(pane_view, '_apply_to_all_panes')
+		self.apply = patcher.start()
+		self.addCleanup(patcher.stop)
+	def test_quick_steps_are_saved_at_once_but_applied_together(self):
+		for _ in range(5):
+			pane_view._change_pane_font_size(self.window, +1)
+		self.assertEqual(15, self.saved['pane_font_size'])
+		self.apply.assert_not_called()
+		timer, = self.window._widget.findChildren(QTimer)
+		self.assertTrue(timer.isActive())
+		self.assertTrue(timer.isSingleShot())
+		timer.timeout.emit()
+		self.apply.assert_called_once_with(self.window, 15)
+	def test_reset_replaces_a_pending_step(self):
+		pane_view._change_pane_font_size(self.window, +1)
+		pane_view._reset_pane_font_size(self.window)
+		timer, = self.window._widget.findChildren(QTimer)
+		timer.timeout.emit()
+		self.apply.assert_called_once_with(self.window, None)
 
 class ShowAllPanesTest(TestCase):
 	def test_restores_all_panes(self):

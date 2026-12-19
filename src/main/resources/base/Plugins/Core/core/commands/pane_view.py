@@ -19,6 +19,7 @@ from fman import DirectoryPaneCommand, DirectoryPaneListener
 # reason commands/theme.py names the icon functions explicitly.
 from fman import set_icon_scale, set_palette_font_offset
 from fman.impl.util.qt.thread import run_in_main_thread
+from PyQt5.QtCore import QTimer
 
 __all__ = [
 	'AddPane', 'DecreasePaneFontSize', 'IncreasePaneFontSize', 'InitPaneFontSize',
@@ -115,6 +116,9 @@ class ShowAllPanes(DirectoryPaneCommand):
 # first moment either code path has a pane in hand - see docs/ICONS.md.
 _base_pane_font_size = None
 
+# How long to wait for another zoom step before applying the size.
+_ZOOM_SETTLE_MS = 300
+
 def pane_font(pane):
 	# The theme's actual pane font (respects a user Theme.css), read off the
 	# live view. Passed to core/font_size as a callable, not a QFont: reaching
@@ -168,6 +172,22 @@ def _apply_to_all_panes(window, size):
 		_apply_pane_font_size(pane, size)
 	_apply_zoom_scale(size)
 
+@run_in_main_thread
+def _apply_when_zoom_settles(window):
+	# Applying restyles the whole app, which is too slow to do for every one of
+	# several quick steps. The steps themselves are saved right away.
+	timer = getattr(window, '_pane_zoom_timer', None)
+	if timer is None:
+		timer = window._pane_zoom_timer = QTimer(window._widget)
+		timer.setSingleShot(True)
+		timer.timeout.connect(lambda: _apply_to_all_panes(
+			window, get_saved_font_size(PANE_FONT_SIZE_KEY)
+		))
+	timer.start(_ZOOM_SETTLE_MS)
+
+# In the main thread because every command runs in a thread of its own: two quick
+# steps could otherwise both start from the same saved size, losing one.
+@run_in_main_thread
 def _change_pane_font_size(window, delta):
 	first_pane = window.get_panes()[0]
 	# Before the step, not after: once an override is applied the view reports
@@ -175,12 +195,13 @@ def _change_pane_font_size(window, delta):
 	_remember_base_pane_font_size(first_pane)
 	change_font_size(
 		PANE_FONT_SIZE_KEY, lambda: pane_font(first_pane),
-		lambda size: _apply_to_all_panes(window, size), delta
+		lambda _size: _apply_when_zoom_settles(window), delta
 	)
 
+@run_in_main_thread
 def _reset_pane_font_size(window):
 	reset_font_size(
-		PANE_FONT_SIZE_KEY, lambda size: _apply_to_all_panes(window, size)
+		PANE_FONT_SIZE_KEY, lambda _size: _apply_when_zoom_settles(window)
 	)
 
 class IncreasePaneFontSize(DirectoryPaneCommand):
