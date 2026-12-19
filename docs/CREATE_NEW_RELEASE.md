@@ -65,7 +65,7 @@ the same label; see [CREATE_NEW_RELEASE_MAC.md](CREATE_NEW_RELEASE_MAC.md).
 ### Foreign DLL locks
 
 The release build stops before freezing if another process has loaded a DLL from
-`target\\fman`. This can happen when a child process inherits a frozen fman's
+`target\fman`. This can happen when a child process inherits a frozen fman's
 Windows DLL search directory or bundle paths. Updated fman prepares that launch
 environment before plugins and demos can start children; the Screenshots launcher
 also needs its own environment protection. This prevention applies to new launches
