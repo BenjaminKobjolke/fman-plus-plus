@@ -33,7 +33,7 @@ which does URL path manipulation, not web links.
 | `ZEN`              | `https://workflow-tools.com/fman-plus-plus/help/` | "Zen of fman" command                  |
 | `TERMINAL_DOCS`    | `https://workflow-tools.com/fman-plus-plus/help/` | Terminal / native-file-manager alerts  |
 | `CUSTOM_SHORTCUTS` | `https://workflow-tools.com/fman-plus-plus/help/` | Key-bindings-updated alert             |
-| `MACOS_DOCS`       | `https://workflow-tools.com/fman-plus-plus/help/` | First-run macOS setup tour             |
+| `MACOS_DOCS`       | `https://workflow-tools.com/fman-plus-plus/help/macos-setup` | First-run macOS setup tour             |
 | `GITHUB_REPO`     | `BenjaminKobjolke/fman`                | GitHub update lookup                   |
 | `RELEASES`        | `github.com/BenjaminKobjolke/fman/releases/latest` | Update download dialog |
 

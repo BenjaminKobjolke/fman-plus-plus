@@ -21,3 +21,9 @@ class LinksTest(unittest.TestCase):
 
 	def test_changelog_uses_github_releases(self):
 		self.assertEqual(links.RELEASES, links.CHANGELOG)
+
+	def test_macos_docs_points_to_setup_article(self):
+		self.assertEqual(
+			links.MACOS_DOCS,
+			'https://workflow-tools.com/fman-plus-plus/help/macos-setup',
+		)

@@ -16,5 +16,5 @@ ISSUES           = 'https://github.com/%s/issues' % GITHUB_REPO
 ZEN              = HELP
 TERMINAL_DOCS    = HELP
 CUSTOM_SHORTCUTS = HELP
-MACOS_DOCS       = HELP
+MACOS_DOCS       = HELP + 'macos-setup'
 FMAN_API         = 'https://fman.workflow-tools.com/'
