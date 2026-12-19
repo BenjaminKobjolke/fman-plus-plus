@@ -10,7 +10,9 @@ def remove_dirs_below(path_value: str, root: str) -> str:
 	return os.pathsep.join(
 		entry for entry in entries
 		if not (
-			(entry_path := os.path.normcase(os.path.normpath(entry))) == root_path
+			(entry_path := os.path.normcase(os.path.normpath(
+				entry.strip().strip('"')
+			))) == root_path
 			or entry_path.startswith(root_prefix)
 		)
 	)

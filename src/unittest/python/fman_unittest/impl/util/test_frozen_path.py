@@ -31,3 +31,12 @@ class RemoveDirsBelowTest(TestCase):
 
 	def test_empty_path(self):
 		self.assertEqual('', remove_dirs_below('', 'C:\\app\\_internal'))
+
+	def test_removes_quoted_bundle_and_preserves_quoted_sibling(self):
+		self.assertEqual(
+			'"C:\\app\\_internal2";C:\\Windows',
+			remove_dirs_below(
+				'"C:\\app\\_internal";"C:\\app\\_internal2";C:\\Windows',
+				'C:\\app\\_internal'
+			)
+		)

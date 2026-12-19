@@ -124,8 +124,17 @@ function Exit-IfDllsLocked {
     foreach ($id in $holders) {
         $name = (Get-Process -Id $id -ErrorAction SilentlyContinue).ProcessName
         Write-Host "ERROR: $name (PID $id) has a DLL loaded from $prefix"
+        try {
+            $matches = @(Get-Process -Id $id -ErrorAction Stop | ForEach-Object {
+                $_.Modules | Where-Object {
+                    (Test-InFolder $_.FileName) -and
+                    ([IO.Path]::GetExtension($_.FileName) -in @('.dll', '.pyd'))
+                } | Select-Object -First 3 -ExpandProperty FileName
+            })
+            foreach ($module in $matches) { Write-Host "  Loaded module: $module" }
+        } catch { }
     }
-    Write-Host "Close it by hand, then build again."
+    Write-Host "The session owner must stop/restart it from a clean launcher, then build again. An already-loaded DLL cannot be unloaded by changing fman's environment."
     exit 1
 }
 

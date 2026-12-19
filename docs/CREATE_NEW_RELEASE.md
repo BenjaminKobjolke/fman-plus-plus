@@ -62,6 +62,19 @@ before the push.
 After publishing the Windows release, build and attach the Mac disk image for
 the same label; see [CREATE_NEW_RELEASE_MAC.md](CREATE_NEW_RELEASE_MAC.md).
 
+### Foreign DLL locks
+
+The release build stops before freezing if another process has loaded a DLL from
+`target\\fman`. This can happen when a child process inherits a frozen fman's
+Windows DLL search directory or bundle paths. Updated fman prepares that launch
+environment before plugins and demos can start children; the Screenshots launcher
+also needs its own environment protection. This prevention applies to new launches
+and cannot unload DLLs already mapped in a running process.
+
+Have the owner stop and restart an affected screenshot or emulator session through
+its owning workflow using the updated launcher, then retry “fman create release”
+from the app. Do not terminate a session owned by another task.
+
 **The tag is the plain version** (`1.8.0`), not `v<version>` as in releases through
 `v1.7.13` or the legacy `<version>_<build>` labels. Older `<version>_<build>` folders
 and tags remain readable. Installs at `1.7.13_8` or older cannot recognize plain tags,

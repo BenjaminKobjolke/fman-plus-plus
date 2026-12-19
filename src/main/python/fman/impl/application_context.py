@@ -91,6 +91,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 		self._demo_asks_consent = False
 	def run(self):
 		self.init_logging()
+		self._prepare_child_environment()
 		self._start_hidden = False
 		self._explorer_replacement_message = None
 		self._single_pane = take_flag(sys.argv, SINGLE_PANE_ARG)
@@ -137,6 +138,12 @@ class DevelopmentApplicationContext(ApplicationContext):
 		_ = self.global_hotkey
 		self.hang_log.start()
 		return self.app.exec_()
+	def _prepare_child_environment(self):
+		if PLATFORM == 'Windows' and getattr(sys, 'frozen', False):
+			# QApplication must load Qt before the bundle search state is removed.
+			_ = self.app
+			from fman.impl.util.frozen_environment import prepare_frozen_environment
+			prepare_frozen_environment(sys._MEIPASS)
 	def _start_scripting_api(self):
 		if ScriptingApiConfig.from_settings(self.local_settings).enabled:
 			try:
@@ -855,16 +862,11 @@ class FrozenApplicationContext(DevelopmentApplicationContext):
 				os.environ['LD_LIBRARY_PATH'] = lp_orig
 			else:
 				os.environ.pop('LD_LIBRARY_PATH', None)
-		# Similarly to above, PyInstaller sets various QT_... environment
-		# variables. This can confuse Qt-based apps which we launch via
-		# Popen(...) or QDesktopServices.openUrl(...). An example of this is
-		# XnViewMP [1]. Unset the variables here to avoid this. Again, this
-		# assumes that by the time we reach here, all required Qt libraries have
-		# been loaded.
-		# 1: https://github.com/fman-users/fman/issues/570
-		delete = [var for var in os.environ if var.startswith('QT_')]
-		for var in delete:
-			del os.environ[var]
+		# Keep the existing shown-time cleanup for platforms that do not use the
+		# early Windows frozen startup hook.
+		for name in tuple(os.environ):
+			if name.startswith('QT_'):
+				del os.environ[name]
 		if PLATFORM == 'Windows':
 			# PyInstaller's bootloader calls SetDllDirectory(...\_internal), and
 			# processes we spawn inherit it. They then load our DLLs (eg.
@@ -873,10 +875,6 @@ class FrozenApplicationContext(DevelopmentApplicationContext):
 			# the default search order, under the same assumption as above.
 			# PyInstaller and PyQt5 also prepend the bundle to PATH, which let the
 			# Android emulator load opengl32sw.dll from target\fman.
-			import ctypes
-			ctypes.windll.kernel32.SetDllDirectoryW(None)
-			from fman.impl.util.frozen_path import remove_dirs_below
-			os.environ['PATH'] = remove_dirs_below(
-				os.environ.get('PATH', ''), sys._MEIPASS
-			)
+			from fman.impl.util.frozen_environment import prepare_frozen_environment
+			prepare_frozen_environment(sys._MEIPASS)
 		super().on_main_window_shown()

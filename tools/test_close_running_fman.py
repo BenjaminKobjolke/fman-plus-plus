@@ -160,7 +160,11 @@ def check_close_running_fman():
         try:
             result = run_helper(directory, 1, "Checking a process that does not answer")
             assert result.returncode == 1, result.stdout + result.stderr
-            assert str(process.pid) in result.stdout + result.stderr
+            output = result.stdout + result.stderr
+            assert str(process.pid) in output
+            assert str(directory / "fman_close_test.dll") in output, output
+            assert "owner must stop/restart" in output, output
+            assert "already-loaded DLL cannot be unloaded" in output, output
             assert process.poll() is None, "The helper must not kill a process"
         finally:
             stop_cmd(process)
