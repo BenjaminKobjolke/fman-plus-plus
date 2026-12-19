@@ -52,6 +52,7 @@ from fman.impl.demo_file_mention_steps import FILE_MENTION_STEPS
 from fman.impl.demo_goto_network import NetworkGoToDemo
 from fman.impl.demo_goto_network_steps import NETWORK_DEMO_STEPS
 from fman.impl.demo_textviewer_tail import ObserveTailDemo, TailDemoPhase
+from fman.impl.demo_macos_setup import MacOSSetupDemo, MACOS_SETUP_STEPS
 
 from automated_screenshot_connector.steps import (
 	CustomStep, InsertChar, PressReturn, SendKey, SendScreenshot, flatten,
@@ -205,6 +206,7 @@ class DemoPlayer(QObject):
 		self._command_error_demo = None
 		self._file_mention_demo = None
 		self._network_goto_demo = None
+		self._macos_setup_demo = None
 		self._tail_demo = None
 		self._terminal_windows = TerminalWindows()
 		self._explorer_window_hwnd = None
@@ -266,6 +268,7 @@ class DemoPlayer(QObject):
 	def _self_advancing_steps(self):
 		return (
 			(NETWORK_DEMO_STEPS, self._run_network_goto_step),
+			(MACOS_SETUP_STEPS, self._run_macos_setup_step),
 			(FILE_MENTION_STEPS, self._run_file_mention_step),
 			(CaptureCommandErrorState, self._capture_command_error_state),
 			(TailDemoPhase, self._run_tail_demo_step),
@@ -332,6 +335,15 @@ class DemoPlayer(QObject):
 				self._advance, self._fail, self._plugin_support,
 			)
 		self._network_goto_demo.run(step)
+
+	def _run_macos_setup_step(self, step):
+		if self._macos_setup_demo is None:
+			self._macos_setup_demo = MacOSSetupDemo(
+				self._window, self._client, self._screenshots,
+				self._advance, self._fail, self._plugin_support,
+				self._tutorial_factory,
+			)
+		self._macos_setup_demo.run(step)
 
 	def _capture_command_error_state(self, step):
 		if self._command_error_demo is None:
@@ -639,6 +651,8 @@ class DemoPlayer(QObject):
 			self._file_mention_demo.stop()
 		if self._network_goto_demo is not None:
 			self._network_goto_demo.stop()
+		if self._macos_setup_demo is not None:
+			self._macos_setup_demo.stop()
 		if self._tail_demo is not None:
 			self._tail_demo.close()
 		self._close_unpainted_window()
@@ -687,6 +701,8 @@ class DemoPlayer(QObject):
 			self._file_mention_demo.stop()
 		if self._network_goto_demo is not None:
 			self._network_goto_demo.stop()
+		if self._macos_setup_demo is not None:
+			self._macos_setup_demo.stop()
 		if self._tail_demo is not None:
 			self._tail_demo.close()
 		self._terminal_windows.close_new()

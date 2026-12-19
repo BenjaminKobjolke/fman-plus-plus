@@ -1184,3 +1184,14 @@ not establish indexing speed. The app uploads Qt-rendered stills directly, so
 the focused captures remain available when native screen capture is
 unavailable. The earlier large-folder listing demo remains focused on list
 rendering and navigation.
+
+# macOS first-run setup prompt
+
+Demo 65, `visual-macos-first-run-setup`, is intended to capture
+`macos-setup-welcome`, `macos-setup-prompt` and
+`macos-setup-browser-request`. On the Windows recording host it deliberately
+exercises the macOS-only first-run prompt through the real tutorial close
+handler and intercepts the browser launch, so no browser is opened. The final
+still should show the intercepted dedicated URL. This demonstrates the
+recorded URL request; a native Mac check is still needed for the real dialog
+and browser behavior.
