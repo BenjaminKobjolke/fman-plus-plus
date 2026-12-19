@@ -190,7 +190,8 @@ class DemoPlayer(QObject):
 	the UI paints exactly as it would for human input.
 	"""
 
-	def __init__(self, window, client, script, hwnd, screenshots, plugin_support):
+	def __init__(self, window, client, script, hwnd, screenshots, plugin_support,
+			tutorial_factory=None):
 		super().__init__(window)
 		self._window = window
 		self._client = client
@@ -199,6 +200,7 @@ class DemoPlayer(QObject):
 		self._child_window_hwnd = None
 		self._screenshots = screenshots
 		self._plugin_support = plugin_support
+		self._tutorial_factory = tutorial_factory
 		self._plugin_info_dialog = None
 		self._command_error_demo = None
 		self._file_mention_demo = None

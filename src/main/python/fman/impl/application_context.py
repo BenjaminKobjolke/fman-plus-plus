@@ -216,6 +216,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 			self.main_window, client, script, int(self.main_window.winId()),
 			AutomationActions(self.main_window, self.plugin_support),
 			plugin_support=self.plugin_support,
+			tutorial_factory=self.tutorial_factory,
 		)
 		player.start()
 		return self.app.exec_()
@@ -582,8 +583,9 @@ class DevelopmentApplicationContext(ApplicationContext):
 		return TourController()
 	@cached_property
 	def tutorial_factory(self):
-		return lambda pane: Tutorial(
-			self.session_manager.is_first_run, self.main_window, pane, self.app,
+		return lambda pane, is_first_run=None: Tutorial(
+			self.session_manager.is_first_run if is_first_run is None else is_first_run,
+			self.main_window, pane, self.app,
 			self.command_callback, self.metrics
 		)
 	@cached_property
