@@ -313,14 +313,12 @@ Get the source:
 Create the `.venv`:
 
     install.bat     # Windows: fetch fbs Pro, uv sync, then the unit tests
-
-    # macOS / Linux
-    uv run --no-project python tools/fbs_pro.py
-    uv sync
+    ./install.sh    # macOS / Linux: the same
 
 Then run it:
 
     start.bat                    # Windows
+    ./start.sh                   # macOS / Linux
     uv run python build.py run   # any OS
 
 `update.bat` re-resolves `uv.lock` and syncs. Call `uv run python build.py`
