@@ -1,5 +1,6 @@
 from fman.impl.util.qt import DisplayRole, EditRole, ToolTipRole, DecorationRole
 from PyQt5.QtCore import QAbstractTableModel, QModelIndex, QVariant
+from PyQt5.QtCore import QTimer
 from PyQt5.QtGui import QPixmap
 from PyQt5.QtWidgets import QTableView
 
@@ -10,6 +11,7 @@ class UniformRowHeights(QTableView):
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
 		self._row_height = None
+		self._row_height_update_pending = False
 		# setIconSize(...) changes how tall a row has to be, but it raises
 		# no changeEvent, so the cache below would keep the old height and
 		# the bigger icons would be drawn clipped into it.
@@ -35,6 +37,16 @@ class UniformRowHeights(QTableView):
 		# the calculated row height. So invalidate:
 		self._row_height = None
 		super().changeEvent(event)
+		if not self._row_height_update_pending:
+			self._row_height_update_pending = True
+			QTimer.singleShot(0, self._update_row_height)
+	def _update_row_height(self):
+		self._row_height_update_pending = False
+		if self.model() is None or self.model().columnCount() == 0:
+			return
+		self._row_height = None
+		self.get_row_height()
+		self.scheduleDelayedItemsLayout()
 	def dataChanged(self, top, bottom, roles):
 		if top != bottom or not top.isValid(): # As in super().dataChanged(...)
 			visible = self.get_visible_row_range()

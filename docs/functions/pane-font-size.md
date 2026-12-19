@@ -89,7 +89,10 @@ These can be rebound in `Key Bindings.json` like any other command, e.g.:
 - **The icon size also moves the row height**, so if the rows are taller than
   the font explains, that is where it comes from — see
   [Select icon set](select-icon-set.md). Unlike the font size, it is a theme
-  property, not a `Core Settings.json` one.
+  property, not a `Core Settings.json` one. Reset restores the theme's row
+  spacing as well as its font and icon sizes. Fixed-height file-list headers
+  refresh their cached row height after Qt finishes applying font and style
+  changes, so transient zoom geometry does not remain after reset.
 - **`go_up` moved to Ctrl+Up on Windows and Linux.** Alt+Up was previously
   `go_up` (go to parent directory) on those two platforms. To free it for
   this feature, `go_up` is now bound to **Ctrl+Up** there instead. On Mac,

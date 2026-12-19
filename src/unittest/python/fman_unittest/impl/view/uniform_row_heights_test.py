@@ -27,6 +27,23 @@ class UniformRowHeightsTest(TestCase):
 		self._view.setIconSize(QSize(before * 4, before * 4))
 		self.assertGreater(self._section_size(), before)
 		self.assertEqual(self._view.get_row_height(), self._section_size())
+	def test_fixed_header_refreshes_after_font_and_icon_reset(self):
+		self.app.setStyleSheet('* { font-size: 9pt; }')
+		self.app.processEvents()
+		baseline = self._section_size()
+		self._view.setStyleSheet('QTableView { font-size: 12pt; }')
+		self._view.setIconSize(QSize(32, 32))
+		self.app.setStyleSheet('* { font-size: 12pt; }')
+		self.app.processEvents()
+		self.assertGreater(self._section_size(), baseline)
+		# Match reset_pane_font_size: clear view style, restore icon size, then
+		# remove the app-wide font override. Check the header before a getter can
+		# refresh it as a side effect.
+		self._view.setStyleSheet('')
+		self._view.setIconSize(QSize())
+		self.app.setStyleSheet('* { font-size: 9pt; }')
+		self.app.processEvents()
+		self.assertEqual(self._section_size(), baseline)
 	def _section_size(self):
 		return self._view.verticalHeader().defaultSectionSize()
 	def setUp(self):
@@ -36,6 +53,7 @@ class UniformRowHeightsTest(TestCase):
 		self._view.verticalHeader().setMinimumSectionSize(0)
 		self._view.setModel(QStandardItemModel(3, 2))
 		self.addCleanup(self._view.deleteLater)
+		self.addCleanup(self.app.setStyleSheet, '')
 	@classmethod
 	def setUpClass(cls):
 		# One QApplication per process; Qt refuses a second one.
