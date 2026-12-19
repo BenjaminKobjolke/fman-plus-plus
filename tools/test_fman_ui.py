@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 from unittest import main
+from unittest import TextTestRunner
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -197,6 +198,13 @@ class FmanUiParserTest(TestCase):
 
 
 
+class StdoutTestRunner(TextTestRunner):
+	"""Send unittest progress to stdout for the Tickets Watcher timeline."""
+
+	def __init__(self, **kwargs):
+		super().__init__(stream=sys.stdout, **kwargs)
+
+
 def load_tests(loader, tests, pattern):
 	tests.addTests(loader.loadTestsFromTestCase(FmanUiRootTest))
 	tests.addTests(loader.loadTestsFromTestCase(FmanUiParserTest))
@@ -293,4 +301,4 @@ def load_tests(loader, tests, pattern):
 
 
 if __name__ == '__main__':
-	main(verbosity=2)
+	main(verbosity=2, testRunner=StdoutTestRunner)
