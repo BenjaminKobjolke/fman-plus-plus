@@ -3,6 +3,53 @@ from fman.impl.onboarding.tutorial import _get_navigation_steps
 from fman.url import as_url, basename, dirname, as_human_readable, join
 from pathlib import PurePath
 from unittest import skipIf, TestCase
+from unittest.mock import patch
+
+from fman import CANCEL, OK
+from fman.impl.onboarding.tutorial import Tutorial
+
+
+class TutorialCloseTest(TestCase):
+	@patch('fman.impl.onboarding.tutorial.webbrowser.open')
+	@patch('fman.impl.onboarding.tutorial._is_macos_catalina_or_later', return_value=True)
+	@patch('fman.impl.onboarding.tutorial.show_alert', return_value=OK)
+	def test_first_run_ok_opens_macos_setup(self, show_alert, _is_macos, open_url):
+		tutorial = Tutorial.__new__(Tutorial)
+		tutorial._is_first_run = True
+		tutorial.on_close()
+		show_alert.assert_called_once()
+		open_url.assert_called_once_with(
+			'https://workflow-tools.com/fman-plus-plus/help/macos-setup'
+		)
+
+	@patch('fman.impl.onboarding.tutorial.webbrowser.open')
+	@patch('fman.impl.onboarding.tutorial._is_macos_catalina_or_later', return_value=True)
+	@patch('fman.impl.onboarding.tutorial.show_alert', return_value=CANCEL)
+	def test_cancel_does_not_open_browser(self, _show_alert, _is_macos, open_url):
+		tutorial = Tutorial.__new__(Tutorial)
+		tutorial._is_first_run = True
+		tutorial.on_close()
+		open_url.assert_not_called()
+
+	@patch('fman.impl.onboarding.tutorial.webbrowser.open')
+	@patch('fman.impl.onboarding.tutorial._is_macos_catalina_or_later', return_value=True)
+	@patch('fman.impl.onboarding.tutorial.show_alert')
+	def test_later_run_skips_prompt(self, show_alert, _is_macos, open_url):
+		tutorial = Tutorial.__new__(Tutorial)
+		tutorial._is_first_run = False
+		tutorial.on_close()
+		show_alert.assert_not_called()
+		open_url.assert_not_called()
+
+	@patch('fman.impl.onboarding.tutorial.webbrowser.open')
+	@patch('fman.impl.onboarding.tutorial._is_macos_catalina_or_later', return_value=False)
+	@patch('fman.impl.onboarding.tutorial.show_alert')
+	def test_unsupported_platform_skips_prompt(self, show_alert, _is_macos, open_url):
+		tutorial = Tutorial.__new__(Tutorial)
+		tutorial._is_first_run = True
+		tutorial.on_close()
+		show_alert.assert_not_called()
+		open_url.assert_not_called()
 
 class GetNavigationStepsTest(TestCase):
 	def test_self(self):
