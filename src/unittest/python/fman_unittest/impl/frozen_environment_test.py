@@ -106,10 +106,23 @@ class FrozenEnvironmentStartupTest(TestCase):
 		return events
 
 	@windows_only
-	def test_normal_and_hidden_startup_clean_environment_at_each_launch_point(self):
-		for arguments in (['fman'], ['fman', '--tray']):
-			with self.subTest(arguments=arguments):
-				self._run_frozen_windows(arguments)
+	def test_startup_cleans_environment_at_each_launch_point(self):
+		for arguments in (['fman'], ['fman', '--tray'], ['fman', '--new-instance']):
+			bypass = '--new-instance' in arguments
+			with self.subTest(arguments=list(arguments)):
+				events = self._run_frozen_windows(arguments)
+				self.assertLess(events.index('app'), events.index('prepare'))
+				self.assertLess(events.index('prepare'), events.index('plugins'))
+				self.assertEqual(bypass, not _forward_events(events))
+
+	@windows_only
+	def test_unfrozen_windows_startup_does_not_prepare(self):
+		if hasattr(sys, 'frozen'):
+			self.addCleanup(setattr, sys, 'frozen', sys.frozen)
+			del sys.frozen
+		_, events, _ = self._run_context(['fman'], platform='Windows')
+		self.assertIn('plugins', events)
+		self.assertNotIn('prepare', events)
 
 	@windows_only
 	def test_demo_startup_cleans_environment_before_plugins_and_player(self):
@@ -213,7 +226,7 @@ print(json.dumps(result))
 child_env = dict(os.environ)
 child_env['PYTHONPATH'] = os.pathsep.join(sys.path)
 proc = subprocess.Popen(
- [sys.executable, '-c', child, dll_name], cwd=work, env=child_env,
+ [sys._base_executable, '-c', child, dll_name], cwd=work, env=child_env,
  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 try:
  out, err = proc.communicate(timeout=20)
@@ -226,13 +239,15 @@ sys.exit(proc.returncode)
 '''
 			results = []
 			env = os.environ.copy()
-			env['PYTHONPATH'] = os.pathsep.join((
-				os.path.abspath('src/main/python'),
-				os.path.abspath('src/unittest/python'),
-			))
+			# The base interpreter lacks the venv's packages, but a venv's python.exe
+			# is a launcher, so killing it on a timeout would orphan the real child.
+			env['PYTHONPATH'] = os.pathsep.join(map(os.path.abspath, sys.path))
 			for clean in ('0', '1'):
 				completed = subprocess.run(
-					[sys.executable, '-c', launcher, bundle, work, dll_name, clean],
+					[
+						sys._base_executable, '-c', launcher,
+						bundle, work, dll_name, clean,
+					],
 					cwd=work, env=env, capture_output=True, text=True, timeout=30,
 					check=False,
 				)
