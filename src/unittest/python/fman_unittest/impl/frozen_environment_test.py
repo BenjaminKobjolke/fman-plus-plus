@@ -140,12 +140,14 @@ class FrozenEnvironmentStartupTest(TestCase):
 		self.assertEqual(['app', 'startup'], events)
 
 	def test_development_and_non_windows_startup_skip_windows_helper(self):
-		context = object.__new__(DevelopmentApplicationContext)
-		with patch('fman.impl.application_context.PLATFORM', 'Linux'), \
-			patch('fman.impl.application_context.sys.frozen', True, create=True), \
-			patch('fman.impl.util.frozen_environment.prepare_frozen_environment') as prepare:
-			context._prepare_child_environment()
-		prepare.assert_not_called()
+		for platform, frozen in (('Linux', True), ('Windows', False)):
+			context = object.__new__(DevelopmentApplicationContext)
+			with self.subTest(platform=platform, frozen=frozen), \
+				patch('fman.impl.application_context.PLATFORM', platform), \
+				patch('fman.impl.application_context.sys.frozen', frozen, create=True), \
+				patch('fman.impl.util.frozen_environment.prepare_frozen_environment') as prepare:
+				context._prepare_child_environment()
+			prepare.assert_not_called()
 
 @skipUnless(sys.platform == 'win32', 'Requires Windows DLL search semantics')
 class FrozenEnvironmentChildProcessTest(TestCase):
@@ -185,7 +187,12 @@ print(json.dumps(result))
 child_env = dict(os.environ)
 child_env['PYTHONPATH'] = os.pathsep.join(sys.path)
 proc = subprocess.Popen([sys.executable, '-c', child, dll_name], cwd=work, env=child_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-out, err = proc.communicate(timeout=20)
+try:
+ out, err = proc.communicate(timeout=20)
+except subprocess.TimeoutExpired:
+ proc.kill()
+ out, err = proc.communicate()
+ raise RuntimeError('DLL fixture child timed out: ' + err)
 print(json.dumps({'code': proc.returncode, 'out': out, 'err': err}))
 sys.exit(proc.returncode)
 '''
