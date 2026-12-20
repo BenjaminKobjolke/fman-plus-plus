@@ -1319,6 +1319,9 @@ class MessageBox(QMessageBox):
 	# the box off-screen under a large theme font.
 	_MAX_SCREEN_SHARE = _MAX_SCREEN_SHARE
 	_MAX_TEXT_HEIGHT_SCREEN_SHARE = .8
+	# QMessageBoxPrivate::updateSize() wraps the text of boxes wider than this,
+	# or less on small screens.
+	_QT_WRAP_WIDTH = 500
 
 	def __init__(self, parent, allow_escape=True):
 		super().__init__(parent)
@@ -1386,6 +1389,11 @@ class MessageBox(QMessageBox):
 		# its preferred width. Reserve room for it, within the screen cap.
 		width_cap = int(screen.availableGeometry().width() * self._MAX_SCREEN_SHARE)
 		text_width = label.sizeHint().width()
+		# Qt may have wrapped the label already. A minimum width below Qt's wrap
+		# limit must hold the unwrapped text, because Qt then stops wrapping it.
+		label.setWordWrap(False)
+		text_width = min(
+			label.sizeHint().width(), max(text_width, self._QT_WRAP_WIDTH))
 		scroll_area.setMinimumWidth(min(text_width, width_cap))
 		if text_width > width_cap:
 			label.setWordWrap(True)

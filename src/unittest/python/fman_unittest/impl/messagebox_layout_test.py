@@ -14,12 +14,14 @@ state is what makes that suite hang (see CLAUDE.md). Run it via
 tools\\run_messagebox_tests.bat.
 """
 
+from fman.impl.in_window_dialog import exec_in_window
 from fman.impl.widgets import MessageBox
-from PyQt5.QtCore import QEvent, Qt
+from PyQt5.QtCore import QEvent, Qt, QTimer
 from PyQt5.QtGui import QFont, QKeyEvent, QShowEvent
-from PyQt5.QtWidgets import QApplication, QDialogButtonBox, QLabel, QMessageBox, \
-	QMainWindow, QScrollArea
+from PyQt5.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLabel, \
+	QMessageBox, QMainWindow, QScrollArea
 from unittest import TestCase
+from unittest.mock import patch
 
 ONE_LINE = 'Everything has no index loaded.'
 MULTI_LINE = 'Everything has no index loaded.\n\n' \
@@ -112,6 +114,39 @@ class MessageBoxLayoutTest(TestCase):
 		QApplication.processEvents()
 		self.assertTrue(label.wordWrap())
 		self.assertGreaterEqual(box.height(), box.layout().minimumSize().height())
+	def test_shown_text_of_any_length_is_not_cut_off(self):
+		# The macOS first-run alert showed only "extra configur": its width was
+		# measured while wrapped, so Qt thought it fits and stopped wrapping.
+		window = QMainWindow()
+		window.resize(800, 600)
+		window.show()
+		self.addCleanup(window.close)
+		# The real one needs a native window, which offscreen Qt does not have.
+		patcher = patch.object(
+			QMessageBox, 'showEvent',
+			lambda box, event: QDialog.showEvent(box, event))
+		patcher.start()
+		self.addCleanup(patcher.stop)
+		for num_words in range(5, 60, 5):
+			with self.subTest(num_words=num_words):
+				box = MessageBox(window)
+				self.addCleanup(box.deleteLater)
+				# Narrow enough that the width floor stays below Qt's wrap limit.
+				box.setStyleSheet('QLabel { font-size: 8px; }')
+				box.setText('First line.<br/>' + 'word ' * num_words)
+				box.setStandardButtons(QMessageBox.Ok)
+				widths = []
+
+				def measure():
+					label = box.findChild(QLabel, 'qt_msgbox_label')
+					viewport = self._scroll_area_of(label).viewport()
+					widths.append((label.width(), viewport.width()))
+					box.reject()
+				# Let the layout passes that follow showing the box finish first.
+				QTimer.singleShot(50, measure)
+				exec_in_window(box, window)
+				label_width, viewport_width = widths[0]
+				self.assertLessEqual(label_width, viewport_width)
 	def test_four_line_message_viewport_fits_without_a_scrollbar(self):
 		text = '\n'.join(['A short line.'] * 4)
 		box = self._box(text)
