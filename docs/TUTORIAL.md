@@ -167,11 +167,11 @@ TourStep(
   the current step's text after each one.
 - `src/main/python/fman/impl/onboarding/cleanup_guide.py` — the cleanup tour.
 - `src/main/python/fman/impl/overlay.py` — `Overlay` (the bubble: buttons,
-  focus, arrow keys).
+  focus, arrow keys) and `_overlay_pos(...)` (where it goes).
 - `src/main/python/fman/impl/widgets.py` — `MainWindow._position_overlay` /
-  `_overlay_pos(...)` / `_dialog_rect()` (where it goes). `_overlay_pos(...)`
-  is a free function over plain sizes and rects, so the placement rules are
-  testable without a window.
+  `_dialog_rect()` (which apply that position). `_overlay_pos(...)` is a free
+  function over plain sizes and rects, so the placement rules are testable
+  without a window.
 - `src/main/python/fman/impl/plugins/builtin.py` — registers the `Tutorial` and
   `CleanupGuide` pane commands, which is what puts them in the Command Palette.
 - `src/main/python/fman/impl/application_context.py` — `tutorial_factory`,

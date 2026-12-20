@@ -1,11 +1,43 @@
 """Tutorial overlay widgets."""
 
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import QPoint, QRect, Qt
 from PyQt5.QtWidgets import (
 	QFrame, QVBoxLayout, QHBoxLayout, QLabel, QSizePolicy, QWidget,
 	QPushButton, QApplication,
 )
 from fman.impl.util.qt.arrow_focus import ArrowKeyButtonFocus
+
+OVERLAY_MARGIN = 20
+
+def _overlay_pos(
+	window_size, overlay_size, bottom_inset, dialog_rect=None,
+	margin=OVERLAY_MARGIN
+):
+	"""
+	Where to put an overlay: hugging the bottom right corner, `bottom_inset`
+	pixels (the status bar, when it is shown) above the window's bottom edge.
+
+	The tutorial's overlay used to be centered - right on top of the file list
+	it was asking the user to navigate. Down here it is clear of the rows.
+
+	`dialog_rect` is where an open dialog sits in the window, if any. The
+	overlay only moves out of its way - to just above the dialog - when the two
+	would actually overlap, so that opening the command palette does not make
+	the overlay jump for no reason.
+	"""
+	x = max(window_size.width() - overlay_size.width() - margin, 0)
+	y = window_size.height() - overlay_size.height() - bottom_inset - margin
+	if dialog_rect is not None \
+		and dialog_rect.intersects(QRect(QPoint(x, max(y, 0)), overlay_size)):
+		# Raising the overlay would not help: dialogs are windows of their own.
+		# Above the dialog, not merely at the top margin: the command palette is
+		# centered and tall, so it covers the top right corner as well - which
+		# is where the tutorial's bubble used to land on top of it.
+		y = dialog_rect.top() - overlay_size.height() - margin
+	# Clamping to 0 keeps the overlay's title and the beginning of its text on
+	# screen - when it is taller than the window, and when a dialog leaves no
+	# room above it either. The latter still overlaps; there is nowhere to go.
+	return QPoint(x, max(y, 0))
 
 class Overlay(QFrame):
 

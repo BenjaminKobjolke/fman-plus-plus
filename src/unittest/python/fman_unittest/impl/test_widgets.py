@@ -1,6 +1,7 @@
 from fman.impl.widgets import LOADING_MESSAGE, LOADING_MESSAGE_NETWORK, \
-	format_loading_message, _overlay_pos
+	format_loading_message
 from fman.impl.glass import MEDIUM, OFF
+from fman.impl.overlay import _overlay_pos
 from fman.impl.prompt_popup import Prompt
 from fman.impl.widgets import MainWindow
 from PyQt5 import sip
