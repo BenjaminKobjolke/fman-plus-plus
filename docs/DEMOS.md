@@ -1187,11 +1187,13 @@ rendering and navigation.
 
 # macOS first-run setup prompt
 
-Demo 65, `visual-macos-first-run-setup`, is intended to capture
+Demo 65, `visual-macos-first-run-setup`, captures
 `macos-setup-welcome`, `macos-setup-prompt` and
-`macos-setup-browser-request`. On the Windows recording host it deliberately
-exercises the macOS-only first-run prompt through the real tutorial close
-handler and intercepts the browser launch, so no browser is opened. The final
-still should show the intercepted dedicated URL. This demonstrates the
-recorded URL request; a native Mac check is still needed for the real dialog
-and browser behavior.
+`macos-setup-browser-request`. Record it with
+`tools\demos_record.bat --demo 65 --stills-only --output <folder>` (set
+`FMAN_NO_PAUSE=1` for unattended recording). On Windows, it drives the real
+tutorial and setup alert while simulating the macOS condition. It intercepts
+the tutorial's browser request, opens no browser, and labels the final still
+`Intercepted browser request` with the observed URL. The Qt-rendered stills
+show the prompts and dispatched address; they do not establish native Mac
+appearance or browser/site behavior. Check those on a Mac with a fresh profile.
