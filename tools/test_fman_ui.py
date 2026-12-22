@@ -47,6 +47,7 @@ import test_fman_ui_test_editor
 import test_fman_ui_frames
 import test_fman_ui_terminal_windows
 import test_fman_ui_theme_reload
+import test_profile_scrolling
 from parser import parser
 import fman_ui
 
@@ -297,6 +298,8 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_test_editor.TestEditorParserTest,
 			test_fman_ui_theme_reload.ThemeReloadTest):
 		tests.addTests(loader.loadTestsFromTestCase(case))
+	tests.addTests(loader.loadTestsFromTestCase(
+		test_profile_scrolling.ProfileScrollingTest))
 	return tests
 
 
