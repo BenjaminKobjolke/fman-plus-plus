@@ -1855,7 +1855,9 @@ If a startup message box prevents `command help`, dismiss it with
 `tools\fman_ui.bat keys Escape` and retry the Help command.
 
 `command` accepts an optional JSON argument object before `--pane`, for example
-`tools\fman_ui.bat command open_directory "{\"url\":\"file:///C:/\"}"`.
+`tools\fman_ui.bat command open_directory "{\"url\":\"file://C:/\"}"`.
+Command URLs use fman's unescaped file URL form; `Path.as_uri()` adds a slash
+and escapes characters, so it is unsuitable for URLs sent to fman commands.
 `click --file` accepts either a full fman URL or a bare file name; names resolve
 against the selected pane's current folder. While the folder tree or a viewer is
 mounted on that pane, `click --file` answers 409 because the file list is hidden;
