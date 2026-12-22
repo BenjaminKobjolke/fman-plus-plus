@@ -3,6 +3,7 @@ import argparse
 from dataclasses import dataclass
 import io
 import json
+import os
 from pathlib import Path
 import pstats
 import sys
@@ -11,14 +12,14 @@ from unittest.mock import patch
 
 import psutil
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'tools' / 'fman_ui'))
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
 from parser import parser as driver_parser
 from restart import clear_restart_marker, stop_for_restart
 from session_api import api
-from session_reaper import close_session
+from session_reaper import SESSION_FILE, close_session
 
+ROOT = Path(__file__).resolve().parents[1]
 BATCH = 16
 TIMEOUT = 120
 CYCLES = 5
@@ -32,6 +33,11 @@ class Settings:
 
 
 def _request(session, method, path, payload=None):
+	profile = session.get('profile')
+	if profile is not None:
+		session_file = Path(profile).parent / SESSION_FILE
+		if session_file.exists():
+			os.utime(session_file, None)
 	return api(session, method, path, payload, timeout=30)
 
 
@@ -63,7 +69,8 @@ def _keys(session, keys):
 
 
 def _open(session, path, count):
-	_command(session, 'open_directory', {'url': Path(path).resolve().as_uri()})
+	url = 'file://' + Path(path).resolve().as_posix()
+	_command(session, 'open_directory', {'url': url})
 	deadline = time.perf_counter() + TIMEOUT
 	while time.perf_counter() < deadline:
 		listing = _request(session, 'GET', '/v1/listing?pane=0')

@@ -1,6 +1,8 @@
 """Isolated tests for the scrolling diagnostic harness."""
 import json
+import os
 from pathlib import Path
+import sys
 import tempfile
 from unittest import TestCase
 from unittest.mock import patch
@@ -36,16 +38,83 @@ class ProfileScrollingTest(TestCase):
 			patch.object(benchmark, '_command') as command, \
 			self.assertRaisesRegex(RuntimeError, 'finish listing'):
 			benchmark._open({}, Path('fixture'), 5)
-		self.assertTrue(command.call_args.args[2]['url'].startswith('file:///'))
+		self.assertEqual('file://' + Path('fixture').resolve().as_posix(),
+			command.call_args.args[2]['url'])
+
+	def test_open_emits_native_url_and_waits_for_home_cursor(self):
+		with tempfile.TemporaryDirectory(prefix='scroll % ü%# ') as temp:
+			path = Path(temp)
+			calls = []
+			responses = iter([
+				('POST', '/v1/command', {'ok': True}),
+				('GET', '/v1/listing?pane=0', {'row_count': 3}),
+				('POST', '/v1/keys', {'ok': True}),
+			])
+			def request(session, method, endpoint, payload=None):
+				calls.append((method, endpoint, payload))
+				return next(responses)[2]
+			with patch.object(benchmark, '_request', side_effect=request), \
+				patch.object(benchmark, '_wait', return_value={
+					'panes': [{'cursor': '/file_00000.txt'}]}) as wait:
+				benchmark._open({}, path, 3)
+			url = 'file://' + path.resolve().as_posix()
+			self.assertEqual(('POST', '/v1/command', {
+				'name': 'open_directory', 'args': {'url': url}, 'pane': 0}),
+				calls[0])
+			self.assertEqual(('GET', '/v1/listing?pane=0', None), calls[1])
+			self.assertEqual(('POST', '/v1/keys', {'keys': ['Home']}), calls[2])
+			self.assertTrue(wait.call_args.args[1]({'panes': [
+				{'cursor': '/file_00000.txt'}]}))
+			sys.path.insert(0, str(benchmark.ROOT / 'src' / 'main' / 'python'))
+			try:
+				from fman.url import as_os_path
+				self.assertTrue(os.path.samefile(path, as_os_path(url)))
+			finally:
+				sys.path.pop(0)
+
+	def test_request_refreshes_only_owned_session_before_each_call(self):
+		with tempfile.TemporaryDirectory() as temp:
+			root = Path(temp) / 'owned'
+			root.mkdir()
+			metadata = root / 'session.json'
+			metadata.write_text('{"owned": true}', encoding='utf-8')
+			os.utime(metadata, (1, 1))
+			other = Path(temp) / 'other.json'
+			other.write_text('other', encoding='utf-8')
+			session = {'profile': str(root / 'profile')}
+			seen = []
+			def api(*args, **kwargs):
+				seen.append(metadata.stat().st_mtime)
+				return {'ok': True}
+			real_utime = os.utime
+			def refresh(path, _times):
+				real_utime(path, (1000 + len(seen), 1000 + len(seen)))
+			with patch.object(benchmark, 'api', side_effect=api), \
+				patch.object(benchmark.os, 'utime', side_effect=refresh) as utime:
+				benchmark._request(session, 'GET', '/one')
+				benchmark._request(session, 'GET', '/two')
+			self.assertEqual([1000, 1001], seen)
+			self.assertEqual('{"owned": true}', metadata.read_text(encoding='utf-8'))
+			self.assertEqual('other', other.read_text(encoding='utf-8'))
+			self.assertEqual(2, utime.call_count)
+
+	def test_request_missing_metadata_and_api_error(self):
+		with tempfile.TemporaryDirectory() as temp:
+			session = {'profile': str(Path(temp) / 'profile')}
+			with patch.object(benchmark, 'api', side_effect=ValueError('api failed')):
+				with self.assertRaisesRegex(ValueError, 'api failed'):
+					benchmark._request(session, 'GET', '/one')
+			self.assertFalse((Path(temp) / 'session.json').exists())
 
 	def test_profile_wrapper_only_changes_launched_source_command(self):
 		with tempfile.TemporaryDirectory() as temp:
 			settings = benchmark.Settings(5000, Path(temp), True)
 			original = lambda *args: (['python', 'fman.py'], Path(temp))
 			with patch.object(benchmark.fman_ui, 'launch_command', original):
-				args = benchmark.driver_parser().parse_args(['launch'])
+				benchmark.driver_parser().parse_args(['launch'])
 				# The wrapper is local to _run and is exercised through launch patching.
-				self.assertEqual(['python', 'fman.py'], original(None, {}, None, None)[0])
+				self.assertEqual(['python', 'fman.py'],
+					original(None, {}, None, None)[0])
 			self.assertTrue(settings.profiled)
 
 	def test_output_directory_refuses_reuse(self):
