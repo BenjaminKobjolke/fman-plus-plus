@@ -61,6 +61,10 @@ class CompactFileView(
 		return self._file_view.get_selected_files()
 	def toggle_selection(self, file_url):
 		self._file_view.toggle_selection(file_url)
+	def select(self, file_urls, ignore_errors=False):
+		self._file_view.select(file_urls, ignore_errors)
+	def deselect(self, file_urls, ignore_errors=False):
+		self._file_view.deselect(file_urls, ignore_errors)
 
 	def setModel(self, model):
 		old_model = self.model()
