@@ -1,7 +1,6 @@
 """
-Dialogs without a title bar, and every dialog shown inside the main window,
-get an outline and the popup background, with wider margins so content keeps
-off that outline.
+Every dialog gets wider margins. Dialogs without a title bar, and every dialog
+shown inside the main window, also get an outline and the popup background.
 
 The margins come from the app's style (view.ProxyStyle asks extra_margin(...)),
 not from `padding` in styles.qss: Qt ignores padding on dialogs, and
@@ -11,7 +10,7 @@ theme's stylesheet.
 """
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QApplication, QStyle
+from PyQt5.QtWidgets import QApplication, QDialog, QStyle
 
 _PROPERTY = 'frameless'
 
@@ -30,8 +29,8 @@ def make_frameless(dialog):
 	dialog.setProperty(_PROPERTY, True)
 
 def extra_margin(metric, widget):
-	if metric in _MARGINS and widget is not None and \
-			widget.property(_PROPERTY):
+	if metric in _MARGINS and widget is not None and (
+			isinstance(widget, QDialog) or widget.property(_PROPERTY)):
 		return _EXTRA_MARGIN
 	return 0
 

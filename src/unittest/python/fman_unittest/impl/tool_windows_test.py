@@ -1,11 +1,15 @@
-"""Tests for minimized task progress windows and their status-bar buttons."""
+"""Tests for task progress windows: minimizing, status-bar buttons, margins."""
 
 from fman import Task
+from fman.impl.progress_dialog import ProgressDialog
 from fman.impl.tool_windows import ToolWindowOptions, ToolWindows, \
 	minimize_button, minimize_key_text
 from fman.impl.util.qt.thread import is_in_main_thread
-from PyQt5.QtWidgets import QApplication, QDialog, QProgressDialog, QStatusBar, \
-	QToolButton
+from fman.impl.view import ProxyStyle
+from fman_unittest.impl.progress_dialog_test import _FakeWorkers, _Worker
+from PyQt5.QtGui import QPalette
+from PyQt5.QtWidgets import QApplication, QDialog, QLabel, QProgressDialog, \
+	QStatusBar, QStyle, QStyleFactory, QToolButton, QWidget
 from threading import Thread
 from unittest import TestCase
 
@@ -135,6 +139,48 @@ class ToolWindowsTest(TestCase):
 		windows.minimize(dialog, 'Copying')
 		button, = status_bar.findChildren(QToolButton)
 		self.assertFalse(button.icon().isNull())
+
+	@classmethod
+	def setUpClass(cls):
+		cls.app = QApplication.instance() or QApplication([])
+
+
+class DialogMarginsTest(TestCase):
+	def test_dialogs_get_equal_extra_layout_margins(self):
+		style = ProxyStyle(QStyleFactory.create('Fusion'))
+		margins, plain_margins = (
+			[style.pixelMetric(metric, None, widget) for metric in (
+				QStyle.PM_LayoutLeftMargin, QStyle.PM_LayoutTopMargin,
+				QStyle.PM_LayoutRightMargin, QStyle.PM_LayoutBottomMargin
+			)]
+			for widget in (QDialog(), QWidget())
+		)
+		for value, base in zip(margins, plain_margins):
+			self.assertGreater(value, base)
+		self.assertEqual([margins[0]] * 4, margins)
+
+	def test_progress_dialog_content_has_equal_insets(self):
+		for workers in (None, _FakeWorkers(_Worker(1), _Worker(2))):
+			dialog = ProgressDialog(
+				None, 'Copying', 100, QPalette(),
+				ToolWindowOptions(False, False, None), ToolWindows(QStatusBar())
+			)
+			self.addCleanup(dialog.hide)
+			if workers is None:
+				label = dialog.findChild(QLabel)
+				label_top = label.contentsMargins().top()
+			else:
+				dialog.show_workers(workers)
+				label = dialog._workers_label
+				label_top = label.layout().contentsMargins().top()
+			dialog.show()
+			QApplication.processEvents()
+			bar = dialog._bar
+			cancel = dialog._cancel_button
+			left = bar.x()
+			self.assertEqual(left, label.y() + label_top)
+			self.assertEqual(left, dialog.width() - bar.x() - bar.width())
+			self.assertEqual(left, dialog.height() - cancel.y() - cancel.height())
 
 	@classmethod
 	def setUpClass(cls):

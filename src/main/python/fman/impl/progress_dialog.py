@@ -9,7 +9,8 @@ from fman.impl.transfer_rate import TransferRate, format_rate_line, \
 	format_time_left_line
 from fman.impl.workers_label import ElidingLabel, WorkersLabel
 from PyQt5.QtCore import QTimer, Qt, QEvent, QSize
-from PyQt5.QtWidgets import QProgressDialog, QProgressBar, QPushButton, QLabel
+from PyQt5.QtWidgets import QProgressDialog, QProgressBar, QPushButton, QLabel, \
+	QStyle
 from time import monotonic
 
 class ProgressDialog(QProgressDialog):
@@ -62,6 +63,9 @@ class ProgressDialog(QProgressDialog):
 		label = _FixedWidthLabel()
 		# setLabel(...) does not re-apply the style's label alignment.
 		label.setAlignment(self.findChild(QLabel).alignment())
+		label.setContentsMargins(
+			0, self._margin(QStyle.PM_LayoutTopMargin), 0, 0
+		)
 		self.setLabel(label)
 		self.setMinimumDuration(self._MINIMUM_DURATION_MS)
 		self.setAutoReset(False)
@@ -154,8 +158,24 @@ class ProgressDialog(QProgressDialog):
 	@run_in_main_thread
 	def show_workers(self, workers):
 		self._workers_label = WorkersLabel(workers, self)
+		self._workers_label.layout().setContentsMargins(
+			0, self._margin(QStyle.PM_LayoutTopMargin), 0, 0
+		)
 		self.setLabel(self._workers_label)
 		self._install_event_filter()
+	def _margin(self, metric):
+		return self.style().pixelMetric(metric, None, self)
+	def sizeHint(self):
+		# Replace Qt's widgetless default margins with this dialog's margins.
+		size = super().sizeHint()
+		default = self.style().pixelMetric(QStyle.PM_DefaultTopLevelMargin)
+		return QSize(
+			size.width() - 2 * default +
+			self._margin(QStyle.PM_LayoutLeftMargin) +
+			self._margin(QStyle.PM_LayoutRightMargin),
+			size.height() - 2 * default +
+			self._margin(QStyle.PM_LayoutBottomMargin)
+		)
 	def _install_event_filter(self):
 		if self._event_filter_installed:
 			return
