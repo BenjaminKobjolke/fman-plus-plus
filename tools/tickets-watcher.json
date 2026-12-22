@@ -51,7 +51,7 @@
       "test": "green"
     },
     "uv run python tools\\test_fman_ui.py": {
-      "test": "failed"
+      "test": "green"
     },
     "tools\\run_automation_tests.bat": {
       "test": "green"
@@ -183,12 +183,5 @@
     "src/installer/**",
     "src/repo/**",
     "src/sign/**"
-  ],
-  "analysis_command_failing_tests": {
-    "uv run python tools\\test_fman_ui.py": [
-      "test_profile_scrolling.ProfileScrollingTest.test_open_requires_exact_listing_count_and_times_out",
-      "test_profile_scrolling.ProfileScrollingTest.test_output_directory_refuses_reuse",
-      "test_profile_scrolling.ProfileScrollingTest.test_traverse_batches_hit_endpoints_without_overshoot"
-    ]
-  }
+  ]
 }
