@@ -14,6 +14,31 @@ import session_reaper
 
 
 class SessionReaperTest(TestCase):
+	def test_reap_skips_locked_session_and_continues(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp)
+			locked = root / 'locked'
+			locked.mkdir()
+			metadata = locked / session_reaper.SESSION_FILE
+			metadata.write_text('{}', encoding='utf-8')
+			removed = root / 'removed'
+			removed.mkdir()
+			permission_error = PermissionError('folder is in use')
+			def close(path):
+				if path == locked:
+					session = json.loads(metadata.read_text(encoding='utf-8'))
+					session['cleanup_error'] = str(permission_error)
+					metadata.write_text(json.dumps(session), encoding='utf-8')
+					raise RuntimeError('locked') from permission_error
+				path.rmdir()
+			with patch.object(session_reaper, 'is_stale', return_value=True), \
+				patch.object(session_reaper, 'close_session', side_effect=close):
+				session_reaper.reap_stale(root, 100)
+			self.assertTrue(locked.exists())
+			self.assertEqual('folder is in use',
+				json.loads(metadata.read_text(encoding='utf-8'))['cleanup_error'])
+			self.assertFalse(removed.exists())
+
 	def test_reap_skips_malformed_sessions_and_preserves_them(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp)

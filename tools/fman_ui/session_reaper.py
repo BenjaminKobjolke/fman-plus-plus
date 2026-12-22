@@ -217,7 +217,8 @@ def reap_stale(root, now):
 				except json.JSONDecodeError:
 					continue
 				except RuntimeError as error:
-					if isinstance(error.__cause__, json.JSONDecodeError):
+					if isinstance(error.__cause__, (
+							json.JSONDecodeError, PermissionError)):
 						continue
 					raise
 		except json.JSONDecodeError:
