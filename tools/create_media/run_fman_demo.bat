@@ -240,6 +240,25 @@ REM After the scratch switch, so demos 3+ open their scratch copy, not the examp
 set "LAUNCH_LEFT=%LEFT%"
 set "LAUNCH_RIGHT=%RIGHT%"
 if "%1"=="61" set "LAUNCH_LEFT=%LEFT%\large"
+if "%1"=="66" goto SELECTION_FIXTURES
+if "%1"=="67" goto SELECTION_FIXTURES
+goto SELECTION_FIXTURES_DONE
+:SELECTION_FIXTURES
+mkdir "!LEFT!\selection"
+if errorlevel 1 exit /b 1
+for %%F in (dummy_1.jpg dummy_2.jpg changelog.txt todo.txt) do (
+	set "SELECTION_SOURCE=%CD%\examples\left_pane\%%F"
+	if "%%F"=="changelog.txt" set "SELECTION_SOURCE=%CD%\examples\right_pane\%%F"
+	if "%%F"=="todo.txt" set "SELECTION_SOURCE=%CD%\examples\right_pane\%%F"
+	if not exist "!SELECTION_SOURCE!" (
+		echo ERROR: missing selection fixture %%F
+		exit /b 1
+	)
+	copy /y "!SELECTION_SOURCE!" "!LEFT!\selection\" >nul
+	if errorlevel 1 exit /b 1
+)
+set "LAUNCH_LEFT=!LEFT!\selection"
+:SELECTION_FIXTURES_DONE
 if "%1"=="62" set "FILE_MENTION_SETTINGS=%FMAN_DATA_DIRECTORY%\Plugins\User\Settings\Core Settings.json"
 if "%1"=="63" set "FILE_MENTION_SETTINGS=%FMAN_DATA_DIRECTORY%\Plugins\User\Settings\Core Settings.json"
 if "%1"=="62" powershell -NoProfile -Command "$p=$env:FILE_MENTION_SETTINGS; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null; $s=[ordered]@{quicksearch_progress='count'; file_index_max_entries=200000}; [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Compress), [System.Text.UTF8Encoding]::new($false))"

@@ -54,6 +54,7 @@ from fman.impl.demo_scripts_command_error import COMMAND_ERROR_CLIPS
 from fman.impl.demo_scripts_file_mention_limit import FILE_MENTION_LIMIT_CLIPS
 from fman.impl.demo_scripts_goto_network import GOTO_NETWORK_CLIPS
 from fman.impl.demo_scripts_macos_setup import MACOS_SETUP_CLIPS
+from fman.impl.demo_scripts_selection import SELECTION_CLIPS
 
 # Every recording starts opaque: a translucent window blends the desktop into
 # the text and makes the clips hard to read on the website.
@@ -223,6 +224,7 @@ DEMOS.update(COMMAND_ERROR_CLIPS)
 DEMOS.update(FILE_MENTION_LIMIT_CLIPS)
 DEMOS.update(GOTO_NETWORK_CLIPS)
 DEMOS.update(MACOS_SETUP_CLIPS)
+DEMOS.update(SELECTION_CLIPS)
 
 def build_themes_script(names):
 	"""The themes demo for the installed themes `names`, one still each.

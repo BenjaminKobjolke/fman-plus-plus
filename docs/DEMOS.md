@@ -1187,6 +1187,23 @@ rendering and navigation.
 
 # macOS first-run setup prompt
 
+# Compact and thumbnail selection
+
+Demo 66 (`visual-compact-selection`) and demo 67
+(`visual-thumbnail-selection`) each capture five states: no files selected,
+the two JPEGs selected by `*.jpg`, the two text files selected after
+inverting, no files selected after deselecting `*.txt`, and no files selected
+after selecting the JPEGs again and running Deselect. The row cursor highlight
+is separate from file selection; inspect the selection marks on the rows.
+
+Record with `tools\demos_record.bat --demo 66 --stills-only --output <folder>`
+and the same command with `--demo 67`. The fixture folder contains exactly two
+JPEGs and two text files. These Qt-uploaded stills exercise the current source
+run and show the visible result of each command; they do not prove behavior in
+other file views or on a frozen build. Existing thumbnail layout and compact
+delete demos do not run selection commands, so their images cannot validate
+select-by-pattern, invert, or deselect forwarding.
+
 Demo 65, `visual-macos-first-run-setup`, captures
 `macos-setup-welcome`, `macos-setup-prompt` and
 `macos-setup-browser-request`. Record it with
