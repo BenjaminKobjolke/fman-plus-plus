@@ -5,10 +5,9 @@ from fman.impl.view.thumbnail_settings import ThumbnailSettings
 from fman.impl.view.thumbnail_view import ThumbnailFileView
 from fman_unittest.impl.view.compact_view_test import StubPaneModel
 from PyQt5.QtCore import Qt, QSize, QPoint
-from PyQt5.QtGui import QColor, QImage, QKeyEvent, QPainter, QPixmap
-from PyQt5.QtWidgets import QApplication, QStyleOptionViewItem
+from PyQt5.QtGui import QColor, QImage, QKeyEvent, QPainter, QPixmap, QIcon
+from PyQt5.QtWidgets import QApplication, QStyle
 from PyQt5.QtCore import QRect
-from fman.impl.view.thumbnail_delegate import ThumbnailDelegate
 from unittest import TestCase
 from unittest.mock import Mock
 
@@ -169,23 +168,75 @@ class ThumbnailViewTest(TestCase):
 			),
 		)
 
-	def test_delegate_paints_cached_preview_over_the_file_icon(self):
-		image = QImage(80, 100, QImage.Format_ARGB32)
-		image.fill(QColor('black'))
-		painter = QPainter(image)
-		base_delegate = Mock()
-		base_delegate.paint.side_effect = lambda painter, option, index: \
-			painter.fillRect(QRect(25, 5, 30, 30), QColor('green'))
+	def test_thumbnail_label_starts_below_reserved_preview_area(self):
+		for icon_size, preview_size in ((16, 200), (48, 200), (128, 200), (128, 128)):
+			with self.subTest(icon_size=icon_size, preview_size=preview_size):
+				self._set_icon(QColor('green'), QSize(icon_size, icon_size))
+				self._assert_label_below_preview(preview_size)
+
+	def test_thumbnail_label_starts_below_preview_without_file_icon(self):
+		self._assert_label_below_preview(200)
+
+	def test_item_height_fits_preview_and_label(self):
+		self.view.set_thumbnail_settings(ThumbnailSettings(size=200))
+		height = self.view.itemDelegate().sizeHint(
+			self._item_option(), self.model.index(0, 0)
+		).height()
+		self.assertGreaterEqual(height, 200 + self.view.fontMetrics().height())
+		self.assertLessEqual(height, self.view.gridSize().height())
+
+	def test_preview_hides_wide_file_icon(self):
+		self._set_icon(QColor('green'), QSize(128, 128))
 		preview = QPixmap(30, 30)
 		preview.fill(QColor('red'))
 		self.cache.get.return_value = preview
-		index = Mock()
-		index.model.return_value.url.return_value = 'stub://one.png'
-		delegate = ThumbnailDelegate(self.view, self.cache, base_delegate)
-		option = QStyleOptionViewItem()
-		option.rect = QRect(0, 0, 80, 100)
+		image = self._paint_item()
+		self.assertIn(QColor('red').rgba(), self._colors(image))
+		self.assertNotIn(QColor('green').rgba(), self._colors(image))
 
-		delegate.paint(painter, option, index)
+	def test_file_icon_remains_visible_without_preview(self):
+		self._set_icon(QColor('green'), QSize(64, 64))
+		self.cache.get.return_value = None
+		image = self._paint_item()
+		self.assertIn(QColor('green').rgba(), self._colors(image))
+
+	def _assert_label_below_preview(self, preview_size):
+		self.view.set_thumbnail_settings(ThumbnailSettings(size=preview_size))
+		option = self._item_option()
+		self.view.itemDelegate().initStyleOption(option, self.model.index(0, 0))
+		style = self.view.style()
+		label = style.subElementRect(
+			QStyle.SE_ItemViewItemText, option, self.view
+		)
+		preview = style.subElementRect(
+			QStyle.SE_ItemViewItemDecoration, option, self.view
+		)
+		self.assertGreaterEqual(preview.height(), preview_size)
+		self.assertGreater(label.top(), preview.bottom())
+
+	def _item_option(self):
+		# A bare QStyleOptionViewItem is disabled and puts the icon left of the
+		# label, unlike the options the view paints with.
+		option = self.view.viewOptions()
+		option.rect = QRect(QPoint(0, 0), self.view.gridSize())
+		return option
+
+	def _set_icon(self, color, size):
+		pixmap = QPixmap(size)
+		pixmap.fill(color)
+		self.model.setData(self.model.index(0, 0), QIcon(pixmap), Qt.DecorationRole)
+
+	def _paint_item(self):
+		option = self._item_option()
+		image = QImage(option.rect.size(), QImage.Format_ARGB32)
+		image.fill(QColor('black'))
+		painter = QPainter(image)
+		self.view.itemDelegate().paint(painter, option, self.model.index(0, 0))
 		painter.end()
+		return image
 
-		self.assertEqual(QColor('red'), image.pixelColor(30, 10))
+	def _colors(self, image):
+		return {
+			image.pixelColor(x, y).rgba()
+			for x in range(image.width()) for y in range(image.height())
+		}

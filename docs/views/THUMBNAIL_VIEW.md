@@ -6,6 +6,9 @@ Each pane remembers its view mode when fman closes. Selection, opening,
 copying, moving, renaming, drag-and-drop and the context menu work as they do
 in the other pane views.
 
+Each file name is shown below its preview. A file without a preview shows its
+normal icon in the same area.
+
 Use **Increase font size** and **Decrease font size** (or Ctrl+mouse wheel) to
 change the preview size while thumbnail view is active. The size is remembered
 in Core Settings.json. These commands continue to change the font in other

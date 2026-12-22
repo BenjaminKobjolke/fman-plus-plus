@@ -3,7 +3,7 @@
 from bisect import bisect_left
 from fman.impl.view.compact_view import CompactFileView
 from fman.impl.view.thumbnail_cache import ThumbnailCache
-from fman.impl.view.thumbnail_delegate import ThumbnailDelegate
+from fman.impl.view.thumbnail_delegate import ThumbnailDelegate, ThumbnailIconDelegate
 from fman.impl.view.thumbnail_settings import ThumbnailSettings
 from PyQt5.QtCore import QSize, Qt
 
@@ -22,6 +22,7 @@ class ThumbnailFileView(CompactFileView):
 			self, self._thumbnail_cache, self._composite_delegate
 		)
 		self.setItemDelegate(self._thumbnail_delegate)
+		self.add_delegate(ThumbnailIconDelegate(self, self._thumbnail_cache))
 		self._thumbnail_cache.ready.connect(self._thumbnail_ready)
 		self.setViewMode(self.IconMode)
 		self.setFlow(self.LeftToRight)
