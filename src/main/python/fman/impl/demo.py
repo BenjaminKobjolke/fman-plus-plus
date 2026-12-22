@@ -208,6 +208,7 @@ class DemoPlayer(QObject):
 		self._network_goto_demo = None
 		self._macos_setup_demo = None
 		self._tail_demo = None
+		self._locked_delete_demo = None
 		self._terminal_windows = TerminalWindows()
 		self._explorer_window_hwnd = None
 		self._unpainted_hwnd = None
@@ -266,7 +267,10 @@ class DemoPlayer(QObject):
 		return True
 
 	def _self_advancing_steps(self):
+		from fman.impl.demo_scripts_locked_delete import RunLockedDeleteDemo
+
 		return (
+			(RunLockedDeleteDemo, self._run_locked_delete_step),
 			(NETWORK_DEMO_STEPS, self._run_network_goto_step),
 			(MACOS_SETUP_STEPS, self._run_macos_setup_step),
 			(FILE_MENTION_STEPS, self._run_file_mention_step),
@@ -277,6 +281,16 @@ class DemoPlayer(QObject):
 			(ExpectChildWindow, self._expect_child_window),
 			(ExpectForwarded, self._expect_forwarded),
 		)
+
+	def _run_locked_delete_step(self, step):
+		from fman.impl.demo_locked_delete import LockedDeleteDemo
+
+		if self._locked_delete_demo is None:
+			self._locked_delete_demo = LockedDeleteDemo(
+				self._window, self._client, self._screenshots,
+				self._advance, self._fail, self._plugin_support,
+			)
+		self._locked_delete_demo.run(step)
 
 	def _immediate_steps(self):
 		return (
@@ -655,6 +669,8 @@ class DemoPlayer(QObject):
 			self._macos_setup_demo.stop()
 		if self._tail_demo is not None:
 			self._tail_demo.close()
+		if self._locked_delete_demo is not None:
+			self._locked_delete_demo.close()
 		self._close_unpainted_window()
 		self._terminal_windows.close_new()
 		self._terminate_children()
@@ -705,6 +721,8 @@ class DemoPlayer(QObject):
 			self._macos_setup_demo.stop()
 		if self._tail_demo is not None:
 			self._tail_demo.close()
+		if self._locked_delete_demo is not None:
+			self._locked_delete_demo.close()
 		self._terminal_windows.close_new()
 		self._terminate_children()
 		self._client.send_ended(self._script.id)

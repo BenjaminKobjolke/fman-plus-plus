@@ -1214,3 +1214,15 @@ the tutorial's browser request, opens no browser, and labels the final still
 `Intercepted browser request` with the observed URL. The Qt-rendered stills
 show the prompts and dispatched address; they do not establish native Mac
 appearance or browser/site behavior. Check those on a Mac with a fresh profile.
+
+Demo 68, `visual-locked-delete-trash`, and demo 69,
+`visual-locked-delete-permanent`, hold one and two disposable files open with
+owned hidden PowerShell helpers. Each captures the real error, the state after
+Close, the second end-process offer, the released files, and the final delete.
+The 10 Qt stills per demo are named
+`locked-delete-{trash|permanent}-{single|multiple}-{error|closed|end-offer|released|deleted}`.
+The fixture removes only its unique temporary directory and ends only helper
+processes it started. Record them with `cmd /c tools\demos_record.bat --demo
+68 --stills-only --output <folder>` and the same command with `--demo 69`.
+Inspect the Qt PNGs under `<folder>\demos\visual-locked-delete-trash\` and
+`<folder>\demos\visual-locked-delete-permanent\`.

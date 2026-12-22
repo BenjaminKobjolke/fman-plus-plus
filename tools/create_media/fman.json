@@ -159,6 +159,10 @@
     {"id": 66, "name": "visual-compact-selection", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 67, "name": "visual-thumbnail-selection", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 68, "name": "visual-locked-delete-trash", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 69, "name": "visual-locked-delete-permanent", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

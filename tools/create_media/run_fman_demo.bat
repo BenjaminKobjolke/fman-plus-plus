@@ -17,6 +17,8 @@ call "%~dp0..\find_build_python.bat"
 if errorlevel 1 exit /b 1
 cd /d "%~dp0..\.."
 set "PYTHONPATH=%CD%\src\main\python"
+if "%1"=="68" set "FMAN_LOCK_DEMO_HELPER=%CD%\tools\create_media\demo_lock_file.ps1"
+if "%1"=="69" set "FMAN_LOCK_DEMO_HELPER=%CD%\tools\create_media\demo_lock_file.ps1"
 if "%1"=="60" goto COMMAND_ERROR_RECORDING
 REM The tour chapters are ids 3-7 (TOUR_CHAPTERS in demo_scripts_tour.py,
 REM "group": "tour" in fman.json).
