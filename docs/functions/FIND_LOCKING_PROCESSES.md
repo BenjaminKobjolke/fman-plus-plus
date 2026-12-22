@@ -37,6 +37,14 @@ of the files open. A process that has already exited counts as ended.
   not reported; only open files and working directories are.
 - The command is not shown on other platforms or in non-local locations.
 
+## Deleting a locked file
+
+When a Windows delete fails because a selected file is in use, fman runs the
+same lookup and offers the same **End process** or **End all** and **Close**
+buttons. This applies to both **Move to trash** and **Delete permanently**.
+With several files selected, the message names the programs but does not say
+which file is locked.
+
 ## Implementation
 
 - Command: `core/commands/locking_processes.py` (`FindLockingProcesses`).

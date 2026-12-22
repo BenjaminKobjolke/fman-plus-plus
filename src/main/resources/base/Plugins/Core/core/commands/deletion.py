@@ -37,7 +37,10 @@ __all__ = ['DeletePermanently', 'MoveToTrash']
 
 _DELETE_UNSUPPORTED = 'Deleting files in {scheme} is not supported.'
 _FILE_IN_USE = 'File is in use'
-_FILE_IN_USE_WINDOWS_ERRORS = (32, 33)
+_FILE_IN_USE_WINDOWS_ERRORS = (
+	32, 33, 0x80270027 - 2**32, 0x80270028 - 2**32,
+	0x80070020 - 2**32, 0x80070021 - 2**32,
+)
 _TRASH_UNSUPPORTED = (
 	'The {trash} is not available in {scheme}. Nothing was deleted. '
 	'Use Delete permanently instead.'
@@ -206,18 +209,7 @@ class _Delete(Task):
 			with self._alert_lock:
 				if self._ignore_errors:
 					return True
-				text = task.get_title()
-				message = 'Error ' + text[0].lower() + text[1:]
-				# Windows reports sharing and lock violations as access denied.
-				reason = _FILE_IN_USE if (
-					getattr(e, 'winerror', None) in _FILE_IN_USE_WINDOWS_ERRORS
-					or e.errno == EBUSY
-				) else e.strerror or ''
-				if not reason and e.errno is not None:
-					reason = strerror(e.errno)
-				if reason:
-					message += ': ' + reason
-				message += '.'
+				message = _error_message(task.get_title(), e)
 				if is_last:
 					self.show_alert(message)
 				else:
@@ -261,17 +253,13 @@ class _DeleteWindowsBatch(Task):
 				to_trash=self._to_trash,
 			)
 		except OSError as error:
-			text = self.get_title()
-			message = 'Error ' + text[0].lower() + text[1:]
-			reason = _FILE_IN_USE if (
-				getattr(error, 'winerror', None) in _FILE_IN_USE_WINDOWS_ERRORS
-				or error.errno == EBUSY
-			) else error.strerror or ''
-			if not reason and error.errno is not None:
-				reason = strerror(error.errno)
-			if reason:
-				message += ': ' + reason
-			self.show_alert(message + '.')
+			message = _error_message(self.get_title(), error)
+			if _is_in_use(error):
+				from core.commands.locking_processes import offer_to_end_lockers
+				paths = [as_human_readable(url) for url in self._urls if exists(url)]
+				if offer_to_end_lockers(self, paths, message):
+					return
+			self.show_alert(message)
 		finally:
 			deleted_urls = _deleted_local_urls(self._urls)
 			for url in deleted_urls:
@@ -282,3 +270,20 @@ def _describe(files, template='%d files'):
 	if len(files) == 1:
 		return basename(files[0])
 	return template % len(files)
+
+
+def _is_in_use(error):
+	return (
+		getattr(error, 'winerror', None) in _FILE_IN_USE_WINDOWS_ERRORS
+		or error.errno == EBUSY
+	)
+
+
+def _error_message(title, error):
+	message = 'Error ' + title[0].lower() + title[1:]
+	reason = _FILE_IN_USE if _is_in_use(error) else error.strerror or ''
+	if not reason and error.errno is not None:
+		reason = strerror(error.errno)
+	if reason:
+		message += ': ' + reason
+	return message + '.'
