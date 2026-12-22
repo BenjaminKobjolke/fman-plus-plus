@@ -63,7 +63,7 @@ def _keys(session, keys):
 
 
 def _open(session, path, count):
-	_command(session, 'open_directory', {'url': Path(path).as_uri()})
+	_command(session, 'open_directory', {'url': Path(path).resolve().as_uri()})
 	deadline = time.perf_counter() + TIMEOUT
 	while time.perf_counter() < deadline:
 		listing = _request(session, 'GET', '/v1/listing?pane=0')
@@ -192,7 +192,10 @@ def main() -> None:
 	if sys.platform != 'win32':
 		parser.error('This diagnostic requires a Windows desktop.')
 	output = args.output.resolve()
-	output.mkdir(parents=True, exist_ok=False)
+	try:
+		output.mkdir(parents=True, exist_ok=False)
+	except FileExistsError:
+		parser.error('output directory already exists: %s' % output)
 	settings = Settings(args.count, output, args.profiled)
 	for width, height in ((1000, 700), (1280, 800)):
 		_run(settings, width, height, '%sx%s' % (width, height))

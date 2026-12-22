@@ -28,13 +28,15 @@ class ProfileScrollingTest(TestCase):
 				result = benchmark._traverse({}, 35, down)
 			self.assertEqual(target, 'file_%05d.txt' % state['index'])
 			self.assertTrue(all(0 <= index < 35 for index in calls))
-			self.assertEqual(35 if down else 0, state['index'])
+			self.assertEqual(34 if down else 0, state['index'])
 			self.assertTrue(result['batch_seconds'])
 
 	def test_open_requires_exact_listing_count_and_times_out(self):
 		with patch.object(benchmark, 'TIMEOUT', 0), \
+			patch.object(benchmark, '_command') as command, \
 			self.assertRaisesRegex(RuntimeError, 'finish listing'):
 			benchmark._open({}, Path('fixture'), 5)
+		self.assertTrue(command.call_args.args[2]['url'].startswith('file:///'))
 
 	def test_profile_wrapper_only_changes_launched_source_command(self):
 		with tempfile.TemporaryDirectory() as temp:
