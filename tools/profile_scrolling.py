@@ -14,7 +14,7 @@ import psutil
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
-from parser import parser as driver_parser
+from parser import _bounded_int, parser as driver_parser
 from restart import clear_restart_marker, stop_for_restart
 from session_api import api
 from session_reaper import SESSION_FILE, close_session
@@ -30,6 +30,8 @@ class Settings:
 	count: int
 	output: Path
 	profiled: bool
+	rows: int = 500
+	minutes: int = 5
 
 
 def _request(session, method, path, payload=None):
@@ -90,13 +92,14 @@ def _resources(session):
 		'handles': process.num_handles()}
 
 
-def _traverse(session, count, down):
+def _traverse(session, count, down, rows=None):
 	start = time.perf_counter()
 	before = _resources(session)
-	current = 0 if down else count - 1
+	end = count if rows is None else min(count, rows)
+	current = 0 if down else end - 1
 	timings = []
-	while current != (count - 1 if down else 0):
-		amount = min(BATCH, count - 1 - current if down else current)
+	while current != (end - 1 if down else 0):
+		amount = min(BATCH, end - 1 - current if down else current)
 		target = current + amount if down else current - amount
 		tick = time.perf_counter()
 		_keys(session, ['Down' if down else 'Up'] * amount)
@@ -105,8 +108,12 @@ def _traverse(session, count, down):
 		timings.append(time.perf_counter() - tick)
 		current = target
 	after = _resources(session)
+	elapsed = time.perf_counter() - start
+	print('%s pass: %d rows, %.1f rows/s' % (
+		'down' if down else 'up', end - 1,
+		(end - 1) / max(elapsed, .001)), flush=True)
 	return {'direction': 'down' if down else 'up',
-		'elapsed_s': time.perf_counter() - start,
+		'elapsed_s': elapsed,
 		'cpu_s': after['cpu_s'] - before['cpu_s'],
 		'before': before, 'after': after, 'batch_seconds': timings}
 
@@ -117,6 +124,38 @@ def _small_probe(session, root):
 	_traverse(session, 32, True)
 	_traverse(session, 32, False)
 	return time.perf_counter() - start
+
+
+def _cycle_allowed(cycle, deadline, now=None):
+	return cycle < 2 or (now if now is not None else time.perf_counter()) < deadline
+
+
+def _write_result(output, suffix, result):
+	(output / (suffix + '.json')).write_text(
+		json.dumps(result, indent=2), encoding='utf-8')
+
+
+def _measure_cycles(session, settings, suffix, result):
+	output = settings.output
+	deadline = time.perf_counter() + settings.minutes * 60
+	for cycle in range(CYCLES):
+		if not _cycle_allowed(cycle, deadline):
+			break
+		result['cycles'].append({
+			'number': cycle + 1,
+			'down': _traverse(session, settings.count, True, settings.rows),
+			'up': _traverse(session, settings.count, False, settings.rows)})
+		result['finished'] = cycle + 1 >= 2 and time.perf_counter() >= deadline
+		_write_result(output, suffix, result)
+		if cycle == 0:
+			(output / (suffix + '-cycle-%s.png' % (cycle + 1))).write_bytes(
+				_request(session, 'GET', '/v1/screenshot'))
+		if cycle >= 1 and time.perf_counter() >= deadline:
+			break
+	if result['cycles']:
+		cycle = result['cycles'][-1]['number']
+		(output / (suffix + '-cycle-%s.png' % cycle)).write_bytes(
+			_request(session, 'GET', '/v1/screenshot'))
 
 
 def _run(settings, width, height, suffix):
@@ -150,17 +189,9 @@ def _run(settings, width, height, suffix):
 		result['small_before_s'] = _small_probe(session, small)
 		_open(session, root, settings.count)
 		time.sleep(5)
-		for cycle in range(CYCLES):
-			result['cycles'].append({
-				'number': cycle + 1,
-				'down': _traverse(session, settings.count, True),
-				'up': _traverse(session, settings.count, False)})
-			if cycle in (0, CYCLES - 1):
-				(output / (suffix + '-cycle-%s.png' % (cycle + 1))).write_bytes(
-					_request(session, 'GET', '/v1/screenshot'))
+		_measure_cycles(session, settings, suffix, result)
 		result['small_after_s'] = _small_probe(session, small)
-		(output / (suffix + '.json')).write_text(
-			json.dumps(result, indent=2), encoding='utf-8')
+		_write_result(output, suffix, result)
 		stop_for_restart(session, _request)
 		if settings.profiled:
 			if not profile_path.is_file():
@@ -179,9 +210,9 @@ def _run(settings, width, height, suffix):
 		result['small_restart_s'] = _small_probe(session, small)
 		_open(session, root, settings.count)
 		time.sleep(5)
-		result['restart_down'] = _traverse(session, settings.count, True)
-		(output / (suffix + '.json')).write_text(
-			json.dumps(result, indent=2), encoding='utf-8')
+		result['restart_down'] = _traverse(session, settings.count, True, settings.rows)
+		result['finished'] = True
+		_write_result(output, suffix, result)
 	finally:
 		if session is not None:
 			try:
@@ -195,6 +226,11 @@ def main() -> None:
 	parser.add_argument('--count', type=int, choices=(5000, 20000), default=5000)
 	parser.add_argument('--output', type=Path, required=True)
 	parser.add_argument('--profiled', action='store_true')
+	# One row would leave no cursor move to time.
+	parser.add_argument('--rows', type=_bounded_int(2), default=500)
+	parser.add_argument('--minutes', type=_bounded_int(1), default=5)
+	parser.add_argument('--window', choices=('1000x700', '1280x800'),
+		default='1000x700')
 	args = parser.parse_args()
 	if sys.platform != 'win32':
 		parser.error('This diagnostic requires a Windows desktop.')
@@ -203,9 +239,9 @@ def main() -> None:
 		output.mkdir(parents=True, exist_ok=False)
 	except FileExistsError:
 		parser.error('output directory already exists: %s' % output)
-	settings = Settings(args.count, output, args.profiled)
-	for width, height in ((1000, 700), (1280, 800)):
-		_run(settings, width, height, '%sx%s' % (width, height))
+	settings = Settings(args.count, output, args.profiled, args.rows, args.minutes)
+	width, height = (int(value) for value in args.window.split('x'))
+	_run(settings, width, height, '%sx%s' % (width, height))
 
 
 if __name__ == '__main__':

@@ -1,4 +1,5 @@
 """Isolated tests for the scrolling diagnostic harness."""
+import io
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,74 @@ import profile_scrolling as benchmark
 
 
 class ProfileScrollingTest(TestCase):
+	def test_time_limit_keeps_two_cycle_minimum(self):
+		self.assertTrue(benchmark._cycle_allowed(0, 10, now=11))
+		self.assertTrue(benchmark._cycle_allowed(1, 10, now=11))
+		self.assertFalse(benchmark._cycle_allowed(2, 10, now=11))
+		self.assertTrue(benchmark._cycle_allowed(2, 10, now=9))
+
+	def test_completed_cycle_json_survives_later_cycle_failure(self):
+		with tempfile.TemporaryDirectory() as temp:
+			output = Path(temp)
+			session = {'profile': str(output / 'session' / 'profile'),
+				'left': temp, 'build': 'test'}
+			large_passes = []
+			def traverse(_session, count, down, rows=None):
+				if count == 5000:
+					large_passes.append(down)
+					if len(large_passes) == 3:
+						raise RuntimeError('later cycle')
+				return {'direction': 'down' if down else 'up'}
+			def request(_session, _method, path, payload=None):
+				return b'png' if path == '/v1/screenshot' else {}
+			with patch.object(benchmark.fman_ui, '_launch', return_value=session), \
+				patch.object(benchmark, '_request', side_effect=request), \
+				patch.object(benchmark, '_open'), \
+				patch.object(benchmark, '_traverse', side_effect=traverse), \
+				patch.object(benchmark.time, 'sleep'), \
+				patch.object(benchmark, 'stop_for_restart'), \
+				patch.object(benchmark, 'close_session'), \
+				self.assertRaisesRegex(RuntimeError, 'later cycle'):
+				benchmark._run(benchmark.Settings(5000, output, False),
+					1000, 700, 'run')
+			result = json.loads((output / 'run.json').read_text(encoding='utf-8'))
+			self.assertEqual([{'number': 1, 'down': {'direction': 'down'},
+				'up': {'direction': 'up'}}], result['cycles'])
+			self.assertFalse(result['finished'])
+
+	def test_limits_reject_values_that_measure_nothing(self):
+		with tempfile.TemporaryDirectory() as temp:
+			output = Path(temp) / 'new'
+			for option, value in (('--rows', '0'), ('--rows', '1'),
+					('--rows', '-5'), ('--minutes', '0'), ('--minutes', '-1')):
+				with self.subTest(option=option, value=value), \
+					patch.object(benchmark.sys, 'platform', 'win32'), \
+					patch.object(benchmark, '_run') as run, \
+					patch.object(benchmark.sys, 'stderr', io.StringIO()) as stderr, \
+					patch.object(benchmark.sys, 'argv', ['profile_scrolling.py',
+						'--output', str(output), option, value]):
+					with self.assertRaises(SystemExit):
+						benchmark.main()
+					self.assertIn('must be at least', stderr.getvalue())
+					run.assert_not_called()
+					self.assertFalse(output.exists())
+
+	def test_traverse_limits_pass_to_requested_rows(self):
+		state = {'index': 0}
+		def keys(session, pressed):
+			state['index'] += len(pressed)
+		def wait(session, predicate):
+			value = {'panes': [{'cursor': '/file_%05d.txt' % state['index']}]}
+			self.assertTrue(predicate(value))
+			return value
+		with patch.object(benchmark, '_resources', side_effect=[
+			{'cpu_s': 1}, {'cpu_s': 2}]), \
+			patch.object(benchmark, '_keys', side_effect=keys), \
+			patch.object(benchmark, '_wait', side_effect=wait):
+			result = benchmark._traverse({}, 5000, True, rows=10)
+		self.assertEqual(9, state['index'])
+		self.assertEqual('down', result['direction'])
+
 	def test_traverse_batches_hit_endpoints_without_overshoot(self):
 		for down, initial, target in ((True, 0, 'file_00034.txt'),
 				(False, 34, 'file_00000.txt')):
