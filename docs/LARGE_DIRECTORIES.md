@@ -205,3 +205,56 @@ reads avoid fallback stat calls after listing. Neither the test nor the images
 establish a measured wall-clock speedup; the existing directory profile
 measures direct `listdir`/`stat` calls rather than `LocalFileSystem.iterdir`.
 Same-drive move validation remains with source todo #20522's validation task.
+
+## Cumulative scrolling diagnostic (upstream #766)
+
+`tools/profile_scrolling.py` drives the real left pane through batched Down and
+Up keys, opens a separate 32-file folder before and after the long traversal,
+then restarts the same isolated profile and measures it again. The diagnostic
+is deliberately limited to the first 500 rows of a 5,000- or 20,000-file
+fixture. It runs up to five cycles over five minutes, with a minimum of two
+cycles, and records JSON after each completed cycle. Run each command with a
+new output directory:
+
+```powershell
+uv run python tools/profile_scrolling.py --count 5000 --output tickets/21322/profiling/5000-plain-new1000 --window 1000x700
+uv run python tools/profile_scrolling.py --count 5000 --output tickets/21322/profiling/5000-plain-new1280 --window 1280x800
+uv run python tools/profile_scrolling.py --count 20000 --output tickets/21322/profiling/20000-plain-new1000 --window 1000x700
+uv run python tools/profile_scrolling.py --count 20000 --output tickets/21322/profiling/20000-plain-new1280 --window 1280x800
+uv run python tools/profile_scrolling.py --count 20000 --profiled --output tickets/21322/profiling/20000-profiled-new1000 --window 1000x700
+uv run python tools/profile_scrolling.py --count 20000 --profiled --output tickets/21322/profiling/20000-profiled-new1280 --window 1280x800
+```
+
+The six runs completed on Windows at build 1.9.10, checkout commit `82756930`,
+with a 3840x2328 available desktop. Each had five cycles. Times below compare
+the first and last cycle over 499 row moves; profiled rows include cProfile
+overhead and are not comparable to plain timings.
+
+| Files | Window | Mode | Down first → last (s) | Up first → last (s) | Restart Down (s) |
+|---:|:---:|:---:|---:|---:|---:|
+| 5,000 | 1000x700 | plain | 2.77 → 14.73 | 5.42 → 15.21 | 2.08 |
+| 5,000 | 1280x800 | plain | 2.26 → 17.26 | 4.35 → 18.68 | 2.09 |
+| 20,000 | 1000x700 | plain | 2.09 → 15.47 | 3.99 → 16.50 | 1.98 |
+| 20,000 | 1280x800 | plain | 2.46 → 15.67 | 4.15 → 16.24 | 2.21 |
+| 20,000 | 1000x700 | profiled | 4.71 → 14.08 | 4.94 → 15.84 | 2.06 |
+| 20,000 | 1280x800 | profiled | 4.11 → 16.24 | 5.74 → 19.46 | 2.08 |
+
+Plain 499-row batch rates declined across cycles, while the restart traversal
+returned near the first-cycle duration. Small-folder probes took 0.28–0.59 s
+before the large traversal and 3.27–4.48 s after it; after restart they took
+0.50–0.53 s. This reproduces a session-age slowdown in this matrix and its
+recovery after restart. The 500-row cap does not reproduce the original
+full-folder, held-arrow interaction, and batch timings include loopback API
+overhead. The evidence supports a cumulative rendering/session problem but
+does not identify a cause or establish that a production fix is appropriate.
+The profiled runs' cProfile output is diagnostic evidence only; Python
+profiling cannot attribute native Qt work or worker/GIL contention by itself.
+Across plain runs, per-direction process CPU rose from 2.4–5.4 s in cycle one
+to 14.1–18.5 s in cycle five. RSS changes per pass stayed between 0 and 0.3 MB;
+handle changes varied from 22 to 119 in Down passes and 95 to 101 in Up passes.
+Plain per-batch median/P95 latency ranges moved from 0.071–0.170/0.113–0.287 s
+to 0.460–0.584/0.518–0.809 s across directions and window sizes.
+The profiled runs also show time in `FileListView.paintEvent`, delegate paint,
+cursor movement and model cell loading, but those cumulative profiles include
+the driver's HTTP requests and waits, so they do not prove which work causes
+the slowdown. No narrowly attributable production fix is established.
