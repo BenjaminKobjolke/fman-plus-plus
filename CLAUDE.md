@@ -337,6 +337,29 @@ Results are written to `code_analysis_results/` as **per-rule CSV files** (e.g.
 no `.md` report, and a missing CSV means that rule found nothing. Fix any
 reported issues before committing.
 
+### Python line length before handoff
+
+Keep every new or edited Python line within Ruff's 88-column limit, including
+tests, fixtures and demo scripts. Upstream tabs count as four columns; wrap
+expressions and long fixture text using the surrounding tabs and aligned
+continuation style.
+
+Before handing off changes that touch Python, run a focused E501 check from the
+checkout root with individually quoted paths for every added or edited tracked
+Python file and every new Python file in untracked directories. Use
+`git status --short --untracked-files=all` to find them; omit deleted files.
+Skip this check when no Python files were touched, and never run it without
+explicit file paths:
+
+```text
+uv run ruff check --isolated --select E501 --line-length 88 --force-exclude --exclude "venv,__pycache__,.git,target,tmp,cache" <touched-python-files>
+```
+
+Fix E501 findings introduced by the work before handoff. Flag unrelated
+pre-existing findings without expanding the task into upstream cleanup. Keep
+the changed-file analyzer guidance in force because this focused check covers
+E501 only.
+
 ### Analyzer findings and exclusions
 
 The run exits 1 only for ERROR findings: Ruff `E…` codes and files above the
