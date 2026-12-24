@@ -130,3 +130,6 @@ as in royi-sync step 5.5. Proceed with `fix` issues without asking.
 - On bundled Windows 7-Zip 26, extraction with a bare `-p` switch treats the password as empty
   even when a password is piped to stdin. Omit `-p` for extraction so 7-Zip reads the password
   from stdin; keep the bare switch for encrypted archive creation.
+- Old tracebacks can come from the older Python that upstream shipped. Reproduce the failure on
+  the fork's Python 3.14 before patching: `TemporaryDirectory` cleanup, for example, now deletes
+  read-only files on Windows (#774), while plain `shutil.rmtree` still fails with WinError 5.
