@@ -26,6 +26,10 @@ UPDATE_MESSAGE = APP_NAME + ' %s is available (installed: %s). Open the download
 INSTALLER_ASSETS = {'Windows': 'fmanSetup.exe'}
 # One disk image per architecture: fman-arm64.dmg, fman-x86_64.dmg.
 MAC_DISK_IMAGE = 'fman-%s.dmg'
+# The Intel image also runs on Apple Silicon under Rosetta, and a release built
+# on an Intel Mac has only that image, so arm64 Macs fall back to it.
+MAC_ROSETTA_ARCHITECTURE = 'x86_64'
+HTTP_NOT_FOUND = 404
 DOWNLOAD_URL = 'https://github.com/%s/releases/download/%s/%s'
 INSTALL_MESSAGE = (
 	APP_NAME + ' %s is available (installed: %s). '
@@ -76,7 +80,7 @@ class CheckForUpdates(ApplicationCommand):
 			)
 			if portable_dir is not None:
 				message = PORTABLE_INSTALL_MESSAGE
-			elif _installer_asset() is not None:
+			elif _installer_assets():
 				message = INSTALL_MESSAGE
 			else:
 				message = UPDATE_MESSAGE
@@ -104,40 +108,59 @@ class CheckForUpdates(ApplicationCommand):
 				clear_status_message()
 
 
-def _installer_asset():
+def _installer_assets():
+	"""The release assets to try in order, or () to open the releases page."""
 	if PLATFORM == 'Mac':
-		return MAC_DISK_IMAGE % mac_architecture()
-	return INSTALLER_ASSETS.get(PLATFORM)
+		architectures = [mac_architecture()]
+		if architectures[0] != MAC_ROSETTA_ARCHITECTURE:
+			architectures.append(MAC_ROSETTA_ARCHITECTURE)
+		return tuple(MAC_DISK_IMAGE % arch for arch in architectures)
+	asset = INSTALLER_ASSETS.get(PLATFORM)
+	return (asset,) if asset is not None else ()
 
 
 def _install(latest, portable_dir=None, silent=False):
-	asset = PORTABLE_ASSET if portable_dir is not None else _installer_asset()
-	if asset is None:
+	assets = (PORTABLE_ASSET,) if portable_dir is not None else _installer_assets()
+	if not assets:
 		QDesktopServices.openUrl(QUrl(links.RELEASES))
 		return
 
-	path = os.path.join(tempfile.gettempdir(), asset)
-	if os.path.exists(path):
-		os.remove(path)
-	url = DOWNLOAD_URL % (links.GITHUB_REPO, latest, asset)
+	paths = [os.path.join(tempfile.gettempdir(), asset) for asset in assets]
+	for stale in paths:
+		if os.path.exists(stale):
+			os.remove(stale)
+	downloaded = []
 	error = []
 
 	task = None
 
 	def download_update():
-		try:
-			net.download(url, path, task)
-		except (URLError, HTTPError, OSError) as e:
-			error.append(e)
+		for asset, candidate in zip(assets, paths):
+			url = DOWNLOAD_URL % (links.GITHUB_REPO, latest, asset)
+			try:
+				net.download(url, candidate, task)
+			except HTTPError as e:
+				# Only a missing asset moves on; a fallback must not hide
+				# an outage or a server error.
+				if e.code != HTTP_NOT_FOUND or candidate == paths[-1]:
+					error.append(e)
+					return
+				continue
+			except (URLError, OSError) as e:
+				error.append(e)
+				return
+			downloaded.append(candidate)
+			return
 
-	task = Task('Downloading ' + asset, fn=download_update)
+	task = Task('Downloading ' + assets[0], fn=download_update)
 	submit_task(task)
 	if error:
 		show_alert(DOWNLOAD_ERROR % error[0])
 		QDesktopServices.openUrl(QUrl(links.RELEASES))
 		return
-	if not os.path.exists(path):
+	if not downloaded or not os.path.exists(downloaded[0]):
 		return
+	path = downloaded[0]
 
 	if portable_dir is not None:
 		try:

@@ -3,8 +3,10 @@
 fman++ ships two Mac disk images on the same GitHub Release as the Windows build:
 `fman-arm64.dmg` for Apple Silicon and `fman-x86_64.dmg` for Intel Macs. The
 update check picks the one that matches the Mac it runs on (an Intel build under
-Rosetta is offered the arm64 image). The Mac build uses the Windows release's
-version label and does not bump it.
+Rosetta is offered the arm64 image). When a release has no arm64 image, as one
+built on an Intel Mac with `tools/release_mac.sh`, an Apple Silicon Mac updates to
+`fman-x86_64.dmg` and runs it under Rosetta; only a missing image (404) falls back.
+The Mac build uses the Windows release's version label and does not bump it.
 
 There are two ways to build: GitHub Actions (both architectures, recommended) or
 a local build on one Mac (that Mac's architecture only).

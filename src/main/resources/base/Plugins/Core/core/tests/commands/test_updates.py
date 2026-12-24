@@ -5,7 +5,7 @@ from core.updates import UpdateStatus
 from fman import NO, YES, links
 from unittest import TestCase
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 
 class CheckForUpdatesTest(TestCase):
@@ -213,6 +213,37 @@ class CheckForUpdatesTest(TestCase):
 		path = self.patches['net.download'].call_args.args[1]
 		self.assertEqual('fman-x86_64.dmg', os.path.basename(path))
 
+	def test_apple_silicon_falls_back_to_intel_image_when_arm64_is_missing(self):
+		with patch('core.commands.updates.mac_architecture', return_value='arm64'):
+			self._download_update('Mac', self._missing_arm64_download)
+		urls = [call.args[0] for call in self.patches['net.download'].call_args_list]
+		self.assertEqual(['fman-arm64.dmg', 'fman-x86_64.dmg'], [
+			url.rsplit('/', 1)[1] for url in urls
+		])
+		path = self.patches['Popen'].call_args.args[0][1]
+		self.assertEqual('fman-x86_64.dmg', os.path.basename(path))
+		self.assertEqual(1, self.patches['show_alert'].call_count)
+
+	def test_apple_silicon_offline_does_not_try_intel_image(self):
+		with patch('core.commands.updates.mac_architecture', return_value='arm64'):
+			self._download_update('Mac', self._fail_download)
+		self.assertEqual(1, self.patches['net.download'].call_count)
+		self.assertIn(
+			'Could not download the update',
+			self.patches['show_alert'].call_args.args[0]
+		)
+		self.patches['Popen'].assert_not_called()
+
+	def test_intel_mac_missing_image_reports_error(self):
+		with patch('core.commands.updates.mac_architecture', return_value='x86_64'):
+			self._download_update('Mac', self._not_found_download)
+		self.assertEqual(1, self.patches['net.download'].call_count)
+		self.assertIn(
+			'Could not download the update',
+			self.patches['show_alert'].call_args.args[0]
+		)
+		self.patches['Popen'].assert_not_called()
+
 	def test_installer_not_started_keeps_fman_running(self):
 		self.patches['auto_update.start_installer'].return_value = False
 		self._download_update('Windows', self._write_download)
@@ -254,6 +285,16 @@ class CheckForUpdatesTest(TestCase):
 	@staticmethod
 	def _fail_download(*_args):
 		raise URLError('offline')
+
+	@staticmethod
+	def _not_found_download(url, _path, _task):
+		raise HTTPError(url, 404, 'Not Found', {}, None)
+
+	@classmethod
+	def _missing_arm64_download(cls, url, path, task):
+		if url.endswith('fman-arm64.dmg'):
+			cls._not_found_download(url, path, task)
+		cls._write_download(url, path, task)
 
 	def test_manual_no_does_not_open_page(self):
 		self.patches['show_alert'].return_value = NO
