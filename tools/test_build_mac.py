@@ -111,7 +111,7 @@ def check_bash_scripts():
         release_tool.mkdir()
         fake_bin = Path(temporary) / "bin"
         fake_bin.mkdir()
-        for name in ("sign_mac.sh", "build_mac.sh"):
+        for name in ("sign_mac.sh", "build_mac.sh", "release_tool_dir.sh"):
             shutil.copy2(ROOT / "tools" / name, tools / name)
         record_args = Path(temporary) / "uv-args"
         uv = fake_bin / "uv"

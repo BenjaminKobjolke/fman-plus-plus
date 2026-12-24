@@ -64,12 +64,29 @@ run stops before uploading: an unsigned image would only show "damaged" to users
    `fman-arm64.dmg`, an x86_64 Python `fman-x86_64.dmg`.
 
 3. Install and authenticate the GitHub CLI with `gh auth login`.
-4. Check out [release-tool](https://github.com/BenjaminKobjolke/release-tool) and run `uv sync`. By default the scripts expect it at `$HOME/GIT/BenjaminKobjolke/release-tool`; set `RELEASE_TOOL_DIR` if it is elsewhere.
+4. Check out [release-tool](https://github.com/BenjaminKobjolke/release-tool) and run `uv sync`. The scripts look for it at `$HOME/GIT/BenjaminKobjolke/release-tool`, then next to the fman checkout (`../release-tool`); set `RELEASE_TOOL_DIR` if it is elsewhere.
 5. Follow release-tool's [Mac signing setup](https://github.com/BenjaminKobjolke/release-tool/blob/main/docs/MAC_PACKAGE_COMMAND.md): install the Developer ID Application certificate, store the notarization credentials with `xcrun notarytool store-credentials cmdai`, and configure `mac_signing.ini` with `app_identity` and `keychain_profile`. fman does not need a Developer ID Installer certificate. The signing command is release-tool's `mac-sign` (#11517); fman passes its app entitlements to that command.
 
 Install mpv with `brew install mpv` to enable video previews.
 
-### Build and publish
+### Build and publish in one command
+
+After the Windows release is pushed, run this from the fman checkout on the Mac,
+on `main` with no uncommitted changes:
+
+```sh
+./tools/release_mac.sh
+```
+
+It pulls, checks out the newest release tag, and unlocks the login keychain if it
+is locked. Over SSH the keychain stays locked even while it is open on the
+desktop, and notarization then cannot read its profile, so the script asks for
+the password in the terminal. It then runs `tools/build_mac.sh` and
+`tools/github_release_mac.sh`, and returns to the branch it started on, also when
+a step fails. Pass a version, such as `./tools/release_mac.sh 1.10.0`, to attach
+the build to an older release instead of the newest one.
+
+### Build and publish step by step
 
 1. Complete and push the Windows release first. Its tag is the plain version, such as `1.8.0`. The release tooling bumps the patch automatically and rolls over after 10: `1.8.10` is followed by `1.9.0`.
 2. In the fman checkout on the Mac, fetch and check out that tag:

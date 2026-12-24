@@ -15,12 +15,11 @@ if [[ ! -e "$1" ]]; then
 fi
 
 file_path=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
-release_tool_dir=${RELEASE_TOOL_DIR:-$HOME/GIT/BenjaminKobjolke/release-tool}
-if [[ ! -d "$release_tool_dir" ]]; then
-    echo "ERROR: release-tool checkout not found at '$release_tool_dir'; set RELEASE_TOOL_DIR" >&2
-    exit 1
-fi
+tools_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=release_tool_dir.sh
+source "$tools_dir/release_tool_dir.sh"
+find_release_tool_dir "$tools_dir/.."
 
-cd "$release_tool_dir"
+cd "$RELEASE_TOOL_DIR"
 uv run python -m release_tool mac-sign "$file_path" "${@:2}"
 echo "Signed: $file_path"

@@ -186,6 +186,9 @@ After touching `src/build/python/build_impl/mac.py`, `tools/sign_mac.sh`,
 `tools/build_mac.sh` or `tools/github_release_mac.sh`, run
 `uv run python tools/test_build_mac.py`.
 
+After touching `tools/release_mac.sh` or `tools/release_tool_dir.sh`, run
+`uv run python tools/test_release_mac.py` and `uv run python tools/test_build_mac.py`.
+
 The script asks a running fman to close via the registered window message
 `fman.CloseForBuild`; fman (`src/main/python/fman/impl/build_shutdown.py`)
 answers with an Esc-cancelable countdown. After touching that module, run

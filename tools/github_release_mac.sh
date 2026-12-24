@@ -40,11 +40,9 @@ if ! git -C "$ROOT_DIR" ls-remote --exit-code --tags origin "refs/tags/$LABEL" >
 	exit 1
 fi
 
-RELEASE_TOOL_DIR=${RELEASE_TOOL_DIR:-$HOME/GIT/BenjaminKobjolke/release-tool}
-if [[ ! -d "$RELEASE_TOOL_DIR" ]]; then
-	echo "ERROR: release-tool checkout not found at '$RELEASE_TOOL_DIR'; set RELEASE_TOOL_DIR" >&2
-	exit 1
-fi
+# shellcheck source=release_tool_dir.sh
+source "$ROOT_DIR/tools/release_tool_dir.sh"
+find_release_tool_dir "$ROOT_DIR"
 NOTES_PATH=$(cd "$(dirname "$NOTES")" && pwd)/$(basename "$NOTES")
 cd "$RELEASE_TOOL_DIR"
 # The title mirrors title_format in release_create.ini; keep the two in sync.
