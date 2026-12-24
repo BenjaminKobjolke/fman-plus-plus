@@ -27,12 +27,44 @@ class ReadRegistryEnvironmentTest(TestCase):
 			values = windows_environment._read_registry_environment()
 
 		self.assertEqual({
-			'PATH': r'C:\Windows\UserBin',
+			'PATH': r'C:\Windows;C:\Windows\UserBin',
 			'SystemRoot': r'C:\Windows',
 			'MachineOnly': 'machine',
 			'LiteralPercent': '%MachineOnly%',
 			'UserOnly': r'process\user',
 		}, values)
+
+	def test_user_value_replaces_machine_value_except_for_path(self):
+		registry = _Registry({
+			windows_environment._MACHINE_ENVIRONMENT_KEY: [
+				('Path', r'%SystemRoot%\system32;', 2),
+				('SystemRoot', r'C:\Windows', 1),
+				('TEMP', r'C:\Windows\TEMP', 1),
+			],
+			windows_environment._USER_ENVIRONMENT_KEY: [
+				('Path', r'C:\UserBin', 1),
+				('TEMP', r'C:\Users\me\Temp', 1),
+			],
+		})
+
+		with patch.object(windows_environment, 'winreg', registry):
+			values = windows_environment._read_registry_environment()
+
+		self.assertEqual(r'C:\Windows\system32;C:\UserBin', values['Path'])
+		self.assertEqual(r'C:\Users\me\Temp', values['TEMP'])
+
+	def test_machine_user_name_is_not_taken_from_the_registry(self):
+		registry = _Registry({
+			windows_environment._MACHINE_ENVIRONMENT_KEY: [
+				('USERNAME', 'SYSTEM', 1),
+			],
+			windows_environment._USER_ENVIRONMENT_KEY: [],
+		})
+
+		with patch.object(windows_environment, 'winreg', registry):
+			values = windows_environment._read_registry_environment()
+
+		self.assertNotIn('USERNAME', values)
 
 	def test_refresh_removes_deleted_registry_names_but_preserves_process_values(self):
 		with patch.dict(os.environ, {
