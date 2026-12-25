@@ -8,6 +8,7 @@ is only rewritten or removed by the session it names.
 
 import json
 from pathlib import Path
+from typing import TypeGuard
 
 from atomic_files import write_json_atomic
 import re
@@ -18,10 +19,25 @@ CURRENT_FILE = 'current.json'
 _SESSION_ID = re.compile('[0-9a-f]{32}')
 
 
+class MissingSessionMetadata(RuntimeError):
+	"""The metadata path for a validated session id was missing."""
+
+	def __init__(self, session_id: str) -> None:
+		self.session_id = session_id
+		super().__init__('No fman UI session %s; it was closed or reaped.' % session_id)
+
+
+def is_session_id(session_id: object) -> TypeGuard[str]:
+	return (isinstance(session_id, str)
+		and _SESSION_ID.fullmatch(session_id) is not None)
+
+
 def select_session(root: Path, session_id: str | None, now: float) -> dict:
 	if session_id is not None:
 		return _read_named(root, session_id)
 	current = json.loads((root / CURRENT_FILE).read_text(encoding='utf-8'))
+	if not isinstance(current, dict):
+		raise ValueError('Invalid fman UI current session metadata.')
 	current_id = current.get('session_id')
 	others = [live for live in _live_ids(root, now) if live != current_id]
 	if others:
@@ -43,15 +59,16 @@ def clear_current(current_path: Path, session: dict) -> None:
 
 
 def _read_named(root: Path, session_id: str) -> dict:
-	if not _SESSION_ID.fullmatch(session_id):
+	if not is_session_id(session_id):
 		raise RuntimeError('Invalid session id %r.' % session_id)
 	try:
 		text = (root / session_id / SESSION_FILE).read_text(encoding='utf-8')
 	except FileNotFoundError:
-		raise RuntimeError(
-			'No fman UI session %s; it was closed or reaped.' % session_id) \
-			from None
-	return json.loads(text)
+		raise MissingSessionMetadata(session_id) from None
+	session = json.loads(text)
+	if not isinstance(session, dict):
+		raise ValueError('Invalid fman UI session metadata.')
+	return session
 
 
 def _live_ids(root: Path, now: float) -> list[str]:
@@ -72,4 +89,5 @@ def _names_session(current_path: Path, session: dict) -> bool:
 		current = json.loads(Path(current_path).read_text(encoding='utf-8'))
 	except (OSError, ValueError):
 		return False
-	return current.get('session_id') == session.get('session_id')
+	return (isinstance(current, dict)
+		and current.get('session_id') == session.get('session_id'))

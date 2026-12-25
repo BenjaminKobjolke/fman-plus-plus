@@ -14,6 +14,7 @@ import uuid
 
 from build_info import describe_build
 from atomic_files import write_json_atomic
+from close_command import close_command
 from frozen_launch import launch_command, launch_kind_fields
 from global_hotkey_check import run_global_hotkey_command
 from global_hotkey_models import Outcome
@@ -236,18 +237,16 @@ def _settle(milliseconds):
 		time.sleep(milliseconds / 1000)
 
 
-def _close(session):
-	if 'start_time' not in session and session.get('pid') is not None:
-		if sys.platform == 'darwin':
+def _close(session: dict) -> int:
+	if 'start_time' not in session and (pid := session.get('pid')) is not None:
+		if sys.platform != 'darwin':
+			_kill_tree(pid)
+		elif psutil.pid_exists(pid):
 			# An old PID alone may now belong to an unrelated process.
-			if psutil.pid_exists(session['pid']):
-				raise ValueError(
-					'Cannot establish process ownership for this session.')
-		else:
-			_kill_tree(session['pid'])
-	removed_entries = close_session(Path(session['profile']).parent)
+			raise ValueError('Cannot establish process ownership for this session.')
+	removed_entries = close_session(Path(session['profile']).parent, session)
 	_clear_current(session)
-	return {'ok': True, 'recycle_bin_entries_removed': removed_entries}
+	return removed_entries
 
 
 def _run(args):
@@ -258,9 +257,11 @@ def _run(args):
 	if args.action == 'record-command-error-demo':
 		return recording_launch.run_recording(args, _launch_recording,
 			_close_recording_session, _api, _launched_fman_identity)
-	session = _read_current(getattr(args, 'session', None))
 	if args.action == 'close':
-		return _close(session)
+		closed = close_command(_root(), getattr(args, 'session', None), _close)
+		return {'ok': True, 'recycle_bin_entries_removed': closed.removed_entries,
+			**({'message': closed.message} if closed.message else {})}
+	session = _read_current(getattr(args, 'session', None))
 	if args.action == 'restart':
 		start_fman = functools.partial(_start_fman, open_launch_folders=False) \
 			if getattr(args, 'restore_panes', False) else _start_fman

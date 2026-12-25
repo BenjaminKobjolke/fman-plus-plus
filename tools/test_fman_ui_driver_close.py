@@ -10,6 +10,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
+import close_command
 import fman_ui
 import launch_setup
 import session_reaper
@@ -68,12 +69,12 @@ class FmanUiCloseTest(TestCase):
 			current_path = Path(temp) / 'current.json'
 			current_path.write_text('{}', encoding='utf-8')
 			session = {'profile': str(profile), 'pid': 123, 'start_time': 1}
-			with patch.object(fman_ui, '_read_current', return_value=session), \
+			with patch.object(close_command, 'select_session', return_value=session), \
 				patch.object(fman_ui, '_current_path', return_value=current_path), \
 				patch.object(fman_ui, '_kill_tree'), \
 				patch.object(fman_ui, 'close_session', return_value=2) as close_session:
 				result = fman_ui._run(SimpleNamespace(action='close'))
-			close_session.assert_called_once_with(session_root)
+			close_session.assert_called_once_with(session_root, session)
 		self.assertEqual(
 			{'ok': True, 'recycle_bin_entries_removed': 2}, result)
 		self.assertFalse(session_root.exists())
@@ -90,7 +91,7 @@ class FmanUiCloseTest(TestCase):
 			current_path = Path(temp) / 'current.json'
 			current_path.write_text('{}', encoding='utf-8')
 			session = {'profile': str(profile), 'pid': 123, 'start_time': 1}
-			with patch.object(fman_ui, '_read_current', return_value=session), \
+			with patch.object(close_command, 'select_session', return_value=session), \
 				patch.object(fman_ui, '_current_path', return_value=current_path), \
 				patch.object(fman_ui, '_kill_tree'), \
 				patch.object(fman_ui, 'close_session',
@@ -119,7 +120,7 @@ class FmanUiCloseTest(TestCase):
 				patch.object(fman_ui, '_kill_tree'), \
 				patch.object(fman_ui, 'close_session', return_value=0) as close:
 				self.assertEqual(0, fman_ui.main(['close', '--session', own_id]))
-			close.assert_called_once_with(root / own_id)
+			close.assert_called_once_with(root / own_id, session)
 			self.assertEqual(other, current.read_text(encoding='utf-8'))
 
 	def test_close_old_format_session_kills_its_process_tree(self):
@@ -129,12 +130,13 @@ class FmanUiCloseTest(TestCase):
 			current_path = Path(temp) / 'current.json'
 			current_path.write_text('{}', encoding='utf-8')
 			session = {'profile': str(Path(temp) / 'session' / 'profile'), 'pid': 123}
-			with patch.object(fman_ui, '_read_current', return_value=session), \
+			with patch.object(close_command, 'select_session', return_value=session), \
 				patch.object(fman_ui, '_current_path', return_value=current_path), \
 				patch.object(fman_ui, '_kill_tree') as kill_tree, \
 				patch.object(fman_ui, 'close_session') as close_session:
 				fman_ui._run(SimpleNamespace(action='close'))
-			close_session.assert_called_once_with(Path(session['profile']).parent)
+			close_session.assert_called_once_with(
+				Path(session['profile']).parent, session)
 			kill_tree.assert_called_once_with(123)
 			self.assertFalse(current_path.exists())
 
@@ -144,7 +146,8 @@ class FmanUiCloseTest(TestCase):
 			profile.mkdir(parents=True)
 			session = {'profile': str(profile), 'pid': 123}
 			with patch.object(fman_ui.sys, 'platform', 'darwin'), \
-					patch.object(fman_ui, '_read_current', return_value=session), \
+					patch.object(close_command, 'select_session',
+						return_value=session), \
 					patch.object(fman_ui.psutil, 'pid_exists', return_value=True), \
 					patch.object(fman_ui, '_kill_tree') as kill_tree, \
 					patch.object(fman_ui, 'close_session') as close:
@@ -160,14 +163,15 @@ class FmanUiCloseTest(TestCase):
 			current = Path(temp) / 'current.json'
 			session = {'profile': str(root / 'profile'), 'pid': 123}
 			with patch.object(fman_ui.sys, 'platform', 'darwin'), \
-					patch.object(fman_ui, '_read_current', return_value=session), \
+					patch.object(close_command, 'select_session',
+						return_value=session), \
 					patch.object(fman_ui, '_current_path', return_value=current), \
 					patch.object(fman_ui.psutil, 'pid_exists', return_value=False), \
 					patch.object(fman_ui, '_kill_tree') as kill_tree, \
 					patch.object(fman_ui, 'close_session', return_value=0) as close:
 				self.assertTrue(fman_ui._run(SimpleNamespace(action='close'))['ok'])
 			kill_tree.assert_not_called()
-			close.assert_called_once_with(root)
+			close.assert_called_once_with(root, session)
 
 	def test_kill_tree_uses_taskkill_on_windows(self):
 		with patch.object(fman_ui.os, 'name', 'nt'), \

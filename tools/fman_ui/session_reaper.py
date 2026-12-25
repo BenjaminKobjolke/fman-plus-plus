@@ -28,6 +28,15 @@ VIRTUAL_MTP_START = VIRTUAL_MTP_ROOT / 'start.bat'
 VIRTUAL_MTP_STOP = VIRTUAL_MTP_ROOT / 'stop.bat'
 
 
+def session_folder_missing(session_root: Path) -> bool:
+	"""Check absence without treating an inaccessible root as missing."""
+	try:
+		session_root.lstat()
+	except FileNotFoundError:
+		return True
+	return False
+
+
 def remove_session_folder(session_root: Path) -> None:
 	def on_remove_error(function, path, error):
 		if function not in (os.unlink, os.rmdir) or not isinstance(
@@ -37,7 +46,11 @@ def remove_session_folder(session_root: Path) -> None:
 		os.chmod(path, mode, follow_symlinks=False)
 		function(path)
 
-	shutil.rmtree(session_root, onexc=on_remove_error)
+	try:
+		shutil.rmtree(session_root, onexc=on_remove_error)
+	except FileNotFoundError:
+		if not session_folder_missing(session_root):
+			raise
 
 
 def _run_virtual_mtp(command: Path, session_id: str, storage: Path | None = None):
@@ -138,31 +151,44 @@ def _read_session_metadata(session_file):
 			session_file, error)) from error
 
 
-def close_session(session_root):
+def _close_session_resources(session_file: Path, selected: dict | None) -> None:
+	try:
+		session = _read_session_metadata(session_file)
+	except FileNotFoundError:
+		if not session_folder_missing(session_file.parent):
+			raise
+		if selected is None:
+			return
+		session = selected
+	pid = session.get('fman_pid', session.get('pid'))
+	start_time = session.get('fman_start_time', session.get('start_time'))
+	if pid is not None and start_time is not None:
+		try:
+			kill_process(pid, start_time)
+		except Exception as error:
+			session['cleanup_error'] = str(error)
+			write_json_atomic(session_file, session)
+			raise
+	if 'virtual_phone' in session:
+		try:
+			stop_virtual_phone(session['virtual_phone'])
+		except RuntimeError as error:
+			session['virtual_phone_cleanup_error'] = str(error)
+			write_json_atomic(session_file, session)
+			raise
+	try:
+		unmap_session_drive(session)
+	except OSError:
+		pass
+
+
+def close_session(session_root: Path, selected: dict | None = None) -> int:
+	"""Clean up a session; `selected` owns its resources if the root is gone."""
 	session_root = Path(session_root).resolve()
 	session_file = session_root / SESSION_FILE
-	if session_file.exists():
-		session = _read_session_metadata(session_file)
-		pid = session.get('fman_pid', session.get('pid'))
-		start_time = session.get('fman_start_time', session.get('start_time'))
-		if pid is not None and start_time is not None:
-			try:
-				kill_process(pid, start_time)
-			except Exception as error:
-				session['cleanup_error'] = str(error)
-				write_json_atomic(session_file, session)
-				raise
-		if 'virtual_phone' in session:
-			try:
-				stop_virtual_phone(session['virtual_phone'])
-			except RuntimeError as error:
-				session['virtual_phone_cleanup_error'] = str(error)
-				write_json_atomic(session_file, session)
-				raise
-		try:
-			unmap_session_drive(session)
-		except OSError:
-			pass
+	if session_file.exists() or (
+			selected is not None and session_folder_missing(session_root)):
+		_close_session_resources(session_file, selected)
 	try:
 		removed = cleanup_session(session_root)
 	except OSError:
@@ -170,8 +196,11 @@ def close_session(session_root):
 	try:
 		remove_session_folder(session_root)
 	except OSError as error:
-		if session_file.exists():
+		try:
 			session = json.loads(session_file.read_text(encoding='utf-8'))
+		except FileNotFoundError:
+			pass
+		else:
 			session['cleanup_error'] = str(error)
 			write_json_atomic(session_file, session)
 		raise RuntimeError(

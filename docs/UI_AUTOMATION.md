@@ -57,6 +57,18 @@ Recycle Bin entries alone, and the close result reports how many entries it
 removed. On macOS, files moved to the Trash remain there. The `hidden.txt`
 fixture is not hidden on macOS.
 
+Run `close --session <session_id>` with the id from `launch` even when retrying
+cleanup. If the session directory is already gone, `close` exits with code 0
+and confirms cleanup. The count still reflects how many Recycle Bin entries
+this call removed. For example, when it removed zero entries, it returns
+
+```json
+{"ok": true, "recycle_bin_entries_removed": 0, "message": "Session directory already removed; cleanup complete."}
+```
+
+Confirming process shutdown or release of external resources requires the
+session's ownership metadata. This response confirms directory cleanup.
+
 On Windows, opt in to a disposable network share with `launch --network-share`.
 The driver creates a `share` fixture inside the session folder and exposes it
 through the matching loopback admin-share UNC path (for example,

@@ -134,7 +134,7 @@ class FmanUiLaunchTest(SkipFixtureWait, TestCase):
 			session = self._launch(temp, favorites_plugin=True)
 			plugin_dir = Path(session['favorites_plugin_dir'])
 			self.assertTrue(plugin_dir.is_dir())
-			with patch.object(fman_ui, '_read_current', return_value=session), \
+			with patch.object(fman_ui, '_root', return_value=Path(temp) / 'fman-ui'), \
 				patch.object(fman_ui, '_clear_current'), \
 				patch.object(session_reaper, 'cleanup_session', return_value=0):
 				fman_ui._run(SimpleNamespace(action='close'))

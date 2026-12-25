@@ -39,6 +39,7 @@ import test_fman_ui_driver_actions
 import test_fman_ui_listing_check
 import test_fman_ui_session_api
 import test_fman_ui_driver_close
+import test_fman_ui_close_missing
 import test_fman_ui_driver_devices
 import test_fman_ui_readouts
 import test_fman_ui_status_check
@@ -216,6 +217,7 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_session_api.SessionApiTest,
 			test_fman_ui_session_api.ListingCheckDispatchIntegrationTest,
 			test_fman_ui_driver_close.FmanUiCloseTest,
+			test_fman_ui_close_missing.CloseMissingSessionTest,
 			test_fman_ui_driver_devices.FmanUiDeviceTest,
 			test_fman_ui_readouts.FmanUiReadoutTest,
 			test_fman_ui_status_check.StatusCheckTest,
