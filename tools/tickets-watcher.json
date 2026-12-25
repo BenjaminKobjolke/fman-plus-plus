@@ -27,7 +27,7 @@
       "code_quality": "green"
     },
     "tools\\run_tests.bat": {
-      "test": "green"
+      "test": "failed"
     },
     "tools\\run_core_tests.bat": {
       "test": "green"
@@ -183,5 +183,11 @@
     "src/installer/**",
     "src/repo/**",
     "src/sign/**"
-  ]
+  ],
+  "analysis_command_failing_tests": {
+    "tools\\run_tests.bat": [
+      "fman_unittest.impl.frozen_environment_test.FrozenEnvironmentStartupTest.test_demo_startup_cleans_environment_before_plugins_and_player",
+      "fman_unittest.impl.system_context_menu.process_test.HelperSessionTest.test_real_entry_point_shows_a_menu_without_starting_fman"
+    ]
+  }
 }
