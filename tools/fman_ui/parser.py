@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from file_contents import DEFAULT_PREVIEW_BYTES
+from paced_typing_args import ACTION as PACED_TYPING, add_paced_typing_parser
 from window_size import MIN_HEIGHT, MIN_WIDTH
 
 
@@ -221,6 +222,7 @@ def parser():
 	type_text = commands.add_parser('type')
 	type_text.add_argument('text')
 	type_text.add_argument('--settle', type=int, default=500)
+	add_paced_typing_parser(commands.add_parser, _bounded_int_range)
 	click = commands.add_parser('click')
 	choice = click.add_mutually_exclusive_group(required=True)
 	choice.add_argument('--file')
@@ -289,7 +291,7 @@ def parser():
 	for name, command in commands.choices.items():
 		if name not in ('launch', 'installer'):
 			command.add_argument('--session', dest='session',
-				required=name in ('plugin-update-release',
+				required=name in (PACED_TYPING, 'plugin-update-release',
 					'terminal-window-check', 'global-hotkey-check'),
 				help=("session_id from the launch result; required when "
 					"several sessions run"))

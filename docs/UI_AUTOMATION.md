@@ -780,6 +780,146 @@ saved session, so startup shows the update message and its Changelog link.
 recent status messages. Status messages remain in this readout after they fade
 from the status bar.
 
+## Paced typing in large folders
+
+Run `type-paced <text> --target popup|pane --session <id>` to record the full
+displayed model before typing, after each character, and after a final pause.
+Use `--target popup` for an open Quicksearch dialog and `--target pane` for
+the active pane (pane 0) with no dialog open. The command accepts 1–64
+printable characters, `--interval` from 1 to 10,000 ms (default 100), and
+`--settle` from 0 to 10,000 ms (default 1,000). The requested gap total
+(`(characters - 1) × interval`) plus the final wait may be at most 60,000 ms.
+
+Run the following function from the checkout root. Each call creates a fresh
+profile and a disposable fixture with 150,000 text files. Set each evidence
+path to a writable file in an existing folder outside the session. A fresh
+`Name` or `Contents` run without `-Refine` observes the cold search.
+
+```powershell
+function Invoke-PacedFmanDriver {
+  & .\tools\fman_ui.bat @args
+  if ($LASTEXITCODE -ne 0) { throw "fman UI driver failed (exit $LASTEXITCODE): $($args[0])" }
+}
+
+function Test-FmanPacedSearch {
+  param(
+    [Parameter(Mandatory)] [ValidateSet('Name', 'Contents', 'Filter')] [string] $Mode,
+    [Parameter(Mandatory)] [string] $Evidence,
+    [switch] $Refine
+  )
+
+  $session = $null
+  try {
+    $launch = Invoke-PacedFmanDriver launch --large 150000 --large-text | ConvertFrom-Json
+    $session = $launch.session_id
+    if (-not $session) { throw 'Launch returned no session id' }
+    $large = Join-Path $launch.left 'large'
+    $diskCount = (Get-ChildItem -LiteralPath $large -File -ErrorAction Stop | Measure-Object).Count
+    if ($diskCount -ne 150000) { throw "Expected 150000 fixture files, found $diskCount" }
+
+    Invoke-PacedFmanDriver click --file large --double --pane 0 --session $session | Out-Null
+    $listing = Invoke-PacedFmanDriver listing-check --pane 0 --path $large `
+      --count 150000 --wait 120000 --session $session | ConvertFrom-Json
+    if ($listing.ready -ne $true) { throw "Pane is not ready (rows: $($listing.row_count))" }
+    $before = Invoke-PacedFmanDriver files --pane 0 --session $session | ConvertFrom-Json
+    if ($before.files.Count -ne 150000) { throw 'Full baseline list has the wrong count' }
+
+    $target = 'pane'
+    $text = 'file_000'
+    $interval = 100
+    if ($Mode -eq 'Filter') {
+      $interval = 300
+    } else {
+      $target = 'popup'
+      $marker = '@'
+      if ($Mode -eq 'Contents') {
+        $marker = '#'
+        $text = 'needle'
+        $interval = 300
+      }
+      Invoke-PacedFmanDriver keys $marker --session $session | Out-Null
+      $popup = (Invoke-PacedFmanDriver dialog --session $session | ConvertFrom-Json).dialog
+      if ($popup.type -notin @('Quicksearch', 'QuicksearchWindow') -or $popup.value -ne $marker) {
+        throw "Expected the $marker search popup with its initial query"
+      }
+      $popup | Select-Object type, title, value
+    }
+
+    if ($Refine) {
+      $seed = if ($Mode -eq 'Contents') { 'need' } else { 'file_0' }
+      Invoke-PacedFmanDriver type $seed --session $session | Out-Null
+      $start = [System.Diagnostics.Stopwatch]::StartNew()
+      do {
+        if ($target -eq 'popup') {
+          $popup = (Invoke-PacedFmanDriver dialog --session $session | ConvertFrom-Json).dialog
+          $ready = $popup.type -in @('Quicksearch', 'QuicksearchWindow') -and
+            $popup.value -ceq "$marker$seed" -and $popup.items.Count -gt 0
+        } else {
+          $rows = (Invoke-PacedFmanDriver files --pane 0 --session $session | ConvertFrom-Json).files
+          $ready = $rows.Count -gt 0 -and $rows.Count -lt $before.files.Count
+        }
+        if (-not $ready) { Start-Sleep -Milliseconds 250 }
+      } until ($ready -or $start.Elapsed.TotalSeconds -ge 120)
+      if (-not $ready) { throw 'No initial rows for the refinement query' }
+      $text = $text.Substring($seed.Length)
+    }
+
+    Invoke-PacedFmanDriver type-paced $text --target $target --interval $interval `
+      --settle 1000 --session $session > $Evidence
+    $report = Get-Content -LiteralPath $Evidence -Raw -ErrorAction Stop | ConvertFrom-Json
+    $report.letters | Select-Object character, text_sent, actual_gap_ms, late_by_ms,
+      @{Name='observed_query'; Expression={$_.snapshot.query}},
+      @{Name='rows'; Expression={$_.snapshot.count}}
+
+    Invoke-PacedFmanDriver keys Escape --session $session | Out-Null
+    $after = Invoke-PacedFmanDriver files --pane 0 --session $session | ConvertFrom-Json
+    if ($after.files.Count -ne $before.files.Count -or
+        (Compare-Object $before.files $after.files -CaseSensitive -SyncWindow 0 |
+          Select-Object -First 1)) {
+      throw 'Escape did not restore the full pane list in its original order'
+    }
+  } finally {
+    if ($session) { Invoke-PacedFmanDriver close --session $session | Out-Null }
+  }
+}
+
+Test-FmanPacedSearch -Mode Name     -Evidence (Join-Path $env:TEMP 'fman-name-paced.json')
+Test-FmanPacedSearch -Mode Contents -Evidence (Join-Path $env:TEMP 'fman-contents-paced.json')
+Test-FmanPacedSearch -Mode Filter   -Evidence (Join-Path $env:TEMP 'fman-filter-paced.json')
+Test-FmanPacedSearch -Mode Contents -Refine -Evidence (Join-Path $env:TEMP 'fman-refine-paced.json')
+```
+
+With `-Refine`, the function first types a prefix and waits to see nonempty
+results. The timed portion then appends the remaining characters. This lets
+you observe what happens to existing rows while the query changes. The
+`needle` marker occurs in 15 fixture files. After Escape, the function compares
+the pane file URLs against the original pre-search list in displayed order.
+
+The evidence JSON identifies the session, target, `interval_ms`, `settle_ms`,
+and `elapsed_ms`. `baseline`, `letters[].snapshot`, and `final_observation`
+contain the full ordered `items` for a popup or `files` for a pane, with a
+`count` taken from the list. Popup samples include the actual `query`, `title`,
+`footer`, and `current_index`. Read `text_sent` as the cumulative input for
+the current run. To inspect the exact lists and compare them, load the chosen
+JSON file and read `$report.baseline`, `$report.letters[0].snapshot`, and
+`$report.final_observation`.
+
+All `*_ms` timestamps are monotonic offsets from the end of the baseline
+read, so the baseline starts at a negative offset. Each letter records the
+start and end of its key request, the actual gap from the previous send
+start (null for the first letter), and lateness against its scheduled start.
+Each snapshot brackets the list read with `start_ms` and `end_ms`. The driver
+checks the destination again before sending each character. Full-list reads
+and target checks can stretch the gap beyond the requested interval. The
+next gap starts at the actual send, so the driver never sends a burst to
+catch up. The final observation starts at least the requested wait after
+the last send starts.
+
+Each sample is a point observation of the displayed model, including offscreen
+rows. A delayed final sample or an unchanged list by itself cannot establish
+that a search completed. Use the later validation to confirm the installed
+release and judge how the wait feels during normal use.
+
 ## Timed status visibility checks
 
 `status` reads the current status snapshot immediately. Its `message_id`,

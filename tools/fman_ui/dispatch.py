@@ -11,6 +11,8 @@ from atomic_files import write_json_atomic
 from file_contents import pane_path, resolve_file_url, run_file_contents
 from frame_burst import run_frames
 from guards import guard_drop_sources, guard_input
+from paced_typing import run_paced_typing
+from paced_typing_args import ACTION as PACED_TYPING, PacedTypingOptions
 from read_check import run_read_check
 from session_reaper import SESSION_FILE
 from session_reaper import fman_process_identity
@@ -258,6 +260,8 @@ _HANDLERS = {
 		'/v1/keys', {'key_up': call.args.modifier}),
 	'type': lambda call: call.post_and_settle(
 		'/v1/keys', {'text': call.args.text}),
+	PACED_TYPING: lambda call: run_paced_typing(
+		PacedTypingOptions.from_args(call.args), call.session, call.api).to_dict(),
 	'click': _click,
 	'drag': _drag,
 	'drop': _drop,

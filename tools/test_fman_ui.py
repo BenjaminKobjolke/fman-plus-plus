@@ -42,6 +42,8 @@ import test_fman_ui_driver_close
 import test_fman_ui_driver_devices
 import test_fman_ui_readouts
 import test_fman_ui_status_check
+import test_fman_ui_paced_typing
+import test_fman_ui_paced_typing_integration
 import test_fman_ui_session_select
 import test_fman_ui_test_editor
 import test_fman_ui_frames
@@ -217,6 +219,8 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_driver_devices.FmanUiDeviceTest,
 			test_fman_ui_readouts.FmanUiReadoutTest,
 			test_fman_ui_status_check.StatusCheckTest,
+			test_fman_ui_paced_typing.PacedTypingTest,
+			test_fman_ui_paced_typing_integration.PacedTypingIntegrationTest,
 			test_fman_ui_recycle_cleanup.RecycleCleanupTest,
 			test_fman_ui_session_reaper.SessionReaperTest,
 			test_fman_ui_session_staleness.SessionStalenessTest,

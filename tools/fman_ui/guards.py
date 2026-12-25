@@ -8,10 +8,11 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from fixtures import VIRTUAL_PHONE_DEVICE_NAME, VIRTUAL_PHONE_MTP_ROOT
+from paced_typing_args import ACTION as PACED_TYPING
 
 FENCED_ACTIONS = frozenset((
 	'keys', 'key-down', 'key-up', 'type', 'click', 'drag', 'drop',
-	'drag-file', 'command',
+	'drag-file', 'command', PACED_TYPING,
 	'read-check', 'clipboard-check', 'terminal-window-check',
 ))
 PROGRESS_DIALOG_TYPE = 'QProgressDialog'
