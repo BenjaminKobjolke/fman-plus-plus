@@ -805,7 +805,8 @@ function Test-FmanPacedSearch {
   param(
     [Parameter(Mandatory)] [ValidateSet('Name', 'Contents', 'Filter')] [string] $Mode,
     [Parameter(Mandatory)] [string] $Evidence,
-    [switch] $Refine
+    [switch] $Refine,
+    [ValidateSet('0000.txt', '00000.txt')] [string] $NameSuffix = '0000.txt'
   )
 
   $session = $null
@@ -847,7 +848,7 @@ function Test-FmanPacedSearch {
 
     if ($Refine) {
       $seed = if ($Mode -eq 'Contents') { 'need' } else { 'file_0' }
-      Invoke-PacedFmanDriver type $seed --session $session | Out-Null
+      Invoke-PacedFmanDriver type $seed --settle 1000 --session $session | Out-Null
       $start = [System.Diagnostics.Stopwatch]::StartNew()
       do {
         if ($target -eq 'popup') {
@@ -861,7 +862,12 @@ function Test-FmanPacedSearch {
         if (-not $ready) { Start-Sleep -Milliseconds 250 }
       } until ($ready -or $start.Elapsed.TotalSeconds -ge 120)
       if (-not $ready) { throw 'No initial rows for the refinement query' }
-      $text = $text.Substring($seed.Length)
+      if ($Mode -eq 'Name') {
+        $text = $NameSuffix
+        $interval = 300
+      } else {
+        $text = $text.Substring($seed.Length)
+      }
     }
 
     Invoke-PacedFmanDriver type-paced $text --target $target --interval $interval `
@@ -887,6 +893,9 @@ Test-FmanPacedSearch -Mode Name     -Evidence (Join-Path $env:TEMP 'fman-name-pa
 Test-FmanPacedSearch -Mode Contents -Evidence (Join-Path $env:TEMP 'fman-contents-paced.json')
 Test-FmanPacedSearch -Mode Filter   -Evidence (Join-Path $env:TEMP 'fman-filter-paced.json')
 Test-FmanPacedSearch -Mode Contents -Refine -Evidence (Join-Path $env:TEMP 'fman-refine-paced.json')
+Test-FmanPacedSearch -Mode Name -Refine -Evidence (Join-Path $env:TEMP 'fman-name-match.json')
+Test-FmanPacedSearch -Mode Name -Refine -NameSuffix '00000.txt' `
+  -Evidence (Join-Path $env:TEMP 'fman-name-no-match.json')
 ```
 
 With `-Refine`, the function first types a prefix and waits to see nonempty
@@ -894,6 +903,17 @@ results. The timed portion then appends the remaining characters. This lets
 you observe what happens to existing rows while the query changes. The
 `needle` marker occurs in 15 fixture files. After Escape, the function compares
 the pane file URLs against the original pre-search list in displayed order.
+
+With typing delay enabled, both `Name -Refine` runs start from a nonempty
+`@file_0` list and request 300 ms between characters. Compare the ordered
+rows with the baseline while the actual gaps stay below 500 ms. A measured
+gap of 500 ms or more is a quiet period and can let the list update. After
+the final pause, check the full query and its results. Appending `0000.txt`
+produces `@file_00000.txt` and should show `file_00000.txt` among the matches.
+The original validation appended `00000.txt`, which adds an extra zero and
+produces `@file_000000.txt`. That run should settle to an empty list. When
+typing delay is set to zero, results can update between keystrokes as they
+arrive.
 
 The evidence JSON identifies the session, target, `interval_ms`, `settle_ms`,
 and `elapsed_ms`. `baseline`, `letters[].snapshot`, and `final_observation`

@@ -538,13 +538,13 @@ def show_file_open_dialog(caption, dir_path, filter_text=''):
 def show_quicksearch(
 	get_items, get_tab_completion=None, query='', item=0, alt_accept=False,
 	set_refresh=None, title='', exit_keys=None, query_exit=None, select_from=0,
-	get_progress=None
+	get_progress=None, *, hold_results_while_typing: bool = False
 ):
 	return _get_ui().show_quicksearch(
 		get_items, get_tab_completion, query, item, alt_accept,
 		set_refresh=set_refresh, title=title, exit_keys=exit_keys,
 		query_exit=query_exit, select_from=select_from,
-		get_progress=get_progress
+		get_progress=get_progress, hold_results_while_typing=hold_results_while_typing
 	)
 
 def show_quicksearch_window(

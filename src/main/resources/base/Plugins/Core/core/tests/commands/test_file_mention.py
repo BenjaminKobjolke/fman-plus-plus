@@ -1,9 +1,18 @@
+from collections.abc import Callable
 from core.commands.file_mention import FileMention, suggest_mentions
 from core.file_mention_index import IndexEntry, MAX_ENTRIES
+from core.mention_search import MentionHit, rank_mentions
 from core.tests.commands import FakePane, FakeSearch
-from fman import QuicksearchExit
+from fman import QuicksearchExit, show_quicksearch
+from fman.impl.quicksearch import Quicksearch
+from fman.impl.theme import Theme
+from fman.impl.widgets import MainWindow
 from fman.url import as_url
 from os.path import abspath, join
+from pathlib import Path
+from PyQt5.QtCore import Qt
+from PyQt5.QtTest import QTest
+from PyQt5.QtWidgets import QApplication, QWidget
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -165,31 +174,89 @@ class FileMentionCommandTest(TestCase):
 		self.assertEqual('@md', show.call_args.kwargs['query'])
 		self.assertEqual(3, show.call_args.kwargs['select_from'])
 	def test_typing_delay_is_read_on_each_open(self):
-		for delay_ms, seconds in ((400, 0.4), (0, 0)):
-			_, make_search = self._get_items(FakeSearch(), delay_ms)
-			self.assertEqual(
-				seconds, make_search.call_args.kwargs['delay_seconds']
-			)
+		for settings, seconds in (({}, 0.15), ({'typing_delay_ms': 400}, 0.4),
+		                          ({'typing_delay_ms': 0}, 0)):
+			with self.subTest(settings=settings):
+				shown, make_search, load_settings = self._open_with_search(
+					FakeSearch(), settings=settings
+				)
+				load_settings.assert_called_once()
+				self.assertEqual(
+					seconds, make_search.call_args.kwargs['delay_seconds']
+				)
+				self.assertEqual(
+					seconds > 0, shown.kwargs['hold_results_while_typing']
+				)
 	def test_unfinished_search_without_hits_is_pending(self):
 		search = FakeSearch()
-		get_items, _ = self._get_items(search)
+		get_items = self._get_items(search)
 		self.assertIsNone(get_items('@md'))
 		self.assertEqual(['md'], search.queries)
 	def test_finished_search_without_hits_is_empty(self):
-		get_items, _ = self._get_items(FakeSearch(done=True))
+		get_items = self._get_items(FakeSearch(done=True))
 		self.assertEqual([], get_items('@md'))
 	def test_hits_show_before_the_search_ends(self):
 		hit = (_entry('CLAUDE.md'), 'CLAUDE.md', [])
-		get_items, _ = self._get_items(FakeSearch([hit]))
+		get_items = self._get_items(FakeSearch([hit]))
 		self.assertEqual(['CLAUDE.md'], [i.title for i in get_items('@md')])
-	def _get_items(self, search, delay_ms=150):
+	def test_dialog_holds_provider_results_and_uses_the_current_query(self):
+		app = QApplication.instance() or QApplication([])
+		for suffix in ('0000.txt', '00000.txt'):
+			with self.subTest(suffix=suffix):
+				search = _ControlledMentionSearch()
+				pane = _Pane(as_url(_ROOT))
+				matching = suffix == '0000.txt'
+				window = _MentionWindow(app, lambda dialog: self._check_dialog(
+					dialog, search, suffix, matching
+				))
+				self.addCleanup(window.close)
+				with patch('fman.impl.quicksearch.OLD_ROWS_MS', 60_000):
+					self._open_with_search(search, window=window, pane=pane)
+				if matching:
+					self.assertEqual(as_url(join(_ROOT, 'file_00000.txt')), pane.cursor)
+				else:
+					self.assertEqual([], pane.set_path_calls)
+	def _check_dialog(self, dialog, search, suffix, matching):
+		dialog._query.setText('@file_0')
+		search.complete()
+		model = dialog._items.model()
+		self.assertEqual(2, model.rowCount())
+		QTest.keyClicks(dialog._query, suffix)
+		self.assertEqual('file_0' + suffix, search.queries[-1])
+		self.assertEqual(2, model.rowCount())
+		if matching:
+			QTest.keyClick(dialog._query, Qt.Key_Return)
+			self.assertTrue(dialog.isVisible())
+			self.assertIsNone(dialog.get_result())
+			search.complete()
+			self.assertFalse(dialog.isVisible())
+		else:
+			search.complete()
+			self.assertEqual(2, model.rowCount())
+			timer = dialog._typing_hold._timer
+			self.assertTrue(timer.isActive())
+			timer.stop()
+			timer.timeout.emit()
+			self.assertEqual(0, model.rowCount())
+			QTest.keyClick(dialog._query, Qt.Key_Return)
+			self.assertEqual(('@file_0' + suffix, None), dialog.get_result())
+	def _get_items(self, search):
+		shown, _, _ = self._open_with_search(search)
+		return shown.args[0]
+	def _open_with_search(self, search, *, settings=None, window=None, pane=None):
 		module = 'core.commands.file_mention.'
-		with patch(module + 'FileMentionIndex', _StubIndex), \
-				patch(module + 'typing_delay_ms', return_value=delay_ms), \
-				patch(module + 'MentionSearch', return_value=search) as make, \
-				patch(module + 'show_quicksearch', return_value=None) as show:
-			FileMention(_Pane(as_url(_ROOT)))()
-		return show.call_args.args[0], make
+		with patch(module + 'FileMentionIndex', _StubIndex), patch(
+			module + 'file_index_db', return_value=None
+		), patch(module + 'normalize_mode', return_value='off'), patch(
+			'fman.impl.typing_delay.load_json', return_value=settings or {}
+		) as load_settings, patch(
+			module + 'MentionSearch', autospec=True, return_value=search
+		) as make, patch('fman._get_ui', return_value=window), patch(
+			module + 'show_quicksearch', return_value=None,
+			side_effect=show_quicksearch if window is not None else None
+		) as show:
+			FileMention(pane or _Pane(as_url(_ROOT)))()
+		return show.call_args, make, load_settings
 	def _run(self, path=None, is_dir=False, result=None):
 		pane = _Pane(as_url(_ROOT))
 		indexes = []
@@ -205,3 +272,48 @@ class FileMentionCommandTest(TestCase):
 				):
 			FileMention(pane)()
 		return pane, indexes[0]
+
+
+class _ControlledMentionSearch(FakeSearch):
+	"""Advance each query to completion under the test's control."""
+
+	def search(self, query: str) -> None:
+		if not self.queries or self.queries[-1] != query:
+			super().search(query)
+			self._hits, self.done = (), False
+
+	def snapshot(self) -> list[MentionHit]:
+		return list(self._hits)
+
+	def set_refresh(self, fn: Callable[[], None]) -> None:
+		self._refresh = fn
+
+	def complete(self) -> None:
+		entries = [_entry('file_00001.txt'), _entry('file_00000.txt')]
+		self._hits = rank_mentions(entries, self.queries[-1])
+		self.done = True
+		self._refresh()
+
+
+class _MentionWindow(QWidget):
+	"""Use the real popup factory with a test-controlled dialog interaction."""
+
+	show_quicksearch = MainWindow.show_quicksearch.__wrapped__
+
+	def __init__(
+		self, app: QApplication, drive_dialog: Callable[[Quicksearch], None]
+	) -> None:
+		super().__init__()
+		self._app = app
+		self._theme = Theme(app, [])
+		self._theme.load(Path(__file__).resolve().parents[3] / 'Theme.css')
+		self._quicksearch_width = None
+		self._drive_dialog = drive_dialog
+		self.resize(1600, 900)
+
+	def exec_dialog(self, dialog: Quicksearch) -> None:
+		dialog.show()
+		try:
+			self._drive_dialog(dialog)
+		finally:
+			dialog.close()

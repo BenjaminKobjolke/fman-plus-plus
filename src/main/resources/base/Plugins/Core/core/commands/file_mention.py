@@ -84,9 +84,8 @@ class FileMention(DirectoryPaneCommand):
 			max_entries=file_index_max_entries()
 		)
 		index.start()
-		search = MentionSearch(
-			index, delay_seconds=typing_delay_ms() / 1000
-		)
+		delay_ms = typing_delay_ms()
+		search = MentionSearch(index, delay_seconds=delay_ms / 1000)
 		def get_items(text):
 			search.search(strip_mention_prefix(text))
 			# Before the snapshot: a scan that ends in between is not empty.
@@ -114,7 +113,8 @@ class FileMention(DirectoryPaneCommand):
 				get_progress=get_progress if mode != 'off' else None,
 				select_from=(
 					len(shown_query) if continue_typing else len(MENTION_PREFIX)
-				)
+				),
+				hold_results_while_typing=delay_ms > 0
 			)
 		finally:
 			search.stop()

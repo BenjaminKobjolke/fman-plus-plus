@@ -869,16 +869,7 @@ class PendingResultsTest(TestCase):
 
 	def test_click_on_an_old_row_accepts_that_row(self):
 		self._type_pending('a')
-		row = self.dialog._items.visualRect(
-			self.dialog._items.model().index(1, 0)
-		)
-		self.dialog._last_click_pos = lambda: QPointF(
-			row.left() + 10, row.center().y()
-		)
-		QTest.mouseClick(
-			self.dialog._items.viewport(), Qt.LeftButton,
-			pos=QPoint(row.left() + 10, row.center().y())
-		)
+		self._click_second_row()
 		self.assertEqual(('a', 'old 1', False), self.dialog.get_result())
 
 	def test_arrow_and_enter_accept_the_picked_old_row(self):
@@ -902,6 +893,165 @@ class PendingResultsTest(TestCase):
 		QTest.keyClicks(dialog._query, 'a')
 		QTest.keyClick(dialog._query, Qt.Key_Tab)
 		self.assertEqual([None], completed)
+
+	def test_typing_hold_keeps_order_and_height_through_result_updates(self):
+		self._open_hold()
+		rows, height = self._shown(), self.dialog.height()
+		self.items = None
+		QTest.keyClicks(self.dialog._query, 'a')
+		self.assertEqual(rows, self._shown())
+		self.assertEqual(height, self.dialog.height())
+		for values in [('partial', 'second'), ('complete',), ()]:
+			with self.subTest(values=values):
+				self._results(*values)
+				self.assertEqual(rows, self._shown())
+				self.assertEqual(height, self.dialog.height())
+		self._expire_hold()
+		self.assertEqual([], self._shown())
+		self.assertLess(self.dialog.height(), height)
+
+	def test_typing_hold_restarts_for_insert_delete_and_replace_only(self):
+		self._open_hold()
+		timer = self.dialog._typing_hold._timer
+		with patch.object(timer, 'start', wraps=timer.start) as start:
+			QTest.keyClicks(self.dialog._query, 'ab')
+			self.assertEqual(2, start.call_count)
+			self._key(Qt.Key_Backspace)
+			self.assertEqual(3, start.call_count)
+			self.dialog._query.selectAll()
+			QTest.keyClicks(self.dialog._query, 'c')
+			self.assertEqual(4, start.call_count)
+			self.dialog._query.setText('c')
+			self.progress = (True, 'Searching')
+			self._results('new')
+			self.assertEqual(4, start.call_count)
+		self.assertEqual('Searching', self.dialog._progress_label.text())
+		self.assertEqual(['old 0', 'old 1', 'old 2'], self._shown())
+		self._expire_hold()
+		self.assertEqual(['new'], self._shown())
+
+	def test_typing_hold_timer_reads_latest_results_without_a_refresh(self):
+		self._patch_timeout(25)
+		self._open_hold()
+		expired = QSignalSpy(self.dialog._typing_hold._timer.timeout)
+		self.items = None
+		QTest.keyClicks(self.dialog._query, 'a')
+		self.items = self._rows('new')
+		self.assertEqual(['old 0', 'old 1', 'old 2'], self._shown())
+		self.assertTrue(expired.wait(1000))
+		self.assertEqual(['new'], self._shown())
+		self.assertFalse(self.dialog._old_rows_timer.isActive())
+
+	def test_typing_hold_displays_first_results_without_waiting(self):
+		self.items = None
+		self._open_hold()
+		QTest.keyClicks(self.dialog._query, 'a')
+		self.assertFalse(self.dialog._typing_hold.active)
+		self._results('first')
+		self.assertEqual(['first'], self._shown())
+
+	def test_typing_hold_expires_once_when_provider_is_still_pending(self):
+		self._open_hold()
+		self._type_pending('a')
+		self.assertFalse(self.dialog._old_rows_timer.isActive())
+		self._expire_hold()
+		self.assertEqual([], self._shown())
+		self._refresh()
+		self.assertFalse(self.dialog._old_rows_timer.isActive())
+		self._results('new')
+		self.assertEqual(['new'], self._shown())
+
+	def test_typing_hold_enter_reads_ready_results_without_a_refresh(self):
+		for values, value in [(('new',), 'new'), ((), None)]:
+			with self.subTest(values=values):
+				self.items = self._rows('old')
+				self._open_hold()
+				self._type_pending('a')
+				self.items = self._rows(*values)
+				self._key(Qt.Key_Return)
+				self.assertEqual(('a', value, False), self.dialog.get_result())
+				self.assertFalse(self.dialog._typing_hold.active)
+
+	def test_typing_hold_shift_enter_waits_when_the_latest_query_is_pending(self):
+		self._open_hold()
+		self._type_pending('a')
+		self._key(Qt.Key_Return, Qt.ShiftModifier)
+		self.assertTrue(self.dialog.isVisible())
+		self.assertFalse(self.dialog._typing_hold.active)
+		self.assertFalse(self.dialog._old_rows_timer.isActive())
+		self._results('new')
+		self.assertEqual(('a', 'new', True), self.dialog.get_result())
+
+	def test_typing_after_enter_cancels_acceptance_of_the_pending_query(self):
+		self._open_hold()
+		self._type_pending('a')
+		self._key(Qt.Key_Return)
+		self._type_pending('b')
+		self._results('new')
+		self.assertTrue(self.dialog.isVisible())
+		self.assertIsNone(self.dialog.get_result())
+		self.assertEqual(['new'], self._shown())
+
+	def test_typing_hold_tab_ignores_outdated_rows_when_results_are_ready(self):
+		completed = []
+		self._open_hold(get_tab_completion=lambda _query, row: completed.append(row))
+		self.items = self._rows('new')
+		QTest.keyClicks(self.dialog._query, 'a')
+		self._key(Qt.Key_Tab)
+		self.assertEqual([None], completed)
+
+	def test_typing_hold_allows_clicking_and_selecting_retained_rows(self):
+		def select_second_row():
+			self._key(Qt.Key_Down)
+			self._refresh()
+			self._key(Qt.Key_Return)
+
+		for pick in (self._click_second_row, select_second_row):
+			with self.subTest(pick=pick.__name__):
+				self.items = self._rows('old 0', 'old 1')
+				self._open_hold()
+				self.items = self._rows('new')
+				QTest.keyClicks(self.dialog._query, 'a')
+				pick()
+				self.assertEqual(('a', 'old 1', False), self.dialog.get_result())
+				self.assertFalse(self.dialog._typing_hold.active)
+
+	def test_typing_hold_stops_on_escape_and_switching(self):
+		for key, result in [(Qt.Key_Escape, None),
+		                    (Qt.Key_F5, QuicksearchExit('a', 'go_to'))]:
+			with self.subTest(key=key):
+				self.items = self._rows('old')
+				self._open_hold(exit_keys={'F5': 'go_to'})
+				self._type_pending('a')
+				self._key(key)
+				self.assertFalse(self.dialog._typing_hold.active)
+				self.assertEqual(result, self.dialog.get_result())
+		self._open_hold(query='unrelated')
+		self.assertEqual([], self._shown())
+		self._results('first')
+		self.assertEqual(['first'], self._shown())
+
+	def _click_second_row(self):
+		row = self.dialog._items.visualRect(
+			self.dialog._items.model().index(1, 0)
+		)
+		self.dialog._last_click_pos = lambda: QPointF(
+			row.left() + 10, row.center().y()
+		)
+		QTest.mouseClick(
+			self.dialog._items.viewport(), Qt.LeftButton,
+			pos=QPoint(row.left() + 10, row.center().y())
+		)
+
+	def _open_hold(self, **kwargs):
+		self.dialog.close()
+		self.dialog = self._open(hold_results_while_typing=True, **kwargs)
+
+	def _expire_hold(self):
+		timer = self.dialog._typing_hold._timer
+		self.assertTrue(timer.isActive())
+		timer.stop()
+		timer.timeout.emit()
 
 	def _patch_timeout(self, milliseconds):
 		patcher = patch(

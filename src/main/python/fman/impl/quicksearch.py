@@ -9,6 +9,7 @@ from fman.impl.quicksearch_more_actions import (
 	MORE_GLYPH, footer_text, is_more_click, more_button_rect,
 )
 from fman.impl.quicksearch_text_sizes import apply_text_sizes
+from fman.impl.quicksearch_typing_hold import QuicksearchTypingHold
 from fman.impl.util.qt import Key_Tab, Key_Down, Key_Up, Key_PageDown, \
 	Key_Home, Key_End, Key_PageUp, Key_Return, Key_Enter, ShiftModifier, \
 	UserRole, AlignRight, AlignVCenter, NoFocus, FramelessWindowHint, \
@@ -33,7 +34,8 @@ class Quicksearch(QDialog):
 	def __init__(
 		self, parent, app, css, get_items, get_tab_completion=None, query='',
 		item=0, alt_accept=False, width_store=None, title='', exit_keys=None,
-		query_exit=None, select_from=0, get_progress=None
+		query_exit=None, select_from=0, get_progress=None, *,
+		hold_results_while_typing: bool = False
 	):
 		if get_tab_completion is None:
 			get_tab_completion = lambda q, i: None
@@ -68,6 +70,13 @@ class Quicksearch(QDialog):
 		self._old_rows_timer.setSingleShot(True)
 		self._old_rows_timer.timeout.connect(self._clear_old_rows)
 		self.finished.connect(self._old_rows_timer.stop)
+		self._typing_hold = None
+		if hold_results_while_typing:
+			self._typing_hold = QuicksearchTypingHold(
+				self, OLD_ROWS_MS, self._refresh_after_typing_hold
+			)
+			self.finished.connect(self._typing_hold.stop)
+			self.switching.connect(self._typing_hold.stop)
 		self._init_ui()
 		self._update_items(self._initial_query)
 		self._place_cursor_at_item(self._initial_item)
@@ -81,15 +90,18 @@ class Quicksearch(QDialog):
 		except RuntimeError:
 			# The C++ dialog may already be gone.
 			pass
-	def _refresh(self):
+	def _refresh_after_typing_hold(self) -> None:
+		self._refresh(expire_old_rows=True)
+	def _refresh(self, *, expire_old_rows: bool = False) -> None:
 		if not self.isVisible():
 			return
 		index = self._items.currentIndex()
 		selected = index.isValid() and index.row() < len(self._curr_items) \
 			and (self._row_picked or not self._rows_outdated)
 		value = self._curr_items[index.row()].value if selected else None
-		self._update_items(self._query.text())
-		if self._pending:
+		if not self._update_items(
+			self._query.text(), expire_old_rows=expire_old_rows
+		):
 			return
 		item = 0
 		if selected:
@@ -224,10 +236,13 @@ class Quicksearch(QDialog):
 	def _on_return_pressed(self):
 		self._accept_current()
 	def _accept_current(self, alt=False):
-		if self._pending and not self._row_picked:
+		if (self._pending or self._rows_outdated) and not self._row_picked:
 			self._waiting_accept = alt
-			# Accepts at once if the search has rows by now.
-			self._refresh()
+			if self._typing_hold is not None and self._typing_hold.active:
+				self._typing_hold.stop()
+				self._refresh_after_typing_hold()
+			else:
+				self._refresh()
 			return
 		self._accept(self._items.currentIndex(), alt)
 	def _on_item_clicked(self, index):
@@ -276,7 +291,9 @@ class Quicksearch(QDialog):
 			return True
 		if event.key() == Key_Tab:
 			index = self._items.currentIndex()
-			if index.isValid() and (self._row_picked or not self._pending):
+			if index.isValid() and (
+				self._row_picked or not (self._pending or self._rows_outdated)
+			):
 				item = self._curr_items[index.row()]
 			else:
 				item = None
@@ -306,8 +323,10 @@ class Quicksearch(QDialog):
 		self._pending = False
 		self._rows_outdated = True
 		self._row_picked = False
-		self._update_items(text)
-		if not self._pending:
+		if self._typing_hold is not None and self._curr_items:
+			self._old_rows_timer.stop()
+			self._typing_hold.restart()
+		if self._update_items(text):
 			self._place_cursor_at_item(0)
 	def _place_cursor_at_item(self, item):
 		model = self._items.model()
@@ -325,19 +344,27 @@ class Quicksearch(QDialog):
 			else:
 				break
 			row += 1
-	def _update_items(self, query):
+	def _update_items(self, query: str, *, expire_old_rows: bool = False) -> bool:
 		items = self._get_items(query)
-		if items is None:
+		holding = self._typing_hold is not None and self._typing_hold.active
+		if holding:
+			self._pending = items is None
+		elif items is not None:
+			self._pending = self._rows_outdated = False
+			self._old_rows_timer.stop()
+			self._show_items(items)
+		elif expire_old_rows:
+			# The typing hold has already released these rows.
+			self._pending = True
+			self._clear_old_rows()
+		else:
 			if not self._pending:
 				self._pending = True
 				self._old_rows_timer.start(OLD_ROWS_MS)
 			if not self._curr_items:
 				self._adjust_item_list_ize()
-		else:
-			self._pending = self._rows_outdated = False
-			self._old_rows_timer.stop()
-			self._show_items(items)
 		self._update_progress()
+		return not holding and items is not None
 	def _show_items(self, items):
 		self._curr_items = list(items)
 		model = self._items.model()
