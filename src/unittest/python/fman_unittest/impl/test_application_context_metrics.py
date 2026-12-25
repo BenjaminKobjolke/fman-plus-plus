@@ -1,15 +1,19 @@
+import sys
 from os.path import join
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 from fman.impl.application_context import (
 	DevelopmentApplicationContext, FrozenApplicationContext,
 )
 from fman.impl.metrics import ApiBackend, LoggingBackend, NullBackend
+from fman.impl.plugins.config import Config
+from fman.impl.scripting.control import ScriptingApiControl
 from fman.impl.startup_status import StartupStatus
 from fman.impl.util.settings import Settings
+from fman.impl.widgets import Application
 
 
 class ApplicationContextMetricsTest(TestCase):
@@ -115,24 +119,53 @@ class ApplicationContextMetricsTest(TestCase):
 		self.assertTrue(backend._backend._events_url.endswith(
 			'/api/v1/metrics/events'))
 
-	def test_quit_waits_for_metrics_flush_before_writing_logs(self):
-		order = []
-		metrics = MagicMock()
-		metrics.flush.side_effect = lambda timeout: order.append(
-			('flush', timeout))
-		backend = MagicMock()
-		backend.write_logs.side_effect = lambda path: order.append(
-			('write_logs', path))
-		context = SimpleNamespace(
-			scripting_control=MagicMock(), config=MagicMock(), metrics=metrics,
-			metrics_logging_enabled=True, metrics_backend=backend,
-			_get_metrics_json_path=lambda: 'C:/data/Metrics.json')
-		with patch.object(
-			DevelopmentApplicationContext, '_get_metrics_json_path',
-			return_value='C:/data/Metrics.json'
-		):
-			DevelopmentApplicationContext.on_quit(context)
 
-		self.assertEqual('flush', order[0][0])
-		self.assertEqual(3, order[0][1])
-		self.assertEqual('write_logs', order[1][0])
+class ApplicationContextQuitTest(TestCase):
+	def setUp(self):
+		self.hotkey_class = MagicMock()
+		self.hotkey_class.return_value = MagicMock(
+			spec=['register', 'unregister'])
+		# The real module needs windll, which only exists on Windows.
+		self._start(patch.dict(sys.modules, {
+			'fman.impl.global_hotkey': SimpleNamespace(
+				GlobalHotkey=self.hotkey_class, SETTING='global_hotkey')
+		}))
+		self._start(patch('fman.impl.application_context.PLATFORM', 'Windows'))
+		self.metrics_class = self._start(patch(
+			'fman.impl.application_context.AsynchronousMetrics', autospec=True))
+		backend = MagicMock(spec=LoggingBackend)
+		self._start(patch.multiple(
+			DevelopmentApplicationContext,
+			app=MagicMock(spec=Application), local_settings={},
+			scripting_control=MagicMock(spec=ScriptingApiControl),
+			config=MagicMock(spec=Config), metrics_logging_enabled=True,
+			metrics_backend=backend,
+			_get_metrics_json_path=lambda _: 'C:/data/Metrics.json'))
+		self.calls = MagicMock()
+		self.calls.attach_mock(
+			self.hotkey_class.return_value.unregister, 'unregister')
+		self.calls.attach_mock(self.metrics_class.return_value.flush, 'flush')
+		self.calls.attach_mock(backend.write_logs, 'write_logs')
+		self.context = object.__new__(DevelopmentApplicationContext)
+
+	def _start(self, patcher):
+		self.addCleanup(patcher.stop)
+		return patcher.start()
+
+	def test_quit_cleans_up_hotkey_then_metrics_then_writes_logs(self):
+		_ = self.context.metrics
+		_ = self.context.global_hotkey
+
+		self.context.on_quit()
+
+		self.assertEqual([
+			call.unregister(),
+			call.flush(timeout=3),
+			call.write_logs(join('C:/data', 'Metrics.log')),
+		], self.calls.mock_calls)
+
+	def test_quit_creates_neither_hotkey_nor_metrics(self):
+		self.context.on_quit()
+
+		self.hotkey_class.assert_not_called()
+		self.metrics_class.assert_not_called()

@@ -335,12 +335,13 @@ class DevelopmentApplicationContext(ApplicationContext):
 			listener.close()
 		self.session_manager.on_close(self.main_window)
 	def on_quit(self):
-		hotkey = self.__dict__.get('global_hotkey')
+		# cached_property keeps values outside __dict__; reading it would create them.
+		hotkey = self.__dict__.get('_global_hotkey')
 		if hotkey is not None:
 			hotkey.unregister()
 		self.scripting_control.stop()
 		self.config.on_quit()
-		metrics = self.__dict__.get('metrics')
+		metrics = self.__dict__.get('_metrics')
 		if metrics is not None:
 			metrics.flush(timeout=3)
 		if self.metrics_logging_enabled:
@@ -502,7 +503,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 		if PLATFORM != 'Windows':
 			return None
 		from fman.impl.global_hotkey import GlobalHotkey, SETTING
-		hotkey = GlobalHotkey(
+		self._global_hotkey = hotkey = GlobalHotkey(
 			self._on_global_hotkey,
 			lambda message: self.main_window.show_status_message(message)
 		)
@@ -684,7 +685,8 @@ class DevelopmentApplicationContext(ApplicationContext):
 		metrics = Metrics(
 			json_path, self.metrics_backend, PLATFORM, self.fman_version
 		)
-		return AsynchronousMetrics(metrics)
+		self._metrics = AsynchronousMetrics(metrics)
+		return self._metrics
 	def _get_metrics_json_path(self):
 		return self._get_local_data_file('Metrics.json')
 	@cached_property
