@@ -55,7 +55,8 @@ def parser():
 	launch.add_argument('--left')
 	launch.add_argument('--right')
 	launch.add_argument('--frozen-exe', metavar='PATH',
-		help='launch an isolated copy of an unpacked Windows build (fman.exe) or a macOS fman.app')
+		help=('launch an isolated copy of an unpacked Windows build (fman.exe) '
+			'or a macOS fman.app'))
 	launch.add_argument('--large', type=int, default=0,
 		help="number of files in the left fixture's large folder (max 250000)")
 	launch.add_argument('--large-text', action='store_true',
@@ -188,8 +189,18 @@ def parser():
 	keys.add_argument('--settle', type=int, default=500)
 	terminal_check = commands.add_parser('terminal-window-check')
 	terminal_check.add_argument('--key', choices=('Shift+F9', 'F9'), required=True)
-	terminal_check.add_argument('--duration', type=_bounded_int_range(100, 60000), default=15000)
-	terminal_check.add_argument('--interval', type=_bounded_int_range(10, 1000), default=50)
+	terminal_check.add_argument('--duration',
+		type=_bounded_int_range(100, 60000), default=15000)
+	terminal_check.add_argument('--interval',
+		type=_bounded_int_range(10, 1000), default=50)
+	hotkey_check = commands.add_parser('global-hotkey-check',
+		help=("check fman's global hotkey with real key presses before and "
+			"after a restart (Windows only)"))
+	hotkey_check.add_argument('--native-input', action='store_true',
+		required=True, help=("allow real keyboard input and short changes of "
+			"the foreground window on this desktop"))
+	hotkey_check.add_argument('--wait', type=_bounded_int_range(1000, 60000),
+		default=5000, metavar='MS', help='longest wait for each observed step')
 	frames = commands.add_parser(
 		'frames', help='capture screen frames while performing one UI step')
 	step = frames.add_mutually_exclusive_group(required=True)
@@ -278,7 +289,8 @@ def parser():
 	for name, command in commands.choices.items():
 		if name not in ('launch', 'installer'):
 			command.add_argument('--session', dest='session',
-				required=name in ('plugin-update-release', 'terminal-window-check'),
+				required=name in ('plugin-update-release',
+					'terminal-window-check', 'global-hotkey-check'),
 				help=("session_id from the launch result; required when "
 					"several sessions run"))
 	return parser

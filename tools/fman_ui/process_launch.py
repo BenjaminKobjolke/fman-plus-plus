@@ -25,6 +25,24 @@ def detached_popen(args, **kwargs):
 		return subprocess.Popen(args, creationflags=flags, **kwargs)
 
 
+def kill_tree(pid):
+	if os.name == 'nt':
+		subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'],
+			check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+		return
+	try:
+		process = psutil.Process(pid)
+		processes = process.children(recursive=True) + [process]
+	except psutil.Error:
+		return
+	for each in processes:
+		try:
+			each.kill()
+		except psutil.Error:
+			# Already gone: a short-lived child must not spare the rest.
+			continue
+
+
 def log_tail(log_path, lines=40):
 	try:
 		return Path(log_path).read_text(

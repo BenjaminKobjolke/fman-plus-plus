@@ -141,9 +141,8 @@ class CommandErrorFixtureDriverTest(SkipFixtureWait, TestCase):
 				patch.object(fman_ui, '_root', return_value=root), \
 				patch.object(fman_ui, 'reap_stale'), \
 				patch.object(fman_ui, '_reserve_port', return_value=45678), \
-				patch.object(fman_ui, '_make_launch_fixtures', return_value=(
-					Path(temp) / 'left', Path(temp) / 'right',
-					None, None, None, None)), \
+				patch.object(fman_ui, 'make_pane_fixtures', return_value=(
+					Path(temp) / 'left', Path(temp) / 'right', None, None)), \
 				patch.object(fman_ui, '_start_fman',
 					side_effect=RuntimeError('startup failed')):
 				with self.assertRaisesRegex(RuntimeError, 'startup failed'):

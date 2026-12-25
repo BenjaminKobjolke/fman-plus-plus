@@ -197,8 +197,20 @@ class FmanUiRestartTest(SkipFixtureWait, TestCase):
 			patch.object(restart.time, 'sleep'), \
 			patch.object(restart, '_process_is_running', return_value=True), \
 			patch.object(restart, 'kill_process') as kill:
-			restart._wait_for_exit(session)
+			self.assertTrue(restart._wait_for_exit(session))
 		kill.assert_called_once_with(11, 2)
+
+	def test_restart_does_not_select_its_session_for_other_runs(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp) / 'session'
+			root.mkdir()
+			session, _ = self._session(root)
+			current = Path(temp) / 'current.json'
+			current.write_text('{"session_id": "other"}', encoding='utf-8')
+			with patch.object(fman_ui, '_current_path', return_value=current):
+				fman_ui._write_session(session, root)
+			self.assertEqual({'session_id': 'other'},
+				json.loads(current.read_text(encoding='utf-8')))
 
 
 if __name__ == '__main__':

@@ -11,7 +11,9 @@ import uuid
 
 from fixtures import (
 	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_FILE, VIRTUAL_PHONE_DEVICE_NAME,
-	VIRTUAL_PHONE_MTP_ROOT, APPS_SETTINGS_PATH, parse_core_settings,
+	VIRTUAL_PHONE_MTP_ROOT, APPS_SETTINGS_PATH, copy_video_fixture,
+	make_fixture, make_mapped_drive_fixture, make_virtual_phone_fixture,
+	parse_core_settings,
 	validate_archive_count, validate_deep_count, validate_large_count,
 	write_core_settings,
 )
@@ -23,6 +25,10 @@ from command_error_fixture import FIXTURE_MARKER
 from session_reaper import (
 	SESSION_FILE, kill_process, remove_session_folder, stop_virtual_phone,
 )
+
+
+def driver_python():
+	return os.environ.get('FMAN_PYTHON', sys.executable)
 
 
 def fman_environment(session):
@@ -69,6 +75,16 @@ def _validate_large_args(args):
 		raise ValueError('--large-text cannot be combined with --left.')
 
 
+def _validate_shortcuts_args(args, mapped_drive):
+	if not getattr(args, 'shortcuts', False):
+		return
+	if os.name != 'nt':
+		raise ValueError('--shortcuts is supported on Windows only.')
+	if args.left or mapped_drive:
+		raise ValueError(
+			'--shortcuts cannot be combined with --left or --mapped-drive.')
+
+
 def _frozen_core_settings(args, core_settings):
 	"""Turn auto-update off for a frozen build; checkout launches keep theirs."""
 	if getattr(args, 'frozen_exe', None) is None:
@@ -101,12 +117,7 @@ def validate_launch_args(args):
 		raise ValueError('--mapped-drive cannot be combined with --left or --right.')
 	if getattr(args, 'network_share', False) and os.name != 'nt':
 		raise ValueError('--network-share is supported on Windows only.')
-	shortcuts = getattr(args, 'shortcuts', False)
-	if shortcuts and os.name != 'nt':
-		raise ValueError('--shortcuts is supported on Windows only.')
-	if shortcuts and (args.left or mapped_drive):
-		raise ValueError(
-			'--shortcuts cannot be combined with --left or --mapped-drive.')
+	_validate_shortcuts_args(args, mapped_drive)
 	if first_start and previous_version is not None:
 		raise ValueError('--first-start cannot be used with --previous-version.')
 	if command_error_fixture and first_start:
@@ -119,6 +130,25 @@ def validate_launch_args(args):
 	return (archive_large_file, core_settings, previous_version, first_start,
 		demo, plugin_info_fixtures, plugin_update_fixtures, mapped_drive,
 		virtual_phone)
+
+
+def make_pane_fixtures(args, session_root, now, mapped_drive, virtual_phone,
+		repository_root):
+	left = Path(args.left).resolve() if args.left else session_root / 'left'
+	right = Path(args.right).resolve() if args.right else session_root / 'right'
+	mapped_fixture = None
+	virtual_phone_storage = None
+	if virtual_phone:
+		virtual_phone_storage = make_virtual_phone_fixture(session_root)
+	if mapped_drive:
+		mapped_fixture = make_mapped_drive_fixture(session_root)
+		left = mapped_fixture.parent
+	elif not args.left:
+		make_fixture(left, now)
+		copy_video_fixture(left, repository_root)
+	if not args.right:
+		make_fixture(right, now)
+	return left, right, mapped_fixture, virtual_phone_storage
 
 
 def write_launch_settings(profile, port, core_settings, first_start, demo,
@@ -180,7 +210,7 @@ def configure_mapped_drive(session, mapping, session_root):
 		'mapped_drive_file': drive_file,
 	})
 	app_command = subprocess.list2cmdline([
-		os.environ.get('FMAN_PYTHON', sys.executable),
+		driver_python(),
 		str(Path(__file__).with_name('open_with_test_app.py')),
 		'--expected-file', drive_file,
 		'--session-root', str(session_root), '{file}',

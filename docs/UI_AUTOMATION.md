@@ -3,7 +3,8 @@
 `tools\fman_ui.bat` on Windows and `tools/fman_ui.sh` on macOS start a private
 fman process and drive its Qt window over the local scripting API. They support
 automated checks of the command palette, file rows, dialogs, and screenshots
-without taking over the developer's desktop.
+without taking over the developer's desktop. The one exception is
+`global-hotkey-check`, which must be asked to use real keyboard input.
 
 ## Safety and limits
 
@@ -620,8 +621,9 @@ draws fman's own visible windows, including progress dialogs, and Properties
 windows over the desktop in their real stacking order, even when other programs
 cover them; other programs' windows remain as they appear on screen. The
 installer subcommand can inspect and answer its Windows installer dialog.
-Other operating-system dialogs and global hotkeys cannot be driven, and
-neither can other programs' windows, such as a real text editor; for files
+Global hotkeys can only be checked with `global-hotkey-check`, which presses real
+keys; see "Global hotkey across a restart" below. Other operating-system dialogs
+cannot be driven, and neither can other programs' windows, such as a real text editor; for files
 fman opens in an editor, launch with `--test-editor` and use `editor-file`.
 Screenshots of video viewer areas are black.
 With automation enabled, the isolated instance records web links instead of
@@ -1416,7 +1418,8 @@ fixtures. Agents always run
 `tools\fman_ui.bat close` at the end,
 including when a check fails. Screenshots an agent wants to attach go under the
 ticket's `attach/validation/` folder. Agents may also use `--demo` to inspect
-startup prompts.
+startup prompts, and `global-hotkey-check --native-input` for a check that is
+about the global hotkey; an `inconclusive` result is not a failure of fman.
 
 ## FTP and SFTP panes: use the FTP plugin's driver
 
@@ -2429,6 +2432,78 @@ state fman saved on quit. Use it whenever the check is about what fman restores.
 
 `click --middle` sends a middle-button press and release; on a tab it closes
 that tab. `--right` and `--middle` cannot be combined.
+
+## Global hotkey across a restart: `global-hotkey-check`
+
+`global-hotkey-check` answers one question on Windows: does a global hotkey set
+in fman still bring fman forward after fman quits and starts again?
+
+**It uses the real desktop.** Every other command posts Qt events inside the
+private fman. This one sends genuine system keyboard input and moves the
+foreground between fman, a small window of its own and back, so it needs the
+explicit `--native-input` flag. Do not type while it runs: a key can land in
+fman's shortcut dialog. It refuses to press keys while a key or mouse button is
+held, while the desktop is locked or disconnected, or when the window that
+should receive the keys is not in front. A second check in the same Windows
+session stops at once.
+
+`--session` is required. The session must use its generated `left` and `right`
+folders, have no global hotkey yet, show no dialog and not be a demo session.
+The shortcut is the first free one of `Ctrl+Alt+Shift+F11`,
+`Ctrl+Alt+Shift+F10` and `Ctrl+Alt+Shift+F9`; another program's shortcut is
+never taken away. `--wait MS` sets the longest wait for each observed step
+(default 5000).
+
+```powershell
+$session = $null
+try {
+    $session = (tools\fman_ui.bat launch | ConvertFrom-Json).session_id
+    $check = tools\fman_ui.bat global-hotkey-check --session $session --native-input | ConvertFrom-Json
+    if ($check.status -ne 'passed') { throw "$($check.status): $($check.reason) $($check.detail)" }
+} finally {
+    if ($null -ne $session) { tools\fman_ui.bat close --session $session }
+}
+```
+
+The check works in this order, and the result has one field for each part:
+
+| Field | Evidence |
+| --- | --- |
+| `conflict` | The driver holds the shortcut itself, so **Set global hotkey** must show a new "already in use" message and save nothing. |
+| `setup` | With the shortcut free, fman shows a new success message and saves exactly that shortcut. |
+| `before_restart`, `after_restart` | One real key press brings the minimized fman window to the front (`activated`), a second one minimizes it (`minimized`). |
+| `shutdown` | The old process, its exit code, whether it was `forced` to stop after 15 seconds, and the time from the quit request to the exit, measured in steps of about 0.25 seconds. A `request_error` is normal, because fman closes the connection while it quits. |
+| `release_probe` | While no fman runs, the driver could register the shortcut and gave it back. |
+| `restart` | The saved shortcut, whether the other settings kept their values, and any startup dialog or status message. |
+| `cleanup` | The shortcut was removed with Backspace and is free again. If that fails, only this session's fman is stopped. |
+
+`status` decides the exit code; only `passed` exits with 0:
+
+- `passed`: every observation above was made, fman quit by itself with exit
+  code 0, and the cleanup succeeded.
+- `failed`: fman did something wrong, for example it did not come forward, lost
+  the setting or had to be stopped.
+- `inconclusive`: the check could not tell. `reason` names the cause, such as
+  `desktop_unavailable`, `keys_held`, `foreground_denied`, `chord_taken` or
+  `exit_code_unknown`.
+
+`foreground_denied` is common when the driver runs in the background while
+someone uses the computer: Windows lets a background program come forward only
+under certain conditions, and the check does not work around that. Close other
+work, leave the keyboard alone and run it again.
+
+What a result does not show:
+
+- The quit time is measured, not judged.
+- A free shortcut after the quit does not prove that fman unregistered it:
+  Windows also frees the shortcuts of a process that ended.
+  `ApplicationContextQuitTest` covers fman's own cleanup.
+- `build` names the checkout or frozen build that ran. A checkout result says
+  nothing about the newest installed release or the user's own profile.
+
+`tools/test_fman_ui_global_hotkey_windows.py` runs the whole check against a
+real session when `FMAN_UI_TEST_NATIVE_HOTKEY=1` is set. Without it, the driver
+tests never press system keys.
 
 ## Example: check tabs across a restart (validation task #2949)
 

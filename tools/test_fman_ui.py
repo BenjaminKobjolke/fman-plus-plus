@@ -3,11 +3,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-import threading
-import time
 from unittest import main
-from unittest import TextTestResult
-from unittest import TextTestRunner
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -29,6 +25,7 @@ import test_fman_ui_recording_launch
 import test_fman_ui_startup_prompts
 import test_fman_ui_startup_fixtures
 import test_fman_ui_restart
+import test_fman_ui_restart_observation
 import test_fman_ui_build_info
 import test_fman_ui_guards
 import test_fman_ui_guard_regressions
@@ -49,9 +46,14 @@ import test_fman_ui_session_select
 import test_fman_ui_test_editor
 import test_fman_ui_frames
 import test_fman_ui_terminal_windows
+import test_fman_ui_global_hotkey
+import test_fman_ui_global_hotkey_command
+import test_fman_ui_global_hotkey_refusals
+import test_fman_ui_global_hotkey_windows
 import test_fman_ui_theme_reload
 import test_profile_scrolling
 from parser import parser
+from stdout_test_runner import StdoutTestRunner
 import fman_ui
 
 
@@ -202,139 +204,65 @@ class FmanUiParserTest(TestCase):
 
 
 
-class StdoutTestResult(TextTestResult):
-	"""Report active tests periodically while keeping unittest's output."""
-
-	progress_interval_seconds = 30
-
-	def startTest(self, test):
-		self._test_started_at = time.monotonic()
-		self._test_finished = threading.Event()
-		super().startTest(test)
-		self._schedule_progress(test)
-
-	def stopTest(self, test):
-		self._test_finished.set()
-		self._progress_timer.cancel()
-		super().stopTest(test)
-
-	def _schedule_progress(self, test):
-		self._progress_timer = threading.Timer(
-			self.progress_interval_seconds, self._report_progress, (test,))
-		self._progress_timer.daemon = True
-		self._progress_timer.start()
-
-	def _report_progress(self, test):
-		if self._test_finished.is_set():
-			return
-		elapsed = int(time.monotonic() - self._test_started_at)
-		self.stream.writeln(
-			"Still running: {} ({}s elapsed)".format(test.id(), elapsed))
-		self.stream.flush()
-		self._schedule_progress(test)
-
-
-class StdoutTestRunner(TextTestRunner):
-	"""Send unittest progress to stdout for the Tickets Watcher timeline."""
-
-	def __init__(self, **kwargs):
-		super().__init__(stream=sys.stdout, resultclass=StdoutTestResult, **kwargs)
-
-
 def load_tests(loader, tests, pattern):
-	tests.addTests(loader.loadTestsFromTestCase(FmanUiRootTest))
-	tests.addTests(loader.loadTestsFromTestCase(FmanUiParserTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_driver.FmanUiTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_driver_actions.FmanUiActionTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_listing_check.ListingCheckTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_session_api.SessionApiTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_session_api.ListingCheckDispatchIntegrationTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_driver_close.FmanUiCloseTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_driver_devices.FmanUiDeviceTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_readouts.FmanUiReadoutTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_status_check.StatusCheckTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_recycle_cleanup.RecycleCleanupTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_session_reaper.SessionReaperTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_session_staleness.SessionStalenessTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_fixtures.FixturesTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_generated_fixtures.GeneratedFixturesTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_network_share.NetworkShareTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_shortcuts.ShortcutFixturesTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_launch.FmanUiLaunchTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_frozen_launch.FrozenLaunchTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_plugin_updates.PluginUpdateFixturesTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_binding_conflicts.BindingConflictFixtureTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_command_errors.CommandErrorFixtureDriverTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_command_error_recording.CommandErrorRecordingTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_recording_launch.RecordingLaunchTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_startup_prompts.StartupPromptsTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_startup_fixtures.StartupFixturesTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_restart.FmanUiRestartTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_build_info.BuildInfoTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_guards.GuardsTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_guard_regressions.GuardRegressionTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_process_launch.ProcessLaunchTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_installer.InstallerParserTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_installer.InstallerSnapshotTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_installer_session.InstallerSessionTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_window_size.WindowSizeTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_session_select.SessionSelectTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_frames.FrameCaptureTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_frames.FrameBurstTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_terminal_windows.TerminalWindowParserTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_terminal_windows.TerminalWindowDispatchTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_terminal_windows.TerminalWindowObservationTest))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_fman_ui_terminal_windows.TerminalWindowWindowsIntegrationTest))
 	for case in (
+			FmanUiRootTest,
+			FmanUiParserTest,
+			test_fman_ui_driver.FmanUiTest,
+			test_fman_ui_driver_actions.FmanUiActionTest,
+			test_fman_ui_listing_check.ListingCheckTest,
+			test_fman_ui_session_api.SessionApiTest,
+			test_fman_ui_session_api.ListingCheckDispatchIntegrationTest,
+			test_fman_ui_driver_close.FmanUiCloseTest,
+			test_fman_ui_driver_devices.FmanUiDeviceTest,
+			test_fman_ui_readouts.FmanUiReadoutTest,
+			test_fman_ui_status_check.StatusCheckTest,
+			test_fman_ui_recycle_cleanup.RecycleCleanupTest,
+			test_fman_ui_session_reaper.SessionReaperTest,
+			test_fman_ui_session_staleness.SessionStalenessTest,
+			test_fman_ui_fixtures.FixturesTest,
+			test_fman_ui_generated_fixtures.GeneratedFixturesTest,
+			test_fman_ui_network_share.NetworkShareTest,
+			test_fman_ui_shortcuts.ShortcutFixturesTest,
+			test_fman_ui_launch.FmanUiLaunchTest,
+			test_fman_ui_frozen_launch.FrozenLaunchTest,
+			test_fman_ui_plugin_updates.PluginUpdateFixturesTest,
+			test_fman_ui_binding_conflicts.BindingConflictFixtureTest,
+			test_fman_ui_command_errors.CommandErrorFixtureDriverTest,
+			test_fman_ui_command_error_recording.CommandErrorRecordingTest,
+			test_fman_ui_recording_launch.RecordingLaunchTest,
+			test_fman_ui_startup_prompts.StartupPromptsTest,
+			test_fman_ui_startup_fixtures.StartupFixturesTest,
+			test_fman_ui_restart.FmanUiRestartTest,
+			test_fman_ui_build_info.BuildInfoTest,
+			test_fman_ui_guards.GuardsTest,
+			test_fman_ui_guard_regressions.GuardRegressionTest,
+			test_fman_ui_process_launch.ProcessLaunchTest,
+			test_fman_ui_installer.InstallerParserTest,
+			test_fman_ui_installer.InstallerSnapshotTest,
+			test_fman_ui_installer_session.InstallerSessionTest,
+			test_fman_ui_window_size.WindowSizeTest,
+			test_fman_ui_session_select.SessionSelectTest,
+			test_fman_ui_frames.FrameCaptureTest,
+			test_fman_ui_frames.FrameBurstTest,
+			test_fman_ui_terminal_windows.TerminalWindowParserTest,
+			test_fman_ui_terminal_windows.TerminalWindowDispatchTest,
+			test_fman_ui_terminal_windows.TerminalWindowObservationTest,
+			test_fman_ui_terminal_windows.TerminalWindowWindowsIntegrationTest,
 			test_fman_ui_test_editor.TestEditorSettingTest,
 			test_fman_ui_test_editor.TestEditorRecordTest,
 			test_fman_ui_test_editor.EditorFileTest,
 			test_fman_ui_test_editor.TestEditorParserTest,
-			test_fman_ui_theme_reload.ThemeReloadTest):
+			test_fman_ui_restart_observation.RestartObservationTest,
+			test_fman_ui_global_hotkey.GlobalHotkeyCheckTest,
+			test_fman_ui_global_hotkey_refusals.GlobalHotkeyRefusalTest,
+			test_fman_ui_global_hotkey_command.SystemKeyboardTest,
+			test_fman_ui_global_hotkey_command.GlobalHotkeyCommandTest,
+			test_fman_ui_global_hotkey_windows.NativeAdapterTest,
+			test_fman_ui_global_hotkey_windows.NativeGlobalHotkeyIntegrationTest,
+			test_fman_ui_theme_reload.ThemeReloadTest,
+			test_profile_scrolling.ProfileScrollingTest):
 		tests.addTests(loader.loadTestsFromTestCase(case))
-	tests.addTests(loader.loadTestsFromTestCase(
-		test_profile_scrolling.ProfileScrollingTest))
 	return tests
 
 

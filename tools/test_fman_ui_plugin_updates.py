@@ -7,7 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase, main
-from unittest.mock import Mock, patch
+from unittest.mock import mock_open, patch
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
@@ -43,6 +43,25 @@ class PluginUpdateFixturesTest(SkipFixtureWait, TestCase):
 			}):
 			popen.return_value.pid = 123
 			return fman_ui._launch(parser().parse_args(arguments))
+
+	def _child_environment(
+			self, session: dict, temp: str, inherited: dict) -> dict:
+		"""Return the real child environment without starting fman."""
+		with patch.dict(os.environ, inherited), \
+			patch.object(Path, 'open', mock_open()), \
+			patch.object(fman_ui, 'detached_popen') as start, \
+			patch.object(fman_ui, 'process_start_time', return_value=1.0), \
+			patch.object(fman_ui, 'fman_process_identity',
+				return_value=(123, 1.0)), \
+			patch.object(fman_ui, '_wait_for_state', return_value={'ok': True}), \
+			patch.object(fman_ui, '_api', return_value={}), \
+			patch.object(fman_ui, 'read_startup_prompts', return_value={
+				'demo_mode': False, 'update_check_scheduled': True,
+				'dialog': None,
+			}):
+			start.return_value.pid = 123
+			fman_ui._start_fman(session, Path(temp) / 'session')
+			return start.call_args.kwargs['env']
 
 	def test_seeding_creates_catalog_installs_manifest_and_release_archives(self):
 		with TemporaryDirectory() as temp:
@@ -165,55 +184,23 @@ class PluginUpdateFixturesTest(SkipFixtureWait, TestCase):
 	def test_child_environment_enables_fixture_mode_on_launch_and_restart(self):
 		with TemporaryDirectory() as temp:
 			session = self._launch(temp)
-			with patch.dict(os.environ, {
+			child_env = self._child_environment(session, temp, {
 				'FMAN_UI_PLUGIN_UPDATE_FIXTURES': 'inherited',
 				'FMAN_UI_PLUGIN_UPDATE_MANIFEST': 'inherited.json',
-			}):
-				# Exercise the real child environment without starting fman.
-				from unittest.mock import mock_open
-				with patch.object(Path, 'open', mock_open()), \
-					patch.object(fman_ui, 'detached_popen') as start, \
-					patch.object(fman_ui, 'process_start_time', return_value=1.0), \
-					patch.object(fman_ui, 'fman_process_identity',
-						return_value=(123, 1.0)), \
-					patch.object(fman_ui, '_wait_for_state',
-						return_value={'ok': True}), \
-					patch.object(fman_ui, '_api', return_value={}), \
-					patch.object(fman_ui, 'read_startup_prompts', return_value={
-						'demo_mode': False, 'update_check_scheduled': True,
-						'dialog': None,
-					}):
-					start.return_value.pid = 123
-					fman_ui._start_fman(session, Path(temp) / 'session')
-					child_env = start.call_args.kwargs['env']
-				self.assertEqual('1', child_env['FMAN_UI_PLUGIN_UPDATE_FIXTURES'])
-				self.assertEqual(session['plugin_update_fixture_manifest'],
-					child_env['FMAN_UI_PLUGIN_UPDATE_MANIFEST'])
+			})
+			self.assertEqual('1', child_env['FMAN_UI_PLUGIN_UPDATE_FIXTURES'])
+			self.assertEqual(session['plugin_update_fixture_manifest'],
+				child_env['FMAN_UI_PLUGIN_UPDATE_MANIFEST'])
 
 	def test_ordinary_child_environment_clears_inherited_fixture_controls(self):
 		with TemporaryDirectory() as temp:
 			session = self._launch(temp, enabled=False)
-			with patch.dict(os.environ, {
+			child_env = self._child_environment(session, temp, {
 				'FMAN_UI_PLUGIN_UPDATE_FIXTURES': '1',
 				'FMAN_UI_PLUGIN_UPDATE_MANIFEST': 'stale.json',
-			}), patch.object(Path, 'open') as open_file, \
-				patch.object(fman_ui, 'detached_popen') as start, \
-				patch.object(fman_ui, 'process_start_time', return_value=1.0), \
-				patch.object(fman_ui, 'fman_process_identity',
-					return_value=(123, 1.0)), \
-				patch.object(fman_ui, '_wait_for_state',
-					return_value={'ok': True}), \
-				patch.object(fman_ui, '_api', return_value={}), \
-				patch.object(fman_ui, 'read_startup_prompts', return_value={
-					'demo_mode': False, 'update_check_scheduled': True,
-					'dialog': None,
-				}):
-				open_file.return_value.__enter__.return_value = Mock()
-				start.return_value.pid = 123
-				fman_ui._start_fman(session, Path(temp) / 'session')
-				child_env = start.call_args.kwargs['env']
-				self.assertNotIn('FMAN_UI_PLUGIN_UPDATE_FIXTURES', child_env)
-				self.assertNotIn('FMAN_UI_PLUGIN_UPDATE_MANIFEST', child_env)
+			})
+			self.assertNotIn('FMAN_UI_PLUGIN_UPDATE_FIXTURES', child_env)
+			self.assertNotIn('FMAN_UI_PLUGIN_UPDATE_MANIFEST', child_env)
 
 	def test_failed_launch_removes_seeded_plugins_and_archives(self):
 		with TemporaryDirectory() as temp:
