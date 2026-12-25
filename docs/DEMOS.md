@@ -1236,8 +1236,10 @@ Inspect the Qt PNGs under `<folder>\demos\visual-locked-delete-trash\` and
 
 # Typing delay
 
-Demo 71, `visual-typing-delay`, uses the default 150 ms typing delay and captures
-each waiting state in the same step that sends the keystrokes.
+Demo 71, `visual-typing-delay`, captures each waiting state in the same step
+that sends the keystrokes. The default 150 ms scan delay controls when a new
+search starts. The @ popup holds its visible rows for 500 ms after the last
+keystroke, even if the latest search has already finished.
 
 ```bat
 set "FMAN_NO_PAUSE=1"
@@ -1251,6 +1253,9 @@ Find the images under `demos\visual-typing-delay\` in the output folder.
 | `typing-delay-files-before` | `@` with all files |
 | `typing-delay-files-waiting` | `@notes` with the same rows and popup height |
 | `typing-delay-files-result` | Only files matching `notes` |
+| `typing-delay-files-empty-before` | A freshly opened `@` popup with all files |
+| `typing-delay-files-empty-waiting` | `@zzzzzz-no-match` with the same rows and popup height |
+| `typing-delay-files-empty-result` | `@zzzzzz-no-match` with no rows after the pause |
 | `typing-delay-contents-before` | `#the` with matching lines |
 | `typing-delay-contents-waiting` | `#the demo` with the same rows as before |
 | `typing-delay-contents-result` | Fewer rows, matching both words |
@@ -1258,8 +1263,9 @@ Find the images under `demos\visual-typing-delay\` in the output folder.
 | `typing-delay-filter-waiting` | `rep` in the filter box, the full list and the cursor still on `archive` |
 | `typing-delay-filter-opened` | The `reports` folder with `summary.txt` |
 
-The stills verify the visible states. Judge the length of the delay while
-typing in fman.
+The empty list is correct because no file or folder in the demo matches
+`zzzzzz-no-match`. The stills verify the visible states. Judge the length of
+the delay while typing in fman.
 
 # Windows context menu
 

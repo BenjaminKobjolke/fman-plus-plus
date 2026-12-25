@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
@@ -17,16 +18,21 @@ from fman.impl.controller import Controller
 from fman.impl.demo import DemoPlayer
 from fman.impl.demo_scripts import get_script
 from fman.impl.demo_typing_delay import CaptureWhileWaiting, capture_while_waiting
-from fman.impl.quicksearch import Quicksearch
+from fman.impl.quicksearch import ItemRole, Quicksearch
 from fman.impl.scripting.automation import AutomationActions
 from fman.impl.widgets import DirectoryPaneWidget, FilterBar
+from core.file_mention_index import IndexEntry
+from core.mention_search import rank_mentions
 from fman_unittest.impl.filter_bar_test import _Rows
 from fman_unittest.impl.quicksearch_test import _CSS, _StubApp
 
 
-_MEDIA = Path(__file__).resolve().parents[5] / 'tools/create_media'
+_ROOT = Path(__file__).resolve().parents[5]
+_MEDIA = _ROOT / 'tools/create_media'
 _DEMO_ID = 71
 _STILL = 'typing-delay-test'
+_NO_MATCH_QUERY = 'zzzzzz-no-match'
+_FILTER_FOLDERS = ('archive', 'projects', 'reports')
 
 
 class DemoTypingDelayTest(TestCase):
@@ -50,26 +56,30 @@ class DemoTypingDelayTest(TestCase):
 		self.assertEqual([], entry['formats'])
 		self.assertEqual((1920, 1080), (entry['width'], entry['height']))
 
-	def test_nine_unique_stills_and_waiting_steps_survive_flattening(self):
+	def test_twelve_unique_stills_and_waiting_steps_survive_flattening(self):
 		steps = get_script(_DEMO_ID, []).steps
 		actions = [action for _, action in flatten(steps)]
 		waiting = [step for step in steps if isinstance(step, CaptureWhileWaiting)]
 		custom = [action.step for action in actions if isinstance(action, CustomStep)]
-		self.assertEqual(3, len(waiting))
+		self.assertEqual(4, len(waiting))
 		self.assertEqual(len(waiting), len(custom))
 		for expected, received in zip(waiting, custom):
 			self.assertIs(expected, received)
+		self.assertIn(
+			CaptureWhileWaiting(_NO_MATCH_QUERY, 'typing-delay-files-empty-waiting'),
+			waiting,
+		)
 		names = [
 			action.name for action in actions if isinstance(action, SendScreenshot)
 		]
 		names.extend(step.still for step in waiting)
 		expected_names = {
 			f'typing-delay-{part}-{state}'
-			for part, final in (('files', 'result'), ('contents', 'result'),
-				('filter', 'opened'))
+			for part, final in (('files', 'result'), ('files-empty', 'result'),
+				('contents', 'result'), ('filter', 'opened'))
 			for state in ('before', 'waiting', final)
 		}
-		self.assertEqual(9, len(names))
+		self.assertEqual(12, len(names))
 		self.assertEqual(expected_names, set(names))
 
 	def test_search_still_keeps_the_old_rows_and_height(self):
@@ -91,8 +101,21 @@ class DemoTypingDelayTest(TestCase):
 		))
 		self.client.send_screenshot.assert_called_once_with(_STILL, png=b'png')
 
+	def test_search_still_keeps_rows_during_hold_with_completed_empty_result(self):
+		self._assert_search_still_during_hold(_NO_MATCH_QUERY, [])
+
+	def test_search_still_keeps_rows_during_hold_with_completed_match(self):
+		self._assert_search_still_during_hold('notes', [QuicksearchItem('notes.md')])
+
 	def test_already_settled_search_fails_without_a_still(self):
 		popup, _ = self._quicksearch([QuicksearchItem('new row')])
+		self._assert_search_still_rejected(popup)
+
+	def test_pending_search_without_rows_fails_without_a_still(self):
+		popup, _ = self._quicksearch(None, initial_rows=[], hold=True)
+		self._assert_search_still_rejected(popup)
+
+	def _assert_search_still_rejected(self, popup):
 		with self.assertLogs('fman.impl.demo_typing_delay', level='ERROR') as log:
 			self.assertFalse(capture_while_waiting(
 				CaptureWhileWaiting('notes', _STILL), popup._query, self.client,
@@ -172,24 +195,71 @@ class DemoTypingDelayTest(TestCase):
 		lines = launcher.splitlines()
 		gate = f'if "%1"=="{_DEMO_ID}"'
 		self.assertIn(f'{gate} set "SHOW_LOCATION_BARS=1"', lines)
-		for folder in ('archive', 'projects', 'reports'):
+		for folder in _FILTER_FOLDERS:
 			self.assertIn(f'{gate} mkdir "%LEFT%\\{folder}"', lines)
 		self.assertIn(
 			f'{gate} >"%LEFT%\\reports\\summary.txt" echo Quarterly totals', lines,
 		)
 
-	def _quicksearch(self, next_rows):
+	def test_no_match_query_has_no_hits_in_seeded_example_tree(self):
+		with TemporaryDirectory() as directory:
+			root = Path(directory)
+			for pane in ('left_pane', 'right_pane'):
+				for source in (_ROOT / 'examples' / pane).iterdir():
+					if source.is_file():
+						(root / source.name).touch()
+			for folder in _FILTER_FOLDERS:
+				(root / folder).mkdir()
+			(root / 'reports' / 'summary.txt').touch()
+			entries = [
+				IndexEntry(str(path), str(path.relative_to(root)), path.is_dir())
+				for path in root.rglob('*')
+			]
+			self.assertTrue(rank_mentions(entries, 'notes'))
+			self.assertEqual([], rank_mentions(entries, _NO_MATCH_QUERY))
+
+	def _assert_search_still_during_hold(self, query, next_rows):
+		popup, old_rows = self._quicksearch(next_rows, hold=True)
+		height = popup.height()
+		model = popup._items.model()
+
+		def shown_rows():
+			return [
+				model.index(row, 0).data(ItemRole) for row in range(model.rowCount())
+			]
+
+		def screenshot_png():
+			self.assertEqual(query, popup._query.text())
+			self.assertEqual(old_rows, shown_rows())
+			self.assertEqual(height, popup.height())
+			self.assertTrue(popup._typing_hold.active)
+			self.assertFalse(popup._pending)
+			return b'png'
+
+		self.screenshots.screenshot_png.side_effect = screenshot_png
+		self.assertTrue(capture_while_waiting(
+			CaptureWhileWaiting(query, _STILL), popup._query, self.client,
+			self.screenshots,
+		))
+		self.client.send_screenshot.assert_called_once_with(_STILL, png=b'png')
+		timer = popup._typing_hold._timer
+		timer.stop()
+		timer.timeout.emit()
+		self.assertEqual(next_rows, shown_rows())
+
+	def _quicksearch(self, next_rows, *, initial_rows=None, hold=False):
 		parent = QWidget()
 		parent.resize(1600, 900)
 		parent.show()
 		self.addCleanup(parent.close)
-		old_rows = [QuicksearchItem('old row'), QuicksearchItem('another row')]
+		if initial_rows is None:
+			initial_rows = [QuicksearchItem('old row'), QuicksearchItem('another row')]
 		query = ''
 
 		def get_items(text):
 			nonlocal query
 			query = text
-			return next_rows if query else old_rows
+			return next_rows if query else initial_rows
 
 		def get_progress():
 			if query and next_rows is None:
@@ -197,12 +267,12 @@ class DemoTypingDelayTest(TestCase):
 			return False, '18 files searched'
 
 		popup = Quicksearch(parent, _StubApp(), _CSS, get_items,
-			get_progress=get_progress)
+			get_progress=get_progress, hold_results_while_typing=hold)
 		self.addCleanup(popup.close)
 		popup.show()
 		popup._resize_to(1000)
 		self.app.processEvents()
-		return popup, old_rows
+		return popup, initial_rows
 
 
 class _FilterPane(DirectoryPaneWidget):

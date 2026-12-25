@@ -24,6 +24,7 @@ TYPING_DELAY_CLIPS = {
 		steps=(
 			Pause(2.0),
 			*_search_steps('files', '@', 'notes'),
+			*_search_steps('files-empty', '@', 'zzzzzz-no-match'),
 			*_search_steps('contents', '#the', ' demo'),
 			Screenshot('typing-delay-filter-before'),
 			CaptureWhileWaiting(

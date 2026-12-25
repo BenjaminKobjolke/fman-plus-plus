@@ -50,7 +50,10 @@ def _is_waiting(widget: Optional[QWidget]) -> bool:
 
 	while widget is not None:
 		if isinstance(widget, Quicksearch):
-			return widget._pending and bool(widget._curr_items)
+			hold = widget._typing_hold
+			return bool(widget._curr_items) and (
+				widget._pending or (hold is not None and hold.active)
+			)
 		if isinstance(widget, DirectoryPaneWidget):
 			bar = widget._filter_bar
 			return bar.isVisible() and bar._typing_delay.isActive()
