@@ -13,11 +13,12 @@ from fman.impl.system_context_menu.process import HelperCommand, \
 	get_helper_command
 from fman.impl.system_context_menu.recovery import HelperSupervisor
 from fman_unittest.impl.system_context_menu.helper_process_case import \
-	REQUEST, SupervisorCase
+	REQUEST, SupervisorCase, TIMEOUT_SECONDS
 from fman_unittest.impl.system_context_menu.helper_stand_in import \
 	LONG_SECONDS
 from pathlib import Path
 from PyQt5.QtCore import QProcess
+from PyQt5.QtGui import QGuiApplication
 from tempfile import TemporaryDirectory
 from time import monotonic
 from unittest import TextTestRunner, main
@@ -26,6 +27,10 @@ import os
 import sys
 
 if sys.platform == 'win32':
+	from fman.impl.demo_system_context_menu_capture import capture_menus
+	from fman.impl.demo_system_context_menu_win32 import \
+		read_window_image, Win32MenuWindows
+	from fman.impl.demo_system_context_menu_windows import RecordedMenus
 	from fman_unittest.impl.system_context_menu.hidden_desktop import \
 		MENU_CLASS, MenuDriver
 	import win32con
@@ -45,6 +50,11 @@ def get_real_command(channel):
 	return HelperCommand(frozen_exe, command.arguments[1:])
 
 class RealActionCase(SupervisorCase):
+	@classmethod
+	def setUpClass(cls):
+		# Not only a QCoreApplication, because the capture makes images.
+		cls.app = QGuiApplication([])
+
 	def setUp(self):
 		super().setUp()
 		self.supervisor = HelperSupervisor(
@@ -83,6 +93,38 @@ class RealActionCase(SupervisorCase):
 		self.supervisor.close()
 		self.assertEqual([MenuCancelled()], self.results)
 		self._assert_clean_exit()
+
+	def test_recording_captures_the_menus_of_the_helper(self):
+		menus = RecordedMenus(
+			Win32MenuWindows(), os.getpid(), TIMEOUT_SECONDS
+		)
+		self._open_menu(os.path.realpath(__file__))
+		root = self._run_steps(menus.wait_for_root())
+		self.assertEqual(self.process_id, menus.owner.process_id)
+		child = self._run_steps(menus.open_windows_menu(root))
+		nested = self._run_steps(menus.open_nested_menu(child))
+		capture = self._run_steps(
+			capture_menus(menus, (root, child, nested), read_window_image)
+		)
+		self.assertEqual(3, len(capture.rects))
+		self.assertEqual([], self.results)
+		self._run_steps(menus.dismiss())
+		self.wait_until(lambda: self.results)
+		self.assertEqual([MenuCancelled()], self.results)
+		self._wait_for_exit()
+		self._assert_clean_exit()
+
+	def _run_steps(self, steps):
+		"""In this thread, between the events that fman handles."""
+		results = []
+		def is_done():
+			try:
+				next(steps)
+			except StopIteration as stop:
+				results.append(stop.value)
+			return results
+		self.wait_until(is_done)
+		return results[0]
 
 	def _open_menu(self, path):
 		self.supervisor.show(

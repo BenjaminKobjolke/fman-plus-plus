@@ -35,7 +35,7 @@ from PyQt5.QtCore import QObject, QTimer
 from PyQt5.QtGui import QContextMenuEvent
 from PyQt5.QtWidgets import QAbstractItemView, QApplication, QMenu, QMessageBox
 from fman.impl.util.qt.key_events import (
-	parse_chord, post_chord, post_text,
+	parse_chord, post_chord, post_context_menu, post_text,
 )
 from fman.impl.demo_window import foreground_process_window
 from fman.impl.demo_drop import DropCursorFile, drop_cursor_file
@@ -192,7 +192,7 @@ class DemoPlayer(QObject):
 	"""
 
 	def __init__(self, window, client, script, hwnd, screenshots, plugin_support,
-			tutorial_factory=None):
+			tutorial_factory=None, system_context_menu_setting=None):
 		super().__init__(window)
 		self._window = window
 		self._client = client
@@ -202,6 +202,7 @@ class DemoPlayer(QObject):
 		self._screenshots = screenshots
 		self._plugin_support = plugin_support
 		self._tutorial_factory = tutorial_factory
+		self._system_context_menu_setting = system_context_menu_setting
 		self._plugin_info_dialog = None
 		self._command_error_demo = None
 		self._file_mention_demo = None
@@ -209,6 +210,7 @@ class DemoPlayer(QObject):
 		self._macos_setup_demo = None
 		self._tail_demo = None
 		self._locked_delete_demo = None
+		self._system_context_menu_demo = None
 		self._terminal_windows = TerminalWindows()
 		self._explorer_window_hwnd = None
 		self._unpainted_hwnd = None
@@ -268,9 +270,13 @@ class DemoPlayer(QObject):
 
 	def _self_advancing_steps(self):
 		from fman.impl.demo_scripts_locked_delete import RunLockedDeleteDemo
+		from fman.impl.demo_scripts_system_context_menu import (
+			RecordWindowsMenu,
+		)
 
 		return (
 			(RunLockedDeleteDemo, self._run_locked_delete_step),
+			(RecordWindowsMenu, self._run_system_context_menu_step),
 			(NETWORK_DEMO_STEPS, self._run_network_goto_step),
 			(MACOS_SETUP_STEPS, self._run_macos_setup_step),
 			(FILE_MENTION_STEPS, self._run_file_mention_step),
@@ -291,6 +297,17 @@ class DemoPlayer(QObject):
 				self._advance, self._fail, self._plugin_support,
 			)
 		self._locked_delete_demo.run(step)
+
+	def _run_system_context_menu_step(self, step):
+		from fman.impl.demo_system_context_menu import SystemContextMenuDemo
+
+		if self._system_context_menu_demo is None:
+			self._system_context_menu_demo = SystemContextMenuDemo(
+				self._window, self._client, self._screenshots,
+				self._advance, self._fail, self._plugin_support,
+				self._system_context_menu_setting,
+			)
+		self._system_context_menu_demo.run(step)
 
 	def _immediate_steps(self):
 		return (
@@ -671,6 +688,8 @@ class DemoPlayer(QObject):
 			self._tail_demo.close()
 		if self._locked_delete_demo is not None:
 			self._locked_delete_demo.close()
+		if self._system_context_menu_demo is not None:
+			self._system_context_menu_demo.close()
 		self._close_unpainted_window()
 		self._terminal_windows.close_new()
 		self._terminate_children()
@@ -691,17 +710,9 @@ class DemoPlayer(QObject):
 		view = QApplication.focusWidget()
 		if not isinstance(view, QAbstractItemView):
 			raise ValueError('OpenContextMenu needs a focused file view')
-		point = view.visualRect(view.currentIndex()).center()
 		# Right-button selection swallows Mouse; a posted Menu key bypasses
 		# Qt's context-menu path.
-		QApplication.postEvent(
-			view.viewport(),
-			QContextMenuEvent(
-				QContextMenuEvent.Keyboard,
-				point,
-				view.viewport().mapToGlobal(point),
-			),
-		)
+		post_context_menu(view, QContextMenuEvent.Keyboard)
 
 	def _send_char(self, ch):
 		post_text(self._target(), ch)
@@ -723,6 +734,8 @@ class DemoPlayer(QObject):
 			self._tail_demo.close()
 		if self._locked_delete_demo is not None:
 			self._locked_delete_demo.close()
+		if self._system_context_menu_demo is not None:
+			self._system_context_menu_demo.close()
 		self._terminal_windows.close_new()
 		self._terminate_children()
 		self._client.send_ended(self._script.id)

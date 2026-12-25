@@ -45,6 +45,9 @@ over a socket so the tool can capture the window. The wiring:
   the real window-glass transparency warning in Dark and Windows 11 Light.
 - `src/main/python/fman/impl/demo_scripts_theme_guide.py` — focused stills of
   the generated theme guide files and a copied theme's glass setting.
+- `src/main/python/fman/impl/demo_scripts_system_context_menu.py` — focused
+  stills of the optional Windows context menu, recorded by
+  `demo_system_context_menu.py`.
 - `src/main/python/fman/impl/demo_terminal_windows.py` — tracks, raises and closes
   console windows opened by the terminal demo.
 - `src/main/python/fman/impl/demo_scripts_column_toggle.py` — plugin column
@@ -415,7 +418,9 @@ composing stale inputs.
 - **13 `context-menu`** — stills of the palette searching *Run as administrator*
   and of the file context menu (the still shows the menu alone). It never presses
   Return, which would raise a UAC prompt. Exists so the screenshot check can judge
-  palette entries and context-menu items.
+  palette entries and context-menu items. It shows fman's ordinary menu only; for
+  the optional **Windows** submenu use demo 70, see
+  [Windows context menu](#windows-context-menu).
 - **14 `command-palette`** — stills of palette searches, currently the *Toggle …
   confirmation* commands, *Go to network* and the network view it opens (Windows),
   plus an empty palette after selecting Toggle hidden files, Toggle folder tree
@@ -1226,3 +1231,68 @@ processes it started. Record them with `cmd /c tools\demos_record.bat --demo
 68 --stills-only --output <folder>` and the same command with `--demo 69`.
 Inspect the Qt PNGs under `<folder>\demos\visual-locked-delete-trash\` and
 `<folder>\demos\visual-locked-delete-permanent\`.
+
+# Windows context menu
+
+Demo 70, `visual-windows-context-menu`, records the optional **Windows** submenu
+([WINDOWS_CONTEXT_MENU.md](WINDOWS_CONTEXT_MENU.md)). Another process draws that
+menu, so Qt stills and the other demos cannot show it. Record it on an unlocked
+desktop and leave the keyboard and mouse alone meanwhile:
+
+```bat
+set "FMAN_NO_PAUSE=1"
+cmd /c tools\demos_record.bat --demo 70 --stills-only --output <absolute folder>
+```
+
+The images go to `<absolute folder>\demos\visual-windows-context-menu\`:
+
+| Still | Shows |
+| --- | --- |
+| `windows-menu-off` | fman's ordinary menu while the setting is off |
+| `windows-menu-root` | the menu with the setting on, with **Windows** at the bottom |
+| `windows-menu-expanded` | the open **Windows** submenu |
+| `windows-menu-nested` | a submenu inside it |
+| `windows-menu-cancelled` | the file list after Escape, without the temporary selection |
+| `windows-menu-focus-before` | the file list when it has the keyboard again |
+| `windows-menu-focus-after` | the same list after one real Down key: the cursor is one row lower |
+| `windows-menu-off-again` | the ordinary menu after the setting was turned off |
+
+The root, expanded and nested stills are the pixels of the real menu windows. With
+several open menus, one image combines them at their real positions. The others are
+Qt stills. The submenu depends on the programs installed on the computer and can
+differ between two openings.
+
+**Keyboard focus.** The Down key is sent only while fman's window is in front, and
+the recording never brings it to the front for this check. When no window or
+another one is in front, the two focus stills are missing. The output then
+contains `Keyboard focus: NOT VERIFIED`, even though the recording succeeds.
+Only `Keyboard focus: verified` proves that the focus returned.
+
+**Safety.** The recording sends keys only to the menu that the recorded fman
+opened, and checks its window, thread and process before each one. It sends only
+arrow keys and Escape there, so it never chooses an entry.
+
+**Profile.** Each take has a profile of its own,
+`%TEMP%\fman-windows-menu-<number>`, and folders of its own,
+`D:\fman-demo\menu-<number>` (or below `FMAN_DEMO_SCRATCH`). The launcher removes
+both when fman has ended. They stay behind only when the recording tool has to
+kill the launcher. `windows_system_context_menu` and `right_button_selection` are
+left out of the copied settings: the first still needs the menu off, and
+right-button selection would swallow the right-click.
+
+**Without a usable desktop.** This test opens the real menus on a hidden desktop.
+Run it from the project folder:
+
+```bat
+set "PYTHONPATH=src\main\python;src\unittest\python"
+set "FMAN_NATIVE_MENU_CAPTURE_OUTPUT=<absolute folder>"
+cmd /c tools\unittest_with_timeout.bat -v fman_unittest.impl.system_context_menu.native_menu_capture_test
+set "FMAN_NATIVE_MENU_CAPTURE_OUTPUT="
+```
+
+It writes the root, expanded and nested images of two openings directly into that
+folder, with `evidence-<n>.txt` for their positions. Without the variable it keeps
+no files. This shows only what the menus look like and that they close. A hidden
+desktop has no foreground window, so it **cannot** show that the keyboard focus
+returns to the file list. Treat the focus as unverified then, neither as passed nor
+as broken.

@@ -27,7 +27,7 @@ _WINDOWS_CAPTION = '&Windows'
 _LOADING_CAPTION = 'Loading...'
 _UNAVAILABLE_CAPTION = 'Windows cannot show its menu for this selection'
 
-_WINDOW_CLASS = 'fmanContextMenuOwner'
+OWNER_CLASS = 'fmanContextMenuOwner'
 
 @dataclass(frozen=True)
 class ShellVerb:
@@ -58,12 +58,12 @@ class NativeMenu:
 		self.is_closing = False
 	def __enter__(self) -> 'NativeMenu':
 		window_class = win32gui.WNDCLASS()
-		window_class.lpszClassName = _WINDOW_CLASS
+		window_class.lpszClassName = OWNER_CLASS
 		window_class.lpfnWndProc = self._on_message
 		win32gui.RegisterClass(window_class)
 		# At the position, because its monitor determines the menu's scaling.
 		self.owner = win32gui.CreateWindowEx(
-			win32con.WS_EX_TOOLWINDOW, _WINDOW_CLASS, '', win32con.WS_POPUP,
+			win32con.WS_EX_TOOLWINDOW, OWNER_CLASS, '', win32con.WS_POPUP,
 			*self._request.position, 0, 0, 0, 0, 0, None
 		)
 		self._submenu = win32gui.CreatePopupMenu()
@@ -79,7 +79,7 @@ class NativeMenu:
 		win32gui.DestroyMenu(self._menu)
 		self._release_shell_menu()
 		win32gui.DestroyWindow(self.owner)
-		win32gui.UnregisterClass(_WINDOW_CLASS, None)
+		win32gui.UnregisterClass(OWNER_CLASS, None)
 	def track(self) -> MenuChoice:
 		"""Show the menu until the user chose an entry or closed it."""
 		if not self._take_foreground():

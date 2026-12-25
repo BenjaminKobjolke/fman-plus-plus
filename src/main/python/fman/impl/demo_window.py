@@ -74,6 +74,11 @@ def _parent_by_pid():
 	return parent_by_pid
 
 
+def current_process_tree(root_pid: int) -> set[int]:
+	"""Return a process and every descendant that is running now."""
+	return process_tree(root_pid, _parent_by_pid())
+
+
 def _find_process_window(process_id: int, title_part: str) -> int | None:
 	"""Find a visible top-level window owned by a process or its descendants."""
 	from ctypes import wintypes
@@ -96,7 +101,7 @@ def _find_process_window(process_id: int, title_part: str) -> int | None:
 	]
 	user32.GetWindowTextW.restype = ctypes.c_int
 	# The venv python.exe is a launcher; the window belongs to its child process.
-	process_ids = process_tree(process_id, _parent_by_pid())
+	process_ids = current_process_tree(process_id)
 
 	def visit(hwnd, _):
 		window_process_id = wintypes.DWORD()

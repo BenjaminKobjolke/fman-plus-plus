@@ -14,7 +14,8 @@ def demo_modules(events):
 	class DemoPlayer:
 		# The same parameters as the real player, so a changed call fails here.
 		def __init__(self, window, client, script, hwnd, screenshots,
-				plugin_support, tutorial_factory=None):
+				plugin_support, tutorial_factory=None,
+				system_context_menu_setting=None):
 			self._script = script
 		def start(self):
 			events.append(('player', self._script))
@@ -63,6 +64,8 @@ class _StandIn:
 
 
 class _App(_StandIn):
+	def exit(self, return_code=0):
+		self._events.append(('exit', return_code))
 	def exec_(self):
 		self._events.append('exec')
 		return 0
@@ -123,6 +126,9 @@ class StartupContext(DevelopmentApplicationContext):
 	@property
 	def plugin_support(self):
 		return object()
+	@property
+	def system_context_menu(self):
+		return SimpleNamespace(setting=None)
 	@property
 	def tutorial_factory(self):
 		return object()

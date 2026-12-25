@@ -5,7 +5,7 @@ from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 from fman.impl import demo_window
-from fman.impl.demo_window import process_tree
+from fman.impl.demo_window import current_process_tree, process_tree
 
 
 class ProcessTreeTest(TestCase):
@@ -29,6 +29,10 @@ class ProcessTreeTest(TestCase):
 		self.assertEqual(
 			{10, 11, 12}, process_tree(10, {11: 10, 12: 11, 10: 12}),
 		)
+
+	@patch.object(demo_window, '_parent_by_pid', return_value={11: 10, 20: 19})
+	def test_current_process_tree_reads_the_running_processes(self, _):
+		self.assertEqual({10, 11}, current_process_tree(10))
 
 
 @skipUnless(sys.platform == 'win32', 'Windows window APIs are required')

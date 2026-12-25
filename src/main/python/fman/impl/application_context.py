@@ -217,6 +217,8 @@ class DevelopmentApplicationContext(ApplicationContext):
 			AutomationActions(self.main_window, self.plugin_support),
 			plugin_support=self.plugin_support,
 			tutorial_factory=self.tutorial_factory,
+			system_context_menu_setting=getattr(
+				self.system_context_menu, 'setting', None),
 		)
 		player.start()
 		return self.app.exec_()

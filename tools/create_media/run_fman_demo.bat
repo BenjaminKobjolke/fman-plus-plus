@@ -20,6 +20,14 @@ set "PYTHONPATH=%CD%\src\main\python"
 if "%1"=="68" set "FMAN_LOCK_DEMO_HELPER=%CD%\tools\create_media\demo_lock_file.ps1"
 if "%1"=="69" set "FMAN_LOCK_DEMO_HELPER=%CD%\tools\create_media\demo_lock_file.ps1"
 if "%1"=="60" goto COMMAND_ERROR_RECORDING
+REM Not %TEMP%: its path holds the Windows user name, and the Move, Copy and
+REM Pack prompts show the scratch path on camera. Override with FMAN_DEMO_SCRATCH.
+if not defined FMAN_DEMO_SCRATCH set "FMAN_DEMO_SCRATCH=D:\fman-demo"
+if "%1"=="70" (
+	call :DEMO70 %1 %2 %3 %4
+	exit /b !ERRORLEVEL!
+)
+:RECORD
 REM The tour chapters are ids 3-7 (TOUR_CHAPTERS in demo_scripts_tour.py,
 REM "group": "tour" in fman.json).
 set "IS_TOUR="
@@ -49,6 +57,7 @@ if "%1"=="62" mkdir "%FMAN_DATA_DIRECTORY%"
 if "%1"=="62" if errorlevel 1 exit /b 1
 if "%1"=="63" mkdir "%FMAN_DATA_DIRECTORY%"
 if "%1"=="63" if errorlevel 1 exit /b 1
+if "%1"=="70" set "FMAN_DATA_DIRECTORY=%DEMO70_PROFILE%"
 REM Isolate the OS credential store too: profile isolation alone would still
 REM read a signed-in recordist's real account and could sync their plugins/settings.
 set "PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring"
@@ -98,6 +107,14 @@ if defined SHOW_LOCATION_BARS (
 if "%1"=="23" (
 	REM Reset chrome defaults; demo 23 hides the bars to fit every file row.
 	powershell -NoProfile -Command "$p=$env:SETTINGS_FILE; if (Test-Path -LiteralPath $p) { $s=Get-Content -Raw -LiteralPath $p | ConvertFrom-Json; $null=$s.PSObject.Properties.Remove('status_bar_visible'); $null=$s.PSObject.Properties.Remove('pane_location_bars_visible'); [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false)) }"
+)
+if "%1"=="70" (
+	REM The first still needs the Windows menu off. Right-button selection would swallow the right-click.
+	powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $p=$env:SETTINGS_FILE; if (Test-Path -LiteralPath $p) { $s=Get-Content -Raw -Encoding UTF8 -LiteralPath $p | ConvertFrom-Json; $null=$s.PSObject.Properties.Remove('windows_system_context_menu'); $null=$s.PSObject.Properties.Remove('right_button_selection'); [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false)) }"
+	if errorlevel 1 (
+		echo ERROR: cannot reset Settings.json for demo 70.
+		exit /b 1
+	)
 )
 if "%1"=="25" (
 	REM The copied settings hold the developer's consent answer, which would skip the question demo 25 films.
@@ -215,9 +232,6 @@ REM rename, move and pack files, so they get a fresh scratch copy of both
 REM example folders on the left and an empty folder on the right.
 set "LEFT=%CD%\examples\left_pane"
 set "RIGHT=%CD%\examples\right_pane"
-REM Not %TEMP%: its path holds the Windows user name, and the Move, Copy and
-REM Pack prompts show the scratch path on camera. Override with FMAN_DEMO_SCRATCH.
-if not defined FMAN_DEMO_SCRATCH set "FMAN_DEMO_SCRATCH=D:\fman-demo"
 if %1 GEQ 3 (
 	set "LEFT=%FMAN_DEMO_SCRATCH%\%1-left"
 	set "RIGHT=%FMAN_DEMO_SCRATCH%\%1-right"
@@ -326,6 +340,8 @@ if "%1"=="22" mkdir "%LEFT%\projects\alpha" 2>nul
 if "%1"=="22" mkdir "%LEFT%\projects\beta" 2>nul
 if "%1"=="22" mkdir "%LEFT%\reports" 2>nul
 if "%1"=="22" mkdir "%LEFT%\archive" 2>nul
+REM Demo 70 shows a folder next to the example files.
+if "%1"=="70" mkdir "%LEFT%\projects"
 REM Demo 53 colours three folders; the example files have none.
 if "%1"=="53" mkdir "%LEFT%\archive" 2>nul
 if "%1"=="53" mkdir "%LEFT%\projects" 2>nul
@@ -592,6 +608,24 @@ call "%CD%\tools\fman_ui.bat" record-command-error-demo ^
 	--port "%2" --width "%3" --height "%4" ^
 	--evidence "%FMAN_COMMAND_ERROR_EVIDENCE%"
 exit /b !ERRORLEVEL!
+
+:DEMO70
+REM This take owns both folders. They are removed here, on every way out of
+REM :RECORD, and an existing one is never reused.
+set "DEMO70_PROFILE=%TEMP%\fman-windows-menu-%RANDOM%-%RANDOM%"
+set "DEMO70_SCRATCH=%FMAN_DEMO_SCRATCH%\menu-%RANDOM%-%RANDOM%"
+for %%D in ("%DEMO70_PROFILE%" "%DEMO70_SCRATCH%") do if exist "%%~D" (
+	echo ERROR: refusing to reuse %%~D.
+	exit /b 1
+)
+set "FMAN_DEMO_SCRATCH=%DEMO70_SCRATCH%"
+call :RECORD %1 %2 %3 %4
+set "DEMO70_EXIT=!ERRORLEVEL!"
+for %%D in ("%DEMO70_PROFILE%" "%DEMO70_SCRATCH%") do if exist "%%~D" (
+	rmdir /s /q "%%~D"
+	if exist "%%~D" echo WARNING: cannot remove %%~D.
+)
+exit /b !DEMO70_EXIT!
 
 :DEMO45
 set "DEMO45_EXIT=0"

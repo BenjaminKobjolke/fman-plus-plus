@@ -1,5 +1,8 @@
 """Show native menus where they neither disturb the user nor need a login."""
 
+from fman.impl.demo_system_context_menu_win32 import MENU_CLASS, \
+	MN_GETHMENU, get_entry_state
+from contextlib import suppress
 from os.path import dirname, join
 from subprocess import list2cmdline
 from threading import Thread
@@ -11,13 +14,13 @@ import win32api
 import win32con
 import win32event
 import win32gui
+import win32job
 import win32process
 import win32service
 
 # Extensions can take 15 seconds, more than on the desktop of the user.
 TIMEOUT_SECONDS = 50
-_MN_GETHMENU = 0x01E1
-MENU_CLASS = '#32768'
+_CLEANUP_SECONDS = 8
 
 class MenuDriver:
 	"""Presses keys in the menus of one thread and reads what they show."""
@@ -44,6 +47,12 @@ class MenuDriver:
 			win32api.MAKELONG(x, y)
 		)
 
+	def close(self):
+		"""Ask the owner to close its menus, whichever are open."""
+		# Fails when the thread has ended.
+		with suppress(win32gui.error, StopIteration):
+			win32gui.PostMessage(self.owner(), win32con.WM_CLOSE, 0, 0)
+
 	def owner(self):
 		return next(
 			window for window in self._windows()
@@ -53,7 +62,7 @@ class MenuDriver:
 	def popups(self):
 		"""The open menus with the windows that show them, innermost last."""
 		result = [
-			(win32gui.SendMessage(window, _MN_GETHMENU, 0, 0), window)
+			(win32gui.SendMessage(window, MN_GETHMENU, 0, 0), window)
 			for window in self._windows()
 			if win32gui.GetClassName(window) == MENU_CLASS
 			and win32gui.IsWindowVisible(window)
@@ -70,7 +79,7 @@ class MenuDriver:
 			# Windows itself selects a submenu's first entry, a bit later.
 			self.wait_until(lambda: _get_highlighted(menu) is not None)
 		for _ in range(2 * win32gui.GetMenuItemCount(menu)):
-			if _get_state(menu, position) & win32con.MF_HILITE:
+			if get_entry_state(menu, position) & win32con.MF_HILITE:
 				return
 			before = _get_highlighted(menu)
 			self.press(win32con.VK_DOWN)
@@ -100,11 +109,11 @@ def get_texts(menu):
 	]
 
 def is_enabled(menu, position):
-	return not _get_state(menu, position) & win32con.MF_GRAYED
+	return not get_entry_state(menu, position) & win32con.MF_GRAYED
 
 def show_on_hidden_desktop(show, use):
 	"""Return show()'s result. use(driver) must get its menus closed."""
-	results, errors = [], []
+	results, errors, drivers = [], [], []
 	desktop = _create_desktop()
 	def run(function, *args):
 		try:
@@ -115,20 +124,42 @@ def show_on_hidden_desktop(show, use):
 	def show_menu():
 		_ole32.OleInitialize(None)
 		driver = MenuDriver(win32api.GetCurrentThreadId())
+		drivers.append(driver)
 		user = Thread(target=run, args=(use, driver), daemon=True)
 		user.start()
 		result = show()
 		user.join(TIMEOUT_SECONDS)
 		return result
 	menu_thread = Thread(target=run, args=(show_menu,), daemon=True)
+	def close_menus():
+		# Repeatedly, because the menu may only be about to open.
+		while menu_thread.is_alive():
+			for driver in drivers:
+				driver.close()
+			sleep(.05)
 	menu_thread.start()
-	menu_thread.join(2 * TIMEOUT_SECONDS)
+	deadline = monotonic() + 2 * TIMEOUT_SECONDS
+	while menu_thread.is_alive() and not errors and monotonic() < deadline:
+		menu_thread.join(.01)
+	if menu_thread.is_alive():
+		if not errors:
+			errors.append(AssertionError('The menu was not closed'))
+		closer = Thread(target=run, args=(close_menus,), daemon=True)
+		closer.start()
+		closer.join(_CLEANUP_SECONDS)
+	_close_desktop(desktop)
 	if errors:
 		raise errors[0]
-	if menu_thread.is_alive():
-		raise AssertionError('The menu was not closed')
 	# use() ended first, because show_menu() waited for it.
 	return results[-1]
+
+def on_this_desktop(function):
+	"""Let function run in a new thread as if this thread called it."""
+	desktop = win32service.GetThreadDesktop(win32api.GetCurrentThreadId())
+	def run(*args):
+		desktop.SetThreadDesktop()
+		return function(*args)
+	return run
 
 def cancel_next_menu():
 	"""Hide the menus of the current thread and close the first one."""
@@ -148,11 +179,24 @@ def run_on_hidden_desktop(command):
 	startup.lpDesktop = 'WinSta0\\' + win32service.GetUserObjectInformation(
 		desktop, win32con.UOI_NAME
 	)
+	# To find the processes that the command starts.
+	job = win32job.CreateJobObject(None, '')
 	process, thread, _, _ = win32process.CreateProcess(
-		None, list2cmdline(command), None, None, False, 0, None, None, startup
+		None, list2cmdline(command), None, None, False,
+		win32con.CREATE_SUSPENDED, None, None, startup
 	)
-	if win32event.WaitForSingleObject(process, 2000 * TIMEOUT_SECONDS):
-		win32process.TerminateProcess(process, 1)
+	try:
+		win32job.AssignProcessToJobObject(job, process)
+	finally:
+		win32process.ResumeThread(thread)
+	is_timed_out = win32event.WaitForSingleObject(
+		process, 2000 * TIMEOUT_SECONDS
+	)
+	if is_timed_out:
+		win32job.TerminateJobObject(job, 1)
+		win32event.WaitForSingleObject(process, 1000 * _CLEANUP_SECONDS)
+	_close_desktop(desktop)
+	if is_timed_out:
 		raise AssertionError('Timed out')
 	return win32process.GetExitCodeProcess(process)
 
@@ -172,6 +216,18 @@ def _create_desktop():
 		win32con.GENERIC_ALL, None
 	)
 
+def _close_desktop(desktop):
+	# Threads that used it may need a moment longer to end.
+	deadline = monotonic() + _CLEANUP_SECONDS
+	while True:
+		try:
+			return desktop.CloseDesktop()
+		except win32service.error:
+			if monotonic() > deadline:
+				# A thread hangs. It ends with this process.
+				return
+			sleep(.01)
+
 def _get_text(menu, position):
 	text = ctypes.create_unicode_buffer(1024)
 	_user32.GetMenuStringW(
@@ -179,14 +235,10 @@ def _get_text(menu, position):
 	)
 	return text.value
 
-def _get_state(menu, position):
-	# The high byte is the number of entries when the entry is a submenu.
-	return win32gui.GetMenuState(menu, position, win32con.MF_BYPOSITION) & 0xFF
-
 def _get_highlighted(menu):
 	return next((
 		i for i in range(win32gui.GetMenuItemCount(menu))
-		if _get_state(menu, i) & win32con.MF_HILITE
+		if get_entry_state(menu, i) & win32con.MF_HILITE
 	), None)
 
 _ole32 = ctypes.windll.ole32

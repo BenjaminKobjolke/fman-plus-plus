@@ -95,6 +95,15 @@ skipped test means that the packaged menu is **unverified**, not that it works.
 With `FMAN_FROZEN_EXE` set, a missing or outdated file is an error.
 
 Qt screenshots do not show this menu, because Windows draws it in another
-process. The tests open it on a hidden desktop
-(`hidden_desktop.py`); capture the menu windows there with `PrintWindow`, or
-look at it on a real desktop.
+process. To get images of it, record demo 70 on a real desktop:
+
+```bat
+set "FMAN_NO_PAUSE=1"
+cmd /c tools\demos_record.bat --demo 70 --stills-only --output <absolute folder>
+```
+
+They go to `<absolute folder>\demos\visual-windows-context-menu\`. On a locked
+desktop, `native_menu_capture_test.py` can save images from a hidden one, but it
+cannot show that the keyboard focus returns to fman.
+[DEMOS.md](DEMOS.md#windows-context-menu) explains both ways, what each image
+shows, and why the recording cannot choose a menu entry.
