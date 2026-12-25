@@ -14,12 +14,15 @@ from fman.impl.util.qt import Key_Tab, Key_Down, Key_Up, Key_PageDown, \
 	UserRole, AlignRight, AlignVCenter, NoFocus, FramelessWindowHint, \
 	AlignTop, AccessibleTextRole
 from PyQt5.QtCore import QAbstractListModel, QVariant, QModelIndex, QSize, Qt, \
-	QPointF, QRectF, QPoint, pyqtSignal
+	QPointF, QRectF, QPoint, QTimer, pyqtSignal
 from PyQt5.QtGui import QCursor, QFont, QFontMetrics, QTextLayout, \
 	QTextCharFormat, QBrush, QKeySequence
 from PyQt5.QtWidgets import QDialog, QLayout, QFrame, QVBoxLayout, QLineEdit, \
 	QListView, QStyledItemDelegate, QApplication, QStyle, QLabel, \
 	QHBoxLayout, QProgressBar, QWidget
+
+# How long the rows of an earlier text stay visible when a search finds none.
+OLD_ROWS_MS = 500
 
 class Quicksearch(QDialog):
 
@@ -53,6 +56,18 @@ class Quicksearch(QDialog):
 		self._width_store = width_store
 		self._curr_items = []
 		self._result = None
+		# get_items returned None: the search has no rows for the text yet.
+		self._pending = False
+		# The visible rows are from before the last change of the text.
+		self._rows_outdated = False
+		# The user moved the cursor to a row after the last change of the text.
+		self._row_picked = False
+		# The `alt` flag of an Enter that waits for rows, None without one.
+		self._waiting_accept = None
+		self._old_rows_timer = QTimer(self)
+		self._old_rows_timer.setSingleShot(True)
+		self._old_rows_timer.timeout.connect(self._clear_old_rows)
+		self.finished.connect(self._old_rows_timer.stop)
 		self._init_ui()
 		self._update_items(self._initial_query)
 		self._place_cursor_at_item(self._initial_item)
@@ -70,9 +85,12 @@ class Quicksearch(QDialog):
 		if not self.isVisible():
 			return
 		index = self._items.currentIndex()
-		selected = index.isValid() and index.row() < len(self._curr_items)
+		selected = index.isValid() and index.row() < len(self._curr_items) \
+			and (self._row_picked or not self._rows_outdated)
 		value = self._curr_items[index.row()].value if selected else None
 		self._update_items(self._query.text())
+		if self._pending:
+			return
 		item = 0
 		if selected:
 			item = next((
@@ -80,6 +98,8 @@ class Quicksearch(QDialog):
 				if item.value == value
 			), 0)
 		self._place_cursor_at_item(item)
+		if self._waiting_accept is not None:
+			self._accept(self._items.currentIndex(), self._waiting_accept)
 	def showEvent(self, event):
 		super().showEvent(event)
 		self.shown.emit()
@@ -202,7 +222,14 @@ class Quicksearch(QDialog):
 		if self._width_store is not None:
 			self._width_store.save(self.width(), self._default_dialog_width)
 	def _on_return_pressed(self):
-		self._accept(self._items.currentIndex())
+		self._accept_current()
+	def _accept_current(self, alt=False):
+		if self._pending and not self._row_picked:
+			self._waiting_accept = alt
+			# Accepts at once if the search has rows by now.
+			self._refresh()
+			return
+		self._accept(self._items.currentIndex(), alt)
 	def _on_item_clicked(self, index):
 		if self._alt_accept:
 			font = QFont(self._items.font())
@@ -231,6 +258,7 @@ class Quicksearch(QDialog):
 				self._exit_keys, event.key(), event.modifiers()
 			)
 			if binding is not None:
+				self._waiting_accept = None
 				command = self._exit_keys[binding]
 				if command is None:
 					self.reject()
@@ -244,11 +272,11 @@ class Quicksearch(QDialog):
 				and event.modifiers() & ShiftModifier:
 			# Before QLineEdit turns the key press into returnPressed, which
 			# carries no modifiers - that signal is how normal Enter accepts.
-			self._accept(self._items.currentIndex(), alt=True)
+			self._accept_current(alt=True)
 			return True
 		if event.key() == Key_Tab:
 			index = self._items.currentIndex()
-			if index.isValid():
+			if index.isValid() and (self._row_picked or not self._pending):
 				item = self._curr_items[index.row()]
 			else:
 				item = None
@@ -258,21 +286,29 @@ class Quicksearch(QDialog):
 				return True
 		if event.key() in (Key_Down, Key_Up, Key_PageDown, Key_PageUp) or \
 				is_mac() and event.key() in (Key_Home, Key_End):
+			row = self._items.currentIndex().row()
 			self._items.keyPressEvent(event)
+			if self._items.currentIndex().row() != row:
+				self._row_picked = True
 			return True
 		if event.matches(QKeySequence.Quit):
 			self._app.exit(0)
 			return True
 		return False
 	def _on_text_changed(self, text):
+		self._waiting_accept = None
 		if self._query_exit is not None:
 			command = self._query_exit(text)
 			if command:
 				self._result = QuicksearchExit(text, command, from_text=True)
 				self.switching.emit()
 				return
+		self._pending = False
+		self._rows_outdated = True
+		self._row_picked = False
 		self._update_items(text)
-		self._place_cursor_at_item(0)
+		if not self._pending:
+			self._place_cursor_at_item(0)
 	def _place_cursor_at_item(self, item):
 		model = self._items.model()
 		row = 0
@@ -290,12 +326,27 @@ class Quicksearch(QDialog):
 				break
 			row += 1
 	def _update_items(self, query):
-		self._curr_items = list(self._get_items(query))
+		items = self._get_items(query)
+		if items is None:
+			if not self._pending:
+				self._pending = True
+				self._old_rows_timer.start(OLD_ROWS_MS)
+			if not self._curr_items:
+				self._adjust_item_list_ize()
+		else:
+			self._pending = self._rows_outdated = False
+			self._old_rows_timer.stop()
+			self._show_items(items)
+		self._update_progress()
+	def _show_items(self, items):
+		self._curr_items = list(items)
 		model = self._items.model()
 		model.clear()
 		model.extend(self._curr_items)
 		self._adjust_item_list_ize()
-		self._update_progress()
+	def _clear_old_rows(self):
+		self._row_picked = False
+		self._show_items([])
 	def _update_progress(self):
 		if self._get_progress is None:
 			return

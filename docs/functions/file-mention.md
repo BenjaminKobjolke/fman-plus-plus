@@ -52,6 +52,16 @@ Use **Exclude folder from @ file search** to add a folder name to this list,
 or **Remove folder from @ file search exclusions** to remove one. Both commands
 write the user's `Core Settings.json`.
 
+`typing_delay_ms` sets how many milliseconds the popup waits for a pause in
+typing before it searches (default `150`; `0` searches after every letter). The
+list shown when the popup opens does not wait. The key also applies to the
+[content search](content-search.md). Changes apply the next time the popup
+opens.
+
+While a search has no results yet, the previous rows stay visible for up to half
+a second after the last letter. Pressing **`Enter`** in that time waits for the
+new results and opens the first one.
+
 ## Implementation
 
 | Command name | Palette label | Default key binding |

@@ -73,8 +73,9 @@ class ThemeGuideDemoTest(unittest.TestCase):
 				self.updated = True
 
 		model = Model()
-		state = SimpleNamespace(_model=model)
-		FilterBar._on_text_changed(state, 'Demo*Glass*copy.json')
+		state = SimpleNamespace(
+			_model=model, _select_row_with_prefix=lambda text: None)
+		FilterBar._apply_filter(state, 'Demo*Glass*copy.json')
 		visible = [name for name in (
 			'Demo Glass.json', 'Demo Glass copy.json', 'Notes.txt'
 		) if FilterBar._accepts(state, 'file:///Themes/' + name)]

@@ -1,6 +1,6 @@
 from core.commands.file_mention import FileMention, suggest_mentions
 from core.file_mention_index import IndexEntry, MAX_ENTRIES
-from core.tests.commands import FakePane
+from core.tests.commands import FakePane, FakeSearch
 from fman import QuicksearchExit
 from fman.url import as_url
 from os.path import abspath, join
@@ -164,6 +164,32 @@ class FileMentionCommandTest(TestCase):
 			FileMention(pane)(query='@md', continue_typing=True)
 		self.assertEqual('@md', show.call_args.kwargs['query'])
 		self.assertEqual(3, show.call_args.kwargs['select_from'])
+	def test_typing_delay_is_read_on_each_open(self):
+		for delay_ms, seconds in ((400, 0.4), (0, 0)):
+			_, make_search = self._get_items(FakeSearch(), delay_ms)
+			self.assertEqual(
+				seconds, make_search.call_args.kwargs['delay_seconds']
+			)
+	def test_unfinished_search_without_hits_is_pending(self):
+		search = FakeSearch()
+		get_items, _ = self._get_items(search)
+		self.assertIsNone(get_items('@md'))
+		self.assertEqual(['md'], search.queries)
+	def test_finished_search_without_hits_is_empty(self):
+		get_items, _ = self._get_items(FakeSearch(done=True))
+		self.assertEqual([], get_items('@md'))
+	def test_hits_show_before_the_search_ends(self):
+		hit = (_entry('CLAUDE.md'), 'CLAUDE.md', [])
+		get_items, _ = self._get_items(FakeSearch([hit]))
+		self.assertEqual(['CLAUDE.md'], [i.title for i in get_items('@md')])
+	def _get_items(self, search, delay_ms=150):
+		module = 'core.commands.file_mention.'
+		with patch(module + 'FileMentionIndex', _StubIndex), \
+				patch(module + 'typing_delay_ms', return_value=delay_ms), \
+				patch(module + 'MentionSearch', return_value=search) as make, \
+				patch(module + 'show_quicksearch', return_value=None) as show:
+			FileMention(_Pane(as_url(_ROOT)))()
+		return show.call_args.args[0], make
 	def _run(self, path=None, is_dir=False, result=None):
 		pane = _Pane(as_url(_ROOT))
 		indexes = []

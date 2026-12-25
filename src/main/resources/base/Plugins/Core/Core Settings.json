@@ -26,5 +26,6 @@
 	"file_index_validate": "background",
 	"file_index_check_seconds": 300,
 	"file_index_max_age_days": 30,
-	"file_index_max_entries": 1000000
+	"file_index_max_entries": 1000000,
+	"typing_delay_ms": 150
 }

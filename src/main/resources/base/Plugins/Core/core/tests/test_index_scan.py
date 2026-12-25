@@ -3,6 +3,10 @@ from core.index_scan import IndexScan
 from threading import Event
 from unittest import TestCase
 
+_WAIT_SECONDS = 5
+# Long enough that no test can pass by waiting it out.
+_LONG_DELAY_SECONDS = 60
+
 
 class MutableIndex:
 	def __init__(self):
@@ -31,6 +35,24 @@ class CollectingScan(IndexScan):
 		self._hits = []
 
 
+class QueryRecordingScan(IndexScan):
+	"""Records the query of every scan; the index holds a single entry."""
+	def __init__(self, delay_seconds):
+		self.scanned = []
+		self.finished = Event()
+		index = MutableIndex()
+		index.done = True
+		super().__init__(index, delay_seconds)
+		self.set_refresh(self.finished.set)
+	def _parse(self, query):
+		return query
+	def _scan_entry(self, generation, entry, key):
+		self.scanned.append(key)
+		return True
+	def _reset(self):
+		pass
+
+
 class IndexScanTest(TestCase):
 	def test_version_change_restarts_scan_from_zero(self):
 		index = MutableIndex()
@@ -50,3 +72,31 @@ class IndexScanTest(TestCase):
 			scan._stop.wait(0.02)
 		self.assertEqual(['one', 'two'], scan.snapshot())
 		scan.stop()
+	def test_first_query_is_not_delayed(self):
+		self._scan_first_query(_LONG_DELAY_SECONDS)
+	def test_quick_queries_cause_one_scan_for_the_last_one(self):
+		scan = self._scan_first_query(1)
+		for query in ('a', 'ab', 'abc'):
+			scan.search(query)
+			# Time enough for a scan that does not wait for a pause.
+			self.assertFalse(scan.finished.wait(0.05))
+		self.assertFalse(scan.done)
+		self.assertTrue(scan.finished.wait(_WAIT_SECONDS))
+		self.assertEqual(['first', 'abc'], scan.scanned)
+		self.assertTrue(scan.done)
+	def test_stop_ends_the_thread_during_the_wait(self):
+		scan = self._scan_first_query(_LONG_DELAY_SECONDS)
+		scan.search('second')
+		self.assertFalse(scan.finished.wait(0.05))
+		scan.stop()
+		scan._thread.join(_WAIT_SECONDS)
+		self.assertFalse(scan._thread.is_alive())
+		self.assertEqual(['first'], scan.scanned)
+	def _scan_first_query(self, delay_seconds):
+		scan = QueryRecordingScan(delay_seconds)
+		self.addCleanup(scan.stop)
+		scan.search('first')
+		self.assertTrue(scan.finished.wait(_WAIT_SECONDS))
+		self.assertEqual(['first'], scan.scanned)
+		scan.finished.clear()
+		return scan

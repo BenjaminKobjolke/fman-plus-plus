@@ -32,9 +32,11 @@ def rank_mentions(
 
 class MentionSearch(IndexScan):
 	"""Hold ranked mention triples for the latest query on a background thread."""
-	def __init__(self, index: FileMentionIndex) -> None:
+	def __init__(
+		self, index: FileMentionIndex, delay_seconds: float = 0
+	) -> None:
 		self._buckets = []
-		super().__init__(index)
+		super().__init__(index, delay_seconds)
 	def _parse(self, query):
 		return query.lower()
 	def _reset(self):

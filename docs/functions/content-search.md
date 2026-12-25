@@ -48,6 +48,12 @@ index walks the folder level by level, so hits in near files show up first.
 Every new query starts again from the first file; the search stops when the
 popup closes.
 
+After each letter the search waits for a pause in typing, 150 milliseconds by
+default. `typing_delay_ms` in `Core Settings.json` changes that, and `0` turns
+the wait off. The key is shared with the `@` popup, which also describes how the
+previous rows stay visible meanwhile; see
+[File mention - Settings](file-mention.md#settings).
+
 - At most **200 rows**. The search stops once it has 200 hits, so a common
   word answers fast.
 - Files over **2 MB** are skipped, and so are binary files (a NUL byte in the

@@ -89,6 +89,14 @@ class Controller:
 			pane.set_path(parent_url, callback)
 		except FileNotFoundError:
 			pass
+	def is_shortcut(self, qkeyevent) -> bool:
+		key_event = QtKeyEvent(
+			qkeyevent.key(), qkeyevent.modifiers(), qkeyevent.nativeScanCode()
+		)
+		return any(
+			key_event.matches(key_binding['keys'][0])
+			for key_binding in self._plugin_support.get_sanitized_key_bindings()
+		)
 	def handle_shortcut(self, pane_widget, qkeyevent):
 		pane = self._panes[pane_widget]
 		key_event = QtKeyEvent(

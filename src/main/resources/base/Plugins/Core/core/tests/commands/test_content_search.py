@@ -3,7 +3,7 @@ from core.commands.content_search import SearchFileContents, suggest_contents
 from core.commands.palette import CommandPalette
 from core.content_search import ContentHit
 from core.quicksearch_matchers import match_titles_or_keywords
-from core.tests.commands import FakePane
+from core.tests.commands import FakePane, FakeSearch
 from fman import QuicksearchExit
 from fman.url import as_url
 from os.path import abspath, dirname, join
@@ -156,6 +156,31 @@ class SearchFileContentsTest(TestCase):
 			SearchFileContents(pane)()
 		show.assert_not_called()
 		msg.assert_called_once()
+	def test_typing_delay_is_read_on_each_open(self):
+		for delay_ms, seconds in ((400, 0.4), (0, 0)):
+			_, make_search = self._get_items(FakeSearch(), delay_ms)
+			self.assertEqual(
+				seconds, make_search.call_args.kwargs['delay_seconds']
+			)
+	def test_unfinished_search_without_hits_is_pending(self):
+		search = FakeSearch()
+		get_items, _ = self._get_items(search)
+		self.assertIsNone(get_items('#foo'))
+		self.assertEqual(['foo'], search.queries)
+	def test_finished_search_without_hits_is_empty(self):
+		get_items, _ = self._get_items(FakeSearch(done=True))
+		self.assertEqual([], get_items('#foo'))
+	def test_hits_show_before_the_search_ends(self):
+		hit = _hit()
+		get_items, _ = self._get_items(FakeSearch([hit]))
+		self.assertEqual([hit], [i.value for i in get_items('#foo')])
+	def _get_items(self, search, delay_ms=150):
+		with patch(_MODULE + 'FileMentionIndex', _Stub), \
+				patch(_MODULE + 'typing_delay_ms', return_value=delay_ms), \
+				patch(_MODULE + 'ContentSearch', return_value=search) as make, \
+				patch(_MODULE + 'show_quicksearch', return_value=None) as show:
+			SearchFileContents(_Pane(as_url(_ROOT)))()
+		return show.call_args.args[0], make
 	def _run(self, result):
 		pane = _Pane(as_url(_ROOT))
 		stubs = []

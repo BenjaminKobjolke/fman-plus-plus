@@ -1,4 +1,5 @@
 from unittest import TestCase
+from unittest.mock import patch
 from os.path import join
 import threading
 
@@ -6,7 +7,7 @@ from PyQt5.QtCore import QEvent, QPoint, QPointF, QRect, Qt
 from PyQt5.QtGui import (
 	QColor, QFont, QFontDatabase, QImage, QMouseEvent, QPainter
 )
-from PyQt5.QtTest import QTest
+from PyQt5.QtTest import QSignalSpy, QTest
 from PyQt5.QtWidgets import (
 	QApplication, QProgressBar, QStyleOptionViewItem, QWidget,
 )
@@ -14,7 +15,9 @@ from PyQt5.QtWidgets import QLabel
 
 from fbs_runtime.platform import is_mac
 from fman import QuicksearchItem, QuicksearchExit
-from fman.impl.quicksearch import Quicksearch, QuicksearchItemRenderer
+from fman.impl.quicksearch import (
+	ItemRole, Quicksearch, QuicksearchItemRenderer
+)
 from fman.impl.quicksearch_elide import (
 	bold_highlight_extra_width, elide_title, elide_title_left, shift_highlight,
 )
@@ -714,6 +717,241 @@ class QuicksearchTest(TestCase):
 		QTest.mouseRelease(grip, Qt.LeftButton, pos=release_pos)
 		self.app.processEvents()
 		self.assertEqual(start_width + 2 * 40, self.dialog.width())
+
+
+class PendingResultsTest(TestCase):
+	"""get_items returns None while a search has no rows for the text yet."""
+	@classmethod
+	def setUpClass(cls):
+		cls.app = QApplication.instance() or QApplication([])
+
+	def setUp(self):
+		# No test waits for this timer: _time_out() ends the wait by hand.
+		self._patch_timeout(60 * 1000)
+		self.parent = QWidget()
+		self.parent.resize(1600, 900)
+		self.parent.show()
+		self.addCleanup(self.parent.close)
+		self.items = self._rows('old 0', 'old 1', 'old 2')
+		self.progress = None
+		self.dialog = self._open()
+
+	def test_waiting_search_keeps_rows_and_height(self):
+		height = self.dialog.height()
+		self._type_pending('a')
+		self.assertEqual(['old 0', 'old 1', 'old 2'], self._shown())
+		self.assertEqual(height, self.dialog.height())
+
+	def test_waiting_search_updates_the_progress_row(self):
+		self.progress = (True, 'Searching')
+		self._type_pending('a')
+		self.assertTrue(self.dialog._progress_row.isVisible())
+		self.assertEqual('Searching', self.dialog._progress_label.text())
+
+	def test_popup_opened_with_a_waiting_search_is_as_high_as_an_empty_one(self):
+		self.items = []
+		empty = self._open()
+		self.items = None
+		self.assertEqual(empty.height(), self._open().height())
+
+	def test_new_rows_put_the_cursor_on_row_0(self):
+		self._type_pending('a')
+		self._results('new', 'old 0')
+		self.assertEqual(['new', 'old 0'], self._shown())
+		self.assertEqual('new', self._selected())
+
+	def test_later_rows_for_the_same_text_keep_the_selected_value(self):
+		self._type_pending('a')
+		self._results('new 0', 'new 1')
+		self._key(Qt.Key_Down)
+		self._results('better', 'new 0', 'new 1')
+		self.assertEqual('new 1', self._selected())
+
+	def test_picked_old_row_stays_selected_when_the_new_rows_have_it(self):
+		self._type_pending('a')
+		self._key(Qt.Key_Down)
+		self._results('new', 'old 0', 'old 1')
+		self.assertEqual('old 1', self._selected())
+
+	def test_old_rows_are_cleared_after_the_timeout(self):
+		self._patch_timeout(10)
+		dialog = self._open()
+		cleared = QSignalSpy(dialog._old_rows_timer.timeout)
+		self.items = None
+		QTest.keyClicks(dialog._query, 'a')
+		self.assertEqual(3, len(dialog._curr_items))
+		self.assertTrue(cleared.wait(5000))
+		self.assertEqual([], dialog._curr_items)
+		self.assertEqual(0, dialog._items.model().rowCount())
+
+	def test_typing_restarts_the_timeout_and_a_refresh_does_not(self):
+		timer = self.dialog._old_rows_timer
+		with patch.object(timer, 'start', wraps=timer.start) as start:
+			self._type_pending('a')
+			self.assertEqual(1, start.call_count)
+			self._refresh()
+			self.assertEqual(1, start.call_count)
+			self._type_pending('b')
+			self.assertEqual(2, start.call_count)
+		self.assertTrue(timer.isActive())
+
+	def test_refresh_after_the_timeout_does_not_start_it_again(self):
+		self._type_pending('a')
+		self._time_out()
+		self._refresh()
+		self.assertFalse(self.dialog._old_rows_timer.isActive())
+
+	def test_results_and_closing_stop_the_timeout(self):
+		timer = self.dialog._old_rows_timer
+		self._type_pending('a')
+		self._results()
+		self.assertFalse(timer.isActive())
+		self._type_pending('b')
+		self.dialog.close()
+		self.assertFalse(timer.isActive())
+
+	def test_enter_on_old_rows_accepts_the_new_first_row(self):
+		self._type_pending('a')
+		self._key(Qt.Key_Return)
+		self.assertTrue(self.dialog.isVisible())
+		self._refresh()
+		self.assertTrue(self.dialog.isVisible())
+		self._results('new', 'old 0')
+		self.assertFalse(self.dialog.isVisible())
+		self.assertEqual(('a', 'new', False), self.dialog.get_result())
+
+	def test_enter_accepts_rows_that_arrived_without_a_refresh(self):
+		self._type_pending('a')
+		self.items = self._rows('new')
+		self._key(Qt.Key_Return)
+		self.assertEqual(('a', 'new', False), self.dialog.get_result())
+
+	def test_enter_after_the_timeout_accepts_the_new_first_row(self):
+		self._type_pending('a')
+		self._key(Qt.Key_Down)
+		self._time_out()
+		self._key(Qt.Key_Return)
+		self.assertTrue(self.dialog.isVisible())
+		self._results('new')
+		self.assertEqual(('a', 'new', False), self.dialog.get_result())
+
+	def test_waiting_shift_enter_stays_the_alternate_accept(self):
+		self._type_pending('a')
+		self._key(Qt.Key_Return, Qt.ShiftModifier)
+		self.assertTrue(self.dialog.isVisible())
+		self._results('new')
+		self.assertEqual(('a', 'new', True), self.dialog.get_result())
+
+	def test_waiting_enter_returns_no_value_for_an_empty_final_result(self):
+		self._type_pending('a')
+		self._key(Qt.Key_Return)
+		self._results()
+		self.assertFalse(self.dialog.isVisible())
+		self.assertEqual(('a', None, False), self.dialog.get_result())
+
+	def test_another_letter_cancels_a_waiting_enter(self):
+		self._type_pending('a')
+		self._key(Qt.Key_Return)
+		self._type_pending('b')
+		self._results('new')
+		self.assertTrue(self.dialog.isVisible())
+		self.assertIsNone(self.dialog.get_result())
+
+	def test_switching_away_cancels_a_waiting_enter(self):
+		dialog = self._open(exit_keys={'F5': 'go_to'})
+		self.items = None
+		QTest.keyClicks(dialog._query, 'a')
+		QTest.keyClick(dialog._query, Qt.Key_Return)
+		QTest.keyClick(dialog._query, Qt.Key_F5)
+		self.items = self._rows('new')
+		dialog._refresh()
+		self.assertEqual(QuicksearchExit('a', 'go_to'), dialog.get_result())
+
+	def test_click_on_an_old_row_accepts_that_row(self):
+		self._type_pending('a')
+		row = self.dialog._items.visualRect(
+			self.dialog._items.model().index(1, 0)
+		)
+		self.dialog._last_click_pos = lambda: QPointF(
+			row.left() + 10, row.center().y()
+		)
+		QTest.mouseClick(
+			self.dialog._items.viewport(), Qt.LeftButton,
+			pos=QPoint(row.left() + 10, row.center().y())
+		)
+		self.assertEqual(('a', 'old 1', False), self.dialog.get_result())
+
+	def test_arrow_and_enter_accept_the_picked_old_row(self):
+		self._type_pending('a')
+		self._key(Qt.Key_Down)
+		self._key(Qt.Key_Return)
+		self.assertEqual(('a', 'old 1', False), self.dialog.get_result())
+
+	def test_arrow_before_the_last_letter_does_not_pick_an_old_row(self):
+		self._key(Qt.Key_Down)
+		self._type_pending('a')
+		self._key(Qt.Key_Return)
+		self.assertTrue(self.dialog.isVisible())
+
+	def test_tab_does_not_complete_to_an_old_row(self):
+		completed = []
+		dialog = self._open(
+			get_tab_completion=lambda _query, item: completed.append(item)
+		)
+		self.items = None
+		QTest.keyClicks(dialog._query, 'a')
+		QTest.keyClick(dialog._query, Qt.Key_Tab)
+		self.assertEqual([None], completed)
+
+	def _patch_timeout(self, milliseconds):
+		patcher = patch(
+			'fman.impl.quicksearch.OLD_ROWS_MS', milliseconds
+		)
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def _open(self, **kwargs):
+		dialog = Quicksearch(
+			self.parent, _StubApp(), _CSS, lambda _query: self.items,
+			alt_accept=True, get_progress=lambda: self.progress, **kwargs
+		)
+		self.addCleanup(dialog.close)
+		dialog.show()
+		self.app.processEvents()
+		return dialog
+
+	@staticmethod
+	def _rows(*values):
+		return [QuicksearchItem(value) for value in values]
+
+	def _type_pending(self, letter):
+		self.items = None
+		QTest.keyClicks(self.dialog._query, letter)
+
+	def _results(self, *values):
+		self.items = self._rows(*values)
+		self._refresh()
+
+	def _refresh(self):
+		self.dialog.request_refresh()
+		self.app.processEvents()
+
+	def _time_out(self):
+		self.dialog._old_rows_timer.stop()
+		self.dialog._old_rows_timer.timeout.emit()
+
+	def _key(self, key, modifiers=Qt.NoModifier):
+		QTest.keyClick(self.dialog._query, key, modifiers)
+
+	def _shown(self):
+		model = self.dialog._items.model()
+		return [
+			model.data(model.index(row, 0), ItemRole).value
+			for row in range(model.rowCount())
+		]
+
+	def _selected(self):
+		return self._shown()[self.dialog._items.currentIndex().row()]
 
 
 class _StubApp:

@@ -1,6 +1,8 @@
 from fman import DirectoryPane
 from fman.impl.controller import Controller
 from fman.impl.widgets import DirectoryPaneWidget
+from PyQt5.QtCore import QEvent, Qt
+from PyQt5.QtGui import QKeyEvent
 from threading import Event
 from unittest import TestCase
 from unittest.mock import MagicMock
@@ -256,3 +258,21 @@ class ControllerLocationBarTest(TestCase):
 		_, callback = self.pane.set_path.call_args.args
 		callback()
 		self.pane.move_cursor_home.assert_called_once_with()
+
+
+class ControllerIsShortcutTest(TestCase):
+
+	def test_only_bound_keys_are_shortcuts(self):
+		plugin_support = MagicMock()
+		plugin_support.get_sanitized_key_bindings.return_value = [
+			{'keys': ['X'], 'command': 'cut'}
+		]
+		controller = Controller(
+			plugin_support, MagicMock(), MagicMock(), MagicMock(), MagicMock()
+		)
+
+		self.assertTrue(controller.is_shortcut(self._press(Qt.Key_X, 'x')))
+		self.assertFalse(controller.is_shortcut(self._press(Qt.Key_B, 'b')))
+
+	def _press(self, key, text):
+		return QKeyEvent(QEvent.KeyPress, key, Qt.NoModifier, text)

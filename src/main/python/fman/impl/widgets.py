@@ -21,6 +21,7 @@ from fman.impl.quicksearch import Quicksearch
 from fman.impl.quicksearch_window import QuicksearchWindow
 from fman.impl.prompt_popup import Prompt
 from fman.impl.text_input_popup import TextInputPrompt
+from fman.impl.typing_delay import TypingDelay, is_plain_text
 from fman.impl.util.qt import disable_window_animations_mac, Key_Escape, \
 	NoFocus, Key_Backspace, DisplayRole, connect_once
 from fman.impl.util.qt.wheel_zoom import CtrlWheelZoom
@@ -470,6 +471,8 @@ class DirectoryPaneWidget(QWidget):
 		if self._filter_bar.isVisible() and event.key() == Key_Backspace:
 			self._filter_bar.handle_keypress(event)
 			return True
+		if not is_plain_text(event) or self._controller.is_shortcut(event):
+			self._filter_bar.flush()
 		if self._controller.handle_shortcut(self, event):
 			return True
 		if self._filter_bar.handle_keypress(event):
@@ -524,7 +527,9 @@ class FilterBar(QFrame):
 		self._file_view = file_view
 		self.setVisible(False)
 		self._input = QLineEdit()
-		self._input.textChanged.connect(self._on_text_changed)
+		self._typing_delay = TypingDelay(self, self._apply_filter)
+		self.flush = self._typing_delay.flush
+		self._input.textChanged.connect(self._typing_delay.on_text_changed)
 		self.setFrameShape(QFrame.Box)
 		self.setFrameShadow(QFrame.Raised)
 		layout = QVBoxLayout()
@@ -571,7 +576,7 @@ class FilterBar(QFrame):
 		# Prevent Arrow-Left/-Right from changing the cursor position:
 		self._input.setCursorPosition(len(query))
 		self.setVisible(bool(query))
-		if result:
+		if result and not query:
 			self._select_row_with_prefix(query)
 		return result
 	def _select_row_with_prefix(self, query):
@@ -602,10 +607,12 @@ class FilterBar(QFrame):
 		self.move(pos.width(), pos.height())
 	def _on_scroll_range_changed(self, min_, max_):
 		self.reposition(scroll_bar_visible=min_ or max_)
-	def _on_text_changed(self, text):
+	def _apply_filter(self, text):
 		text_re = '.*'.join(map(re.escape, text.split('*')))
 		self._filter_re = re.compile(text_re, re.I)
 		self._model.sourceModel().update()
+		if text:
+			self._select_row_with_prefix(text)
 	def _accepts(self, url):
 		return bool(self._filter_re.search(basename(url)))
 

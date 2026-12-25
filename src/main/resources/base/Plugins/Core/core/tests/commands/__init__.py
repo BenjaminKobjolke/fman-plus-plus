@@ -5,6 +5,23 @@ window stubs are needed by tests for commands that sit in different modules
 (pane_view, opening), and a test module may not import another.
 """
 
+class FakeSearch:
+	"""A background search of the @ or # popup that finishes while read."""
+	def __init__(self, hits=(), done=False):
+		self.done = done
+		self.queries = []
+		self._hits = hits
+	def search(self, query):
+		self.queries.append(query)
+	def snapshot(self):
+		# The scan thread can end right after any read.
+		self.done = True
+		return list(self._hits)
+	def set_refresh(self, fn):
+		pass
+	def stop(self):
+		pass
+
 class FakeWindow:
 	def __init__(self, panes=()):
 		self._panes = list(panes)

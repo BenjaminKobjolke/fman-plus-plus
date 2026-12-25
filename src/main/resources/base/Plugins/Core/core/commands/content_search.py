@@ -24,6 +24,7 @@ from core.textviewer import show_text_viewer
 from core.textviewer_io import is_text_file
 from fman import DirectoryPaneCommand, QuicksearchExit, QuicksearchItem, \
 	show_quicksearch, show_status_message, translate
+from fman.impl.typing_delay import typing_delay_ms
 from fman.localization_keys import CONTENT_SEARCH_LOCAL_ONLY, \
 	CONTENT_SEARCH_TITLE
 from fman.url import as_human_readable, as_url
@@ -51,12 +52,19 @@ class SearchFileContents(DirectoryPaneCommand):
 			max_entries=file_index_max_entries()
 		)
 		index.start()
-		search = ContentSearch(index)
+		search = ContentSearch(
+			index, delay_seconds=typing_delay_ms() / 1000
+		)
 		latest_query = ['']
 		def get_items(text):
 			latest_query[0] = strip_content_prefix(text)
 			search.search(latest_query[0])
-			return suggest_contents(search.snapshot())
+			# Before the snapshot: a scan that ends in between is not empty.
+			done = search.done
+			hits = search.snapshot()
+			if not hits and not done:
+				return None
+			return suggest_contents(hits)
 		texts = progress_texts()
 		def get_progress():
 			return content_progress(

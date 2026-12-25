@@ -91,10 +91,10 @@ class ContentSearch(IndexScan):
 	the thread drops the scan of an older one and starts over from the first
 	file. One thread per popup, ended by stop().
 	"""
-	def __init__(self, index):
+	def __init__(self, index, delay_seconds: float = 0):
 		self._hits = []
 		self._files_read = 0
-		super().__init__(index)
+		super().__init__(index, delay_seconds)
 	@property
 	def files_read(self):
 		with self._lock:

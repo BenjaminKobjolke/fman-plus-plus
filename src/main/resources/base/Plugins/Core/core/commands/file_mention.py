@@ -22,6 +22,7 @@ from core.quicksearch_progress import SETTING_KEY as PROGRESS_SETTING, \
 from core.settings import SETTINGS_FILE, get_setting
 from fman import DATA_DIRECTORY, DirectoryPaneCommand, QuicksearchExit, \
 	QuicksearchItem, show_quicksearch, show_status_message, translate
+from fman.impl.typing_delay import typing_delay_ms
 from fman.localization_keys import (
 	FILE_MENTION_LOCAL_ONLY, FILE_MENTION_TITLE,
 	QUICKSEARCH_PROGRESS_FILES, QUICKSEARCH_PROGRESS_INDEXING,
@@ -83,12 +84,19 @@ class FileMention(DirectoryPaneCommand):
 			max_entries=file_index_max_entries()
 		)
 		index.start()
-		search = MentionSearch(index)
+		search = MentionSearch(
+			index, delay_seconds=typing_delay_ms() / 1000
+		)
 		def get_items(text):
 			search.search(strip_mention_prefix(text))
+			# Before the snapshot: a scan that ends in between is not empty.
+			done = search.done
+			hits = search.snapshot()
+			if not hits and not done:
+				return None
 			return [
 				_make_row(entry, rel_path, highlight)
-				for entry, rel_path, highlight in search.snapshot()
+				for entry, rel_path, highlight in hits
 			]
 		texts = progress_texts()
 		def get_progress():

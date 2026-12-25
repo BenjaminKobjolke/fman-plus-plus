@@ -156,6 +156,13 @@ plain letter into a pane starts fman's live filter (the small box in the
 bottom-right corner — `FilterBar`, `src/main/python/fman/impl/widgets.py:253`),
 which narrows the list to matching names and jumps the cursor to the first hit.
 
+The filter waits for a pause in typing before it narrows the list, 150
+milliseconds by default. `typing_delay_ms` in `Core Settings.json` changes that,
+and `0` turns the wait off; the `@` and `#` popups use the same key. You never
+have to wait for it yourself: Enter, the arrow keys and every other key that
+runs a command apply a waiting filter first, so they act on the narrowed list.
+Clearing the box and changing folders are not delayed.
+
 A keypress is matched against the key bindings *before* it is offered to that
 filter (`DirectoryPaneWidget._on_key_pressed`, `impl/widgets.py:216-227`), and
 the binding files have no "only when the filter is closed" condition. So any

@@ -10,8 +10,11 @@ CATCH_UP_SECONDS = 0.05
 
 class IndexScan:
 	"""Run each latest query against entries as the index discovers them."""
-	def __init__(self, index: FileMentionIndex) -> None:
+	def __init__(
+		self, index: FileMentionIndex, delay_seconds: float = 0
+	) -> None:
 		self._index = index
+		self._delay_seconds = delay_seconds
 		self._lock = Lock()
 		self._generation = 0
 		self._key = None
@@ -45,11 +48,17 @@ class IndexScan:
 		self._stop.set()
 		self._wake.set()
 	def _run(self):
+		# The first query fills the popup that just opened: nothing to wait for.
+		delay_seconds = 0
 		while True:
 			self._wake.wait()
 			self._wake.clear()
+			# Each query, and stop(), sets _wake and so ends the current wait.
+			while not self._stop.is_set() and self._wake.wait(delay_seconds):
+				self._wake.clear()
 			if self._stop.is_set():
 				return
+			delay_seconds = self._delay_seconds
 			with self._lock:
 				generation, key = self._generation, self._key
 			if key is not None:

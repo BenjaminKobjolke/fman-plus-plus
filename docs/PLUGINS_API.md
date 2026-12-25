@@ -737,6 +737,14 @@ cursor at the end without selecting text. `QuicksearchExit.from_text` is
 Pass `set_refresh=f` to receive a thread-safe function that re-runs `get_items`
 for the current query text. Call it when asynchronous results arrive to update
 the open list; calling it after the quicksearch dialog has closed does nothing.
+While a search has found nothing for the current text but is still running,
+`get_items` can return `None` instead of a list. The dialog then keeps showing
+the previous rows for up to half a second after the last change of the text, so
+the list does not go blank on every letter. Enter and `Shift+Enter` wait for the
+new rows and accept the first one, unless the user picked a row with the arrow
+keys after the last change; another letter cancels the wait. Call the
+`set_refresh` function when rows arrive, and also when the search ends without
+any: `get_items` must then return `[]`, or a waiting Enter never finishes.
 
 `show_quicksearch_window(get_items, title, query='', item=0, alt_accept=False,
 set_refresh=None)` opens the same picker as a tool window of its own, for

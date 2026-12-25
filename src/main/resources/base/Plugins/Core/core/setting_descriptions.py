@@ -106,6 +106,9 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'thumbnail_size': 'Size of thumbnails.',
 	'tree_follow_cursor': 'The folder tree follows the pane.',
 	'tree_root': 'The folder the folder tree starts at.',
+	'typing_delay_ms':
+		'Milliseconds to wait for a pause in typing before @, # and the '
+		'live filter search.',
 	'video_viewer_advance_same_type':
 		'Video viewer: next and previous skip other file types.',
 	'video_viewer_muted': 'Video viewer sound is muted.',
