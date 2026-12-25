@@ -39,7 +39,8 @@ def print_window_image(hwnd: int) -> QImage | None:
 	finally:
 		if memory_dc is not None:
 			memory_dc.DeleteDC()
-		if bitmap is not None:
+		# 0 when Windows could not create it.
+		if bitmap is not None and bitmap.GetHandle():
 			win32gui.DeleteObject(bitmap.GetHandle())
 		win32gui.ReleaseDC(hwnd, window_dc)
 
