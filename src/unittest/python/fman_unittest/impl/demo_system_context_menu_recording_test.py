@@ -11,7 +11,7 @@ from fman.impl import demo_system_context_menu
 from fman.impl.demo import DemoPlayer
 from fman.impl.demo_scripts_system_context_menu import RecordWindowsMenu, \
 	WindowsMenuStill as Still
-from fman.impl.demo_system_context_menu import MenuDesktop, \
+from fman.impl.demo_system_context_menu import FocusResult, MenuDesktop, \
 	RecordingProblem, SystemContextMenuDemo
 from fman.impl.demo_system_context_menu_capture import WindowImage
 from fman.impl.demo_system_context_menu_windows import MenuKey, \
@@ -284,21 +284,29 @@ class SequenceTest(RecordingCase):
 
 class FocusTest(RecordingCase):
 	def test_unavailable_focus_is_not_a_pass(self):
-		for foreground in 0, FOREIGN_WINDOW:
-			with self.subTest(foreground):
-				self.foreground = foreground
-				self.client.reset_mock()
-				self.advance.reset_mock()
-				with self.assertLogs(
-					demo_system_context_menu.__name__, 'WARNING'
-				) as logs:
-					self._record()
-				self.assertIn('NOT VERIFIED', '\n'.join(logs.output))
-				self.advance.assert_called_once_with()
-				self.desktop.press_down.assert_not_called()
-				self._assert_stills([
-					Still.OFF, *NATIVE, Still.CANCELLED, Still.OFF_AGAIN
-				])
+		self._record_without_verified_focus(0, FocusResult.NO_FOREGROUND)
+
+	def test_foreign_foreground_is_not_a_pass(self):
+		self._record_without_verified_focus(
+			FOREIGN_WINDOW, FocusResult.FOREIGN_FOREGROUND
+		)
+
+	def _record_without_verified_focus(
+		self, foreground: int, expected: FocusResult
+	) -> None:
+		self.foreground = foreground
+		# After logging the focus result, Qt must still toggle the setting
+		# and open and dismiss the final ordinary menu.
+		with patch.object(demo_system_context_menu, 'TIMEOUT_SECONDS', 2):
+			with self.assertLogs(demo_system_context_menu.__name__, 'WARNING') as logs:
+				self._record()
+		messages = '\n'.join(logs.output)
+		self.assertFalse(self.fail_.called, messages)
+		self.assertIn(expected.value, messages)
+		self.advance.assert_called_once_with()
+		self.desktop.press_down.assert_not_called()
+		self._assert_stills([Still.OFF, *NATIVE, Still.CANCELLED, Still.OFF_AGAIN])
+		self._assert_cleaned_up()
 
 	def test_desktop_that_was_locked_meanwhile(self):
 		self._change_foreground_on_close(0)

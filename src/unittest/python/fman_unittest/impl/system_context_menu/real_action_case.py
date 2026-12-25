@@ -76,13 +76,18 @@ class RealActionCase(SupervisorCase):
 		self._run(choose_properties)
 		self.wait_until(lambda: self.results)
 		self.assertEqual([ShellInvoked()], self.results)
-		self.wait_until(lambda: self._get_windows(_DIALOG_CLASS))
-		dialog, = self._get_windows(_DIALOG_CLASS)
-		self.assertIn(file.stem, win32gui.GetWindowText(dialog))
+		self.wait_until(lambda: self.exits or self._get_properties_dialogs(file))
+		self.assertEqual([], self.exits, 'The helper exited before showing Properties')
 		start = monotonic()
-		self.wait_until(lambda: monotonic() - start > LONG_SECONDS)
-		self.assertTrue(win32gui.IsWindow(dialog))
+		self.wait_until(lambda: self.exits or monotonic() - start > LONG_SECONDS)
+		self.assertEqual(
+			[], self.exits, 'The helper exited before Properties was closed'
+		)
 		self.assertEqual(1, self.supervisor.active_action_count)
+		# Look up the file's dialog again in case its window handle changed.
+		dialogs = self._get_properties_dialogs(file)
+		self.assertEqual(1, len(dialogs), 'Expected a visible Properties dialog')
+		dialog, = dialogs
 		win32gui.PostMessage(dialog, win32con.WM_CLOSE, 0, 0)
 		self._wait_for_exit()
 		self._assert_clean_exit()
@@ -160,6 +165,12 @@ class RealActionCase(SupervisorCase):
 			# Fails while the desktop has no windows.
 			return []
 		return result
+
+	def _get_properties_dialogs(self, file: Path) -> list[int]:
+		return [
+			window for window in self._get_windows(_DIALOG_CLASS)
+			if file.stem in win32gui.GetWindowText(window)
+		]
 
 	def _assert_clean_exit(self):
 		self.assertEqual([(0, QProcess.NormalExit)], self.exits)
