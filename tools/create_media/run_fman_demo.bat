@@ -100,6 +100,7 @@ if "%1"=="15" set "SHOW_LOCATION_BARS=1"
 if "%1"=="27" set "SHOW_LOCATION_BARS=1"
 if "%1"=="35" set "SHOW_LOCATION_BARS=1"
 if "%1"=="53" set "SHOW_LOCATION_BARS=1"
+if "%1"=="71" set "SHOW_LOCATION_BARS=1"
 if defined SHOW_LOCATION_BARS (
 	REM A copied pane_location_bars_visible=false would make the first toggle show them.
 	powershell -NoProfile -Command "$p=$env:SETTINGS_FILE; if (Test-Path -LiteralPath $p) { $s=Get-Content -Raw -LiteralPath $p | ConvertFrom-Json; $null=$s.PSObject.Properties.Remove('pane_location_bars_visible'); [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false)) }"
@@ -342,6 +343,11 @@ if "%1"=="22" mkdir "%LEFT%\reports" 2>nul
 if "%1"=="22" mkdir "%LEFT%\archive" 2>nul
 REM Demo 70 shows a folder next to the example files.
 if "%1"=="70" mkdir "%LEFT%\projects"
+REM Demo 71 needs archive selected before Enter opens filtered reports.
+if "%1"=="71" mkdir "%LEFT%\archive"
+if "%1"=="71" mkdir "%LEFT%\projects"
+if "%1"=="71" mkdir "%LEFT%\reports"
+if "%1"=="71" >"%LEFT%\reports\summary.txt" echo Quarterly totals
 REM Demo 53 colours three folders; the example files have none.
 if "%1"=="53" mkdir "%LEFT%\archive" 2>nul
 if "%1"=="53" mkdir "%LEFT%\projects" 2>nul

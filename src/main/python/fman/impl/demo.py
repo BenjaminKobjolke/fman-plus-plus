@@ -52,6 +52,7 @@ from fman.impl.demo_file_mention_steps import FILE_MENTION_STEPS
 from fman.impl.demo_goto_network import NetworkGoToDemo
 from fman.impl.demo_goto_network_steps import NETWORK_DEMO_STEPS
 from fman.impl.demo_textviewer_tail import ObserveTailDemo, TailDemoPhase
+from fman.impl.demo_typing_delay import CaptureWhileWaiting, capture_while_waiting
 from fman.impl.demo_macos_setup import MacOSSetupDemo, MACOS_SETUP_STEPS
 
 from automated_screenshot_connector.steps import (
@@ -317,6 +318,7 @@ class DemoPlayer(QObject):
 			(DropCursorFile,
 				lambda step: drop_cursor_file(self._plugin_support, step)),
 			(ScreenStill, self._send_screen_still),
+			(CaptureWhileWaiting, self._capture_while_waiting),
 			(ShowUnpaintedWindow, self._show_unpainted_window),
 			(CloseUnpaintedWindow, lambda _: self._close_unpainted_window()),
 			(RaiseNativeDialogs, lambda _: raise_native_dialogs()),
@@ -331,6 +333,14 @@ class DemoPlayer(QObject):
 			(OpenPluginInfoDialog, self._open_plugin_info_dialog),
 			(ClosePluginInfoDialog, lambda _: self._close_plugin_info_dialog()),
 		)
+
+	def _capture_while_waiting(self, step: CaptureWhileWaiting) -> bool:
+		captured = capture_while_waiting(
+			step, self._target(), self._client, self._screenshots,
+		)
+		if not captured:
+			self._fail()
+		return captured
 
 	def _send_screen_still(self, step):
 		if step.terminal_window:

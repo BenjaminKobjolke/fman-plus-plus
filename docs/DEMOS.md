@@ -48,6 +48,8 @@ over a socket so the tool can capture the window. The wiring:
 - `src/main/python/fman/impl/demo_scripts_system_context_menu.py` — focused
   stills of the optional Windows context menu, recorded by
   `demo_system_context_menu.py`.
+- `src/main/python/fman/impl/demo_scripts_typing_delay.py` — focused stills
+  for the file and content search popups and the pane's live filter.
 - `src/main/python/fman/impl/demo_terminal_windows.py` — tracks, raises and closes
   console windows opened by the terminal demo.
 - `src/main/python/fman/impl/demo_scripts_column_toggle.py` — plugin column
@@ -1231,6 +1233,33 @@ processes it started. Record them with `cmd /c tools\demos_record.bat --demo
 68 --stills-only --output <folder>` and the same command with `--demo 69`.
 Inspect the Qt PNGs under `<folder>\demos\visual-locked-delete-trash\` and
 `<folder>\demos\visual-locked-delete-permanent\`.
+
+# Typing delay
+
+Demo 71, `visual-typing-delay`, uses the default 150 ms typing delay and captures
+each waiting state in the same step that sends the keystrokes.
+
+```bat
+set "FMAN_NO_PAUSE=1"
+tools\demos_record.bat --demo 71 --stills-only --output <absolute folder>
+```
+
+Find the images under `demos\visual-typing-delay\` in the output folder.
+
+| Still | Must show |
+| --- | --- |
+| `typing-delay-files-before` | `@` with all files |
+| `typing-delay-files-waiting` | `@notes` with the same rows and popup height |
+| `typing-delay-files-result` | Only files matching `notes` |
+| `typing-delay-contents-before` | `#the` with matching lines |
+| `typing-delay-contents-waiting` | `#the demo` with the same rows as before |
+| `typing-delay-contents-result` | Fewer rows, matching both words |
+| `typing-delay-filter-before` | The full file list with the cursor on `archive` |
+| `typing-delay-filter-waiting` | `rep` in the filter box, the full list and the cursor still on `archive` |
+| `typing-delay-filter-opened` | The `reports` folder with `summary.txt` |
+
+The stills verify the visible states. Judge the length of the delay while
+typing in fman.
 
 # Windows context menu
 
