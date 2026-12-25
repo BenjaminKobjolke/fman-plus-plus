@@ -314,6 +314,12 @@ Get the source:
     git clone https://github.com/BenjaminKobjolke/fman-plus-plus.git
     cd fman-plus-plus
 
+`contract/` is an optional git submodule with the values fman++ shares with its API. Only the
+tests read it, and they skip the comparison when it is missing:
+
+    git submodule update --init              # fetch it
+    git submodule update --remote contract   # move to its latest version, then commit the change
+
 Create the `.venv`:
 
     install.bat     # Windows: fetch fbs Pro, uv sync, then the unit tests

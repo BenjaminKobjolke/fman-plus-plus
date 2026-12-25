@@ -12,9 +12,12 @@
 # .../Core/Fonts/  the vendored Google Fonts: .ttf binaries and their
 #                  licences. Same reason - the code that picks one is
 #                  impl/themes.py and impl/plugins/plugin.py.
+# contract/        the fman-api-contract submodule: shared API values that only
+#                  the tests read. It holds no app code.
 src/main/icons/
 media/
 examples/
 src/main/resources/base/Icons/
 src/main/resources/base/Plugins/Core/Fonts/
 .venv/
+contract/
