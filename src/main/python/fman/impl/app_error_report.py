@@ -6,9 +6,12 @@ import logging
 import platform
 import re
 import traceback
+from enum import StrEnum
 from threading import Lock, Thread
 
 import requests
+
+from fman import PLATFORM
 
 
 ERROR_REPORTS_SETTING = 'error_reports'
@@ -40,6 +43,12 @@ def _redact(text):
 	return _LONG_TOKEN.sub('<redacted>', text)
 
 
+class AppErrorKind(StrEnum):
+	UNHANDLED = 'unhandled'
+	PLUGIN = 'plugin'
+	MANUAL = 'manual'
+
+
 class AppErrorReporter:
 	"""Redact, limit and asynchronously send error reports to fman-api."""
 
@@ -54,21 +63,16 @@ class AppErrorReporter:
 	def is_enabled(self):
 		return self._settings.get(ERROR_REPORTS_SETTING, False) is True
 
-	def create_report(self, exception, kind='unhandled', plugin=None, stack=None):
+	def create_report(
+		self, exception, kind=AppErrorKind.UNHANDLED, plugin=None, stack=None
+	):
 		if stack is None:
 			stack = ''.join(traceback.format_exception(
 				type(exception), exception, exception.__traceback__))
-		current_platform = platform.system().lower()
-		if current_platform == 'darwin':
-			current_platform = 'mac'
-		elif current_platform.startswith('win'):
-			current_platform = 'windows'
-		elif current_platform.startswith('linux'):
-			current_platform = 'linux'
 		os_version = platform.release()
 		report = {
 			'kind': kind,
-			'platform': current_platform,
+			'platform': PLATFORM,
 			'app_version': self._app_version,
 			'exception_type': type(exception).__name__,
 			'message': _redact(str(exception))[:MAX_MESSAGE_LENGTH],
@@ -80,7 +84,7 @@ class AppErrorReporter:
 			report['plugin'] = plugin
 		return report
 
-	def report(self, exception, kind='unhandled', plugin=None):
+	def report(self, exception, kind=AppErrorKind.UNHANDLED, plugin=None):
 		if not self.is_enabled:
 			return False
 		return self.send(self.create_report(exception, kind, plugin))

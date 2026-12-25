@@ -1,5 +1,6 @@
 from fbs_runtime.application_context import is_frozen
 from fbs_runtime.excepthook import ExceptionHandler
+from fman.impl.app_error_report import AppErrorKind
 from fman.impl.theme import ThemeError
 from fman.impl.util import is_below_dir
 from datetime import datetime
@@ -49,7 +50,8 @@ class PluginErrorHandler(ExceptionHandler):
 		is_plugin_error = plugin is not None and plugin != 'Core'
 		report = None
 		if self._app_error_reporter:
-			kind = 'plugin' if is_plugin_error else 'unhandled'
+			kind = AppErrorKind.PLUGIN if is_plugin_error \
+				else AppErrorKind.UNHANDLED
 			report = self._app_error_reporter.create_report(
 				exc, kind=kind, plugin=plugin if is_plugin_error else None
 			)
@@ -185,7 +187,7 @@ class PluginErrorHandler(ExceptionHandler):
 			)
 		elif result == QMessageBox.Apply:
 			manual_report = dict(report)
-			manual_report['kind'] = 'manual'
+			manual_report['kind'] = AppErrorKind.MANUAL
 			if self._app_error_reporter.send(manual_report):
 				self._main_window.show_status_message(
 					fman.translate(ERROR_REPORT_SENT), timeout_secs=3

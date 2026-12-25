@@ -20,7 +20,7 @@ class AppErrorReporterTest(TestCase):
 			error, stack='Bearer abcdefghijklmnopqrstuvwxyz0123456789')
 
 		self.assertEqual('unhandled', report['kind'])
-		self.assertIn(report['platform'], ('windows', 'mac', 'linux'))
+		self.assertIn(report['platform'], ('Windows', 'Mac', 'Linux'))
 		self.assertEqual('1.2.3', report['app_version'])
 		self.assertEqual('RuntimeError', report['exception_type'])
 		self.assertNotIn('jane@example.com', report['message'])
@@ -40,13 +40,13 @@ class AppErrorReporterTest(TestCase):
 
 	def test_create_report_has_optional_plugin_and_os_fields(self):
 		with (
-			patch('fman.impl.app_error_report.platform.system', return_value='Linux'),
+			patch('fman.impl.app_error_report.PLATFORM', 'Linux'),
 			patch('fman.impl.app_error_report.platform.release', return_value='6.1'),
 		):
 			report = self.reporter.create_report(
 				ValueError('broken'), kind='plugin', plugin='MyPlugin', stack='trace')
 		self.assertEqual({
-			'kind': 'plugin', 'platform': 'linux', 'app_version': '1.2.3',
+			'kind': 'plugin', 'platform': 'Linux', 'app_version': '1.2.3',
 			'exception_type': 'ValueError', 'message': 'broken', 'stack': 'trace',
 			'os_version': '6.1', 'plugin': 'MyPlugin',
 		}, report)
