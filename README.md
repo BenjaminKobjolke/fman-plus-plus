@@ -90,8 +90,10 @@ restart. → [Plugins](#plugins)
 **Fits your desktop.** Opening a folder from Explorer or the command line
 reuses the window you already have. On Windows, network shares stay responsive
 instead of freezing the UI. Release notes are translated into 40 languages and
-readable in-app. → [SINGLE_INSTANCE.md](docs/SINGLE_INSTANCE.md) ·
-[WINDOWS_NETWORK_SUPPORT.md](docs/WINDOWS_NETWORK_SUPPORT.md)
+readable in-app. The right-click menu can include the Windows menu as a submenu.
+→ [SINGLE_INSTANCE.md](docs/SINGLE_INSTANCE.md) ·
+[WINDOWS_NETWORK_SUPPORT.md](docs/WINDOWS_NETWORK_SUPPORT.md) ·
+[WINDOWS_CONTEXT_MENU.md](docs/WINDOWS_CONTEXT_MENU.md)
 
 From cmd, run `fman [left [right]]` to open folders; with no arguments it opens
 the current folder.
@@ -276,6 +278,7 @@ These are the ones maintained on this account.
 | [THEMES.md](docs/THEMES.md) | Theme files, color tokens and switching |
 | [TERMINALS.md](docs/TERMINALS.md) | Choosing an external terminal and adding plugin presets |
 | [TUTORIAL.md](docs/TUTORIAL.md) | The onboarding tour: where its bubble sits, who owns the keyboard, writing a step |
+| [WINDOWS_CONTEXT_MENU.md](docs/WINDOWS_CONTEXT_MENU.md) | The optional Windows submenu in the right-click menu: setting, limits, crash handling |
 | [WINDOWS_NETWORK_SUPPORT.md](docs/WINDOWS_NETWORK_SUPPORT.md) | UNC paths, network drive icons |
 | [WINDOW_FUNCTIONS.md](docs/WINDOW_FUNCTIONS.md) | Window-level functions: chrome toggles, opacity, the dim behind dialogs, centering |
 | [WINDOW_TITLE_AND_BARS.md](docs/WINDOW_TITLE_AND_BARS.md) | Window title format, hiding the title bar (and, on macOS, the Help menu) |

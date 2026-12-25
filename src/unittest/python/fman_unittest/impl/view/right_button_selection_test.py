@@ -129,7 +129,7 @@ class RightButtonSelectionTest(TestCase):
 		QApplication.sendEvent(
 			self.view.viewport(), QContextMenuEvent(QContextMenuEvent.Mouse, pos)
 		)
-		self.get_context_menu.assert_called_once_with(ANY, None)
+		self.get_context_menu.assert_called_once_with(ANY, None, self.view, 0)
 
 	def test_compact_view_uses_file_view_setting_for_right_click(self):
 		self.view.set_right_button_selection(True)

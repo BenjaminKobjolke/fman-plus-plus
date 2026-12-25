@@ -2,6 +2,7 @@
 
 from PyQt5.QtCore import QItemSelection, QItemSelectionModel as QISM, QTimer, Qt
 from PyQt5.QtGui import QContextMenuEvent, QCursor
+from PyQt5.QtWidgets import QApplication
 
 HOLD_FOR_CONTEXT_MENU_MS = 1000
 
@@ -87,7 +88,10 @@ class RightButtonSelection:
 		if not index.isValid():
 			index = start
 		global_pos = self.viewport().mapToGlobal(pos)
-		event = QContextMenuEvent(QContextMenuEvent.Mouse, pos, global_pos)
+		event = QContextMenuEvent(
+			QContextMenuEvent.Mouse, pos, global_pos,
+			QApplication.keyboardModifiers()
+		)
 		self._show_context_menu_for(event, index)
 
 	def _clear_right_button_drag(self):

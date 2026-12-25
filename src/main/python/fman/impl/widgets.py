@@ -61,8 +61,8 @@ class Application(QApplication):
 		main_window.closed.connect(self.quit)
 	@run_in_main_thread
 	def exit(self, returnCode=0):
-		if self._main_window is not None:
-			self._main_window.close()
+		if self._main_window is not None and not self._main_window.close():
+			return
 		super().exit(returnCode)
 	@run_in_main_thread
 	def set_style_sheet(self, stylesheet):

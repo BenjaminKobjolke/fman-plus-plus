@@ -7,6 +7,13 @@ import sys
 def main():
 	# Registered first so this runs after every other exit handler.
 	atexit.register(_skip_interpreter_teardown)
+	from fman.impl.system_context_menu import HELPER_ARG
+	if sys.argv[1:2] == [HELPER_ARG]:
+		from fman.impl.system_context_menu.helper import run_helper
+		exit_code = run_helper(sys.argv[2:])
+		_skip_interpreter_teardown.exit_code = exit_code
+		sys.exit(exit_code)
+		return
 	from fman import APP_NAME, DATA_DIRECTORY
 	from fman.impl.portable import check_writable, portable_data_directory
 	if DATA_DIRECTORY == portable_data_directory():

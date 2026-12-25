@@ -41,7 +41,8 @@ class BuiltinPlugin(Plugin):
 	def __init__(
 		self, tour_controller, tutorial_factory, cleanupguide_factory,
 		window_chrome, scripting_control, tray, *super_args,
-		local_settings=None, metrics=None, get_global_hotkey=None
+		local_settings=None, metrics=None, get_global_hotkey=None,
+		system_context_menu=None
 	):
 		super().__init__(*super_args)
 
@@ -241,6 +242,23 @@ class BuiltinPlugin(Plugin):
 					set_global_hotkey(
 						get_global_hotkey(), tray.settings, self.window._widget)
 
+		if system_context_menu is not None:
+			class ToggleWindowsSystemContextMenu(ApplicationCommand):
+				aliases = ('Toggle Windows system context menu',)
+				@run_in_main_thread
+				def __call__(self):
+					self.window._widget.show_status_message(
+						system_context_menu.setting.toggle())
+
+			class StopWindowsActions(ApplicationCommand):
+				aliases = ('Stop Windows actions',)
+				@run_in_main_thread
+				def is_visible(self):
+					return system_context_menu.active_actions.is_any_running
+				@run_in_main_thread
+				def __call__(self):
+					system_context_menu.active_actions.offer_to_stop()
+
 		class ToggleExplorerReplacement(ApplicationCommand):
 			aliases = ('Toggle Explorer replacement',)
 			def __call__(self):
@@ -277,6 +295,9 @@ class BuiltinPlugin(Plugin):
 			self._register_application_command(ToggleStartWithWindows)
 			self._register_application_command(SetGlobalHotkey)
 			self._register_application_command(ToggleExplorerReplacement)
+		if system_context_menu is not None:
+			self._register_application_command(ToggleWindowsSystemContextMenu)
+			self._register_application_command(StopWindowsActions)
 		# Only Mac has a menu bar to toggle: MainWindow._init_help_menu builds
 		# the Help menu from ApplicationContext.help_menu_actions, which is
 		# empty everywhere else. Registering it off Mac would put a row in the

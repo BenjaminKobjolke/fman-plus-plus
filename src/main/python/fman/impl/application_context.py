@@ -488,7 +488,8 @@ class DevelopmentApplicationContext(ApplicationContext):
 			self.window, local_settings=self.local_settings,
 			metrics=self.metrics,
 			# A getter: the hotkey must be created after the main window.
-			get_global_hotkey=lambda: self.global_hotkey
+			get_global_hotkey=lambda: self.global_hotkey,
+			system_context_menu=self.system_context_menu
 		)
 	@cached_property
 	def tray(self):
@@ -654,8 +655,20 @@ class DevelopmentApplicationContext(ApplicationContext):
 	def controller(self):
 		return Controller(
 			self.plugin_support, self.nonexistent_shortcut_handler,
-			self.usage_helper, self.metrics, self.plugin_error_handler
+			self.usage_helper, self.metrics, self.plugin_error_handler,
+			getattr(self.system_context_menu, 'presenter', None)
 		)
+	@cached_property
+	def system_context_menu(self):
+		if PLATFORM != 'Windows':
+			return None
+		from fman.impl.system_context_menu import composition
+		result = composition.SystemContextMenu(
+			self.main_window, self.plugin_error_handler.report, self.app.exit,
+			self.local_settings
+		)
+		self.app.aboutToQuit.connect(result.close)
+		return result
 	@cached_property
 	def nonexistent_shortcut_handler(self):
 		settings = Settings(self._get_local_data_file('Dialogs.json'))

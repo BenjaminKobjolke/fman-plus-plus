@@ -18,6 +18,7 @@ from fman.impl.view.right_button_selection import RightButtonSelection
 from fman.impl.view.drag_range_selection import DragRangeSelection
 from fman.impl.view.header_sort_arrow import HeaderSortArrow, SortArrowPosition, \
 	place_sort_arrow, as_header_option
+from PyQt5 import sip
 from PyQt5.QtCore import QEvent, QItemSelection, QItemSelectionModel as QISM, \
 	QRect, Qt, pyqtSignal, QRectF
 from PyQt5.QtGui import QPen, QContextMenuEvent, QKeySequence, QPainter, \
@@ -109,7 +110,12 @@ class FileListView(
 			file_under_mouse = None
 		try:
 			menu = Menu(self)
-			entries = self._get_context_menu(event, file_under_mouse)
+			entries = self._get_context_menu(
+				event, file_under_mouse, self, y_offset
+			)
+			if callable(entries):
+				# Shows the Windows menu. Returns entries only if that failed.
+				entries = entries()
 			if not entries:
 				return
 			for caption, shortcut, callback in entries:
@@ -126,7 +132,7 @@ class FileListView(
 			pos.setY(pos.y() + y_offset)
 			menu.exec(pos)
 		finally:
-			if updated_selection:
+			if updated_selection and not sip.isdeleted(self):
 				self.clearSelection()
 	def toggle_selection(self, file_url):
 		self._change_selection(file_url, QISM.Toggle)

@@ -13,13 +13,14 @@ class Controller:
 	"""
 	def __init__(
 		self, plugin_support, nonexistent_shortcut_handler, usage_helper,
-		metrics, error_handler
+		metrics, error_handler, context_menu_presenter=None
 	):
 		self._plugin_support = plugin_support
 		self._nonexistent_shortcut_handler = nonexistent_shortcut_handler
 		self._usage_helper = usage_helper
 		self._metrics = metrics
 		self._error_handler = error_handler
+		self._context_menu_presenter = context_menu_presenter
 		self._panes = WeakValueDictionary()
 	def register_pane(self, pane_widget, pane):
 		self._panes[pane_widget] = pane
@@ -143,7 +144,9 @@ class Controller:
 		Thread(
 			target=pane._dispatch_files_dropped, args=args, daemon=True
 		).start()
-	def on_context_menu(self, pane_widget, event, file_under_mouse):
+	def on_context_menu(
+		self, pane_widget, event, file_under_mouse, view, y_offset
+	):
 		if event.reason() == QContextMenuEvent.Mouse:
 			via = 'Mouse'
 		elif event.reason() == QContextMenuEvent.Keyboard:
@@ -156,4 +159,9 @@ class Controller:
 		pane = self._panes[pane_widget]
 		if self._usage_helper.on_context_menu(pane, via, past_events):
 			return []
-		return self._plugin_support.get_context_menu(pane, file_under_mouse)
+		entries = self._plugin_support.get_context_menu(pane, file_under_mouse)
+		if self._context_menu_presenter is None:
+			return entries
+		return self._context_menu_presenter.present(
+			entries, view, event, file_under_mouse, y_offset
+		)
