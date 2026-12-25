@@ -1,6 +1,6 @@
 """Show native menus where they neither disturb the user nor need a login."""
 
-from fman.impl.demo_system_context_menu_win32 import MENU_CLASS, \
+from fman.impl.demo_system_context_menu_state import MENU_CLASS, \
 	MN_GETHMENU, get_entry_state
 from contextlib import suppress
 from os.path import dirname, join

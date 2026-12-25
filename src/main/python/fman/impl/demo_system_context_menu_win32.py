@@ -4,6 +4,8 @@ Import this only on Windows, and only when a demo needs it.
 """
 
 from fman.impl.demo_system_context_menu_capture import WindowImage
+from fman.impl.demo_system_context_menu_state import MENU_CLASS, \
+	MN_GETHMENU
 from fman.impl.demo_system_context_menu_windows import MenuItem, MenuKey, \
 	MenuOwner, MenuPopup, RecordedMenus
 from fman.impl.demo_window import current_process_tree
@@ -19,9 +21,6 @@ import win32con
 import win32gui
 import win32process
 import win32ui
-
-MENU_CLASS = '#32768'
-MN_GETHMENU = 0x01E1
 
 _PER_MONITOR_AWARE_V2 = -4
 # Short, because fman's own window waits meanwhile. The caller asks again.
@@ -122,10 +121,6 @@ def read_window_image(window: int) -> Optional[WindowImage]:
 	if image is None:
 		return None
 	return WindowImage(QRect(QPoint(left, top), image.size()), image)
-
-def get_entry_state(menu: int, position: int) -> int:
-	# The high byte is the number of entries when the entry is a submenu.
-	return win32gui.GetMenuState(menu, position, win32con.MF_BYPOSITION) & 0xFF
 
 def _get_item(menu: int, position: int) -> MenuItem:
 	state = win32gui.GetMenuState(menu, position, win32con.MF_BYPOSITION)
