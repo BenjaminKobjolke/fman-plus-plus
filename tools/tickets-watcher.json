@@ -27,7 +27,7 @@
       "code_quality": "green"
     },
     "tools\\run_tests.bat": {
-      "test": "failed"
+      "test": "green"
     },
     "tools\\run_core_tests.bat": {
       "test": "green"
@@ -183,12 +183,5 @@
     "src/installer/**",
     "src/repo/**",
     "src/sign/**"
-  ],
-  "analysis_command_failing_tests": {
-    "tools\\run_tests.bat": [
-      "fman_unittest.impl.system_context_menu.hidden_desktop_test.HiddenDesktopTest.test_failure_while_the_menu_is_open",
-      "fman_unittest.impl.system_context_menu.hidden_desktop_test.HiddenDesktopTest.test_menu_that_nobody_closes",
-      "fman_unittest.impl.system_context_menu.hidden_desktop_test.HiddenDesktopTest.test_process_that_hangs_is_ended_with_its_children"
-    ]
-  }
+  ]
 }
