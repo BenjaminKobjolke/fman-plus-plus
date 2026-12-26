@@ -5,6 +5,7 @@ from enum import Enum
 from core.settings import get_setting, SETTINGS_FILE
 from core.util import format_size
 import fman.fs as default_fs
+from fman.url import join
 
 
 SUMMARY_LOCATION_KEY = 'selection_summary_location'
@@ -86,7 +87,7 @@ def measure(selected_urls, recursive=False, fs=None, is_cancelled=None):
 				calculating = True
 				return
 			try:
-				child = next(children)
+				child = join(url, next(children))
 			except StopIteration:
 				return
 			except OSError:

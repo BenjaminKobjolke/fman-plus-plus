@@ -61,9 +61,9 @@ class SelectionSummaryTest(TestCase):
 		fs = _FileSystem(
 			{
 				'file:///a.txt': (False, []),
-				'file:///folder': (True, ['file:///folder/b.txt', 'file:///folder/sub']),
+				'file:///folder': (True, ['b.txt', 'sub']),
 				'file:///folder/b.txt': (False, []),
-				'file:///folder/sub': (True, ['file:///folder/sub/c.txt']),
+				'file:///folder/sub': (True, ['c.txt']),
 				'file:///folder/sub/c.txt': (False, []),
 			},
 			{'file:///a.txt': 2, 'file:///folder/b.txt': 3,
@@ -75,7 +75,7 @@ class SelectionSummaryTest(TestCase):
 		self.assertEqual(selection_summary.SelectionStats(1, 1, 10), stats)
 
 	def test_measure_does_not_walk_selected_folders_by_default(self):
-		fs = _FileSystem({'file:///folder': (True, ['file:///folder/a.txt'])})
+		fs = _FileSystem({'file:///folder': (True, ['a.txt'])})
 		stats = selection_summary.measure(
 			['file:///folder'], fs=fs,
 		)
@@ -84,12 +84,12 @@ class SelectionSummaryTest(TestCase):
 	def test_measure_skips_revisited_directories_and_honors_cancellation(self):
 		fs = _FileSystem(
 			{
-				'file:///folder': (True, ['file:///folder/a.txt', 'file:///alias']),
-				'file:///alias': (True, ['file:///folder/a.txt']),
+				'file:///folder': (True, ['a.txt', 'alias']),
+				'file:///folder/alias': (True, ['a.txt']),
 				'file:///folder/a.txt': (False, []),
 			},
 			{'file:///folder/a.txt': 4},
-			aliases={'file:///alias': 'file:///folder'},
+			aliases={'file:///folder/alias': 'file:///folder'},
 		)
 		checked = []
 		stats = selection_summary.measure(
@@ -103,11 +103,11 @@ class SelectionSummaryTest(TestCase):
 	def test_measure_skips_entries_that_raise_oserror(self):
 		fs = _FileSystem(
 			{
-				'file:///folder': (True, ['file:///good.txt', 'file:///offline']),
-				'file:///good.txt': (False, []),
+				'file:///folder': (True, ['good.txt', 'offline']),
+				'file:///folder/good.txt': (False, []),
 			},
-			{'file:///good.txt': 7},
-			{'file:///offline': OSError('offline')},
+			{'file:///folder/good.txt': 7},
+			{'file:///folder/offline': OSError('offline')},
 		)
 		stats = selection_summary.measure(
 			['file:///folder'], recursive=True, fs=fs,
