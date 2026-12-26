@@ -194,6 +194,37 @@ class ColorLabelOperationsTest(LabelProfileTestCase):
 		self.assertTrue(apply_moves(snapshot, results))
 		self.assert_persisted_colors({as_url(second): 'yellow', as_url(third): 'green'})
 
+	def test_swap_through_a_temporary_name_keeps_both_labels(self) -> None:
+		first = self.item('first.txt', 'red')
+		second = self.item('second.txt', 'blue')
+		staging = first.with_suffix('.tmp')
+		snapshot = snapshot_labels([as_url(first), as_url(second)])
+		moves = [_move(first, staging), _move(second, first), _move(staging, second)]
+
+		self.assertTrue(apply_moves(snapshot, moves))
+
+		self.assert_persisted_colors({as_url(first): 'blue', as_url(second): 'red'})
+
+	def test_tree_through_a_temporary_name_keeps_root_and_child_labels(self) -> None:
+		child = self.item('work/nested/child.txt', 'red')
+		root = self.folder / 'work'
+		set_colors([as_url(root), as_url(child.parent)], 'blue')
+		snapshot = snapshot_labels([as_url(root)])
+		staging = root.with_name('staging')
+		dest = root.with_name('finished')
+		moves = [
+			_move(root, staging, MoveKind.TREE),
+			_move(staging, dest, MoveKind.TREE),
+		]
+
+		self.assertTrue(apply_moves(snapshot, moves))
+
+		self.assert_persisted_colors({
+			as_url(dest): 'blue',
+			as_url(dest / child.parent.relative_to(root)): 'blue',
+			as_url(dest / child.relative_to(root)): 'red',
+		})
+
 	def test_last_confirmed_replacement_can_clear_an_incoming_label(self) -> None:
 		labelled = self.item('src1/report.txt', 'red')
 		unlabelled = self.item('src2/report.txt')

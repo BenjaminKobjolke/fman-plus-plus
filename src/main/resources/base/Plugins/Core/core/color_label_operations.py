@@ -11,6 +11,7 @@ from fman.url import join
 
 
 _SAVE_FAILED = 'Could not save the updated colour labels.\n\n%s'
+_CHAIN_MOVE_KINDS = (MoveKind.ITEM, MoveKind.TREE)
 
 
 @dataclass(frozen=True)
@@ -23,7 +24,7 @@ class RemovedLabels:
 
 def apply_moves(snapshot: LabelSnapshot, results: Iterable[MoveResult]) -> bool:
 	"""Persist settled moves in completion order and report whether colours changed."""
-	moves = tuple(results)
+	moves = _join_move_chains(results)
 	if not moves:
 		return False
 	return _save_update(lambda colors: _remap(colors, snapshot, moves))
@@ -73,6 +74,26 @@ def _save_update(
 	except (OSError, ValueError) as error:
 		show_alert(_SAVE_FAILED % error)
 		return False
+
+
+def _join_move_chains(results: Iterable[MoveResult]) -> tuple[MoveResult, ...]:
+	moves: dict[int, MoveResult] = {}
+	by_destination: dict[tuple[str, ...], int] = {}
+	for index, move in enumerate(results):
+		previous = None
+		if move.kind is not MoveKind.CLEAR_DESTINATION:
+			source = LabelPath.from_url(move.source).key
+			previous = by_destination.pop(source, None)
+		if move.kind in _CHAIN_MOVE_KINDS and previous is not None:
+			if moves[previous].kind in _CHAIN_MOVE_KINDS:
+				move = MoveResult(
+					moves.pop(previous).source, move.destination, move.kind
+				)
+		# Track the latest result at the destination, including replacements that
+		# prevent a later move from continuing an earlier chain.
+		by_destination[LabelPath.from_url(move.destination).key] = index
+		moves[index] = move
+	return tuple(moves.values())
 
 
 def _remap(

@@ -43,6 +43,26 @@ class ColorLabelUndoDeletionTest(ColorLabelCommandTestCase):
 		self.repaint.assert_any_call(self.pane)
 		self.repaint.assert_any_call(self.other_pane)
 
+	def test_undo_recorded_swap_restores_both_labels(self) -> None:
+		first = self.item('first.txt', 'blue')
+		second = self.item('second.txt', 'red')
+		first.write_text('from second', encoding='utf-8')
+		second.write_text('from first', encoding='utf-8')
+		staging = first.with_suffix('.tmp')
+		history.record(MoveRecord((
+			(as_url(staging), as_url(second)),
+			(as_url(second), as_url(first)),
+			(as_url(first), as_url(staging)),
+		)))
+
+		Undo(self.pane)()
+
+		self.alert.assert_not_called()
+		self.assertEqual('from first', first.read_text(encoding='utf-8'))
+		self.assertEqual('from second', second.read_text(encoding='utf-8'))
+		self.assertFalse(staging.exists())
+		self._assert_labels({first: 'red', second: 'blue'})
+
 	def test_canceled_background_undo_moves_labels_of_completed_children(self) -> None:
 		first = self.item('moved/first.txt', 'red')
 		other = self.item('moved/other.txt', 'blue')
