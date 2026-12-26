@@ -5,6 +5,8 @@ import time
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import unquote, urlparse
 
+from sync_fixture import SYNC_FIXTURE, wait_for_sync_fixture
+
 
 TIMEOUT_SECONDS = 30
 Api = Callable[[Dict[str, Any], str, str], Dict[str, Any]]
@@ -50,13 +52,20 @@ def wait_for_fixtures(session: Dict[str, Any], state: Dict[str, Any],
 		sleep: Callable[[float], None] = time.sleep,
 		timeout: float = TIMEOUT_SECONDS) -> Dict[str, Any]:
 	"""Poll state until both pane paths match the requested launch folders."""
-	if not _requires_fixtures(session, open_folders):
+	requires_folders = _requires_fixtures(session, open_folders)
+	requires_sync = session.get(SYNC_FIXTURE) is True
+	dialog = prompts.get('dialog') if isinstance(prompts, dict) else None
+	if (
+		(requires_folders or requires_sync) and dialog
+		and 'failed to load' in str(dialog).casefold()
+	):
+		raise RuntimeError('fman plugin startup failed: %s' % dialog)
+	if requires_sync:
+		wait_for_sync_fixture(session, clock, sleep)
+	if not requires_folders:
 		state['startup_prompts'] = prompts
 		return state
 	expected = (session['left'], session['right'])
-	dialog = prompts.get('dialog') if isinstance(prompts, dict) else None
-	if dialog and 'failed to load' in str(dialog).casefold():
-		raise RuntimeError('fman plugin startup failed: %s' % dialog)
 	deadline = clock() + timeout
 	last = state
 	while True:

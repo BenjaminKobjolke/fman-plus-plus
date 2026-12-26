@@ -1490,6 +1490,134 @@ When running validation task #3288, record the intermediate load timing and
 path transitions separately. These settled reads show the final path, row
 count and cursor.
 
+## Signed-in sync fixture
+
+`launch --sync-fixture` starts fman with a throwaway signed-in account. Each
+start recreates a local synthetic login and runs Core's normal startup sync.
+The fake account's settings and plugin list live in the session profile,
+survive `restart`, and disappear when you `close` that session. These checks
+show how the local app behaves. They provide no evidence about the production
+account service.
+
+The option works with checkout launches and stages the same plugin for frozen
+launches. If the build cannot load it, the driver fails the launch. The option
+cannot be combined with `--demo`, `--first-start`, `--plugin-info-fixtures`,
+`--plugin-update-fixtures`, or `check_plugin_updates_on_startup: true` in
+`--core-settings`.
+
+Pass `--session <id>` to all four fixture commands.
+
+| Command | Result |
+| --- | --- |
+| `sync-fixture-state` | Reports the confirmed `start_id`, process ID, sync command starts and ends, request counts, document revisions, dialogs, and hold state. `startup` stays null until both startup commands finish, then contains the captured status history and dialog count. |
+| `sync-fixture-prepare --scenario <name>` | Returns the preparation's `request_id` and `error: null` on success. Use it after startup finishes and between sync commands. |
+| `sync-fixture-hold --target settings\|plugins` | Arms one matching read and returns its `hold_id`. Once the worker reaches the read, state reports `hold: "held"` and the same ID. |
+| `sync-fixture-release` | Clears the armed request and reports `release_requested`. State reports `"released"` once the waiting worker resumes. |
+
+A hold times out after 60 seconds. A restart gets a fresh start ID and clears
+hold and observation state. If `startup.history_complete` is false, the
+retained history cannot establish that startup stayed quiet.
+
+| Scenario | What the next sync does |
+| --- | --- |
+| `up-to-date` | Finds the local settings, installed plugin list and fake account aligned. |
+| `settings-changed` | Downloads new command keywords to the local profile. Each preparation gives the fake account distinct content. |
+| `plugins-changed` | Uploads a harmless fixture plugin that is installed locally and missing from the fake account. |
+
+Use these PowerShell helpers for both examples.
+
+```powershell
+function Invoke-FmanSyncDriver {
+    $output = & tools\fman_ui.bat @args
+    if ($LASTEXITCODE -ne 0) { throw ($output -join "`n") }
+    $output | ConvertFrom-Json
+}
+
+function Wait-FmanSyncStartup($session) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $state = Invoke-FmanSyncDriver sync-fixture-state --session $session
+        if ($null -ne $state.startup) { return $state }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw 'Startup sync did not finish within 10 seconds.'
+}
+```
+
+### Watch a manual settings sync
+
+The held read gives you time to see the start message. The command palette
+starts sync on a worker, so the driver can observe and release it while it runs.
+
+```powershell
+$session = $null
+try {
+    $session = (Invoke-FmanSyncDriver launch --sync-fixture).session_id
+    $null = Wait-FmanSyncStartup $session
+    Invoke-FmanSyncDriver sync-fixture-prepare --scenario settings-changed --session $session
+    $armed = Invoke-FmanSyncDriver sync-fixture-hold --target settings --session $session
+    Invoke-FmanSyncDriver keys Ctrl+Shift+P --session $session
+    Invoke-FmanSyncDriver type 'Sync settings' --session $session
+    Invoke-FmanSyncDriver keys Return --session $session
+
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $state = Invoke-FmanSyncDriver sync-fixture-state --session $session
+        if ($state.hold -eq 'held' -and $state.hold_id -eq $armed.hold_id) { break }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $deadline)
+    if ($state.hold -ne 'held' -or $state.hold_id -ne $armed.hold_id) {
+        throw 'The settings read did not reach the hold.'
+    }
+    $start = Invoke-FmanSyncDriver status --session $session
+    if (-not $start.visible -or $start.current_text -ne 'Syncing settings...') {
+        throw 'The start message was not visible.'
+    }
+    Invoke-FmanSyncDriver sync-fixture-release --session $session
+    Invoke-FmanSyncDriver status-check --after-id $start.message_id --wait 5000 `
+        --contains 'Settings sync: updated command keywords' `
+        --at 1500 4200 5600 --session $session
+}
+finally {
+    if ($session) { Invoke-FmanSyncDriver close --session $session }
+}
+```
+
+Expect the result to be visible at the first two samples and cleared at the
+last. A missed or late sample, a result that could not be acquired, or a
+different message replacing the result makes the timing inconclusive.
+For plugins, use `plugins-changed`, hold `plugins`, and run **Sync plugins**.
+The corresponding messages are `Syncing plugins...` and
+`Plugins sync: 1 added to account`.
+
+### Check sync during restart
+
+Prepare a change and restart the same session. Run the example with
+`plugins-changed` to check a plugin upload. To enable result dialogs before
+restarting, run **Toggle sync result dialog** from the palette. Startup sync
+should be silent with either setting.
+
+```powershell
+$session = $null
+try {
+    $session = (Invoke-FmanSyncDriver launch --sync-fixture).session_id
+    $before = Wait-FmanSyncStartup $session
+    Invoke-FmanSyncDriver sync-fixture-prepare --scenario settings-changed --session $session
+    $null = Invoke-FmanSyncDriver restart --restore-panes --session $session
+    $after = Wait-FmanSyncStartup $session
+    if ($after.start_id -eq $before.start_id) { throw 'No new start was recorded.' }
+    $after | ConvertTo-Json -Depth 8
+}
+finally {
+    if ($session) { Invoke-FmanSyncDriver close --session $session }
+}
+```
+
+Look for finished `SyncSettings` and `SyncPlugins` callbacks, the prepared
+change in the session's data, and an idle hold. A complete startup history has
+no sync start or result messages, and the startup dialog count is zero. This
+fixture can supply evidence for a separate validation of manual sync feedback.
+
 ## Plugin update fixtures
 
 `launch --plugin-update-fixtures` installs two harmless plugins into the

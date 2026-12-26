@@ -25,6 +25,8 @@ import test_fman_ui_frozen_launch
 import test_fman_ui_plugin_updates
 import test_fman_ui_binding_conflicts
 import test_fman_ui_command_errors
+from test_fman_ui_sync_fixture import SYNC_FIXTURE_TESTS
+from test_fman_ui_sync_integration import SyncFixtureIntegrationTest
 import test_fman_ui_command_error_recording
 import test_fman_ui_recording_launch
 import test_fman_ui_startup_prompts
@@ -238,6 +240,8 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_plugin_updates.PluginUpdateFixturesTest,
 			test_fman_ui_binding_conflicts.BindingConflictFixtureTest,
 			test_fman_ui_command_errors.CommandErrorFixtureDriverTest,
+			*SYNC_FIXTURE_TESTS,
+			SyncFixtureIntegrationTest,
 			test_fman_ui_command_error_recording.CommandErrorRecordingTest,
 			test_fman_ui_recording_launch.RecordingLaunchTest,
 			test_fman_ui_startup_prompts.StartupPromptsTest,

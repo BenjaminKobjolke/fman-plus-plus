@@ -30,6 +30,8 @@ from session_folder import remove_session_folder
 from session_reaper import (
 	SESSION_FILE, kill_process, stop_virtual_phone,
 )
+from sync_fixture import configure_sync_environment
+from sync_fixture_args import validate_sync_fixture_launch
 
 
 def driver_python():
@@ -39,6 +41,7 @@ def driver_python():
 def fman_environment(session):
 	environment = os.environ.copy()
 	environment['FMAN_DATA_DIRECTORY'] = session['profile']
+	configure_sync_environment(environment, session)
 	environment.pop('FMAN_UI_PLUGIN_INFO_FIXTURES', None)
 	environment.pop('FMAN_UI_PLUGIN_INFO_CATALOG', None)
 	environment.pop('FMAN_UI_PLUGIN_UPDATE_FIXTURES', None)
@@ -112,6 +115,7 @@ def validate_launch_args(args):
 	validate_archive_count(args.archive)
 	archive_large_file = getattr(args, 'archive_large_file', False)
 	core_settings = parse_core_settings(args.core_settings)
+	validate_sync_fixture_launch(args, core_settings)
 	core_settings = _frozen_core_settings(args, core_settings)
 	previous_version = getattr(args, 'previous_version', None)
 	first_start = getattr(args, 'first_start', False)

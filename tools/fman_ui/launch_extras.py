@@ -13,6 +13,7 @@ from fixtures import (
 )
 from network_share import make_network_share
 from shortcut_fixtures import make_shortcut_fixtures
+from sync_fixture import stage_sync_fixture
 
 
 def install_launch_extras(
@@ -37,6 +38,8 @@ def install_launch_extras(
 		session['binding_conflict_fixture'] = fixture.metadata()
 	if getattr(args, 'command_error_fixture', False):
 		stage_fixture(session, profile, repository_root)
+	if getattr(args, 'sync_fixture', False):
+		stage_sync_fixture(session, repository_root)
 	if getattr(args, 'network_share', False):
 		fixture = make_network_share(session_root, now)
 		session['network_share'] = fixture.url

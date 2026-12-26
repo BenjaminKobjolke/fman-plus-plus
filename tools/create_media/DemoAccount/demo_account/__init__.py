@@ -3,6 +3,7 @@
 This plugin is never shipped with fman.
 """
 
+from collections.abc import Callable
 from os import getenv
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -15,13 +16,16 @@ from PyQt5.QtWidgets import QApplication
 from core import fman_account, fman_api
 from fman import DATA_DIRECTORY, PLATFORM
 
+from .driver_sync_names import (
+	KEYRING_BACKEND_ENV, MANUAL_SYNC_PROFILE_ENV, NULL_KEYRING_BACKEND,
+	SYNC_PROFILE_ENV,
+)
 from .fake_api import DEMO_TOKEN, FakeResponse, respond
 from .sync_fixture import SyncFixture
 
 
-_PROFILE_ENV = 'FMAN_MANUAL_SYNC_PROFILE'
-_NULL_KEYRING = 'keyring.backends.null.Keyring'
 _active_sync: SyncFixture | None = None
+_SyncResponder = Callable[[str, str, object], tuple[int, dict[str, object]] | None]
 
 
 class _MemoryKeyring(KeyringBackend):
@@ -50,6 +54,9 @@ class _MemoryKeyring(KeyringBackend):
 class _FakeSession:
 	"""Route every account API request to the in-memory fake."""
 
+	def __init__(self, respond_to_sync: _SyncResponder) -> None:
+		self._respond_to_sync = respond_to_sync
+
 	def get(self, url, **kwargs):
 		return self._respond('get', url, kwargs)
 
@@ -62,28 +69,24 @@ class _FakeSession:
 	def delete(self, url, **kwargs):
 		return self._respond('delete', url, kwargs)
 
-	@staticmethod
-	def _respond(method: str, url: str, kwargs: dict[str, object]) -> FakeResponse:
+	def _respond(
+		self, method: str, url: str, kwargs: dict[str, object],
+	) -> FakeResponse:
 		path, body = urlsplit(url).path, kwargs.get('json')
-		fixture = _active_sync
-		response = None if fixture is None else fixture.respond(method, path, body)
+		response = self._respond_to_sync(method, path, body)
 		status, data = respond(method, path, body) if response is None else response
 		return FakeResponse(status, data)
 
 
 _memory_keyring = _MemoryKeyring()
-keyring.set_keyring(_memory_keyring)
-
 _original_api_init = fman_api.FmanApiClient.__init__
+_respond_to_sync: _SyncResponder
 
 
 def _fake_api_init(self, token=None, base_url=None, session=None):
 	_original_api_init(
-		self, token=token, base_url=base_url, session=_FakeSession()
+		self, token=token, base_url=base_url, session=_FakeSession(_respond_to_sync)
 	)
-
-
-fman_api.FmanApiClient.__init__ = _fake_api_init
 
 
 class _NoBrowser:
@@ -92,12 +95,32 @@ class _NoBrowser:
 		return True
 
 
-fman_account.QDesktopServices = _NoBrowser
+def _install_substitutions(respond_to_sync: _SyncResponder) -> None:
+	global _respond_to_sync
+	_respond_to_sync = respond_to_sync
+	keyring.set_keyring(_memory_keyring)
+	fman_api.FmanApiClient.__init__ = _fake_api_init
+	fman_account.QDesktopServices = _NoBrowser
+
+
+def _substitutions_installed() -> bool:
+	return (
+		keyring.get_keyring() is _memory_keyring
+		and fman_account.FmanApiClient is fman_api.FmanApiClient
+		and fman_api.FmanApiClient.__init__ is _fake_api_init
+	)
+
+
+def _respond_to_manual_sync(
+	method: str, path: str, body: object,
+) -> tuple[int, dict[str, object]] | None:
+	fixture = _active_sync
+	return None if fixture is None else fixture.respond(method, path, body)
 
 
 def _require_owned_profile() -> None:
 	profile = Path(DATA_DIRECTORY).resolve()
-	owned = getenv(_PROFILE_ENV)
+	owned = getenv(MANUAL_SYNC_PROFILE_ENV)
 	configured = getenv('FMAN_DATA_DIRECTORY')
 	plugin_dir = profile / 'Plugins/User/DemoAccount/demo_account'
 	if not (
@@ -119,10 +142,8 @@ def prepare_sync(*, changed_settings: bool = False) -> SyncFixture:
 	global _active_sync
 	_require_owned_profile()
 	if (
-		getenv('PYTHON_KEYRING_BACKEND') != _NULL_KEYRING
-		or keyring.get_keyring() is not _memory_keyring
-		or fman_account.FmanApiClient is not fman_api.FmanApiClient
-		or fman_api.FmanApiClient.__init__ is not _fake_api_init
+		getenv(KEYRING_BACKEND_ENV) != NULL_KEYRING_BACKEND
+		or not _substitutions_installed()
 	):
 		raise RuntimeError('Manual sync requires the fake transport and memory keyring')
 	if _active_sync is not None:
@@ -164,5 +185,22 @@ def _suppress_startup_sync() -> None:
 	QApplication.instance().aboutToQuit.connect(restore)
 
 
-if getenv(_PROFILE_ENV):
-	_suppress_startup_sync()
+if getenv(SYNC_PROFILE_ENV) is not None:
+	from fman import ApplicationCommand
+
+	from .driver_sync import activate
+
+	_prepare_driver_sync = activate(Path(__file__))
+
+	class PrepareSyncFixture(ApplicationCommand):
+		"""Apply the pending scenario by reading the desktop driver's control file."""
+
+		def is_visible(self) -> bool:
+			return False
+
+		def __call__(self) -> None:
+			_prepare_driver_sync()
+else:
+	_install_substitutions(_respond_to_manual_sync)
+	if getenv(MANUAL_SYNC_PROFILE_ENV):
+		_suppress_startup_sync()

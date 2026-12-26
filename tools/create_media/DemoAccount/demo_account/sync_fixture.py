@@ -2,22 +2,17 @@
 
 from collections.abc import Callable
 from copy import deepcopy
-from enum import Enum
+from dataclasses import replace
 from threading import Event, Lock
 from urllib.parse import unquote
 
+from .driver_sync_names import PLUGIN_LIST_PATH, SyncRequest as SyncRequest
+from .driver_sync_store import SyncDocuments, SyncDocumentStore
 from .fake_api import respond as default_response
 
 
-_SETTINGS_PREFIX = '/api/v1/settings/'
-_PLUGIN_LIST = '/api/v1/plugin-list'
 _GATE_TIMEOUT_S = 15
 _UNAVAILABLE = 503
-
-
-class SyncRequest(Enum):
-	SETTINGS = 'settings'
-	PLUGINS = 'plugins'
 
 
 class RequestGate:
@@ -56,16 +51,26 @@ class RequestGate:
 
 
 class SyncFixture:
-	"""Share fake sync documents across clients for a single recording."""
+	"""Share fake sync documents across clients in one disposable profile.
 
-	def __init__(self, on_close: Callable[[], None] | None = None) -> None:
+	The optional hold provider returns False when a sync read should fail.
+	"""
+
+	def __init__(
+		self, on_close: Callable[[], None] | None = None, *,
+		document_store: SyncDocumentStore | None = None,
+		hold_provider: Callable[[SyncRequest], bool] | None = None,
+	) -> None:
 		self._on_close = on_close
 		self._lock = Lock()
 		self._closed = False
 		self._pending: SyncRequest | None = None
 		self._gate: RequestGate | None = None
-		self._settings: dict[str, dict[str, object]] = {}
-		self._plugins: dict[str, dict[str, object]] = {}
+		self._document_store = document_store
+		self._documents = (
+			SyncDocuments() if document_store is None else document_store.load()
+		)
+		self._hold_provider = hold_provider
 
 	def arm(
 		self, request: str | SyncRequest, timeout_s: float = _GATE_TIMEOUT_S,
@@ -88,25 +93,42 @@ class SyncFixture:
 		if self._on_close is not None:
 			self._on_close()
 
+	def update_documents(
+		self, update: Callable[[SyncDocuments], SyncDocuments],
+	) -> SyncDocuments:
+		"""Publish a prepared snapshot without routing its reads through a hold."""
+		with self._lock:
+			if self._closed:
+				raise RuntimeError('Cannot prepare a closed sync fixture')
+			documents = update(deepcopy(self._documents))
+			self._save_documents(documents)
+			return deepcopy(documents)
+
 	def respond(
 		self, method: str, path: str, body: object,
 	) -> tuple[int, dict[str, object]] | None:
-		if path.startswith(_SETTINGS_PREFIX) and len(path.split('/')) == 6:
-			request = SyncRequest.SETTINGS
-		elif path == _PLUGIN_LIST or path.startswith(_PLUGIN_LIST + '/'):
-			request = SyncRequest.PLUGINS
-		else:
+		request = SyncRequest.for_path(path)
+		if request is None:
 			return None
 
 		can_gate = method == 'get' and (
-			request is SyncRequest.SETTINGS or path == _PLUGIN_LIST
+			request is SyncRequest.SETTINGS or path == PLUGIN_LIST_PATH
 		)
 		with self._lock:
+			if self._closed:
+				return _UNAVAILABLE, {}
 			gate = None
 			if can_gate and self._pending is request:
 				self._pending = None
 				gate = self._gate
-		if gate is not None and not gate.wait_for_release():
+		# A hold runs outside the lock so other requests and close can proceed.
+		if gate is not None:
+			released = gate.wait_for_release()
+		elif can_gate and self._hold_provider is not None:
+			released = self._hold_provider(request)
+		else:
+			released = True
+		if not released:
 			return _UNAVAILABLE, {}
 		with self._lock:
 			if self._closed:
@@ -118,32 +140,56 @@ class SyncFixture:
 	def _respond_settings(
 		self, method: str, path: str, body: object,
 	) -> tuple[int, dict[str, object]]:
-		current = self._settings.get(path)
+		settings = self._documents.settings
+		current = settings.get(path)
 		if method == 'get':
 			return (404, {}) if current is None else (200, deepcopy(current))
-		status, document = default_response(method, path, body)
-		if status != 200 or not isinstance(body, dict):
-			return status, document
+		if (
+			method.lower() != 'put' or not isinstance(body, dict)
+			or 'content' not in body
+		):
+			return default_response(method, path, body)
 		revision = None if current is None else current['revision']
 		if body.get('base_revision') != revision:
 			return 409, {'current': deepcopy(current)}
-		if current is not None:
-			document['revision'] = int(current['revision']) + 1
-		self._settings[path] = deepcopy(document)
+		document = next_settings_document(path, body['content'], current)
+		updated = {**settings, path: deepcopy(document)}
+		self._save_documents(replace(self._documents, settings=updated))
 		return 200, deepcopy(document)
 
 	def _respond_plugins(
 		self, method: str, path: str, body: object,
 	) -> tuple[int, dict[str, object]]:
-		if method == 'get' and path == _PLUGIN_LIST:
-			return 200, {'plugins': deepcopy(list(self._plugins.values()))}
-		name = unquote(path[len(_PLUGIN_LIST) + 1:])
+		plugins = self._documents.plugins
+		if method == 'get' and path == PLUGIN_LIST_PATH:
+			return 200, {'plugins': deepcopy(list(plugins.values()))}
+		name = unquote(path[len(PLUGIN_LIST_PATH) + 1:])
 		if not name:
 			return _UNAVAILABLE, {}
 		if method == 'put' and isinstance(body, dict) and body.get('name') == name:
-			self._plugins[name] = deepcopy(body)
+			updated = {**plugins, name: deepcopy(body)}
+			self._save_documents(replace(self._documents, plugins=updated))
 			return 200, deepcopy(body)
 		if method == 'delete':
-			self._plugins.pop(name, None)
+			updated = plugins.copy()
+			updated.pop(name, None)
+			self._save_documents(replace(self._documents, plugins=updated))
 			return 204, {}
 		return _UNAVAILABLE, {}
+
+	def _save_documents(self, documents: SyncDocuments) -> None:
+		if self._document_store is not None:
+			self._document_store.save(documents)
+		self._documents = documents
+
+
+def next_settings_document(
+	path: str, content: object, previous: dict[str, object] | None,
+) -> dict[str, object]:
+	"""Apply the fake server's revision rule to a write or scenario change."""
+	status, document = default_response('put', path, {'content': content})
+	if status != 200:
+		raise ValueError('Unknown settings document path')
+	if previous is not None:
+		document['revision'] = int(previous['revision']) + 1
+	return document

@@ -1,8 +1,12 @@
+import json
 import sys
 import types
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from threading import Thread
+from tempfile import TemporaryDirectory
+from threading import Barrier, Thread
+from unittest.mock import patch
 
 
 DEMO_PLUGIN_ROOT = Path(__file__).parent / 'create_media' / 'DemoAccount'
@@ -164,6 +168,15 @@ class SyncFixtureTest(unittest.TestCase):
 			'put', _DEMO_SETTINGS, {'content': {}, 'base_revision': 1},
 		)
 		self.assertEqual(2, second['revision'])
+		self.assertEqual(
+			(409, {'current': second}),
+			self.fixture.respond(
+				'put', _DEMO_SETTINGS, {'content': ['stale'], 'base_revision': 1},
+			),
+		)
+		self.assertEqual(
+			(200, second), self.fixture.respond('get', _DEMO_SETTINGS, None),
+		)
 
 	def test_gate_only_holds_one_matching_request(self):
 		from demo_account.sync_fixture import SyncRequest
@@ -191,6 +204,7 @@ class SyncFixtureTest(unittest.TestCase):
 		self.fixture.close()
 		worker.join(1)
 		self.assertFalse(worker.is_alive())
+		self.assertEqual([(503, {})], self.responses)
 
 	def test_plugin_gate_ignores_requests_for_individual_plugins(self):
 		from demo_account.sync_fixture import SyncRequest
@@ -207,6 +221,9 @@ class SyncFixtureTest(unittest.TestCase):
 			self.fixture.respond('get', _PLUGIN_LIST, None),
 		)
 		self.assertEqual((204, {}), self.fixture.respond('delete', path, None))
+		self.assertEqual(
+			(200, {'plugins': []}), self.fixture.respond('get', _PLUGIN_LIST, None),
+		)
 
 	def test_timeout_does_not_return_a_success_response(self):
 		from demo_account.sync_fixture import SyncRequest
@@ -223,6 +240,144 @@ class SyncFixtureTest(unittest.TestCase):
 		), daemon=True)
 		worker.start()
 		return worker
+
+
+class StoredSyncFixtureTest(unittest.TestCase):
+	def setUp(self) -> None:
+		from demo_account.driver_sync_names import SYNC_DIRECTORY, SYNC_DOCUMENTS_FILE
+
+		directory = TemporaryDirectory()
+		self.addCleanup(directory.cleanup)
+		self.profile = Path(directory.name) / 'profile'
+		self.profile.mkdir()
+		self.document_path = self.profile / SYNC_DIRECTORY / SYNC_DOCUMENTS_FILE
+
+	def test_reopen_preserves_concurrent_settings_and_plugin_writes(self):
+		fixture = self._open_fixture()
+		entry = {'name': 'Example plugin', 'version': '1'}
+		plugin_path = _PLUGIN_LIST + '/Example%20plugin'
+		start = Barrier(2, timeout=2)
+
+		def put(path: str, data: dict) -> tuple:
+			start.wait()
+			return fixture.respond('put', path, data)
+
+		content = {'copy': ['example']}
+		with ThreadPoolExecutor(max_workers=2) as workers:
+			settings = workers.submit(
+				put, _DEMO_SETTINGS, {'content': content, 'base_revision': None},
+			)
+			plugin = workers.submit(put, plugin_path, entry)
+			status, saved = settings.result(timeout=3)
+			self.assertEqual(200, status)
+			self.assertEqual((200, entry), plugin.result(timeout=3))
+		fixture.close()
+
+		reopened = self._open_fixture()
+		self.assertEqual((200, saved), reopened.respond('get', _DEMO_SETTINGS, None))
+		self.assertEqual(
+			(200, {'plugins': [entry]}),
+			reopened.respond('get', _PLUGIN_LIST, None),
+		)
+		status, updated = reopened.respond(
+			'put', _DEMO_SETTINGS, {'content': {}, 'base_revision': saved['revision']},
+		)
+		self.assertEqual(200, status)
+		self.assertEqual(2, updated['revision'])
+		self.assertEqual((204, {}), reopened.respond('delete', plugin_path, None))
+		reopened.close()
+
+		after_delete = self._open_fixture()
+		self.assertEqual(
+			(200, {'plugins': []}), after_delete.respond('get', _PLUGIN_LIST, None),
+		)
+		self.assertEqual(
+			(200, updated), after_delete.respond('get', _DEMO_SETTINGS, None),
+		)
+
+	def test_refuses_damaged_or_foreign_session_documents(self):
+		fixture = self._open_fixture()
+		fixture.respond('put', _DEMO_SETTINGS, {'content': {}, 'base_revision': None})
+		fixture.close()
+		saved = self.document_path.read_bytes()
+		with self.assertRaisesRegex(ValueError, 'session'):
+			self._open_fixture('other-session')
+		self.assertEqual(saved, self.document_path.read_bytes())
+
+		data = json.loads(saved)
+		settings = data['settings'][_DEMO_SETTINGS]
+		for damaged in (
+			'{',
+			json.dumps({**data, 'settings': []}),
+			json.dumps({**data, 'settings': {
+				_DEMO_SETTINGS: {**settings, 'revision': True},
+			}}),
+			json.dumps({**data, 'settings': {
+				_DEMO_SETTINGS: {**settings, 'content': [float('nan')]},
+			}}),
+			json.dumps({**data, 'plugins': {'Example': {'name': 'Other'}}}),
+		):
+			with self.subTest(damaged=damaged):
+				self.document_path.write_text(damaged, encoding='utf-8')
+				with self.assertRaises(ValueError):
+					self._open_fixture()
+				self.assertEqual(damaged, self.document_path.read_text('utf-8'))
+
+	def test_write_refuses_to_replace_a_damaged_document(self):
+		fixture = self._open_fixture()
+		fixture.respond('put', _DEMO_SETTINGS, {'content': {}, 'base_revision': None})
+		self.document_path.write_text('{', encoding='utf-8')
+		with self.assertRaises(ValueError):
+			fixture.respond('delete', _PLUGIN_LIST + '/Example', None)
+		self.assertEqual('{', self.document_path.read_text('utf-8'))
+
+	def test_failed_replace_preserves_the_previous_settings(self):
+		fixture = self._open_fixture()
+		_, saved = fixture.respond(
+			'put', _DEMO_SETTINGS, {'content': {}, 'base_revision': None},
+		)
+		with patch.object(Path, 'replace', autospec=True, side_effect=PermissionError):
+			with self.assertRaises(PermissionError):
+				fixture.respond(
+					'put', _DEMO_SETTINGS, {'content': ['new'], 'base_revision': 1},
+				)
+		self.assertEqual(
+			[self.document_path], list(self.document_path.parent.iterdir()),
+		)
+		self.assertEqual((200, saved), fixture.respond('get', _DEMO_SETTINGS, None))
+		fixture.close()
+		self.assertEqual(
+			(200, saved), self._open_fixture().respond('get', _DEMO_SETTINGS, None),
+		)
+
+	def test_hold_provider_runs_only_for_sync_reads(self):
+		from demo_account.sync_fixture import SyncFixture, SyncRequest
+
+		held = []
+
+		def hold(request: SyncRequest) -> bool:
+			held.append(request)
+			return request is SyncRequest.PLUGINS
+
+		fixture = SyncFixture(hold_provider=hold)
+		self.addCleanup(fixture.close)
+		fixture.respond('get', '/api/v1/auth/me', None)
+		fixture.respond('get', _PLUGIN_LIST + '/Example', None)
+		fixture.respond('put', _DEMO_SETTINGS, {'content': {}, 'base_revision': None})
+		self.assertEqual((503, {}), fixture.respond('get', _DEMO_SETTINGS, None))
+		self.assertEqual(
+			(200, {'plugins': []}), fixture.respond('get', _PLUGIN_LIST, None),
+		)
+		self.assertEqual([SyncRequest.SETTINGS, SyncRequest.PLUGINS], held)
+
+	def _open_fixture(self, session_id: str = 'fixture-session'):
+		from demo_account.driver_sync_store import SyncDocumentStore
+		from demo_account.sync_fixture import SyncFixture
+
+		store = SyncDocumentStore(self.profile, session_id)
+		fixture = SyncFixture(document_store=store)
+		self.addCleanup(fixture.close)
+		return fixture
 
 
 if __name__ == '__main__':
