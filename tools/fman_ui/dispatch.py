@@ -25,6 +25,7 @@ from window_size import capture_screenshot, png_size
 from plugin_update_fixtures import advance_plugin_update_release
 from command_error_fixture import command_error_reports
 from terminal_window_check import observe_terminal_windows
+from wheel_args import ACTION as WHEEL, WHEEL_PATH
 
 
 @dataclass(frozen=True)
@@ -271,6 +272,8 @@ _HANDLERS = {
 	PACED_TYPING: lambda call: run_paced_typing(
 		PacedTypingOptions.from_args(call.args), call.session, call.api).to_dict(),
 	'click': _click,
+	WHEEL: lambda call: call.post_and_settle(
+		WHEEL_PATH, {'x': call.args.x, 'y': call.args.y, 'steps': call.args.steps}),
 	'drag': _drag,
 	'drop': _drop,
 	'drag-file': _drag_file,

@@ -9,9 +9,10 @@ from typing import Mapping, Sequence
 
 from fixtures import VIRTUAL_PHONE_DEVICE_NAME, VIRTUAL_PHONE_MTP_ROOT
 from paced_typing_args import ACTION as PACED_TYPING
+from wheel_args import ACTION as WHEEL
 
 FENCED_ACTIONS = frozenset((
-	'keys', 'key-down', 'key-up', 'type', 'click', 'drag', 'drop',
+	'keys', 'key-down', 'key-up', 'type', 'click', WHEEL, 'drag', 'drop',
 	'drag-file', 'command', PACED_TYPING,
 	'read-check', 'clipboard-check', 'terminal-window-check',
 ))

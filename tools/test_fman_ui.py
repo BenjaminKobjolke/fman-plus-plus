@@ -57,6 +57,7 @@ import test_fman_ui_global_hotkey_command
 import test_fman_ui_global_hotkey_refusals
 import test_fman_ui_global_hotkey_windows
 import test_fman_ui_theme_reload
+import test_fman_ui_wheel
 import test_profile_scrolling
 from parser import parser
 from stdout_test_runner import StdoutTestRunner
@@ -276,6 +277,7 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_global_hotkey_windows.NativeAdapterTest,
 			test_fman_ui_global_hotkey_windows.NativeGlobalHotkeyIntegrationTest,
 			test_fman_ui_theme_reload.ThemeReloadTest,
+			test_fman_ui_wheel.WheelDriverTest,
 			test_profile_scrolling.ProfileScrollingTest):
 		tests.addTests(loader.loadTestsFromTestCase(case))
 	return tests

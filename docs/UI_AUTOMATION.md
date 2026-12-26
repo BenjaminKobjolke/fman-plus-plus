@@ -615,9 +615,9 @@ drive. Its highlighted folder is the pane location reported by `state`, while
 `files --pane N` lists the underlying file list. Use `--deep` to exercise the
 tree on a disposable nested fixture instead of navigating to a real folder.
 
-Every command except `launch` takes `--session <session_id>`, the id from the
-`launch` result, and then talks only to that session. Without it, a command
-uses the last launched session from the platform's temporary
+Pass `--session <session_id>` from the `launch` result to address that session.
+`wheel` requires this option. Commands that accept an omitted session ID use
+the last launched session from the platform's temporary
 `fman-ui/current.json`, but only while that is the only live session;
 otherwise it refuses and lists the live ids. `close`, `restart` and `window`
 never repoint `current.json` at their session when it names another run's
@@ -2152,6 +2152,80 @@ tools\fman_ui.bat key-up Shift
 The two `Down` presses extend the range; `Up` backtracks while Shift is still
 held. Releasing Shift ends the gesture; the final three commands demonstrate
 a separate gesture after the release.
+
+### Wheel input and pane zoom feedback
+
+`wheel --x X --y Y [--steps N] [--settle MS] --session ID` turns the wheel in
+the selected fixture session. Choose integer coordinates from the top-left of
+the current window screenshot without `--screen`. Use logical window pixels
+if display scaling changed the PNG dimensions. For a main-window capture, the
+ratio of the PNG width to the driver-reported window width gives that scale.
+The point must lie in the target window. One notch is 120 vertical angle units.
+Positive steps turn up and negative steps turn down, from -100 through 100
+excluding zero. The default is one upward notch. The settle delay accepts 0
+through 10000 milliseconds and defaults to 500. The `ok` response acknowledges
+Qt input delivery. Read `status` for feedback from the resulting command.
+
+Plain wheel input scrolls a file list. For zoom, hold Ctrl across separate
+wheel calls. This PowerShell example starts at size 10 in a disposable profile.
+Open the baseline screenshot when prompted and choose a point inside a file
+list, below its column headers. The three status reads should show fresh,
+active, visible messages for sizes 11, 12 and 11.
+
+```powershell
+function Invoke-WheelDriver([string[]] $Arguments) {
+    $output = & tools\fman_ui.bat @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "fman UI driver failed: $output" }
+    return ($output | ConvertFrom-Json)
+}
+
+$session = $null
+try {
+    $launch = Invoke-WheelDriver @('launch', '--core-settings', '{\"pane_font_size\":10}')
+    $session = $launch.session_id
+    $baseline = Invoke-WheelDriver @('screenshot', 'wheel-baseline.png', '--session', $session)
+    Write-Host "Open $($baseline.path) and choose a file-list point in logical pixels."
+    $x = [int](Read-Host 'X')
+    $y = [int](Read-Host 'Y')
+    $previous = Invoke-WheelDriver @('status', '--session', $session)
+    try {
+        Invoke-WheelDriver @('key-down', 'Ctrl', '--settle', '0', '--session', $session)
+        $sizes = @(11, 12, 11)
+        $steps = @(1, 1, -1)
+        for ($i = 0; $i -lt $steps.Count; $i++) {
+            Invoke-WheelDriver @('wheel', '--x', $x, '--y', $y, '--steps', $steps[$i],
+                '--settle', '0', '--session', $session)
+            $size = $sizes[$i]
+            $status = Invoke-WheelDriver @('status', '--session', $session)
+            if ($status.message_id -le $previous.message_id -or
+                $status.current_text -cne "Font size $size" -or
+                -not $status.active -or -not $status.visible) {
+                $check = Invoke-WheelDriver @('status-check', '--contains', "Font size $size",
+                    '--after-id', $previous.message_id, '--at', '0', '--wait', '2000',
+                    '--session', $session)
+                $status = $check.checkpoints[0].snapshot
+            }
+            if (-not $status -or $status.message_id -le $previous.message_id -or
+                $status.current_text -cne "Font size $size" -or
+                -not $status.active -or -not $status.visible) {
+                throw "The window did not show a fresh Font size $size message."
+            }
+            $status
+            $previous = $status
+        }
+    }
+    finally {
+        Invoke-WheelDriver @('key-up', 'Ctrl', '--settle', '0', '--session', $session)
+    }
+}
+finally {
+    if ($session) { Invoke-WheelDriver @('close', '--session', $session) }
+}
+```
+
+Driver startup and settle delays affect observation time. Status reads and
+screenshots capture visible feedback. The controlled-timer integration test
+verifies that each target is announced before the delayed font application.
 
 ### Frame bursts: restore flashes and list flicker
 

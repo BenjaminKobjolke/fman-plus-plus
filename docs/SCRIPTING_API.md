@@ -54,6 +54,7 @@ or global hotkeys.
 | --- | --- | --- |
 | `POST /v1/keys` | `{"keys": ["Ctrl+Shift+P"], "text": "hidden"}` (either field or both) | `{"ok": true}` |
 | `POST /v1/click` | `{"pane": 0, "file": "<url>", "button": "left", "double": false}` or `{"x": 10, "y": 20}` | `{"ok": true}` |
+| `POST /v1/wheel` | `{"x": 10, "y": 20, "steps": -1}` (steps defaults to 1) | `{"ok": true}` |
 | `POST /v1/drag` | `{"x": 10, "y": 20, "to_x": 30, "to_y": 20}` | `{"ok": true}` |
 | `GET /v1/screenshot` | — | PNG image of the active modal, popup or main window |
 | `GET /v1/dialog` | — | `{"dialog": {"type": "MessageBox", "title": "Confirm", "text": "Continue?", "buttons": ["&Yes", "&No"]}}` or `{"dialog": null}` |
@@ -69,6 +70,16 @@ file returns 404, invalid input or pane indexes return 400, and all automation
 routes return 403 while automation is disabled. The dialog endpoint returns
 the active fman message box's type, title, text and button labels, or `null`
 when no modal dialog is open.
+
+Wheel coordinates are integers measured from the top-left of the window
+target shown by `/v1/screenshot`. They use Qt's logical pixels, so divide
+image pixel coordinates by the window's device pixel ratio when the PNG is
+scaled. Points outside the target return 400. Each signed integer step sends
+one vertical notch of 120 angle units to the widget under the point. Positive
+steps turn up and negative steps turn down. The range is -100 through 100,
+excluding zero. Wheel events use modifiers held through `/v1/keys` in the
+same session. A successful response acknowledges Qt input delivery. Use
+`/v1/status` to observe any resulting status message.
 
 For a visible `QProgressDialog`, `/v1/dialog` includes its label as `text`, an
 empty `buttons` list, and `progress: {"value": <current>, "maximum": <maximum>}`.

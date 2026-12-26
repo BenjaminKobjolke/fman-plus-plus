@@ -6,6 +6,7 @@ from pathlib import Path
 from document_fixture_args import add_document_fixture_args
 from file_contents import DEFAULT_PREVIEW_BYTES
 from paced_typing_args import ACTION as PACED_TYPING, add_paced_typing_parser
+from wheel_args import ACTION as WHEEL, add_wheel_parser
 from window_size import MIN_HEIGHT, MIN_WIDTH
 
 
@@ -235,6 +236,7 @@ def parser():
 	button.add_argument('--middle', action='store_true')
 	click.add_argument('--double', action='store_true')
 	click.add_argument('--settle', type=int, default=500)
+	add_wheel_parser(commands.add_parser, _bounded_int_range)
 	drag = commands.add_parser('drag')
 	drag.add_argument('--x', type=int, required=True)
 	drag.add_argument('--y', type=int, required=True)
@@ -292,7 +294,7 @@ def parser():
 	for name, command in commands.choices.items():
 		if name not in ('launch', 'installer'):
 			command.add_argument('--session', dest='session',
-				required=name in (PACED_TYPING, 'plugin-update-release',
+				required=name in (PACED_TYPING, WHEEL, 'plugin-update-release',
 					'terminal-window-check', 'global-hotkey-check'),
 				help=("session_id from the launch result; required when "
 					"several sessions run"))

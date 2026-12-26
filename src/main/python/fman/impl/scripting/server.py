@@ -33,6 +33,7 @@ from fman.impl.scripting.config import (
 	STATUS_PATH,
 	STATE_PATH,
 	VIEWER_PATH,
+	WHEEL_PATH,
 	WINDOW_PATH,
 )
 from fman.impl.scripting.actions import InvalidPane, UnknownCommand
@@ -43,6 +44,7 @@ from fman.impl.scripting.external_drop import (
 	DROP_ACTIONS, DropRequest, DropTargetMissing,
 )
 from fman.impl.scripting.native_readout import validate_window_position
+from fman.impl.scripting.wheel_input import WheelRequest
 from fman.impl.util.qt.key_events import MODIFIERS, parse_chord
 from fman.impl.util.draining_http_server import DrainingHTTPServer
 
@@ -211,7 +213,7 @@ class ScriptingServer:
 				if body is None:
 					return
 				if urlsplit(self.path).path not in (
-					COMMAND_PATH, KEYS_PATH, CLICK_PATH, DRAG_PATH,
+					COMMAND_PATH, KEYS_PATH, CLICK_PATH, WHEEL_PATH, DRAG_PATH,
 					DROP_PATH, DRAG_FILES_PATH, HOVER_PATH, WINDOW_PATH,
 					NATIVE_WINDOWS_CLOSE_PATH,
 				):
@@ -260,7 +262,7 @@ class ScriptingServer:
 						return
 					self._send_json(200, {'ok': True, **asdict(size)})
 					return
-				if path in (KEYS_PATH, CLICK_PATH, DRAG_PATH, DROP_PATH,
+				if path in (KEYS_PATH, CLICK_PATH, WHEEL_PATH, DRAG_PATH, DROP_PATH,
 						DRAG_FILES_PATH,
 						HOVER_PATH):
 					if not self._automation_enabled():
@@ -269,6 +271,8 @@ class ScriptingServer:
 						self._keys(payload)
 					elif path == CLICK_PATH:
 						self._click(payload)
+					elif path == WHEEL_PATH:
+						self._wheel(payload)
 					elif path == HOVER_PATH:
 						self._hover(payload)
 					elif path == DROP_PATH:
@@ -413,6 +417,15 @@ class ScriptingServer:
 						self._send_error(400, 'x and y must be integers.')
 						return
 					server._automation_actions.click_at(x, y, button, double)
+				self._send_json(200, {'ok': True})
+
+			def _wheel(self, payload: dict[str, object]) -> None:
+				try:
+					request = WheelRequest.from_payload(payload)
+					server._automation_actions.wheel_at(request)
+				except ValueError as error:
+					self._send_error(400, str(error))
+					return
 				self._send_json(200, {'ok': True})
 
 			def _drag(self, payload):

@@ -19,6 +19,7 @@ from fman.impl.scripting.dialog_details import (
 	dialog_details, overlay_details, rename_editor_details,
 )
 from fman.impl.scripting.external_drop import drop_files as send_drop
+from fman.impl.scripting.wheel_input import WheelRequest, send_wheel
 from fman.impl.scripting.window_capture import grab_with_progress_dialogs
 from fman.impl.util.qt.key_events import (
 	MODIFIERS, post_chord, post_modifier, post_text,
@@ -179,6 +180,10 @@ class AutomationActions:
 		point = QPoint(x, y)
 		child = target.childAt(point) or target
 		self._post_click(child, child.mapFrom(target, point), button, double)
+
+	@run_in_main_thread
+	def wheel_at(self, request: WheelRequest) -> None:
+		send_wheel(self._window_target(), request, self._held_modifiers)
 
 	@run_in_main_thread
 	def hover_at(self, x: int, y: int) -> dict[str, str | None]:
