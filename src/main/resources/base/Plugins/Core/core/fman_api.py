@@ -1,4 +1,7 @@
 """Typed client for the fman account and plugin catalog API."""
+from core.described_changes import (
+	DescribeChangesRequest, DescribedChanges, describe_changes_error_message
+)
 from core.fman_api_models import (
 	AccountInfo, AuthCallbackResponse, AuthInitResponse, CatalogPluginInfo,
 	CatalogReleaseInfo, FmanApiAuthError, FmanApiConflictError, FmanApiError,
@@ -16,6 +19,7 @@ import requests
 
 
 _API_V1 = '/api/v1'
+_DESCRIBE_CHANGES_PATH = _API_V1 + '/describe-changes'
 _TIMEOUT_SECONDS = 30
 
 
@@ -113,6 +117,30 @@ class FmanApiClient:
 		)
 		return SyncedSettingsDocument.from_json(self._json_object(response))
 
+	def start_describe_changes(self, request: DescribeChangesRequest) -> int:
+		response = self._request(
+			'post', _DESCRIBE_CHANGES_PATH, json=request.to_json(),
+			use_error_message=True
+		)
+		request_id = self._json_object(response).get('id')
+		if type(request_id) is not int or request_id < 1:
+			raise FmanApiError('Invalid Describe changes response: invalid request ID')
+		return request_id
+
+	def refine_described_changes(self, request_id: int, message: str) -> None:
+		self._request(
+			'post', f'{_DESCRIBE_CHANGES_PATH}/{request_id}/messages',
+			json={'message': message}, use_error_message=True
+		)
+
+	def get_described_changes(self, request_id: int) -> DescribedChanges | None:
+		response = self._request(
+			'get', f'{_DESCRIBE_CHANGES_PATH}/{request_id}', use_error_message=True
+		)
+		if response.status_code == 202:
+			return None
+		return DescribedChanges.from_json(self._json_object(response))
+
 	def search_catalog(
 		self, query: str, limit: int = 20
 	) -> tuple[CatalogPluginInfo, ...]:
@@ -187,6 +215,7 @@ class FmanApiClient:
 			**kwargs: Any) -> Any:
 		allow_not_found = kwargs.pop('allow_not_found', False)
 		settings_conflict = kwargs.pop('settings_conflict', False)
+		use_error_message = kwargs.pop('use_error_message', False)
 		url = self._base_url + path
 		headers = dict(kwargs.pop('headers', {}))
 		if authenticated:
@@ -214,6 +243,15 @@ class FmanApiClient:
 				current = SyncedSettingsDocument.from_json(current)
 			raise FmanApiConflictError(current)
 		if not 200 <= response.status_code < 300:
+			if use_error_message:
+				try:
+					data = self._json_object(response)
+				except FmanApiError:
+					pass
+				else:
+					message = describe_changes_error_message(data)
+					if message is not None:
+						raise FmanApiError(message)
 			raise FmanApiError(
 				'fman API returned HTTP %d: %s' % (
 					response.status_code, response.text

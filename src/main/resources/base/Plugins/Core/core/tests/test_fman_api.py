@@ -1,3 +1,7 @@
+from core.described_changes import (
+	ChangeOperation, ChangeOperationType, DescribeChangesRequest, DescribedChanges,
+	DescribedItem
+)
 from core.fman_api import (
 	AccountInfo, FmanApiAuthError, FmanApiClient, FmanApiConflictError,
 	FmanApiError, SyncedSettingsDocument,
@@ -88,7 +92,7 @@ class FmanApiClientTest(TestCase):
 		self.session.get.return_value = _response(
 			{'message': 'server error'}, status_code=500
 		)
-		with self.assertRaises(FmanApiError):
+		with self.assertRaisesRegex(FmanApiError, '^fman API returned HTTP 500:'):
 			self.client.get_plugin_list()
 
 	def test_download_release_checks_sha256(self):
@@ -212,6 +216,106 @@ class FmanApiClientTest(TestCase):
 
 		with self.assertRaises(FmanApiError):
 			self.client.get_settings('Windows', 'favorites_layouts')
+
+
+class FmanApiDescribeChangesTest(TestCase):
+	def setUp(self):
+		self.session = Mock()
+		self.client = FmanApiClient(
+			'access-token', base_url='https://example.invalid', session=self.session
+		)
+		self.request = DescribeChangesRequest(
+			'Prefix each name', '2026-12-26 14:03:11', 'trip', None,
+			(DescribedItem('a.jpg', False, None, None),)
+		)
+		self.url = 'https://example.invalid/api/v1/describe-changes'
+		self.headers = {'Authorization': 'Bearer access-token'}
+
+	def test_start_posts_request_and_returns_id(self):
+		self.session.post.return_value = _response({'id': 789}, status_code=202)
+
+		self.assertEqual(789, self.client.start_describe_changes(self.request))
+		self.session.post.assert_called_once_with(
+			self.url, json=self.request.to_json(), headers=self.headers, timeout=30
+		)
+
+	def test_start_rejects_invalid_id(self):
+		for body in ({}, {'id': True}, {'id': '789'}, {'id': 0}):
+			with self.subTest(body=body):
+				self.session.post.return_value = _response(body, status_code=202)
+				with self.assertRaisesRegex(FmanApiError, 'invalid request ID'):
+					self.client.start_describe_changes(self.request)
+
+	def test_refine_posts_only_the_follow_up_message(self):
+		self.session.post.return_value = _response({'id': 789}, status_code=202)
+
+		self.assertIsNone(self.client.refine_described_changes(789, 'Use underscores'))
+		self.session.post.assert_called_once_with(
+			self.url + '/789/messages', json={'message': 'Use underscores'},
+			headers=self.headers, timeout=30
+		)
+
+	def test_pending_result_returns_none(self):
+		self.session.get.return_value = _response({'id': 789}, status_code=202)
+
+		self.assertIsNone(self.client.get_described_changes(789))
+		self.session.get.assert_called_once_with(
+			self.url + '/789', headers=self.headers, timeout=30
+		)
+
+	def test_completed_result_returns_typed_operations(self):
+		self.session.get.return_value = _response({
+			'id': 789, 'message': None, 'operations': [{
+				'type': 'rename', 'from': 'a.jpg', 'to': 'new.jpg',
+				'other_pane': False
+			}]
+		})
+
+		self.assertEqual(DescribedChanges((
+			ChangeOperation(ChangeOperationType.RENAME, 'a.jpg', 'new.jpg', False),
+		), None), self.client.get_described_changes(789))
+
+	def test_start_uses_first_validation_detail(self):
+		self.session.post.return_value = _response({
+			'error': True, 'message': 'Invalid input',
+			'details': {'items': 'Choose up to 100 files', 'message': 'Too short'}
+		}, status_code=422)
+
+		with self.assertRaisesRegex(FmanApiError, '^Choose up to 100 files$'):
+			self.client.start_describe_changes(self.request)
+
+	def test_refine_uses_server_message(self):
+		self.session.post.return_value = _response({
+			'error': True, 'message': 'AI service failed'
+		}, status_code=502)
+
+		with self.assertRaisesRegex(FmanApiError, '^AI service failed$'):
+			self.client.refine_described_changes(789, 'Use underscores')
+
+	def test_result_keeps_raw_error_for_non_json_body(self):
+		response = _response(None, status_code=502)
+		response.json.side_effect = ValueError('Not JSON')
+		response.text = 'Bad gateway'
+		self.session.get.return_value = response
+
+		with self.assertRaisesRegex(FmanApiError, '^fman API returned HTTP 502: Bad'):
+			self.client.get_described_changes(789)
+
+	def test_result_uses_server_message_for_missing_request(self):
+		self.session.get.return_value = _response(
+			{'error': True, 'message': 'Request not found'}, status_code=404
+		)
+
+		with self.assertRaisesRegex(FmanApiError, '^Request not found$'):
+			self.client.get_described_changes(789)
+
+	def test_result_keeps_auth_error_for_unauthorized_response(self):
+		self.session.get.return_value = _response(
+			{'error': True, 'message': 'Token expired'}, status_code=401
+		)
+
+		with self.assertRaises(FmanApiAuthError):
+			self.client.get_described_changes(789)
 
 
 class FmanApiAuthTest(TestCase):

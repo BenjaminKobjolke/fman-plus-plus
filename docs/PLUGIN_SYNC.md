@@ -3,6 +3,8 @@
 Sign in to a fman account to keep one list of third-party plugins across your
 computers. This page covers that plugin list. For keyboard shortcuts and
 command palette names, see [Syncing settings between computers](SETTINGS_SYNC.md).
+To preview file operations from a plain-language request, see
+[Describe changes](DESCRIBE_CHANGES.md).
 
 ## Sign in and sign out
 

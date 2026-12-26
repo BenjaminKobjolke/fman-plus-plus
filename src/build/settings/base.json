@@ -59,7 +59,8 @@
 		"pyte",
 		"pypdf",
 		"fman.impl.update_countdown",
-		"fman.impl.transfer_summary"
+		"fman.impl.transfer_summary",
+		"fman.impl.util.os_"
 	],
 	"extra_pyinstaller_args": [
 		"--additional-hooks-dir",

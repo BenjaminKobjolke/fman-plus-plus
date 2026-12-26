@@ -32,7 +32,7 @@ _COMMAND_MODULES = (
 	'file_age_shading', 'file_coloring', 'file_comment', 'file_mention',
 	'file_index_cache', 'file_mention_exclusions', 'find_by_tag',
 	'folder_colors', 'folder_tree',
-	'mounted_view_close', 'fman_account',
+	'mounted_view_close', 'fman_account', 'describe_changes',
 	'console', 'drive_space', 'folder_refresh',
 	'new_file', 'editor', 'external', 'file_properties', 'file_types', 'goto',
 	'hidden_files', 'item_colors', 'language',

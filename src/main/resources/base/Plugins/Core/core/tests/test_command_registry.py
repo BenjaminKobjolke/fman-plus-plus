@@ -67,7 +67,7 @@ EXPECTED = frozenset({
 	'RefreshDriveSpace', 'RefreshFolders', 'RememberSortSettings', 'RemovePane',
 	'RemovePlugin', 'SignInToFmanAccount', 'SignOutOfFmanAccount',
 	'ShowFmanAccount', 'SyncPlugins',
-	'SyncSettings',
+	'SyncSettings', 'DescribeChanges',
 	'SetPaneSizes', 'NarrowActivePane', 'WidenActivePane',
 	'NewTab', 'CloseTab', 'NextTab', 'PreviousTab', 'ActivateTab',
 	'ReopenClosedTab', 'OpenInNewTab', 'RenameTab', 'ResetTabName',
