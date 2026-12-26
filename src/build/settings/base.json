@@ -57,6 +57,7 @@
 		"xml.dom.minidom",
 		"psutil",
 		"pyte",
+		"pypdf",
 		"fman.impl.update_countdown",
 		"fman.impl.transfer_summary"
 	],

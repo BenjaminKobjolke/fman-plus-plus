@@ -1,3 +1,4 @@
+from collections import Counter
 from core.content_search import ContentSearch, find_lines, read_searchable, \
 	snippet
 from core.file_mention_index import FileMentionIndex
@@ -7,6 +8,7 @@ from tempfile import TemporaryDirectory
 from threading import Event
 from unittest import TestCase
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import os
 
@@ -44,6 +46,9 @@ class ReadSearchableTest(TestCase):
 		self.assertEqual('café\n�', read_searchable(path))
 	def test_skips_binary_files(self):
 		path = self._write('a.bin', b'text' + b'\x00' + b'more')
+		self.assertIsNone(read_searchable(path))
+	def test_skips_ascii_only_pdf(self):
+		path = self._write('a.pdf', b'%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>')
 		self.assertIsNone(read_searchable(path))
 	def test_nul_after_the_sniffed_part_is_still_text(self):
 		path = self._write('a.txt', b'a' * SNIFF_BYTES + b'\x00')
@@ -106,6 +111,89 @@ class ContentSearchTest(TestCase):
 			rel_paths = [hit.rel_path for hit in self._search('needle')]
 		# node_modules is excluded, bin.dat is binary, the rest are > 10 bytes
 		self.assertEqual(['small.txt'], rel_paths)
+	def test_document_search_is_off_by_default(self):
+		self._write_document()
+		self.assertEqual([], self._search('quarterly revenue'))
+	def test_document_hits_have_no_line_number(self):
+		self._write_document()
+		search = self._start(documents=True)
+		hit, = self._wait_for(search, 'revenue quarterly')
+		self.assertEqual('report.DOCX', hit.rel_path)
+		self.assertIsNone(hit.line_number)
+		self.assertEqual('Quarterly revenue', hit.text)
+		self.assertEqual(
+			'Quarterlyrevenue', ''.join(hit.text[i] for i in hit.highlight)
+		)
+	def test_reuses_document_text_for_the_next_query(self):
+		self._write('report.pdf', '%PDF-1.4\n')
+		search = self._start(documents=True)
+		with patch(
+			'core.content_search.document_lines',
+			return_value=iter(('quarterly', 'revenue')),
+		) as extract:
+			self.assertEqual([], self._wait_for(search, 'quarterly revenue'))
+			hit, = self._wait_for(search, 'revenue')
+			self.assertEqual('revenue', hit.text)
+		extract.assert_called_once_with(join(self.root, 'report.pdf'))
+	def test_new_query_abandons_extraction_without_caching_it(self):
+		self._write('report.pdf', '%PDF-1.4\n')
+		search = self._start(documents=True)
+		started = Event()
+		release = Event()
+		continued = Event()
+
+		def extract(_path):
+			if started.is_set():
+				yield 'fresh text'
+				return
+			yield 'partial text'
+			started.set()
+			release.wait(_WAIT_SECONDS)
+			yield 'stale text'
+			continued.set()
+
+		with patch('core.content_search.document_lines', side_effect=extract) as read:
+			search.search('partial')
+			try:
+				self.assertTrue(started.wait(_WAIT_SECONDS))
+				search.search('fresh')
+			finally:
+				release.set()
+			hit, = self._wait_for(search, 'fresh')
+			self.assertEqual('fresh text', hit.text)
+			self.assertEqual([], self._wait_for(search, 'partial'))
+		self.assertFalse(continued.is_set())
+		self.assertEqual(2, read.call_count)
+	def test_cache_budget_keeps_searching_uncached_document_text(self):
+		self._write('large.pdf', '%PDF-1.4\n')
+		with (
+			patch('core.content_search.DOCUMENT_CACHE_MAX_CHARS', 10),
+			patch(
+				'core.content_search.document_lines',
+				side_effect=lambda _path: iter(('prefix', 'large\nmatch')),
+			) as extract,
+		):
+			search = self._start(documents=True)
+			hit, = self._wait_for(search, 'large match')
+			self.assertEqual('large\nmatch', hit.text)
+			hit, = self._wait_for(search, 'match')
+			self.assertEqual('large\nmatch', hit.text)
+		self.assertEqual(2, extract.call_count)
+	def test_cache_budget_is_shared_across_documents(self):
+		self._write('a.pdf', '%PDF-1.4\n')
+		self._write('b.pdf', '%PDF-1.4\n')
+		with (
+			patch('core.content_search.DOCUMENT_CACHE_MAX_CHARS', 12),
+			patch(
+				'core.content_search.document_lines',
+				side_effect=lambda _path: iter(('two terms',)),
+			) as extract,
+		):
+			search = self._start(documents=True)
+			self.assertEqual(2, len(self._wait_for(search, 'two')))
+			self.assertEqual(2, len(self._wait_for(search, 'terms')))
+		counts = Counter(call.args[0] for call in extract.call_args_list)
+		self.assertCountEqual([1, 2], counts.values())
 	def test_stops_at_the_result_limit(self):
 		self._write('many.txt', 'needle\n' * 10)
 		with patch('core.content_search.RESULT_LIMIT', 3):
@@ -175,12 +263,12 @@ class ContentSearchTest(TestCase):
 		self.assertFalse(search._thread.is_alive())
 	def _search(self, query):
 		return self._wait_for(self._start(), query)
-	def _start(self):
+	def _start(self, **options):
 		index = FileMentionIndex(self.root, frozenset({'node_modules'}))
-		index.start()
-		search = ContentSearch(index)
+		search = ContentSearch(index, **options)
 		self._searches.append(search)
 		self._searches.append(index)
+		index.start()
 		return search
 	def _wait_for(self, search, query):
 		done = Event()
@@ -195,3 +283,11 @@ class ContentSearchTest(TestCase):
 		os.makedirs(os.path.dirname(path), exist_ok=True)
 		with open(path, 'w', encoding='utf-8', newline='') as f:
 			f.write(text)
+	def _write_document(self):
+		with ZipFile(join(self.root, 'report.DOCX'), 'w') as archive:
+			archive.writestr(
+				'word/document.xml',
+				'<w:document xmlns:w="urn:word"><w:body>'
+				'<w:p><w:r><w:t>Quarterly revenue</w:t></w:r></w:p>'
+				'</w:body></w:document>',
+			)

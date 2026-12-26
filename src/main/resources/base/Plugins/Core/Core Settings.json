@@ -21,6 +21,8 @@
 	"tree_follow_cursor": false,
 	"pane_terminal_follow_cwd": true,
 	"quicksearch_progress": "count",
+	"search_documents": false,
+	"search_documents_enter": "select",
 	"folder_tree_lines": true,
 	"manual_color_menu_style": "commands",
 	"file_mention_excluded": [".obsidian", ".git", ".trash", ".stfolder", ".stversions", "node_modules"],

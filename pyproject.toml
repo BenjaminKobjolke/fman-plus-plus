@@ -17,6 +17,8 @@ dependencies = [
     "psutil==7.2.2",
     # Core's in-pane terminal screen (core/pane_terminal). LGPL-3: keep its version, and wcwidth's, in src/main/resources/base/LICENSE.
     "pyte==0.8.2",
+    # Core's content search uses pypdf to extract text from PDFs.
+    "pypdf==7.4.2",
     # Send2Trash 1.5.0 has no effect on Windows.
     "Send2Trash==1.8.3; sys_platform != 'darwin'",
     # adodbapi is bundled with pywin32, so we don't depend on it separately.

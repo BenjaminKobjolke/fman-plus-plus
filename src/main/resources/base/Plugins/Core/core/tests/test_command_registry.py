@@ -83,6 +83,7 @@ EXPECTED = frozenset({
 	'SwapPanes', 'SwitchPanes', 'Symlink', 'ToggleDeselectAfterTransfer',
 	'PinFolderToTaskbar', 'RunAsAdministrator',
 	'ToggleExecutableIcons', 'ToggleHiddenFiles', 'ToggleMixedSorting',
+	'ToggleDocumentSearch',
 	'ToggleOverlayIcons',
 	'ToggleRememberLastVisited', 'LastVisitedListener',
 	'ToggleFileAgeShading', 'ToggleFileColoring', 'ToggleLockedFileCheck',

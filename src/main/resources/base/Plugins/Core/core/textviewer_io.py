@@ -18,16 +18,18 @@ def is_text_file(path):
 	touch `path` at all (see ViewFile/OpenOrView in core/commands/opening.py)
 	rather than routing it to the text viewer, which would otherwise render
 	.exe/.zip/etc. as garbled replacement characters. Reads the first chunk
-	and calls anything containing a NUL byte binary — avoids maintaining an
-	extension whitelist.
-	# ponytail: NUL-byte heuristic; UTF-16 text reads as binary. Add an
-	# encoding probe only if that turns out to matter.
+	so the decision does not need an extension whitelist.
 	"""
 	try:
 		with open(path, 'rb') as f:
 			chunk = f.read(SNIFF_BYTES)
 	except OSError:
 		return False
+	return looks_like_text(chunk)
+
+def looks_like_text(chunk: bytes) -> bool:
+	"""Classify the initial bytes of a file for the viewer and content search."""
+	# The NUL-byte heuristic also treats UTF-16 text as binary.
 	# Uncompressed PDFs can be pure ASCII, yet belong in a PDF app.
 	return b'\x00' not in chunk and not chunk.startswith(b'%PDF-')
 

@@ -1,15 +1,20 @@
 from core.command_keywords import COMMAND_KEYWORDS_FILE
+from core.commands import content_search
 from core.commands.content_search import SearchFileContents, suggest_contents
 from core.commands.palette import CommandPalette
 from core.content_search import ContentHit
+from core.document_text import (
+	SEARCH_DOCUMENTS_ENTER_SETTING, SEARCH_DOCUMENTS_SETTING,
+)
 from core.quicksearch_matchers import match_titles_or_keywords
-from core.tests.commands import FakePane, FakeSearch
+from core.settings import SETTINGS_FILE
+from core.tests.commands import FakePane, FakeSearch, FakeWindow
 from fman import QuicksearchExit
 from fman.url import as_url
 from os.path import abspath, dirname, join
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import json
 
@@ -53,11 +58,17 @@ class SuggestContentsTest(TestCase):
 		hit = _hit()
 		item, = suggest_contents([hit])
 		self.assertIs(hit, item.value)
+	def test_document_rows_show_path_and_text_without_a_line_number(self):
+		hit = _hit('docs/report.docx', line_number=None, text='The forecast')
+		item, = suggest_contents([hit])
+		self.assertEqual('docs/report.docx  The forecast', item.title)
+		self.assertEqual('for', ''.join(item.title[i] for i in item.highlight))
 
 class _Pane(FakePane):
 	def __init__(self, url):
 		super().__init__(url=url)
 		self.set_path_calls = []
+		self.command_calls = []
 		self.cursor = None
 	def get_path(self):
 		return self._url
@@ -67,6 +78,9 @@ class _Pane(FakePane):
 			callback()
 	def place_cursor_at(self, url):
 		self.cursor = url
+	def run_command(self, name, args=None):
+		super().run_command(name, args)
+		self.command_calls.append((name, args))
 
 class _Stub:
 	def __init__(self, *args, **kwargs):
@@ -135,6 +149,30 @@ class SearchFileContentsTest(TestCase):
 		viewer.assert_not_called()
 		self.assertEqual([as_url(join(_ROOT, 'src'))], pane.set_path_calls)
 		self.assertEqual(as_url(hit.path), pane.cursor)
+	def test_enter_on_a_document_honors_the_setting(self):
+		hit = _hit('docs/report.docx', line_number=None)
+		hit_url = as_url(hit.path)
+		for mode in (None, 'select', 'open', 'unknown'):
+			with self.subTest(mode=mode):
+				settings = {}
+				if mode is not None:
+					settings[SEARCH_DOCUMENTS_ENTER_SETTING] = mode
+				with patch('core.settings.load_json', return_value=settings), \
+						patch(_MODULE + 'is_text_file', return_value=True), \
+						patch(_MODULE + 'show_text_viewer') as viewer:
+					pane, _ = self._run(('#foo', hit))
+				viewer.assert_not_called()
+				if mode == 'open':
+					self.assertEqual(
+						[('open_file', {'url': hit_url})], pane.command_calls
+					)
+					self.assertEqual([], pane.set_path_calls)
+				else:
+					self.assertEqual([], pane.command_calls)
+					self.assertEqual(
+						[as_url(dirname(hit.path))], pane.set_path_calls
+					)
+					self.assertEqual(hit_url, pane.cursor)
 	def test_switch_runs_the_other_popup(self):
 		result = QuicksearchExit('@md', 'file_mention', from_text=True)
 		pane, stubs = self._run(result)
@@ -162,6 +200,23 @@ class SearchFileContentsTest(TestCase):
 			self.assertEqual(
 				seconds, make_search.call_args.kwargs['delay_seconds']
 			)
+	def test_document_search_setting_is_read_on_each_open(self):
+		pane = _Pane(as_url(_ROOT))
+		command = SearchFileContents(pane)
+		settings = {}
+		with patch('core.settings.load_json', return_value=settings), \
+				patch(_MODULE + 'FileMentionIndex', _Stub), \
+				patch(_MODULE + 'ContentSearch', side_effect=_Stub) as make_search, \
+				patch(_MODULE + 'show_quicksearch', return_value=None):
+			command()
+			settings[SEARCH_DOCUMENTS_SETTING] = True
+			command()
+			settings[SEARCH_DOCUMENTS_SETTING] = False
+			command()
+		self.assertEqual(
+			[False, True, False],
+			[entry.kwargs['documents'] for entry in make_search.call_args_list]
+		)
 	def test_unfinished_search_without_hits_is_pending(self):
 		search = FakeSearch()
 		get_items, _ = self._get_items(search)
@@ -192,3 +247,23 @@ class SearchFileContentsTest(TestCase):
 				patch(_MODULE + 'show_quicksearch', return_value=result):
 			SearchFileContents(pane)()
 		return pane, stubs
+
+class ToggleDocumentSearchTest(TestCase):
+	def test_toggle_saves_and_reports_both_states(self):
+		command = content_search.ToggleDocumentSearch(FakeWindow())
+		settings = {}
+		def save_settings(json_name, values):
+			settings.update(values)
+		with patch('core.settings.load_json', return_value=settings), \
+				patch('core.settings.save_json', side_effect=save_settings) as save, \
+				patch(_MODULE + 'show_status_message') as status:
+			command()
+			command()
+		self.assertEqual([
+			call(SETTINGS_FILE, {SEARCH_DOCUMENTS_SETTING: True}),
+			call(SETTINGS_FILE, {SEARCH_DOCUMENTS_SETTING: False}),
+		], save.call_args_list)
+		self.assertEqual([
+			call('Document content search: on', timeout_secs=3),
+			call('Document content search: off', timeout_secs=3),
+		], status.call_args_list)

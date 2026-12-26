@@ -67,6 +67,8 @@ finds lines inside the files below the current folder.
 Commands worth knowing about that have no default key binding, so the
 palette is the only way to reach them:
 
+- **Toggle document content search** turns Office and PDF results on or off
+  for `#`. See [Content search](functions/content-search.md#search-office-documents-and-pdfs).
 - **Select theme** — switch fman's colors, applied immediately. See
   [`docs/functions/select-theme.md`](functions/select-theme.md).
 - **New theme from current** / **Edit theme** — make or open your own theme

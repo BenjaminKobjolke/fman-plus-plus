@@ -151,6 +151,7 @@
 		"translucent", "see-through", "fade"
 	],
 	"search_file_contents": ["find in files", "search in files", "grep", "content search"],
+	"toggle_document_search": ["pdf", "word", "excel", "docx", "office"],
 	"show_release_notes": ["show release notes", "changelog", "what's new"],
 	"show_volumes": ["show drives", "disks", "partitions"],
 	"symlink": ["create symbolic link", "shortcut", "junction"],

@@ -9,6 +9,9 @@ time (folder refresh, viewer navigation).
 from core.auto_update import AUTO_UPDATE_INTERVAL_SETTING, AUTO_UPDATE_SETTING
 from core.color_menu_settings import MANUAL_COLOR_MENU_STYLE_SETTING
 from core.disguised_programs import CONFIRM_SETTING, FLAG_SETTING
+from core.document_text import (
+	SEARCH_DOCUMENTS_ENTER_SETTING, SEARCH_DOCUMENTS_SETTING,
+)
 from core.file_age import FILE_AGE_FULL_DAYS_SETTING, FILE_AGE_SCALE_SETTING, \
 	FILE_AGE_SHADING_SETTING, FILE_AGE_STYLE_SETTING
 from core.file_colors import FILE_COLOR_RULES_SETTING, FILE_COLORING_SETTING
@@ -89,6 +92,9 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'refresh_local_folders': 'Refresh local folders on a timer.',
 	'refresh_network_folders': 'Refresh network folders on a timer.',
 	'remember_last_visited': 'Reopen the last folders at start.',
+	SEARCH_DOCUMENTS_SETTING: 'Include Office documents and PDFs in # searches.',
+	SEARCH_DOCUMENTS_ENTER_SETTING:
+		'Press Enter on a document result to select or open the file.',
 	'selection_mask_history': 'Recent patterns you selected files by.',
 	'selection_summary_folder_sizes': 'Count folder sizes in the selection.',
 	'selection_summary_location': 'Where the selection summary shows.',
