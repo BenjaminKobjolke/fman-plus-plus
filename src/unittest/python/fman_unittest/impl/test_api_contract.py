@@ -1,5 +1,6 @@
 """Compare the values fman shares with fman-api to the contract submodule."""
 
+from core.described_changes import ChangeOperationType
 from core.fman_api_models import SyncedSettingsDocument
 from core.plugin_list import PluginOs, PluginSource
 from core.settings_sync import SyncedSettingsKind
@@ -15,6 +16,7 @@ _CONTRACT_FILE = Path(__file__).resolve().parents[5] / 'contract' / 'enums.json'
 
 _APP_ENUMS = {
 	'AppErrorKind': AppErrorKind,
+	'ChangeOperationType': ChangeOperationType,
 	'PluginOs': PluginOs,
 	'PluginSource': PluginSource,
 	'SyncedSettingsKind': SyncedSettingsKind,
