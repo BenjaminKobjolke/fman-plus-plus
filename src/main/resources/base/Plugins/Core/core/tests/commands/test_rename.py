@@ -1,3 +1,4 @@
+from core.color_label_results import MoveResult
 from core.commands.rename import Rename, _Rename, rename_to
 from core.undo_history import RenameRecord, history
 from core.tests import StubUI
@@ -42,9 +43,13 @@ class RenameTest(TestCase):
 		self._pane.place_cursor_at.assert_not_called()
 		self.assertIsNone(history.pop())
 	def test_case_only_rename_is_recorded(self):
+		def complete(url, name, *, on_completed):
+			on_completed((MoveResult(url, 'file://C:/dir/' + name),))
+			return True
+
 		with patch('core.commands.rename.exists', return_value=True), \
 				patch('core.commands.rename.samefile', return_value=True), \
-				patch('core.commands.rename.elevation.rename', return_value=True):
+				patch('core.elevation.rename', side_effect=complete):
 			result = rename_to(
 				self._pane, 'file://C:/dir/Foo', 'foo'
 			)

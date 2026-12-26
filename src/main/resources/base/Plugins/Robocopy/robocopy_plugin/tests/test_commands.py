@@ -64,6 +64,31 @@ class CommandTest(TestCase):
 		self.pane.reload.assert_called_once_with()
 		other.reload.assert_called_once_with()
 
+	def test_move_error_repaints_both_panes_after_saving_labels(self) -> None:
+		other = self.pane.window.get_panes.return_value[1]
+		other.get_path.return_value = 'file:///C:/other'
+		self.pane.get_selected_files.return_value = ['file:///C:/source/file.txt']
+
+		def fail_after_save(transfer):
+			transfer.colors_changed = True
+			raise OSError('transfer stopped')
+
+		with patch('robocopy_plugin.fman.show_input', return_value='C:\\dest'), \
+				patch('robocopy_plugin.fman.load_json', return_value={}), \
+				patch('robocopy_plugin.windows.executable'), \
+				patch('robocopy_plugin.planner.prepare', return_value=Mock(jobs=())), \
+				patch('robocopy_plugin.planner.probe'), \
+				patch(
+					'robocopy_plugin.fman.submit_task', side_effect=fail_after_save
+				), \
+				patch('robocopy_plugin.fman.show_alert') as alert, \
+				patch('robocopy_plugin._repaint_colors') as repaint:
+			_invoke('move', MoveWithRobocopy(self.pane))
+		alert.assert_called_once_with('transfer stopped')
+		self.assertEqual([self.pane, other], [
+			call.args[0] for call in repaint.call_args_list
+		])
+
 	def test_prompt_defaults_to_the_other_panes_folder(self):
 		other = self.pane.window.get_panes.return_value[1]
 		other.get_path.return_value = 'file:///C:/other'

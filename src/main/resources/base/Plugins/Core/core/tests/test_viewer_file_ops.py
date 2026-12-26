@@ -60,7 +60,8 @@ class DeleteCurrentTest(_SettingsTestCase):
 	def _delete(self, pane, confirmed=True):
 		with patch(
 			'core.viewer_file_ops.confirm_trash', lambda urls: confirmed
-		), patch('core.viewer_file_ops.trash', self.trashed.append):
+		), patch('core.viewer_file_ops.trash',
+				lambda urls, pane: self.trashed.append(urls)):
 			delete_current(
 				pane, pane.get_file_under_cursor(), 'image',
 				lambda: self.closed.append(True)
@@ -110,7 +111,7 @@ class DeleteCurrentTest(_SettingsTestCase):
 				patch('core.viewer_file_ops.trash') as trash:
 			delete_current(pane, 'file:///a.png', 'image', lambda: None)
 		confirm.assert_called_once_with(['file:///a.png'])
-		delete.assert_called_once_with(['file:///a.png'])
+		delete.assert_called_once_with(['file:///a.png'], pane=pane)
 		confirm_trash.assert_not_called()
 		trash.assert_not_called()
 
@@ -125,7 +126,7 @@ class DeleteCurrentTest(_SettingsTestCase):
 				patch('core.viewer_file_ops.delete') as delete:
 			delete_current(pane, 'file:///a.png', 'image', lambda: None)
 		confirm.assert_called_once_with(['file:///a.png'])
-		trash.assert_called_once_with(['file:///a.png'])
+		trash.assert_called_once_with(['file:///a.png'], pane=pane)
 		confirm_delete.assert_not_called()
 		delete.assert_not_called()
 
@@ -222,7 +223,7 @@ class BackgroundHopTest(_SettingsTestCase):
 			trash.assert_not_called()
 			self.assertEqual(1, len(backgrounded))
 			backgrounded[0]()
-		trash.assert_called_once_with(['file:///a.png'])
+		trash.assert_called_once_with(['file:///a.png'], pane=pane)
 
 	def test_rename_hands_the_filesystem_work_off_the_qt_thread(self):
 		backgrounded = []
@@ -272,7 +273,7 @@ class BackgroundHopTest(_SettingsTestCase):
 		delete.assert_not_called()
 		trash.assert_not_called()
 		backgrounded[0]()
-		delete.assert_called_once_with(['file:///a.png'])
+		delete.assert_called_once_with(['file:///a.png'], pane=pane)
 
 class NavigatorEntryTest(TestCase):
 	def test_delete_and_rename_are_offered_only_with_an_on_close(self):

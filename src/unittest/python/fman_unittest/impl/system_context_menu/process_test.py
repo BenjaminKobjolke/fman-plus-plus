@@ -1,6 +1,7 @@
 """Real helper processes on the private channel; owns a Qt application."""
 
 from fbs_runtime.platform import is_windows
+from fman.impl.context_menu_entries import Submenu
 from fman.impl.system_context_menu import HELPER_ARG, protocol
 from fman.impl.system_context_menu.models import ActionSelected, \
 	FailureStage, MenuCancelled, MenuEntry, MenuFailed, MenuRequest, \
@@ -45,6 +46,17 @@ class HelperCommandTest(TestCase):
 
 @skipUnless(is_windows(), 'The Windows context menu needs Windows')
 class HelperSessionTest(HelperProcessCase):
+	def test_accepts_action_inside_the_request_tree(self):
+		request = MenuRequest(REQUEST.target, (
+			Submenu('Colour', (Submenu('More', (MenuEntry('Green', '', 1),)),)),
+		), REQUEST.position, REQUEST.modifiers)
+		self.assertEqual([ActionSelected(1)], self._run_command(
+			partial(stand_in_command, 'select_first'), request=request
+		))
+		self.assertEqual([MenuFailed(FailureStage.MENU)], self._run_command(
+			partial(stand_in_command, 'unknown_id'), request=request
+		))
+
 	def test_result_and_exit(self):
 		for behavior, expected in (
 			('select', ActionSelected(2)), ('cancel', MenuCancelled()),

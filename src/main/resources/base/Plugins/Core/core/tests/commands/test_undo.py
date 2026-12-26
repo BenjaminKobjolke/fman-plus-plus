@@ -5,7 +5,7 @@ from core.tests.commands.test_tabs import _TabsPane
 from fman import DirectoryPane, Task
 from fman.impl.pane_tabs import TabState
 from unittest import TestCase
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 import sys
 
@@ -14,6 +14,9 @@ class UndoTest(TestCase):
 	def setUp(self):
 		history.clear()
 		self.pane = MagicMock(spec=DirectoryPane)
+		self.enterContext(patch(
+			'core.color_label_results.load_colors', return_value={}
+		))
 
 	def tearDown(self):
 		history.clear()
@@ -103,11 +106,14 @@ class UndoTest(TestCase):
 				patch(
 					'core.commands.undo.find_entry', return_value=entry
 				) as find, \
-				patch('core.commands.undo.restore_entry') as restore, \
+				patch(
+					'core.commands.undo.restore_entry',
+					side_effect=lambda _entry, on_restored: on_restored()
+				) as restore, \
 				patch('core.commands.undo.notify_file_added') as added:
 			self._undo(TrashRecord(('file:///a.txt',)))()
 		find.assert_called_once_with('file:///a.txt')
-		restore.assert_called_once_with(entry)
+		restore.assert_called_once_with(entry, on_restored=ANY)
 		added.assert_called_once_with('file:///a.txt')
 		self.pane.place_cursor_at.assert_called_once_with('file:///a.txt')
 
@@ -168,7 +174,7 @@ class UndoTest(TestCase):
 				patch('core.commands.undo.trash') as trash:
 			self._undo(CopyRecord((pair,)))()
 		confirm.assert_called_once_with([pair[1]])
-		trash.assert_called_once_with([pair[1]], undoable=False)
+		trash.assert_called_once_with([pair[1]], undoable=False, pane=self.pane)
 
 	def test_declined_copy_confirmation_leaves_copy_in_place(self):
 		pair = ('file:///src/a.txt', 'file:///dest/a.txt')
@@ -197,7 +203,7 @@ class UndoTest(TestCase):
 				patch('core.commands.undo.prepare_move') as move:
 			self._undo(MoveRecord((pair,)))()
 		elevated.assert_called_once_with(
-			[pair[1]], 'file://C:/Program Files', 'a.txt'
+			[pair[1]], 'file://C:/Program Files', 'a.txt', on_completed=ANY
 		)
 		move.assert_not_called()
 

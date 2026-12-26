@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from core.color_label_results import MoveKind, MoveResult
 from core.fs.local import read_only
 from fman.url import splitscheme, as_human_readable, as_os_path, as_url
 from pathlib import Path, PurePosixPath
@@ -8,7 +9,7 @@ import os
 
 
 @contextmanager
-def extracted_moves(fman_fs, remove_sources=None):
+def extracted_moves(fman_fs, remove_sources, confirmed: list[MoveResult]):
 	"""Moves 7-Zip's output into place; each destination folder is told once.
 
 	fman.fs.move(...) notifies per file and waits for the pane to show it:
@@ -16,10 +17,12 @@ def extracted_moves(fman_fs, remove_sources=None):
 	`remove_sources(paths_in_zip)` then deletes the entries that arrived.
 	"""
 	parents = set()
-	moved = []
-	def move(src_ospath, dst_ospath, path_in_zip):
+	moved: list[tuple[str, MoveResult]] = []
+	def move(src_ospath, dst_ospath, path_in_zip, source_url):
 		# Native path: adds the extended-length prefix for long Windows paths.
-		dst = as_os_path(as_url(dst_ospath))
+		destination_url = as_url(dst_ospath)
+		dst = as_os_path(destination_url)
+		replaced = remove_sources and os.path.lexists(dst)
 		with read_only.writable_destination(dst):
 			os.replace(src_ospath, dst)
 		parents.add(os.path.dirname(dst_ospath))
@@ -29,7 +32,8 @@ def extracted_moves(fman_fs, remove_sources=None):
 					'Copy completed but the destination is missing; '
 					'the source was kept.'
 				)
-			moved.append(path_in_zip)
+			kind = MoveKind.REPLACE_FILE if replaced else MoveKind.ITEM
+			moved.append((path_in_zip, MoveResult(source_url, destination_url, kind)))
 	try:
 		yield move
 	finally:
@@ -37,7 +41,8 @@ def extracted_moves(fman_fs, remove_sources=None):
 		# (no duplicates) and shows in the pane.
 		try:
 			if moved:
-				remove_sources(moved)
+				remove_sources([path for path, _result in moved])
+				confirmed.extend(result for _path, result in moved)
 		finally:
 			for parent in parents:
 				fman_fs.notify_file_changed(as_url(parent))

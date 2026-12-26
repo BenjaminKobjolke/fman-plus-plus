@@ -1,8 +1,8 @@
-"""Palette commands that search file comments and folder colours like tags.
+"""Palette commands that search comments and name colours like tags.
 
 Find by comment lists the files and folders below this folder whose
 descript.ion comment contains the query; a tag such as `#export` is just
-comment text. Find by colour lists the coloured folders below this folder,
+comment text. Find by colour lists the coloured items below this folder,
 each with its colour; the list's first row picks one colour to list alone.
 See docs/functions/find-by-tag.md.
 """
@@ -16,11 +16,11 @@ from core.quicksearch_matchers import contains_chars, contains_substring, \
 	contains_words, matched_in_order
 from fman import PLATFORM, DirectoryPaneCommand, QuicksearchItem, \
 	show_quicksearch, show_status_message, translate
-from fman.fs import exists, is_dir
-from fman.localization_keys import COLORED_FOLDERS_TITLE, \
+from fman.fs import exists
+from fman.localization_keys import COLORED_ITEMS_TITLE, \
 	FILE_MENTION_LOCAL_ONLY, FIND_BY_COLOR_PICK, FIND_BY_COMMENT_TITLE, \
-	NO_COLORED_FOLDERS
-from fman.url import as_human_readable, as_url
+	NO_COLORED_ITEMS
+from fman.url import as_human_readable, as_url, splitscheme
 
 import os
 
@@ -28,7 +28,7 @@ __all__ = ['FindByColor', 'FindByComment']
 
 _COMMENT_MATCHERS = (contains_substring, contains_words, contains_chars)
 
-# Value of the "Show only one colour…" row; no folder URL can equal it.
+# Value of the "Show only one colour…" row; no item URL can equal it.
 _PICK_COLOR = object()
 
 class FindByComment(DirectoryPaneCommand):
@@ -54,28 +54,28 @@ class FindByComment(DirectoryPaneCommand):
 class FindByColor(DirectoryPaneCommand):
 	aliases = ('Find by colour',)
 
-	def __call__(self):
+	def __call__(self) -> None:
 		url = self.pane.get_path()
 		if not is_file_url(url):
 			show_status_message(translate(FILE_MENTION_LOCAL_ONLY), timeout_secs=3)
 			return
-		folders = _existing_colored_folders(url)
-		if not folders:
-			show_status_message(translate(NO_COLORED_FOLDERS), timeout_secs=3)
+		items = _existing_colored_items(url)
+		if not items:
+			show_status_message(translate(NO_COLORED_ITEMS), timeout_secs=3)
 			return
 		pick_row = QuicksearchItem(_PICK_COLOR, translate(FIND_BY_COLOR_PICK))
-		result = _show_folders(folders, url, (pick_row,))
+		result = _show_colored_items(items, url, (pick_row,))
 		if result and result[1] is _PICK_COLOR:
 			picked = show_quicksearch(_color_items)
 			if not picked:
 				return
-			folders = [pair for pair in folders if pair[1] == picked[1]]
-			if not folders:
-				show_status_message(translate(NO_COLORED_FOLDERS), timeout_secs=3)
+			items = [pair for pair in items if pair[1] == picked[1]]
+			if not items:
+				show_status_message(translate(NO_COLORED_ITEMS), timeout_secs=3)
 				return
-			result = _show_folders(folders, url)
+			result = _show_colored_items(items, url)
 		if result and result[1] is not None:
-			# Select the folder in its parent rather than opening it.
+			# Select directory results in their parent too.
 			jump_to(self.pane, result[1], is_dir=False)
 
 def suggest_comments(entries, query):
@@ -86,27 +86,34 @@ def suggest_comments(entries, query):
 	)
 	return rows[:RESULT_LIMIT]
 
-def colored_folders_below(colors, url):
-	"""Sorted (folder URL, colour) pairs in `colors` strictly below `url`."""
-	prefix = _normalize(url.rstrip('/') + '/')
-	return sorted(
-		(folder, name) for folder, name in colors.items()
-		if _normalize(folder).startswith(prefix)
-	)
+def _colored_items_below(colors: dict[str, str], url: str) -> list[tuple[str, str]]:
+	"""Sorted (item URL, colour) pairs in the stored colours below the URL."""
+	prefix = _normalize(_descendant_prefix(url))
+	items = []
+	for item, name in colors.items():
+		normalized = _normalize(item)
+		if normalized != prefix and normalized.startswith(prefix):
+			items.append((item, name))
+	return sorted(items)
 
-def _existing_colored_folders(url):
-	# Stored URLs of moved or deleted folders stay in the setting, and
-	# is_dir raises for a missing path, so check exists first.
+# Preserve imports of the original path filter, which never checked item type.
+colored_folders_below = _colored_items_below
+
+def _existing_colored_items(url: str) -> list[tuple[str, str]]:
 	return [
-		(folder, name) for folder, name in colored_folders_below(load_colors(), url)
-		if exists(folder) and is_dir(folder)
+		(item, name) for item, name in _colored_items_below(load_colors(), url)
+		if exists(item)
 	]
 
-def _show_folders(folders, url, first=()):
+def _show_colored_items(items, url, first=()):
 	return show_quicksearch(
-		lambda query: list(first) + _suggest_folders(folders, url, query),
-		title=translate(COLORED_FOLDERS_TITLE)
+		lambda query: list(first) + _suggest_colored_items(items, url, query),
+		title=translate(COLORED_ITEMS_TITLE)
 	)
+
+def _descendant_prefix(url: str) -> str:
+	scheme, path = splitscheme(url)
+	return scheme + (path.rstrip('/') + '/' if path else '')
 
 def _normalize(url):
 	return url.lower() if PLATFORM == 'Windows' else url
@@ -119,16 +126,16 @@ def _make_comment_row(entry, comment, highlight):
 def _color_items(query):
 	return [item for item in get_color_items(query) if item.value != NO_COLOR]
 
-def _suggest_folders(folders, url, query):
-	start = len(url.rstrip('/')) + 1
-	rows = [(folder[start:], folder, name) for folder, name in folders]
+def _suggest_colored_items(items, url, query):
+	start = len(_descendant_prefix(url))
+	rows = [(item[start:], item, name) for item, name in items]
 	if not query.strip():
-		return [QuicksearchItem(folder, rel, hint=name) for rel, folder, name in rows]
+		return [QuicksearchItem(item, rel, hint=name) for rel, item, name in rows]
 	# Match path and colour together, so typing "green" narrows by colour; the
 	# highlight points into that combined text, not the title: drop it.
 	return matched_in_order(
 		(contains_words,),
-		((f'{rel} {name}', (folder, rel, name)) for rel, folder, name in rows),
+		((f'{rel} {name}', (item, rel, name)) for rel, item, name in rows),
 		query,
 		lambda row, text, highlight: QuicksearchItem(row[0], row[1], hint=row[2])
 	)

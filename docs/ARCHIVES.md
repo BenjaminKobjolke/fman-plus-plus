@@ -234,7 +234,7 @@ the bundled build does, while Arch's `/usr/bin/7za` may not.
 | `core/fs/zip.py` → `Popen7ZipWindowsWithProgress` | Adds `-bsp1`; used whenever a task shows a progress bar |
 | `core/fs/zip.py` → `Run7ZipViaPty` | The Unix pseudo-terminal runner |
 | `core/fs/zip.py` → `_7zipTaskWithProgress` | Reads the output, matches ` NN% `, updates the task's progress |
-| `core/fs/zip.py` → `remove_7zip_temp_archive` | Deletes `<archive>.tmp` after a canceled update |
+| `core/fs/zip_temp_archive.py` → `remove_7zip_temp_archive` | Deletes `<archive>.tmp` after a canceled update |
 | `core/fs/read_only_archive.py` → `_ReadOnly7ZipFileSystem` | Shared refusal behavior for read-only archive filesystems |
 | `core/fs/compressed_tar.py` → `CompressedTarFileSystem` | Decompresses compressed TAR wrappers into temporary copies for browsing |
 | `core/commands/util.py` → `local_copy` | Copies an entry to a `fman-open-*` temp folder for Open, View, Edit and Drag to last used app |

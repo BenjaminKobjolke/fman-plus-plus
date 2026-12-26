@@ -42,7 +42,7 @@ class ResetCoreSettingsTest(TestCase):
 		keys chosen in turn (None = Esc); a pick reads the then-current items.
 		"""
 		pane = FakePane(FakeWindow())
-		pane.window._panes.append(pane)
+		pane.window._panes.extend([pane, FakePane(pane.window)])
 		stored = dict(stored)
 		picks = iter(picks)
 		shown = []
@@ -67,15 +67,23 @@ class ResetCoreSettingsTest(TestCase):
 
 	def test_yes_deletes_the_key_and_reopens(self):
 		shown, alert, saved, _, apply = self._run(
-			{'folder_colors': {}, 'pane_font_size': 12},
+			{
+				'folder_colors': {
+					'file:///project/folder': 'red',
+					'file:///project/report.txt': 'blue',
+				},
+				'pane_font_size': 12,
+			},
 			['folder_colors', None], [YES]
 		)
 		saved.assert_called_once_with(SETTINGS_FILE, 'folder_colors', None)
 		self.assertIn('folder_colors', alert.call_args.args[0])
+		self.assertIn('files and folders', alert.call_args.args[0])
 		self.assertEqual(
 			[['folder_colors', 'pane_font_size'], ['pane_font_size']], shown
 		)
-		apply.assert_called_once()
+		first, second = [call.args[0] for call in apply.call_args_list]
+		self.assertIsNot(first, second)
 
 	def test_no_keeps_the_key_and_reopens(self):
 		shown, _, saved, _, _ = self._run(
@@ -96,6 +104,13 @@ class ResetCoreSettingsTest(TestCase):
 		)
 		self.assertEqual(1, len(shown))
 		self.assertEqual(NO_SETTINGS_MESSAGE, status.call_args_list[-1].args[0])
+
+	def test_reset_color_menu_layout_describes_and_removes_the_override(self):
+		key = 'manual_color_menu_style'
+		_, alert, saved, _, _ = self._run({key: 'submenu'}, [key], [YES])
+		saved.assert_called_once_with(SETTINGS_FILE, key, None)
+		self.assertIn('submenu', alert.call_args.args[0])
+		self.assertNotIn(UNKNOWN_SETTING_DESCRIPTION, alert.call_args.args[0])
 
 	def test_empty_file_shows_message_and_no_picker(self):
 		shown, _, _, status, _ = self._run({}, [])

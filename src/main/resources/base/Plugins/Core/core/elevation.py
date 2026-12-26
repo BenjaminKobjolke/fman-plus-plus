@@ -14,6 +14,9 @@ which rename's Retry is the right answer.
 
 See docs/functions/elevation.md.
 """
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING
+
 from core.util import _iter_parents
 from fman import PLATFORM
 from fman.fs import notify_file_added, notify_file_removed
@@ -23,7 +26,13 @@ from uuid import uuid4
 
 import os
 
+if TYPE_CHECKING:
+	from core.color_label_elevation import ShellMoveResults
+	from core.color_label_results import MoveResult
+
 __all__ = ['copy', 'create', 'delete', 'move', 'needs_elevation', 'rename']
+
+_MoveCompletion = Callable[[tuple['MoveResult', ...]], None]
 
 def needs_elevation(*dir_urls):
 	"""
@@ -44,11 +53,15 @@ def copy(urls, dest_dir, dest_name=None):
 	_transfer('CopyItem', urls, dest_dir, dest_name)
 	return True
 
-def move(urls, dest_dir, dest_name=None):
+def move(
+	urls: Sequence[str], dest_dir: str, dest_name: str | None = None,
+	*, on_completed: _MoveCompletion | None = None
+) -> bool:
+	"""Report whether the shell handled the move and optionally send its results."""
 	# Unlike #copy, a move also removes the sources:
 	if not needs_elevation(dest_dir, *_parents(urls)):
 		return False
-	_transfer('MoveItem', urls, dest_dir, dest_name)
+	_transfer('MoveItem', urls, dest_dir, dest_name, on_completed)
 	return True
 
 def delete(urls, to_trash):
@@ -59,15 +72,22 @@ def delete(urls, to_trash):
 			op.DeleteItem(item(_path(url)))
 	# fman has already asked, so don't let the shell ask again:
 	flags = _FOF_NOCONFIRMATION | (_FOF_ALLOWUNDO if to_trash else 0)
-	_perform(queue, flags)
-	_notify(removed=urls)
+	try:
+		_perform(queue, flags)
+	finally:
+		_notify(removed=urls)
 	return True
 
-def rename(url, new_name):
+def rename(
+	url: str, new_name: str, *, on_completed: _MoveCompletion | None = None
+) -> bool:
+	"""Return whether the shell handled the rename, optionally reporting its result."""
 	if not needs_elevation(dirname(url)):
 		return False
-	_perform(lambda op, item: op.RenameItem(item(_path(url)), new_name))
-	_notify(added=[join(dirname(url), new_name)], removed=[url])
+	_perform_and_notify(
+		lambda op, item: op.RenameItem(item(_path(url)), new_name),
+		[join(dirname(url), new_name)], [url], on_completed
+	)
 	return True
 
 def create(url, is_dir):
@@ -92,7 +112,7 @@ def create(url, is_dir):
 	_notify(added=[url])
 	return created
 
-def _transfer(method_name, urls, dest_dir, dest_name):
+def _transfer(method_name, urls, dest_dir, dest_name, on_completed=None):
 	# The shell needs an existing folder to copy or move into:
 	if not lexists(_path(dest_dir)) and not create(dest_dir, is_dir=True):
 		return
@@ -100,17 +120,34 @@ def _transfer(method_name, urls, dest_dir, dest_name):
 		dest = item(_path(dest_dir))
 		for url in urls:
 			getattr(op, method_name)(item(_path(url)), dest, dest_name)
-	_perform(queue)
-	_notify(
-		added=[join(dest_dir, dest_name or basename(url)) for url in urls],
-		removed=urls
+	_perform_and_notify(
+		queue, [join(dest_dir, dest_name or basename(url)) for url in urls],
+		urls, on_completed
 	)
 
-def _perform(queue, flags=0):
+def _perform_and_notify(queue, added, removed, on_completed):
+	if on_completed is None:
+		_perform(queue)
+		_notify(added=added, removed=removed)
+		return
+	from core.color_label_elevation import ShellMoveResults
+	results = ShellMoveResults()
+	try:
+		_perform(queue, progress=results)
+	finally:
+		completed = results.completed_moves()
+		on_completed(completed)
+		_notify(
+			added=(move.destination for move in completed),
+			removed=(move.source for move in completed)
+		)
+
+def _perform(queue, flags=0, *, progress: 'ShellMoveResults | None' = None):
 	"""
 	Lets `queue(op, item)` add operations to an IFileOperation `op` - `item`
 	turns a path into the IShellItem its methods take - and performs them with
-	the UAC prompt enabled. Returns False if the user declined or canceled.
+	the UAC prompt enabled. The optional progress sink observes the entire
+	batch. Returns False if the user declined or canceled.
 	"""
 	# Imported late like send2trash in core/trash.py: Windows only.
 	import pythoncom
@@ -127,11 +164,16 @@ def _perform(queue, flags=0):
 			shellcon.FOFX_SHOWELEVATIONPROMPT | shellcon.FOF_NOCONFIRMMKDIR
 			| flags
 		)
-		queue(op, lambda path: shell.SHCreateItemFromParsingName(
-			path, None, shell.IID_IShellItem
-		))
-		op.PerformOperations()
-		return not op.GetAnyOperationsAborted()
+		cookie = op.Advise(progress.wrap_for_shell()) if progress is not None else None
+		try:
+			queue(op, lambda path: shell.SHCreateItemFromParsingName(
+				path, None, shell.IID_IShellItem
+			))
+			op.PerformOperations()
+			return not op.GetAnyOperationsAborted()
+		finally:
+			if cookie is not None:
+				op.Unadvise(cookie)
 	except pythoncom.com_error as e:
 		if e.hresult in _HRESULTS_CANCELED:
 			return False

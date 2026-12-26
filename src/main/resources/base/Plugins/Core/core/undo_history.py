@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from core.color_label_results import LabelSnapshot
+
 if TYPE_CHECKING:
 	from fman import DirectoryPane
 	from fman.impl.pane_tabs import _ClosedTab
@@ -12,6 +14,7 @@ if TYPE_CHECKING:
 class TrashRecord:
 	urls: tuple
 	comments: tuple = ()
+	labels: LabelSnapshot = LabelSnapshot(())
 
 
 @dataclass(frozen=True)

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from fbs_runtime.application_context import is_frozen
+from fman.impl.context_menu_entries import Submenu, walk_menu_entries
 from fman.impl.system_context_menu import HELPER_ARG
 from fman.impl.system_context_menu.helper import TOKEN_VARIABLE
 from fman.impl.system_context_menu.models import Activity, \
@@ -183,8 +184,8 @@ class HelperSession(QObject):
 	@property
 	def _action_ids(self) -> frozenset[int]:
 		return frozenset(
-			entry.action_id for entry in self._request.entries
-			if entry.action_id is not None
+			entry.action_id for _, entry in walk_menu_entries(self._request.entries)
+			if not isinstance(entry, Submenu) and entry.action_id is not None
 		)
 	def _authenticate(self, socket: QLocalSocket, frame: bytes) -> None:
 		if self._socket is not None or not is_valid_hello(frame, self._token):

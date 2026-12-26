@@ -116,7 +116,7 @@ def _append_move_tasks(mother_fs, src_url, dst_url, tasks):
 		_append_move_tasks(
 			mother_fs, _join_url(src_url, name), _join_url(dst_url, name), tasks
 		)
-	tasks.append(DeleteDirIfEmpty(mother_fs, src_url))
+	tasks.append(DeleteDirIfEmpty(mother_fs, src_url, dst_url))
 
 
 def _join_url(url, name):
@@ -177,10 +177,12 @@ class DeleteDirIfEmpty(Task):
 
 	waits_for_earlier_tasks = True
 
-	def __init__(self, mother_fs, url):
+	def __init__(self, mother_fs, url: str, destination: str):
 		super().__init__('Removing ' + basename(url), size=1)
 		self._mother_fs = mother_fs
 		self._url = url
+		self._destination = destination
+		self.removed_directory_urls: tuple[str, str] | None = None
 
 	def __call__(self):
 		try:
@@ -190,6 +192,8 @@ class DeleteDirIfEmpty(Task):
 				self._mother_fs.delete(self._url)
 			except OSError:
 				pass
+			else:
+				self.removed_directory_urls = (self._url, self._destination)
 
 
 class MoveByCopy(Task):
@@ -205,6 +209,7 @@ class MoveByCopy(Task):
 		self._src_url = src_url
 		self._dst_url = dst_url
 		self._copy_tasks = copy_tasks
+		self.moved_urls = (src_url, dst_url)
 
 	def __call__(self) -> None:
 		for task in self._copy_tasks:

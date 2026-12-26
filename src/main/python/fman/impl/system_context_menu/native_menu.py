@@ -1,15 +1,15 @@
 """Show fman's entries and a Windows submenu in one native popup menu."""
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from fman.impl.system_context_menu.invocation import create_command_info, \
 	get_pressed_modifiers
 from fman.impl.system_context_menu.models import ActionSelected, \
-	Activity, FailureStage, MenuCancelled, MenuEntry, MenuFailed, \
-	MenuRequest, Modifiers, SEPARATOR_CAPTION
+	Activity, FailureStage, MenuCancelled, MenuFailed, MenuRequest, Modifiers
+from fman.impl.system_context_menu.native_entries import append_fman_entries, \
+	append_popup, contains_popup, same_menu
 from fman.impl.system_context_menu.shell_menu import ShellMenu, \
 	bind_shell_menu
-from PyQt5.QtGui import QKeySequence
 from types import TracebackType
 from typing import Callable, Iterator, Optional, Type, Union
 
@@ -57,29 +57,36 @@ class NativeMenu:
 		# Whether fman asked this process to exit.
 		self.is_closing = False
 	def __enter__(self) -> 'NativeMenu':
-		window_class = win32gui.WNDCLASS()
-		window_class.lpszClassName = OWNER_CLASS
-		window_class.lpfnWndProc = self._on_message
-		win32gui.RegisterClass(window_class)
-		# At the position, because its monitor determines the menu's scaling.
-		self.owner = win32gui.CreateWindowEx(
-			win32con.WS_EX_TOOLWINDOW, OWNER_CLASS, '', win32con.WS_POPUP,
-			*self._request.position, 0, 0, 0, 0, 0, None
-		)
-		self._submenu = win32gui.CreatePopupMenu()
-		self._show_note(_LOADING_CAPTION)
-		self._menu = win32gui.CreatePopupMenu()
-		self._add_entries()
+		with ExitStack() as cleanup:
+			window_class = win32gui.WNDCLASS()
+			window_class.lpszClassName = OWNER_CLASS
+			window_class.lpfnWndProc = self._on_message
+			win32gui.RegisterClass(window_class)
+			cleanup.callback(win32gui.UnregisterClass, OWNER_CLASS, None)
+			# The owner position picks the monitor that scales the menu.
+			self.owner = win32gui.CreateWindowEx(
+				win32con.WS_EX_TOOLWINDOW, OWNER_CLASS, '', win32con.WS_POPUP,
+				*self._request.position, 0, 0, 0, 0, 0, None
+			)
+			cleanup.callback(win32gui.DestroyWindow, self.owner)
+			cleanup.callback(self._release_shell_menu)
+			self._menu = win32gui.CreatePopupMenu()
+			# DestroyMenu also releases every popup attached to the root.
+			cleanup.callback(win32gui.DestroyMenu, self._menu)
+			self._action_ids = append_fman_entries(
+				self._menu, self._request.entries, FIRST_FMAN_ID
+			)
+			if self._action_ids:
+				win32gui.AppendMenu(self._menu, win32con.MF_SEPARATOR, 0, '')
+			self._submenu = append_popup(self._menu, _WINDOWS_CAPTION)
+			self._show_note(_LOADING_CAPTION)
+			self._cleanup = cleanup.pop_all()
 		return self
 	def __exit__(
 		self, exc_type: Optional[Type[BaseException]],
 		exc: Optional[BaseException], traceback: Optional[TracebackType]
 	) -> None:
-		# Also destroys the submenu and the extensions' menus in it.
-		win32gui.DestroyMenu(self._menu)
-		self._release_shell_menu()
-		win32gui.DestroyWindow(self.owner)
-		win32gui.UnregisterClass(OWNER_CLASS, None)
+		self._cleanup.close()
 	def track(self) -> MenuChoice:
 		"""Show the menu until the user chose an entry or closed it."""
 		if not self._take_foreground():
@@ -116,24 +123,6 @@ class NativeMenu:
 			except win32gui.error:
 				# It was closed in the meantime.
 				pass
-	def _add_entries(self) -> None:
-		self._action_ids = {}
-		needs_separator = False
-		for id_, entry in enumerate(self._request.entries, FIRST_FMAN_ID):
-			if entry.caption == SEPARATOR_CAPTION:
-				# Like fman's ordinary menu, show no leading or double ones.
-				needs_separator = bool(self._action_ids)
-				continue
-			if needs_separator:
-				self._append(win32con.MF_SEPARATOR, 0, '')
-				needs_separator = False
-			self._append(win32con.MF_STRING, id_, _get_label(entry))
-			self._action_ids[id_] = entry.action_id
-		if self._action_ids:
-			self._append(win32con.MF_SEPARATOR, 0, '')
-		self._append(win32con.MF_POPUP, self._submenu, _WINDOWS_CAPTION)
-	def _append(self, flags: int, id_: int, text: str) -> None:
-		win32gui.AppendMenu(self._menu, flags, id_, text)
 	def _take_foreground(self) -> bool:
 		"""Without it, neither keys nor clicks elsewhere reach the menu."""
 		self._previous_window = win32gui.GetForegroundWindow()
@@ -155,7 +144,7 @@ class NativeMenu:
 			if not self._was_shown:
 				self._was_shown = True
 				self._report_activity(Activity.IDLE)
-			if _is_same(wparam, self._submenu) and not self._was_expanded:
+			if same_menu(wparam, self._submenu) and not self._was_expanded:
 				self._was_expanded = True
 				self._expand()
 		if self._shell_menu and self._concerns_shell(message, wparam, lparam):
@@ -168,11 +157,13 @@ class NativeMenu:
 		return win32gui.DefWindowProc(window, message, wparam, lparam)
 	def _concerns_shell(self, message: int, wparam: int, lparam: int) -> bool:
 		if message == win32con.WM_INITMENUPOPUP:
-			return not _is_same(wparam, self._menu)
+			return contains_popup(self._submenu, wparam)
 		if message == win32con.WM_MENUCHAR:
-			return not _is_same(lparam, self._menu)
-		# Only extensions draw their entries themselves.
-		return message in (win32con.WM_MEASUREITEM, win32con.WM_DRAWITEM)
+			return contains_popup(self._submenu, lparam)
+		# A zero wParam identifies menu items. Only the shell uses owner-draw.
+		return wparam == 0 and message in (
+			win32con.WM_MEASUREITEM, win32con.WM_DRAWITEM
+		)
 	def _expand(self) -> None:
 		_clear(self._submenu)
 		try:
@@ -213,15 +204,6 @@ def belongs_to_us(window: Optional[int]) -> bool:
 	_, process_id = win32process.GetWindowThreadProcessId(window)
 	return process_id == os.getpid()
 
-def _get_label(entry: MenuEntry) -> str:
-	# Through Qt, to spell the keys like fman's ordinary menu.
-	shortcut = QKeySequence(entry.shortcut).toString(QKeySequence.NativeText)
-	return entry.caption + ('\t' + shortcut if shortcut else '')
-
 def _clear(menu: int) -> None:
 	while win32gui.GetMenuItemCount(menu):
 		win32gui.DeleteMenu(menu, 0, win32con.MF_BYPOSITION)
-
-def _is_same(handle: int, other: int) -> bool:
-	# Only these bits count, and the others depend on who passed the handle.
-	return (handle ^ other) & 0xFFFFFFFF == 0

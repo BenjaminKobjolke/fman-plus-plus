@@ -1,5 +1,6 @@
 from core.commands import deletion, rename, show_file_comment_error, transfer
 from core.commands.undo import Undo
+from core.color_label_results import MoveResult
 from core.undo_history import CopyRecord, MoveRecord, TrashRecord, history
 from fman import DirectoryPane
 from unittest import TestCase
@@ -103,6 +104,10 @@ class CommentDeletionTest(TestCase):
 		with patch('core.commands.deletion.elevation.delete', return_value=True), \
 				patch('core.commands.deletion.exists', return_value=False), \
 				patch(
+					'core.color_label_deletion.lstat',
+					side_effect=[Mock(), FileNotFoundError()]
+				), \
+				patch(
 					'core.commands.deletion.remove_comments',
 					return_value=[comment]
 			) as remove_comments:
@@ -114,6 +119,10 @@ class CommentDeletionTest(TestCase):
 		url = 'file:///dir/a.txt'
 		with patch('core.commands.deletion.elevation.delete', return_value=True), \
 				patch('core.commands.deletion.exists', return_value=False), \
+				patch(
+					'core.color_label_deletion.lstat',
+					side_effect=[Mock(), FileNotFoundError()]
+				), \
 				patch('core.commands.deletion.remove_comments') as remove_comments:
 			deletion.delete([url])
 		remove_comments.assert_called_once_with((url,))
@@ -122,6 +131,10 @@ class CommentDeletionTest(TestCase):
 		url = 'file:///dir/a.txt'
 		with patch('core.commands.deletion.elevation.delete', return_value=True), \
 				patch('core.commands.deletion.exists', return_value=False), \
+				patch(
+					'core.color_label_deletion.lstat',
+					side_effect=[Mock(), FileNotFoundError()]
+				), \
 				patch(
 					'core.commands.deletion.remove_comments',
 					side_effect=OSError('read only')
@@ -145,7 +158,11 @@ class CommentUndoTest(TestCase):
 				patch(
 					'core.commands.undo.exists',
 					side_effect=lambda url: url == pair[1]
-				), patch('core.commands.undo.elevation.move', return_value=True), \
+				), patch(
+					'core.commands.undo.elevation.move',
+					side_effect=lambda _urls, _directory, _name, *, on_completed:
+						on_completed((MoveResult(pair[1], pair[0]),)) or True
+				), \
 				patch('core.commands.undo.move_comments') as move_comments:
 			Undo(self.pane)._undo_moves(MoveRecord((pair,)))
 		move_comments.assert_called_once_with(((pair[1], pair[0]),))
@@ -155,7 +172,10 @@ class CommentUndoTest(TestCase):
 		comment = (url, 'remember me')
 		with patch('core.commands.undo.PLATFORM', 'Windows'), \
 				patch('core.commands.undo.find_entry', return_value=object()), \
-				patch('core.commands.undo.restore_entry'), \
+				patch(
+					'core.commands.undo.restore_entry',
+					side_effect=lambda _entry, *, on_restored: on_restored()
+				), \
 				patch('core.commands.undo.notify_file_added'), \
 				patch('core.commands.undo.restore_comments') as restore_comments:
 			Undo(self.pane)._undo_trash(TrashRecord((url,), (comment,)))
@@ -166,7 +186,10 @@ class CommentUndoTest(TestCase):
 		comment = (url, 'remember me')
 		with patch('core.commands.undo.PLATFORM', 'Windows'), \
 				patch('core.commands.undo.find_entry', return_value=object()), \
-				patch('core.commands.undo.restore_entry'), \
+				patch(
+					'core.commands.undo.restore_entry',
+					side_effect=lambda _entry, *, on_restored: on_restored()
+				), \
 				patch('core.commands.undo.notify_file_added'), \
 				patch(
 					'core.commands.undo.restore_comments',

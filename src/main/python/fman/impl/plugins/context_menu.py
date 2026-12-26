@@ -1,8 +1,24 @@
+"""Load configured plugin context menus and bind them to pane actions."""
 from collections import OrderedDict
+from collections.abc import Iterable
+from dataclasses import dataclass
 from fbs_runtime.platform import is_mac
-from fman.impl.plugins.util import describe_type, ordered_set
+from fman.impl.context_menu_entries import MENU_SEPARATOR, SEPARATOR_CAPTION, \
+	MenuEntry, Submenu
+from fman.impl.plugins.context_menu_config import sanitize_context_menu \
+	as sanitize_context_menu
+from fman.impl.plugins.util import ordered_set
+from typing import TYPE_CHECKING
 
-import json
+if TYPE_CHECKING:
+	from fman import DirectoryPane
+
+@dataclass(frozen=True)
+class _LoadedMenu:
+	config: object
+	file_name: str
+	entries: list[dict]
+
 
 class ContextMenuProvider:
 
@@ -13,43 +29,44 @@ class ContextMenuProvider:
 		self._panecmd_registry = panecmd_registry
 		self._appcmd_registry = appcmd_registry
 		self._key_bindings = key_bindings
-		self._sanitized_config = {}
-	def load(self, config, file_name, context):
+		self._loaded_menus: dict[str, list[_LoadedMenu]] = {}
+	def load(self, config: object, file_name: str, context: str) -> list[str]:
 		available_commands = self._panecmd_registry.get_commands() | \
 							 self._appcmd_registry.get_commands()
 		sanitized, errors = \
 			sanitize_context_menu(config, file_name, available_commands)
-		self._sanitized_config[context] = \
-			sanitized + self._sanitized_config.get(context, [])
+		self._loaded_menus.setdefault(context, []).insert(
+			0, _LoadedMenu(config, file_name, sanitized)
+		)
 		return errors
-	# The extra `file_name` parameter is there so unload(...) has the same
-	# signature as load(...). This is required so ContextMenuProvider can be
-	# used with ExternalPlugin#_configure_component_from_json(...).
-	def unload(self, config, file_name, context):
-		try:
-			for elt in config:
-				try:
-					self._sanitized_config[context].remove(elt)
-				except ValueError:
-					pass
-		except TypeError:
-			pass
-	def get_context_menu(self, pane, file_under_mouse=None):
+	def unload(self, config: object, file_name: str, context: str) -> None:
+		"""ExternalPlugin passes back the original, unsanitized configuration."""
+		menus = self._loaded_menus.get(context, [])
+		for i, menu in enumerate(menus):
+			if menu.config is config and menu.file_name == file_name:
+				del menus[i]
+				break
+	def get_context_menu(
+		self, pane: 'DirectoryPane', file_under_mouse: str | None = None
+	) -> Iterable[MenuEntry]:
 		context = self.FOLDER_CONTEXT if file_under_mouse is None \
 			else self.FILE_CONTEXT
-		entries = self._sanitized_config.get(context, [])
+		entries = [
+			entry for menu in self._loaded_menus.get(context, [])
+			for entry in menu.entries
+		]
 		entries_per_id = self._group_by_id(entries)
-		result_tpls = []
+		visible_groups = []
 		for id_ in self._get_group_order(entries):
-			group = entries_per_id[id_]
-			group_tpls = []
+			group = entries_per_id.get(id_, ())
+			visible_entries = []
 			for entry in group:
-				tpl = self._parse_entry(entry, pane, file_under_mouse)
-				if tpl:
-					group_tpls.append(tpl)
-			if group_tpls:
-				result_tpls.append(group_tpls)
-		return self._join_iterables(('-', '', None), result_tpls)
+				parsed = self._parse_entry(entry, pane, file_under_mouse)
+				if parsed is not None:
+					visible_entries.append(parsed)
+			if visible_entries:
+				visible_groups.append(visible_entries)
+		return self._join_iterables(MENU_SEPARATOR, visible_groups)
 	def _group_by_id(self, entries):
 		groups = []
 		id_ = None
@@ -62,7 +79,7 @@ class ContextMenuProvider:
 			if 'id' in entry:
 				end_group()
 				id_ = entry['id']
-			if entry.get('caption') != '-':
+			if entry.get('caption') != SEPARATOR_CAPTION:
 				group.append(entry)
 		end_group()
 		result = OrderedDict()
@@ -94,8 +111,12 @@ class ContextMenuProvider:
 		if has_none:
 			ids.insert(0, None)
 		return reversed(ordered_set(reversed(ids)))
-	def _parse_entry(self, entry, pane, file_under_mouse):
+	def _parse_entry(self, entry, pane, file_under_mouse) -> MenuEntry | None:
 		caption = entry.get('caption')
+		if caption == SEPARATOR_CAPTION:
+			return MENU_SEPARATOR
+		if 'children' in entry:
+			return self._parse_submenu(entry, pane, file_under_mouse)
 		cmd_name = entry['command']
 		if cmd_name in pane.get_commands():
 			if not self._panecmd_registry.is_command_visible(
@@ -113,14 +134,30 @@ class ContextMenuProvider:
 					  self._appcmd_registry \
 						  .get_command_aliases(cmd_name)[0]
 		args = entry.get('args', {})
-		# Need `r=run_command,...` to create one lambda per loop:
-		callback = lambda r=run_command, c=cmd_name, a=args: r(c, a)
+		callback = lambda: run_command(cmd_name, args)
 		shortcut = next(self._get_shortcuts_for_command(cmd_name), '')
 		if not shortcut and 'shortcut_command' in entry:
 			shortcut = next(
 				self._get_shortcuts_for_command(entry['shortcut_command']), ''
 			)
 		return caption, shortcut, callback
+	def _parse_submenu(self, entry, pane, file_under_mouse) -> Submenu | None:
+		children = []
+		separator_pending = False
+		for child in entry['children']:
+			parsed = self._parse_entry(child, pane, file_under_mouse)
+			if parsed is None:
+				continue
+			if parsed == MENU_SEPARATOR:
+				separator_pending = bool(children)
+				continue
+			if separator_pending:
+				children.append(MENU_SEPARATOR)
+				separator_pending = False
+			children.append(parsed)
+		if children:
+			return Submenu(entry['caption'], tuple(children))
+		return None
 	def _get_shortcuts_for_command(self, command):
 		for binding in self._key_bindings.get_sanitized_bindings():
 			if binding['command'] != command:
@@ -136,68 +173,6 @@ class ContextMenuProvider:
 				yield separator
 			yield from arr
 			is_first = False
-
-def sanitize_context_menu(cm, file_name, available_commands):
-	if not isinstance(cm, list):
-		return [], [(
-			'Error: %s should be a list [...], not %s.'
-			% (file_name, describe_type(cm))
-		)]
-	result, errors = [], []
-	for item in cm:
-		if not isinstance(item, dict):
-			errors.append(
-				'Error in %s: Element %s should be a dict {...}, not %s.' %
-				(file_name, json.dumps(item), describe_type(item))
-			)
-			continue
-		caption = item.get('caption')
-		command = item.get('command')
-		if command:
-			if caption == '-':
-				errors.append(
-					'Error in %s, element %s: "command" cannot be used when '
-					'the caption is "-".' % (file_name, json.dumps(item))
-				)
-				continue
-			if command not in available_commands:
-				errors.append(
-					'Error in %s: Command %s referenced in element %s does not '
-					'exist.' %
-					(file_name, json.dumps(command), json.dumps(item))
-				)
-				continue
-			if 'shortcut_command' in item:
-				shortcut_command = item['shortcut_command']
-				if not isinstance(shortcut_command, str) or \
-						shortcut_command not in available_commands:
-					errors.append(
-						'Error in %s: "shortcut_command" must name an available '
-						'command.' % file_name
-					)
-					continue
-			args = item.get('args')
-			if args is not None and not isinstance(args, dict):
-				errors.append(
-					'Error in %s: "args" must be a dict {...}, not %s.'
-					% (file_name, describe_type(args))
-				)
-				continue
-		else:
-			if not caption:
-				errors.append(
-					'Error in %s: Element %s should specify at least a '
-					'"command" or a "caption".' % (file_name, json.dumps(item))
-				)
-				continue
-			if caption != '-':
-				errors.append(
-					'Error in %s, element %s: Unless the caption is "-", you '
-					'must specify a "command".' % (file_name, json.dumps(item))
-				)
-				continue
-		result.append(item)
-	return result, errors
 
 # Copied from the Core plugin:
 def _insert_mac_key_symbols(shortcut):

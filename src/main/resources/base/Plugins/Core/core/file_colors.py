@@ -96,11 +96,10 @@ def is_enabled():
 def apply(pane):
 	options = load_options()
 	ext = make_colorer(options.rules) if options.enabled else None
-	folder = folder_colors.make_colorer(folder_colors.load_colors())
-	# The security warning wins, then a folder the user marked by hand, then an
-	# extension rule.
+	manual = folder_colors.make_colorer(folder_colors.load_colors())
+	# Manual labels take priority over extension rules; warning colors stay visible.
 	colorers = [
-		colorer for colorer in (disguised_programs.make_colorer(), folder, ext)
+		colorer for colorer in (disguised_programs.make_colorer(), manual, ext)
 		if colorer
 	]
 	if len(colorers) > 1:

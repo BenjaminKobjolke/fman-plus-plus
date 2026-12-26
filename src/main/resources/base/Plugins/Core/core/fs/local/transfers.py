@@ -56,9 +56,11 @@ class LocalTransfers:
 				return
 		src_is_dir = self.is_dir(src_path)
 		if src_is_dir:
-			yield Task(
+			create_dir = Task(
 				'Creating ' + basename(dst_url), fn=self.mkdir, args=(dst_path,)
 			)
+			create_dir.blocks_later_tasks = True
+			yield create_dir
 			dst_par_path = splitscheme(dirname(dst_url))[1]
 			# Expect `dst_path` to inherit .st_dev from its parent:
 			try:
@@ -73,7 +75,7 @@ class LocalTransfers:
 					)
 				except FileNotFoundError:
 					pass
-			yield DeleteIfEmpty(self, src_url)
+			yield DeleteIfEmpty(self, src_url, dst_url)
 		else:
 			size = self.size_bytes(src_path) if measure_size else 0
 			# It's tempting to "yield copy" then "yield delete" here. But this
@@ -205,10 +207,14 @@ class MoveByCopying(Task):
 
 
 class DeleteIfEmpty(Task):
-	def __init__(self, fs, dir_url):
+	waits_for_earlier_tasks = True
+
+	def __init__(self, fs, dir_url: str, destination: str | None = None):
 		super().__init__('Deleting ' + basename(dir_url), size=1)
 		self._fs = fs
 		self._dir_url = dir_url
+		self._destination = destination
+		self.removed_directory_urls: tuple[str, str] | None = None
 	def __call__(self, *args, **kwargs):
 		try:
 			rmdir(as_os_path(self._dir_url))
@@ -218,4 +224,6 @@ class DeleteIfEmpty(Task):
 			if e.errno != errno.ENOTEMPTY:
 				raise
 		else:
+			if self._destination is not None:
+				self.removed_directory_urls = (self._dir_url, self._destination)
 			self._fs.notify_file_removed(splitscheme(self._dir_url)[1])

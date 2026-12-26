@@ -26,6 +26,7 @@ class LoadColorsTest(TestCase):
 
 	@patch('core.folder_colors.get_setting', return_value={
 		_RED: 'red', _BLUE: 'pink', 'file:///x': 1,
+		'file:///bad-list': ['blue'], 'file:///bad-object': {'color': 'blue'},
 	})
 	def test_unknown_colors_are_dropped(self, get_setting):
 		self.assertEqual({_RED: 'red'}, load_colors())
@@ -61,6 +62,16 @@ class SetColorsTest(TestCase):
 		set_colors([_RED], None)
 		save_setting.assert_called_once_with(
 			SETTINGS_FILE, FOLDER_COLORS_SETTING, {_BLUE: 'blue'}
+		)
+
+	@patch('core.folder_colors.save_setting')
+	@patch('core.folder_colors.get_setting', return_value={
+		_RED: 'red', _RED + '/report.txt': 'blue',
+	})
+	def test_clearing_directory_keeps_explicit_descendant_label(self, _, save_setting):
+		set_colors([_RED], None)
+		save_setting.assert_called_once_with(
+			SETTINGS_FILE, FOLDER_COLORS_SETTING, {_RED + '/report.txt': 'blue'}
 		)
 
 	@patch('core.folder_colors.save_setting')

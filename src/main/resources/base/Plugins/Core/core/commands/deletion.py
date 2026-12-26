@@ -7,8 +7,10 @@ selections use one shell operation instead.
 "Move to trash" refuses, deleting nothing, on filesystems that do not
 implement `prepare_trash` - the user asked for a recoverable delete.
 """
-from fman import DirectoryPaneCommand, PLATFORM, show_alert, submit_task, \
-	Task, NO, YES, YES_TO_ALL
+from collections.abc import Sequence
+
+from fman import DirectoryPane, DirectoryPaneCommand, PLATFORM, show_alert, \
+	submit_task, Task, NO, YES, YES_TO_ALL
 from fman import translate
 from fman.localization_keys import (
 	DELETE_CONFIRM, TRASH_CONFIRM, TRASH_LABEL_RECYCLE_BIN, TRASH_LABEL_TRASH,
@@ -18,6 +20,10 @@ from fman.fs import (
 	prepare_trash, notify_file_removed,
 )
 from core import elevation
+from core.color_label_deletion import DeletionResult, DeletionSnapshot
+from core.color_label_operations import remove_labels
+from core.color_label_results import LabelSnapshot
+from core.commands.folder_colors import refresh_pane_colors
 from core.commands.util import NO_SELECTION
 from core.commands.confirmations import CONFIRM_DELETE_PERMANENTLY, \
 	CONFIRM_MOVE_TO_TRASH, is_confirm_enabled
@@ -57,7 +63,7 @@ class MoveToTrash(DirectoryPaneCommand):
 			show_alert(NO_SELECTION)
 			return
 		if confirm_trash(urls):
-			trash(urls)
+			trash(urls, pane=self.pane)
 	def is_visible(self):
 		return bool(self.pane.get_file_under_cursor())
 
@@ -92,44 +98,58 @@ def _trash_name():
 	key = TRASH_LABEL_RECYCLE_BIN if PLATFORM == 'Windows' else TRASH_LABEL_TRASH
 	return translate(key)
 
-def trash(urls, undoable=True):
-	def record_deleted(deleted_urls):
-		comments = _remove_file_comments(deleted_urls)
-		if undoable and deleted_urls:
-			history.record(TrashRecord(deleted_urls, tuple(comments)))
-	if elevation.delete(urls, to_trash=True):
-		record_deleted(_deleted_local_urls(urls))
-	elif _use_windows_batch(urls):
-		submit_task(_DeleteWindowsBatch(
-			urls, to_trash=True, on_deleted=record_deleted,
-		))
-	else:
-		submit_task(_Delete(
-			urls, prepare_trash, _TRASH_UNSUPPORTED,
-			on_deleted=record_deleted,
-		))
+def trash(
+	urls: Sequence[str], undoable: bool = True, *, pane: DirectoryPane | None = None
+) -> None:
+	_delete_items(urls, to_trash=True, record_undo=undoable, pane=pane)
 
-def delete(urls):
-	if elevation.delete(urls, to_trash=False):
-		_remove_file_comments(_deleted_local_urls(urls))
-	elif _use_windows_batch(urls):
-		submit_task(_DeleteWindowsBatch(
-			urls, to_trash=False, on_deleted=_remove_file_comments,
+def delete(urls: Sequence[str], *, pane: DirectoryPane | None = None) -> None:
+	_delete_items(urls, to_trash=False, record_undo=False, pane=pane)
+
+def _delete_items(
+	urls: Sequence[str], *, to_trash: bool, record_undo: bool,
+	pane: DirectoryPane | None
+) -> None:
+	if not urls:
+		return
+	before = DeletionSnapshot.capture(urls)
+	using_batch = False
+	try:
+		if elevation.delete(urls, to_trash=to_trash):
+			return
+		using_batch = _use_windows_batch(urls)
+		if using_batch:
+			submit_task(_DeleteWindowsBatch(urls, to_trash))
+		elif to_trash:
+			submit_task(_Delete(urls, prepare_trash, _TRASH_UNSUPPORTED))
+		else:
+			submit_task(_Delete(urls, prepare_delete))
+	finally:
+		result = before.completed()
+		try:
+			if using_batch:
+				for url in result.local_urls:
+					notify_file_removed(url)
+		finally:
+			_finish_deletion(result, record_undo, pane)
+
+def _finish_deletion(
+	result: DeletionResult, record_undo: bool, pane: DirectoryPane | None
+) -> None:
+	removed = remove_labels(result.removed_label_urls)
+	comments = _remove_file_comments(result.local_urls)
+	if record_undo and result.local_urls:
+		labels = LabelSnapshot(tuple(
+			label for label in removed.snapshot.labels
+			if label.url in result.restorable_label_urls
 		))
-	else:
-		submit_task(_Delete(
-			urls, prepare_delete, on_deleted=_remove_file_comments,
-		))
+		history.record(TrashRecord(result.local_urls, tuple(comments), labels))
+	if removed.saved and pane is not None:
+		refresh_pane_colors(pane)
 
 def _use_windows_batch(urls):
 	return PLATFORM == 'Windows' and bool(urls) and all(
 		splitscheme(url)[0] == 'file://' for url in urls
-	)
-
-def _deleted_local_urls(urls):
-	return tuple(
-		url for url in urls
-		if splitscheme(url)[0] == 'file://' and not exists(url)
 	)
 
 def _remove_file_comments(urls):
@@ -149,19 +169,17 @@ class DeletePermanently(DirectoryPaneCommand):
 			show_alert(NO_SELECTION)
 			return
 		if confirm_delete(urls):
-			delete(urls)
+			delete(urls, pane=self.pane)
 
 class _Delete(Task):
 	minimizable = True
 
-	def __init__(self, urls, prepare_fn, unsupported=_DELETE_UNSUPPORTED,
-			on_deleted=None):
+	def __init__(self, urls, prepare_fn, unsupported=_DELETE_UNSUPPORTED):
 		super().__init__('Deleting ' + _describe(urls))
 		self._urls = urls
 		self._num_urls_prepared = 0
 		self._prepare_fn = prepare_fn
 		self._unsupported = unsupported
-		self._on_deleted = on_deleted
 		self._tasks = []
 		self._progress_lock = Lock()
 		self._alert_lock = Lock()
@@ -192,8 +210,6 @@ class _Delete(Task):
 			self.show_workers(workers)
 		workers.start()
 		workers.join()
-		if self._on_deleted is not None:
-			self._on_deleted(_deleted_local_urls(self._urls))
 	def _run_one(self, worker, task, is_last):
 		self.check_canceled()
 		progress = WorkerProgress(
@@ -240,12 +256,11 @@ class _Delete(Task):
 
 class _DeleteWindowsBatch(Task):
 	minimizable = True
-	def __init__(self, urls, to_trash, on_deleted):
+	def __init__(self, urls: Sequence[str], to_trash: bool) -> None:
 		super().__init__('Deleting ' + _describe(urls), size=len(urls))
 		self._urls = urls
 		self._to_trash = to_trash
-		self._on_deleted = on_deleted
-	def __call__(self):
+	def __call__(self) -> None:
 		from core import trash_win
 		try:
 			trash_win.delete(
@@ -260,11 +275,6 @@ class _DeleteWindowsBatch(Task):
 				if offer_to_end_lockers(self, paths, message):
 					return
 			self.show_alert(message)
-		finally:
-			deleted_urls = _deleted_local_urls(self._urls)
-			for url in deleted_urls:
-				notify_file_removed(url)
-			self._on_deleted(deleted_urls)
 
 def _describe(files, template='%d files'):
 	if len(files) == 1:

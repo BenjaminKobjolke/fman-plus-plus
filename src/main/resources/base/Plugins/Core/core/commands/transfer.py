@@ -1,4 +1,4 @@
-"""Moving files somewhere else: copy, move, symlink, drag-and-drop.
+"""Moving files somewhere else: copy, move, symlink.
 
 All of them ask the same question first - "to where?" - so they share
 `_TreeCommand`, which resolves the answer (relative paths, existing
@@ -9,7 +9,10 @@ core/commands/pack.py.
 # `import *` skips underscore names: get_dest_suggestion splits the extension
 # off the name it suggests, the same way the editor's "New file" prompt does.
 from core import elevation
+from core.color_label_results import MoveResult
+from core.commands.folder_colors import follow_move_colors
 from core.commands.new_file import _find_extension_start, get_dest_suggestion
+from core.commands.transfer_paths import _from_human_readable, _split
 from core.commands.util import get_opposite_pane, \
 	CANNOT_READ, NO_SELECTION
 from core.commands.deselect_after_transfer import is_enabled as \
@@ -23,8 +26,7 @@ from core.util import is_parent
 from core.undo_history import CopyRecord, MoveRecord, record_transfer
 from core.commands import show_file_comment_error
 from core.descript_ion import copy_comments, move_comments
-from fman import DirectoryPaneCommand, DirectoryPaneListener, NO, YES, \
-	submit_task
+from fman import DirectoryPaneCommand, NO, YES, submit_task
 from fman.fs import makedirs
 from fman.url import as_human_readable, join, splitscheme
 from fman.impl.transfer_summary import STATUS_TIMEOUT, TransferSummary, TransferVerb
@@ -32,16 +34,13 @@ from fman.impl.transfer_summary import STATUS_TIMEOUT, TransferSummary, Transfer
 # used before this module existed (its later `from os.path import basename`
 # shadowed the URL one for the whole file).
 from os.path import basename
-from pathlib import PurePath
 from functools import partial
 from typing import TYPE_CHECKING
 
 import fman
 import fman.fs
-import re
 
-__all__ = ['Copy', 'DragAndDropListener', 'Move', 'Symlink',
-           'get_dest_suggestion']
+__all__ = ['Copy', 'Move', 'Symlink', 'get_dest_suggestion']
 
 if TYPE_CHECKING:
 	from core.commands.symlink import Symlink
@@ -223,31 +222,6 @@ class _TreeCommand(DirectoryPaneCommand):
 	def is_visible(self):
 		return bool(self.pane.get_file_under_cursor())
 
-def _from_human_readable(path_or_url, dest_dir, src_dir):
-	try:
-		splitscheme(path_or_url)
-	except ValueError:
-		dest_scheme, dest_dir_path = splitscheme(dest_dir)
-		if src_dir:
-			# Treat dest as relative to src_dir:
-			base_path = splitscheme(src_dir)[1]
-		else:
-			base_path = dest_dir_path
-		if base_path.endswith(':'):
-			# A drive root is 'C:' here. PurePath('C:', 'a') is 'C:a' - relative
-			# to the drive's current directory, not to its root.
-			base_path += '/'
-		path_or_url = dest_scheme + PurePath(base_path, path_or_url).as_posix()
-	return path_or_url
-
-def _split(url):
-	scheme, tail = splitscheme(url)
-	head, tail = re.match('(/*)(.*?)$', tail).groups()
-	if '/' in tail:
-		h2, tail = tail.rsplit('/', 1)
-		head += h2
-	return scheme + head, tail
-
 class Copy(_TreeCommand):
 	_confirm_setting = CONFIRM_COPY
 	_archive_schemes = {'zip://', '7z://', 'tar://', 'rar://', 'ctar://'}
@@ -298,10 +272,13 @@ class Move(_TreeCommand):
 			files, dest_dir, dest_name,
 			summary=getattr(self, '_transfer_summary', None)
 		)
-		submit_task(operation)
+		with follow_move_colors(self.pane, files, operation.completed_moves):
+			submit_task(operation)
 		return operation
 	def _call_elevated(self, files, dest_dir, dest_name):
-		return elevation.move(files, dest_dir, dest_name)
+		moves: list[MoveResult] = []
+		with follow_move_colors(self.pane, files, lambda: tuple(moves)):
+			return elevation.move(files, dest_dir, dest_name, on_completed=moves.extend)
 	def _record_operation(self, transfers, destinations_that_existed):
 		successful = record_transfer(
 			MoveRecord, transfers, destinations_that_existed, fman.fs.exists
@@ -315,25 +292,3 @@ class Move(_TreeCommand):
 				move_comments(successful)
 			except OSError as error:
 				show_file_comment_error(error)
-
-def drop_command(file_urls, dest_dir, is_copy_not_move):
-	schemes = set(splitscheme(url)[0] for url in file_urls)
-	src_scheme = next(iter(schemes)) if len(schemes) == 1 else ''
-	dest_scheme = splitscheme(dest_dir)[0]
-	if src_scheme != dest_scheme:
-		# The default value for `is_copy_not_move` is False. But consider
-		# the case where the user drags a file from a Zip archive to the
-		# local file system. In this case, `is_copy_not_move` might indicate
-		# "move" simply because it's the default. But most likely, the user
-		# simply wants to extract the file and not also remove it from the
-		# Zip file. Respect this:
-		is_copy_not_move = True
-	return 'copy' if is_copy_not_move else 'move'
-
-class DragAndDropListener(DirectoryPaneListener):
-	def on_files_dropped(self, file_urls, dest_dir, is_copy_not_move):
-		command = drop_command(file_urls, dest_dir, is_copy_not_move)
-		self.pane.run_command(
-			command, {'files': file_urls, 'dest_dir': dest_dir}
-		)
-		return True

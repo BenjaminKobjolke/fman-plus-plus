@@ -105,7 +105,7 @@ def delete_current(pane, url, category, on_close):
 			on_close()
 	# Last, on purpose: the cursor has to be off the file before the row it
 	# sits on disappears.
-	_in_background(lambda: submit(urls))
+	_in_background(lambda: submit(urls, pane=pane))
 
 def rename_current(pane, url, on_renamed=None):
 	"""

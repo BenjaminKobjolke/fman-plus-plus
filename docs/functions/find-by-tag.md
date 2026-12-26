@@ -1,6 +1,6 @@
 # Find by comment and Find by colour
 
-Search [file comments](../FILE_COMMENTS.md) and [folder colors](folder-colors.md)
+Search [file comments](../FILE_COMMENTS.md) and [colour labels](folder-colors.md)
 like tags: two command palette entries list what is commented or coloured below
 the current folder.
 
@@ -38,15 +38,15 @@ and the walk stops after 200,000 commented items.
 
 1. Run **Find by colour** from the command palette (typing `folder color`
    or `tag` finds it too).
-2. The list shows every coloured folder below the current folder, as
-   `relative/path` with its colour beside it. Type words to narrow it: they
-   match the path and the colour, so `green` keeps only the green folders.
-3. Press **`Enter`**. The folder's parent opens with the cursor on it.
+2. The list shows existing files and folders with manual labels below the
+   current folder, as `relative/path` with the label colour beside it. Type
+   words from the path or colour to narrow the results.
+3. Press **`Enter`** to open the result's parent and place the cursor on the
+   item. This also applies to folder results.
 
 The first row, **Show only one colour…**, asks for a colour (red, orange,
-yellow, green, blue or purple) and then lists only the folders with that
-colour.
+yellow, green, blue or purple) and then lists only the items with that colour.
 
-The current folder itself is not listed, and neither are colored folders that
-were moved or deleted outside fman. When no folder below is coloured, or none
-has the picked colour, the status bar says so.
+The search excludes the current folder itself and stored paths that no longer
+exist. If there are no labelled items below the current folder, or no items
+with the chosen colour, the status bar says so.

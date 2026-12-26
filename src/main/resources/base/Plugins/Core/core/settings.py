@@ -10,7 +10,9 @@ features that must tell the user's keys apart from the shipped defaults
 (key bindings in core/user_bindings.py, Reset Core settings).
 """
 import json
+from copy import deepcopy
 from os.path import join, splitext
+from threading import RLock
 
 from fman import DATA_DIRECTORY, PLATFORM, load_json, save_json
 
@@ -18,6 +20,7 @@ from fman import DATA_DIRECTORY, PLATFORM, load_json, save_json
 # get/save pair lives, rather than spelled out by each module that uses it.
 SETTINGS_FILE = 'Core Settings.json'
 USER_SETTINGS_DIR = join(DATA_DIRECTORY, 'Plugins', 'User', 'Settings')
+_SAVE_LOCK = RLock()
 
 def get_setting(json_name, key, default=None):
 	return load_json(json_name, default={}).get(key, default)
@@ -25,12 +28,14 @@ def get_setting(json_name, key, default=None):
 def save_setting(json_name, key, value):
 	# value=None clears the key (falls back to whatever default the caller
 	# uses when the key is absent) instead of writing a hard-coded default.
-	settings = load_json(json_name, default={})
-	if value is None:
-		settings.pop(key, None)
-	else:
-		settings[key] = value
-	save_json(json_name)
+	with _SAVE_LOCK:
+		# Config publishes the staged JSON to its cache after the disk write.
+		settings = deepcopy(load_json(json_name, default={}))
+		if value is None:
+			settings.pop(key, None)
+		else:
+			settings[key] = value
+		save_json(json_name, settings)
 
 def user_settings_path(json_name: str, settings_dir: str = USER_SETTINGS_DIR) -> str:
 	"""

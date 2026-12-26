@@ -7,6 +7,7 @@ use generic names (`SETTING_KEY`), keep them private, or build them at run
 time (folder refresh, viewer navigation).
 """
 from core.auto_update import AUTO_UPDATE_INTERVAL_SETTING, AUTO_UPDATE_SETTING
+from core.color_menu_settings import MANUAL_COLOR_MENU_STYLE_SETTING
 from core.disguised_programs import CONFIRM_SETTING, FLAG_SETTING
 from core.file_age import FILE_AGE_FULL_DAYS_SETTING, FILE_AGE_SCALE_SETTING, \
 	FILE_AGE_SHADING_SETTING, FILE_AGE_STYLE_SETTING
@@ -53,7 +54,7 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 		'Days before unused cached file listings are removed.',
 	'fit_name_column': 'Widen the name column to fit the pane.',
 	FLAG_SETTING: 'Mark programs named like documents.',
-	FOLDER_COLORS_SETTING: 'Name colors you gave to folders.',
+	FOLDER_COLORS_SETTING: 'Name colors you gave to files and folders.',
 	'folder_tree_lines': 'Draw guide lines in the folder tree.',
 	'ftp_folder_refresh_seconds': 'Seconds between FTP folder refreshes.',
 	'goto_seed_default_paths': 'Offer common folders in Go to.',
@@ -65,6 +66,8 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'miller_columns_previews': 'Show previews in the column view.',
 	'miller_columns_tab_switches_pane':
 		'Tab switches panes in the column view.',
+	MANUAL_COLOR_MENU_STYLE_SETTING:
+		'Show Set colour and Clear colour (commands) or a Colour submenu (submenu).',
 	'modified_date_use_locale_format': 'Show dates in your system format.',
 	'name_without_extension': 'Show names without the file extension.',
 	'native_file_manager': 'The system file manager fman opens folders in.',

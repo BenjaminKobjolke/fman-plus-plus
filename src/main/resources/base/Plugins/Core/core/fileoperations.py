@@ -1,3 +1,5 @@
+from functools import partial
+
 from core.transfer_workers import DONE, TransferWorkers, WorkerProgress
 from core.file_tree_gathering import FileTreeGathering, describe_error
 from fman import Task, OK, YES, NO
@@ -5,6 +7,7 @@ from fman.url import basename, dirname, as_human_readable
 from queue import Queue
 from threading import Lock, Thread
 from urllib.parse import urlparse
+from core.color_label_results import MoveResult
 from core.move_rollback import MoveRollback
 from core.transfer_completion import TransferCompletion
 from core.read_only_overwrite import ReadOnlyOverwrite
@@ -248,8 +251,11 @@ class MoveFiles(FileTreeOperation):
 			raise
 		if self._ended_early or self._gather_aborted or self._gather_canceled:
 			self._run_rollback()
-	def _on_task_done(self, task):
-		self._rollback.record(task)
+	def completed_moves(self) -> tuple[MoveResult, ...]:
+		return self._rollback.completed_moves()
+	def _run_with_dialog(self, subtask, dialog):
+		run = partial(super()._run_with_dialog, subtask, dialog)
+		self._rollback.run_task(self._fs, subtask, run)
 	def _run_rollback(self):
 		if self._summary:
 			self._summary.mark_incomplete()
@@ -286,14 +292,6 @@ class MoveFiles(FileTreeOperation):
 		result.waits_for_earlier_tasks = True
 		return result
 	def _do_postprocess_directory(self, src_dir_path):
-		if self._is_empty(src_dir_path):
-			try:
-				self._fs.delete(src_dir_path)
-			except OSError:
-				pass
-	def _is_empty(self, dir_url):
-		try:
-			next(iter(self._fs.iterdir(dir_url)))
-		except StopIteration:
-			return True
-		return False
+		self._rollback.finish_merge(
+			self._fs, src_dir_path, self._get_dest_url(src_dir_path)
+		)

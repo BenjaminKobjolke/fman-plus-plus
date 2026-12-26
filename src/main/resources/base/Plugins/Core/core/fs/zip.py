@@ -1,7 +1,9 @@
 from collections import namedtuple, deque
 from core.fs import archive_password
 from core.fs.move_by_copy import MoveByCopy
+from core.color_label_results import MoveResult
 from core.fs import zip_batch
+from core.fs.zip_temp_archive import remove_7zip_temp_archive
 from core.os_ import is_arch, is_mac
 from core.util import filenotfounderror
 from datetime import datetime
@@ -156,7 +158,9 @@ class _7ZipFileSystem(FileSystem):
 			src_zip, src_pth_in_zip = self._split(src_path)
 			dst_zip, dst_pth_in_zip = self._split(dst_path)
 			if src_zip == dst_zip:
-				return [Rename(self, src_zip, src_pth_in_zip, dst_pth_in_zip)]
+				task = Rename(self, src_zip, src_pth_in_zip, dst_pth_in_zip)
+				task.moved_urls = (src_url, dst_url)
+				return [task]
 			else:
 				copy_tasks = self.prepare_copy(src_url, dst_url)
 				return [MoveByCopy(self._fs, src_url, dst_url, copy_tasks)]
@@ -425,7 +429,9 @@ class ExtractBatch(_7zipTaskWithProgress):
 		self._zip_path = zip_path
 		self._paths = paths
 		self._remove_sources = remove_sources
+		self.confirmed_moves: list[MoveResult] = []
 	def __call__(self):
+		self.confirmed_moves.clear()
 		password = archive_password.get_password(self._zip_path)
 		while True:
 			# A failed attempt may leave partial files, so retry into a fresh dir.
@@ -459,12 +465,12 @@ class ExtractBatch(_7zipTaskWithProgress):
 				if password is not None:
 					archive_password.remember_password(self._zip_path, password)
 				with zip_batch.extracted_moves(
-					self._fman_fs, self._remove_sources
+					self._fman_fs, self._remove_sources, self.confirmed_moves
 				) as move:
-					for path_in_zip, dst_ospath, _src_url in self._paths:
+					for path_in_zip, dst_ospath, src_url in self._paths:
 						self.check_canceled()
 						src = os.path.join(tmp_dir.name, *path_in_zip.split('/'))
-						move(src, dst_ospath, path_in_zip)
+						move(src, dst_ospath, path_in_zip, src_url)
 				return
 			finally:
 				try:
@@ -580,30 +586,6 @@ class _7zip:
 					)
 		finally:
 			self._process.stdout.close()
-
-# 7-Zip commands that rewrite an existing archive in place:
-_7ZIP_UPDATE_COMMANDS = ('a', 'd', 'rn', 'u')
-
-def remove_7zip_temp_archive(args, cwd=None):
-	"""
-	While updating an archive, 7-Zip writes a sibling '<archive>.tmp' and
-	renames it when done. Interrupting it with Ctrl+C used to let it clean
-	that up itself, but we cancel by killing the process - so remove the
-	leftover here.
-	"""
-	operands = [arg for arg in args if not arg.startswith('-')]
-	if len(operands) < 2 or operands[0] not in _7ZIP_UPDATE_COMMANDS:
-		return
-	temp_archive_path = os.path.join(cwd or '.', operands[1] + '.tmp')
-	if PLATFORM == 'Windows':
-		temp_archive_path = _native_path(temp_archive_path)
-	temp_archive = Path(temp_archive_path)
-	try:
-		temp_archive.unlink()
-	except OSError:
-		# Never existed, or 7-Zip removed it / still holds it open. Leaving a
-		# stray .tmp behind must not break canceling.
-		pass
 
 class _7zipError(CalledProcessError):
 	def __str__(self):

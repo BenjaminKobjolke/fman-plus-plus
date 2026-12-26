@@ -1,5 +1,5 @@
 from core.commands.transfer import Copy, Move, Symlink, _TreeCommand, \
-	drop_command, _from_human_readable, get_dest_suggestion
+	_from_human_readable, get_dest_suggestion
 from core.undo_history import CopyRecord, MoveRecord, history
 from core.tests import StubUI
 from core.util import filenotfounderror
@@ -11,20 +11,6 @@ from unittest.mock import Mock, patch
 
 import os
 import os.path
-
-class DropCommandTest(TestCase):
-	def test_uses_copy_move_flag_for_matching_schemes(self):
-		files = ['file:///source.txt']
-		dest_dir = 'file:///destination'
-		self.assertEqual('move', drop_command(files, dest_dir, False))
-		self.assertEqual('copy', drop_command(files, dest_dir, True))
-	def test_different_schemes_always_copy(self):
-		self.assertEqual(
-			'copy', drop_command(['zip:///archive/source.txt'], 'file:///dest', False)
-		)
-	def test_mixed_source_schemes_always_copy(self):
-		files = ['file:///source.txt', 'zip:///archive/other.txt']
-		self.assertEqual('copy', drop_command(files, 'file:///dest', False))
 
 class ConfirmTreeOperationTest(TestCase):
 
@@ -451,7 +437,9 @@ class QueuedTransferTest(TestCase):
 			return_value=('file:///dest', None)
 		)
 		queued = []
-		operation = Mock(renamed_dests={})
+		operation = Mock(
+			renamed_dests={}, completed_moves=Mock(return_value=())
+		)
 		with (
 			patch(
 				'core.commands.transfer.run_queued',

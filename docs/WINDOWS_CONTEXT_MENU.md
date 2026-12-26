@@ -16,6 +16,9 @@ editing the file by hand, restart fman.
 - fman's own entries stay at the top, in the same order and with the same
   shortcut keys shown. **Windows** is the last entry and is filled when you
   open it.
+- fman's configured submenus appear alongside **Windows**. If you choose
+  the [Colour submenu layout](functions/folder-colors.md#choose-the-menu-layout),
+  open **Colour** to label the selected files or folders directly.
 - While the setting is on, Windows draws the whole menu, so it does not follow
   fman's theme.
 - Shift + right-click shows the additional entries that Windows hides
@@ -41,6 +44,9 @@ items:
 - is one of more than 1,000 selected items.
 
 It never leaves out a part of the selection.
+
+The ordinary menu keeps fman's submenus and shortcuts, including **Colour**,
+also when fman falls back to it after a Windows helper failure.
 
 ## Limits
 

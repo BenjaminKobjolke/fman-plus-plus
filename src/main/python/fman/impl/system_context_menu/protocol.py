@@ -2,9 +2,10 @@
 
 from enum import Enum
 from fman.impl.system_context_menu.models import ActionSelected, \
-	Activity, FailureStage, MenuCancelled, MenuEntry, MenuFailed, MenuRequest, \
-	MenuResult, Modifiers, SEPARATOR_CAPTION, ShellInvoked, ShellTarget, \
-	TargetKind
+	Activity, FailureStage, MenuCancelled, MenuFailed, MenuRequest, MenuResult, \
+	Modifiers, ShellInvoked, ShellTarget, TargetKind
+from fman.impl.system_context_menu.protocol_entries import decode_entries, \
+	encode_entries
 from fman.impl.system_context_menu.targets import MAX_TARGET_CHARACTERS, \
 	is_valid_target
 from secrets import compare_digest
@@ -66,13 +67,14 @@ def is_valid_hello(frame: Union[bytes, str], token: str) -> bool:
 	return compare_digest(received, token.encode())
 
 def encode_request(request: MenuRequest) -> bytes:
+	try:
+		entries = encode_entries(request.entries)
+	except ValueError:
+		raise ProtocolError('Menu entries are invalid or exceed the limits') from None
 	return encode_frame({
 		'kind': request.target.kind.value,
 		'paths': request.target.paths,
-		'entries': [
-			(entry.caption, entry.shortcut, entry.action_id)
-			for entry in request.entries
-		],
+		'entries': entries,
 		'position': request.position,
 		'modifiers': request.modifiers.value
 	}, MAX_REQUEST_BYTES)
@@ -115,21 +117,10 @@ def _decode(frame: Union[bytes, str], convert: Callable[[Any], _T]) -> _T:
 
 def _to_request(message: Any) -> MenuRequest:
 	paths = _list_of(str, message['paths'])
-	entries = tuple(
-		MenuEntry(_typed(str, caption), _typed(str, shortcut), action_id)
-		for caption, shortcut, action_id in message['entries']
-	)
-	if any(
-		(entry.action_id is None) != (entry.caption == SEPARATOR_CAPTION)
-		for entry in entries
-	):
-		raise ValueError
+	entries = decode_entries(message['entries'])
 	target = ShellTarget(TargetKind(message['kind']), paths)
-	ids = [e.action_id for e in entries if e.action_id is not None]
 	x, y = _list_of(int, message['position'])
-	# Native menus report 0 for "cancelled".
-	if not is_valid_target(target) or len(set(ids)) != len(ids) \
-		or any(_typed(int, id_) < 1 for id_ in ids):
+	if not is_valid_target(target):
 		raise ValueError
 	return MenuRequest(
 		target, entries, (x, y), Modifiers(_typed(int, message['modifiers']))

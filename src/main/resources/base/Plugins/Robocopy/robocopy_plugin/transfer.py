@@ -7,6 +7,7 @@ from fman.url import as_url
 from fman.impl.transfer_summary import STATUS_TIMEOUT, TransferSummary, TransferVerb
 
 from . import logs, planner, windows
+from .color_labels import MoveLabels
 from .jobs import Plan, exit_description
 from .paths import native_path
 
@@ -24,6 +25,7 @@ class Transfer(fman.Task):
 		self._summary = summary
 		self._add_selected_sources()
 		self.summary = ''
+		self.colors_changed = False
 		self._last_text = -1.0
 		self._result_codes: list[int] = []
 
@@ -79,6 +81,7 @@ class Transfer(fman.Task):
 		transfer_log = None
 		results: list[str] = []
 		failed = False
+		move_labels = MoveLabels(self.plan.move)
 		try:
 			transfer_log = (
 				logs.TransferLog(self.log_path, str(self))
@@ -87,13 +90,13 @@ class Transfer(fman.Task):
 			for index, job in enumerate(self.plan.jobs, 1):
 				self._check()
 				planner.recheck(self.plan, job, self._check)
-				code, output = windows.run(
-					job.arguments(
-						self.executable, self.plan.settings, self.plan.move,
-						self.log_path
-					),
-					check=self._check, timeout=TRANSFER_TIMEOUT,
+				arguments = job.arguments(
+					self.executable, self.plan.settings, self.plan.move, self.log_path
 				)
+				with move_labels.track(job, self._check):
+					code, output = windows.run(
+						arguments, check=self._check, timeout=TRANSFER_TIMEOUT,
+					)
 				results.append(exit_description(code))
 				self._result_codes.append(code)
 				self.set_progress(index)
@@ -135,6 +138,7 @@ class Transfer(fman.Task):
 				self.summary += '\n' + '\n'.join(examples[:3])
 			self.show_alert(self.summary)
 		finally:
+			self.colors_changed = move_labels.apply()
 			if transfer_log:
 				try:
 					transfer_log.finish(

@@ -4,6 +4,8 @@
 offer Retry without the user retyping the new name - see its own comment.
 """
 from core import elevation
+from core.color_label_results import MoveResult
+from core.commands.folder_colors import follow_move_colors
 from core.file_extension import name_with_hidden_extension
 from core.commands.new_file import _find_extension_start
 from core.commands import show_file_comment_error
@@ -12,6 +14,7 @@ from core.commands.util import (
 )
 from core.undo_history import RenameRecord, history
 from core.descript_ion import move_comments
+from core.move_rollback import MoveRollback
 from core.util import is_relative_name
 from functools import partial
 from fman import CANCEL, DirectoryPaneCommand, DirectoryPaneListener, \
@@ -84,11 +87,21 @@ def rename_to(pane, file_url, new_name):
 		if not samefile(new_url, file_url):
 			show_alert(new_name + ' already exists!')
 			return None
-	if elevation.rename(file_url, new_name):
+	moves: list[MoveResult] = []
+	with follow_move_colors(pane, (file_url,), lambda: tuple(moves)):
+		elevated = elevation.rename(file_url, new_name, on_completed=moves.extend)
+		if not elevated:
+			operation = _Rename(pane, file_url, new_url)
+			try:
+				submit_task(operation)
+			finally:
+				moves.extend(operation.moves.completed_moves())
+	if elevated:
+		if not moves:
+			return None
+		new_url = moves[-1].destination
 		_place_cursor_at(pane, new_url)
 		_record_rename(file_url, new_url)
-	else:
-		submit_task(_Rename(pane, file_url, new_url))
 	return new_url
 
 def _record_rename(src_url, dst_url):
@@ -109,6 +122,7 @@ class _Rename(Task):
 		self._pane = pane
 		self._src_url = src_url
 		self._dst_url = dst_url
+		self.moves = MoveRollback()
 		super().__init__('Renaming ' + basename(src_url))
 	def __call__(self):
 		# Loop so the alert below can offer Retry: the usual cause of a failure
@@ -123,7 +137,7 @@ class _Rename(Task):
 			try:
 				for task in tasks:
 					self.check_canceled()
-					self.run(task)
+					self.moves.run_task(fman.fs, task, partial(self.run, task))
 			except OSError as e:
 				if isinstance(e, PermissionError):
 					message = 'Access was denied trying to rename %s to %s.'

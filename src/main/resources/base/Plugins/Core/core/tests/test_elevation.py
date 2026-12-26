@@ -1,5 +1,6 @@
 from contextlib import ExitStack
 from core import elevation
+from core.color_label_results import MoveResult
 from core.commands.deletion import DeletePermanently, trash
 from core.commands.editor import CreateAndEditFile, OpenWithEditor
 from core.commands.rename import CreateDirectory, rename_to
@@ -10,7 +11,7 @@ from fman.url import as_url, join
 from os.path import dirname
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
-from unittest.mock import MagicMock, patch
+from unittest.mock import ANY, MagicMock, patch
 
 _DIR = 'file://C:/Program Files/App'
 _FILE = _DIR + '/a.txt'
@@ -176,10 +177,14 @@ class CommandHooksTest(_PatchingTest):
 		delete.assert_called_once_with([_FILE], to_trash=False)
 		self._submit_task.assert_not_called()
 	def test_rename_elevated(self):
-		with self._elevation('rename', True) as rename, \
+		def complete(url, name, *, on_completed):
+			on_completed((MoveResult(url, join(_DIR, name)),))
+			return True
+
+		with patch('core.elevation.rename', side_effect=complete) as rename, \
 			patch('core.commands.rename.exists', return_value=False):
 			self.assertEqual(_DIR + '/b.txt', rename_to(self._pane, _FILE, 'b.txt'))
-		rename.assert_called_once_with(_FILE, 'b.txt')
+		rename.assert_called_once_with(_FILE, 'b.txt', on_completed=ANY)
 		self._pane.place_cursor_at.assert_called_once_with(_DIR + '/b.txt')
 		self._submit_task.assert_not_called()
 	def test_create_directory_elevated(self):
@@ -275,4 +280,5 @@ class CommandHooksTest(_PatchingTest):
 		)
 		with self._elevation(function, handled) as elevated, confirm:
 			command_cls(self._pane)(files=files, dest_dir='file://C:/dst')
-		elevated.assert_called_once_with(files, 'file://C:/dst', None)
+		options = {'on_completed': ANY} if function == 'move' else {}
+		elevated.assert_called_once_with(files, 'file://C:/dst', None, **options)

@@ -2,9 +2,9 @@
 
 from dataclasses import dataclass
 from enum import Enum, Flag
+from fman.impl.context_menu_entries import SEPARATOR_CAPTION as SEPARATOR_CAPTION, \
+	Submenu
 from typing import Optional, Tuple, Union
-
-SEPARATOR_CAPTION = '-'
 
 class Modifiers(Flag):
 	NONE = 0
@@ -40,10 +40,12 @@ class MenuEntry:
 	# None for separators.
 	action_id: Optional[int]
 
+NativeMenuEntry = MenuEntry | Submenu[MenuEntry]
+
 @dataclass(frozen=True)
 class MenuRequest:
 	target: ShellTarget
-	entries: Tuple[MenuEntry, ...]
+	entries: Tuple[NativeMenuEntry, ...]
 	position: Tuple[int, int]
 	modifiers: Modifiers
 

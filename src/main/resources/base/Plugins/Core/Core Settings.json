@@ -22,6 +22,7 @@
 	"pane_terminal_follow_cwd": true,
 	"quicksearch_progress": "count",
 	"folder_tree_lines": true,
+	"manual_color_menu_style": "commands",
 	"file_mention_excluded": [".obsidian", ".git", ".trash", ".stfolder", ".stversions", "node_modules"],
 	"file_index_validate": "background",
 	"file_index_check_seconds": 300,

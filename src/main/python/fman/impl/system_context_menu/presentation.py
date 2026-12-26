@@ -1,31 +1,30 @@
 """Turn fman's configured menu entries into a request for the helper."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from fman.impl.context_menu_entries import MenuEntry as ProviderEntry, Submenu
 from fman.impl.system_context_menu.models import MenuEntry, MenuRequest, \
-	MenuSource, Modifiers, SEPARATOR_CAPTION
+	MenuSource, Modifiers, NativeMenuEntry
 from fman.impl.system_context_menu.targets import resolve_target
+from itertools import count
 from PyQt5.QtCore import QPoint, Qt
 from PyQt5.QtGui import QContextMenuEvent, QScreen
-from typing import Callable, Iterable, Optional, Tuple, TYPE_CHECKING
+from typing import Callable, Iterable, Iterator, Optional, Tuple, TYPE_CHECKING
 
 if TYPE_CHECKING:
 	from fman.impl.view import FileListView
-
-# Caption, shortcut and callback, as ContextMenuProvider supplies them.
-ProviderEntry = Tuple[str, str, Optional[Callable[[], None]]]
 
 @dataclass(frozen=True)
 class MenuPresentation:
 	entries: Tuple[ProviderEntry, ...]
 	# None when only fman's ordinary menu can show the entries.
 	request: Optional[MenuRequest]
+	_callbacks: dict[int, Callable[[], None]] = field(
+		default_factory=dict, repr=False, compare=False
+	)
 
 	def callback_for(self, action_id: int) -> Callable[[], None]:
 		"""Raises KeyError for an ID that this menu did not hand out."""
-		return {
-			id_: callback for id_, (caption, _, callback)
-			in _number(self.entries) if caption != SEPARATOR_CAPTION
-		}[action_id]
+		return self._callbacks[action_id]
 
 def capture_source(
 	view: 'FileListView', event: QContextMenuEvent, clicked: Optional[str],
@@ -62,16 +61,29 @@ def create_presentation(
 	target = resolve_target(source) if entries else None
 	if target is None:
 		return MenuPresentation(entries, None)
-	menu_entries = tuple(
-		MenuEntry(
-			caption, shortcut, None if caption == SEPARATOR_CAPTION else id_
-		)
-		for id_, (caption, shortcut, _) in _number(entries)
+	callbacks: dict[int, Callable[[], None]] = {}
+	menu_entries = _number_entries(entries, count(1), callbacks)
+	return MenuPresentation(
+		entries, MenuRequest(target, menu_entries, source.position, source.modifiers),
+		callbacks
 	)
-	return MenuPresentation(entries, MenuRequest(
-		target, menu_entries, source.position, source.modifiers
-	))
 
-def _number(entries: Tuple[ProviderEntry, ...]):
-	# From 1 because native menus report 0 for "cancelled".
-	return enumerate(entries, 1)
+def _number_entries(
+	entries: tuple[ProviderEntry, ...], ids: Iterator[int],
+	callbacks: dict[int, Callable[[], None]]
+) -> tuple[NativeMenuEntry, ...]:
+	result: list[NativeMenuEntry] = []
+	for entry in entries:
+		# Count separators and branches too, preserving IDs in flat menus.
+		action_id = next(ids)
+		if isinstance(entry, Submenu):
+			children = _number_entries(entry.children, ids, callbacks)
+			result.append(Submenu(entry.caption, children))
+		else:
+			caption, shortcut, callback = entry
+			if callback is not None:
+				callbacks[action_id] = callback
+			result.append(MenuEntry(
+				caption, shortcut, action_id if callback is not None else None
+			))
+	return tuple(result)

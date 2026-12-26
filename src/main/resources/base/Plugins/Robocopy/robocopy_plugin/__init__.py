@@ -4,7 +4,7 @@ from threading import Lock
 import os
 
 import fman
-from fman import DirectoryPaneCommand, PLATFORM
+from fman import DirectoryPane, DirectoryPaneCommand, PLATFORM
 from fman.url import as_human_readable
 from fman.impl.transfer_summary import TransferSummary, TransferVerb
 
@@ -34,8 +34,15 @@ def _prompt_text(action: str, selected: list[str]) -> str:
 	return '%s %d files with robocopy to' % (verb, len(selected))
 
 
-def _refresh(pane: DirectoryPaneCommand) -> None:
-	for item in pane.pane.window.get_panes():
+def _repaint_colors(pane: DirectoryPane) -> None:
+	from core.file_colors import apply
+	apply(pane)
+
+
+def _refresh(command: DirectoryPaneCommand, colors_changed: bool) -> None:
+	for item in command.pane.window.get_panes():
+		if colors_changed:
+			_repaint_colors(item)
 		item.reload()
 
 
@@ -84,8 +91,10 @@ def _invoke(action: str, command: DirectoryPaneCommand) -> None:
 				move=action == 'move', log=log_path)
 			planner.probe(executable, settings)
 			transfer = Transfer(title, plan, log_path, executable, summary)
-			fman.submit_task(transfer)
-			_refresh(command)
+			try:
+				fman.submit_task(transfer)
+			finally:
+				_refresh(command, transfer.colors_changed)
 
 		if queue_enabled:
 			_run_queued(queue_title, run_transfer)

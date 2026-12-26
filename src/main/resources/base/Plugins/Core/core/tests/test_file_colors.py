@@ -7,6 +7,9 @@ from core.file_colors import (
 from fman.impl.themes import FILE_COLOR_TOKENS, FILE_DISGUISED_FG, FOLDER_RED_FG
 
 _FOLDER = 'file:///C:/projects/photos.png'
+_FILE = 'file:///C:/projects/photo.png'
+_DISGUISED = 'file:///C:/projects/invoice.pdf.exe'
+_LABELS = {_FOLDER: 'red', _FILE: 'red'}
 
 
 class FileColorsTest(TestCase):
@@ -79,39 +82,45 @@ class FileColorsTest(TestCase):
 		self.assertIsNone(pane.colorer('file:///readme.txt'))
 
 	@patch('core.disguised_programs.get_setting', return_value=False)
-	@patch('core.folder_colors.load_colors', return_value={_FOLDER: 'red'})
+	@patch('core.folder_colors.load_colors', return_value=_LABELS)
 	@patch('core.file_colors.get_setting', side_effect=[False, []])
-	def test_apply_colors_folders_when_disabled(
+	def test_manual_file_and_folder_colors_show_when_disabled(
 			self, get_setting, load_colors, flag_setting
 	):
 		pane = _Pane()
 		apply(pane)
 		self.assertEqual(FOLDER_RED_FG, pane.colorer(_FOLDER))
-		self.assertIsNone(pane.colorer('file:///readme.txt'))
+		self.assertEqual(FOLDER_RED_FG, pane.colorer(_FILE))
+		self.assertIsNone(pane.colorer('file:///other.png'))
 
 	@patch('core.disguised_programs.get_setting', return_value=False)
-	@patch('core.folder_colors.load_colors', return_value={_FOLDER: 'red'})
+	@patch('core.folder_colors.load_colors', return_value=_LABELS)
 	@patch('core.file_colors.get_setting', side_effect=[True, [
 		{'patterns': ['*.png'], 'color': '#fff'},
 	]])
-	def test_folder_color_wins_over_extension_rule(
+	def test_manual_file_and_folder_colors_win_over_extension_rules(
 			self, get_setting, load_colors, flag_setting
 	):
 		pane = _Pane()
 		apply(pane)
 		self.assertEqual(FOLDER_RED_FG, pane.colorer(_FOLDER))
+		self.assertEqual(FOLDER_RED_FG, pane.colorer(_FILE))
 		self.assertEqual('#fff', pane.colorer('file:///other.png'))
 
 	@patch('core.disguised_programs.get_setting', return_value=True)
-	@patch('core.folder_colors.load_colors', return_value={})
-	@patch('core.file_colors.get_setting', side_effect=[False, []])
-	def test_disguised_program_is_flagged_with_file_coloring_off(
-			self, get_setting, load_colors, flag_setting
+	@patch('core.folder_colors.load_colors', return_value={_DISGUISED: 'red'})
+	def test_disguised_program_warning_wins_over_manual_color(
+			self, load_colors, flag_setting
 	):
-		pane = _Pane()
-		apply(pane)
-		self.assertEqual(FILE_DISGUISED_FG, pane.colorer('file:///C:/invoice.pdf.exe'))
-		self.assertIsNone(pane.colorer('file:///C:/readme.txt'))
+		for enabled in (False, True):
+			with self.subTest(enabled=enabled), patch(
+				'core.file_colors.get_setting',
+				side_effect=[enabled, DEFAULT_FILE_COLOR_RULES]
+			):
+				pane = _Pane()
+				apply(pane)
+				self.assertEqual(FILE_DISGUISED_FG, pane.colorer(_DISGUISED))
+				self.assertIsNone(pane.colorer('file:///C:/readme.txt'))
 
 
 class _Pane:

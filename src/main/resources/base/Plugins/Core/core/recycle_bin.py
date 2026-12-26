@@ -1,5 +1,6 @@
 """Read and restore entries from the current user's Windows Recycle Bin."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from glob import escape, glob
@@ -92,13 +93,17 @@ def find_entry(original_path):
 	return max(matches, key=lambda entry: entry.deleted_at, default=None)
 
 
-def restore_entry(entry):
+def restore_entry(
+	entry: RecycleBinEntry, *, on_restored: Callable[[], None] | None = None
+) -> None:
 	"""Move the trashed data back, then remove its metadata file."""
 	if not lexists(entry.data_path):
 		raise FileNotFoundError(entry.data_path)
 	if lexists(entry.original_path):
 		raise FileExistsError(entry.original_path)
 	rename(entry.data_path, entry.original_path)
+	if on_restored is not None:
+		on_restored()
 	remove(entry.info_path)
 
 

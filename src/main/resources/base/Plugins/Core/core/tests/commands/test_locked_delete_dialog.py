@@ -83,15 +83,12 @@ class LockedDeleteDialogTest(TestCase):
 			with self.subTest(to_trash=to_trash):
 				process = LockingProcess(1234, 'Editor.exe', 'has a file open')
 				batch = _DeleteWindowsBatch(
-					[as_url(r'C:\locked.txt')], to_trash, lambda _: None)
+					[as_url(r'C:\locked.txt')], to_trash)
 				error = OSError(5, 'Access is denied')
 				error.winerror = 32
 				with (
 					patch('core.trash_win.delete', side_effect=error) as delete,
 					patch('core.commands.deletion.exists', return_value=True),
-					patch('core.commands.deletion._deleted_local_urls',
-						return_value=[]),
-					patch('core.commands.deletion.notify_file_removed'),
 					patch('core.commands.locking_processes.list_files',
 						return_value=[r'C:\locked.txt']),
 					patch('core.commands.locking_processes.find_locking_processes',
@@ -112,7 +109,7 @@ class LockedDeleteDialogTest(TestCase):
 
 	def test_unrelated_delete_error_skips_lock_lookup(self):
 		batch = _DeleteWindowsBatch(
-			[as_url(r'C:\locked.txt')], False, lambda _: None)
+			[as_url(r'C:\locked.txt')], False)
 		error = OSError(5, 'Access is denied')
 		error.winerror = 5
 		with (
@@ -121,8 +118,6 @@ class LockedDeleteDialogTest(TestCase):
 			patch('core.commands.locking_processes.find_locking_processes') as find,
 			patch.object(batch, 'show_alert') as alert,
 			patch('core.commands.deletion.exists', return_value=True),
-			patch('core.commands.deletion._deleted_local_urls', return_value=[]),
-			patch('core.commands.deletion.notify_file_removed'),
 		):
 			batch()
 		list_files.assert_not_called()

@@ -234,10 +234,10 @@ class FileSystem:
 		if self.move.__func__ is FileSystem.move:
 			# Does not implement #move(...):
 			raise self._operation_not_implemented()
-		return [Task(
-			'Moving ' + basename(src_url),
-			fn=self.move, args=(src_url, dst_url)
-		)]
+		title = 'Moving ' + basename(src_url)
+		task = Task(title, fn=self.move, args=(src_url, dst_url))
+		task.moved_urls = (src_url, dst_url)
+		return [task]
 	def prepare_move_batch(self, transfers: Iterable[TransferPair]) -> List[Task]:
 		tasks = []
 		for src_url, dst_url in transfers:

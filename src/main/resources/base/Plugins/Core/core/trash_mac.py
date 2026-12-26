@@ -6,6 +6,7 @@ permission, or a hardened-runtime build) left the file in place with no
 error. The price is Finder's "Put Back", which only knows items Finder
 itself trashed; fman's own Undo restores them instead.
 """
+from collections.abc import Callable
 from dataclasses import dataclass
 from fman.url import as_human_readable
 
@@ -50,7 +51,9 @@ def find_entry(original_path):
 	return _trashed.get(original_path)
 
 
-def restore_entry(entry):
+def restore_entry(
+	entry: TrashedItem, *, on_restored: Callable[[], None] | None = None
+) -> None:
 	if not os.path.lexists(entry.data_path):
 		raise FileNotFoundError(
 			errno.ENOENT, 'No longer in the Trash', entry.data_path
@@ -62,6 +65,8 @@ def restore_entry(entry):
 		)
 	os.rename(entry.data_path, entry.original_path)
 	_trashed.pop(entry.original_path, None)
+	if on_restored is not None:
+		on_restored()
 
 
 def _trash(path):

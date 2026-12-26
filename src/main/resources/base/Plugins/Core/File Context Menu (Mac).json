@@ -9,6 +9,18 @@
 	{ "command": "edit_link_target" },
 	{ "caption": "-" },
 	{ "command": "get_info", "id": "properties" },
+	{ "caption": "-", "id": "colour" },
+	{ "command": "set_item_color_from_menu", "caption": "Set colour..." },
+	{ "command": "clear_item_color_from_menu", "caption": "Clear colour" },
+	{ "caption": "Colour", "children": [
+		{ "command": "apply_item_color_from_menu", "caption": "Red", "args": { "color": "red" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Orange", "args": { "color": "orange" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Yellow", "args": { "color": "yellow" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Green", "args": { "color": "green" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Blue", "args": { "color": "blue" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Purple", "args": { "color": "purple" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Clear colour", "args": { "color": "none" } }
+	] },
 	{ "command": "pack", "caption": "Compress...", "id": "archive" },
 	{ "command": "pack_here", "caption": "Compress here..." },
 	{ "caption": "-", "id": "clipboard" },

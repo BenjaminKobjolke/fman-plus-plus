@@ -71,6 +71,24 @@ class CommandPaletteSuggestionsTest(TestCase):
 			from fman import PLATFORM
 			commands.assert_called_once_with(visible_only=PLATFORM == 'Mac')
 
+	def test_palette_offers_colour_commands_without_context_menu_wrappers(self):
+		pane = self._StubPane({
+			'set_item_color': ('Set colour',),
+			'clear_item_color': ('Clear colour',),
+			'choose_color_menu_style': ('Choose colour menu layout',),
+			'set_item_color_from_menu': ('Set item color from menu',),
+			'clear_item_color_from_menu': ('Clear item color from menu',),
+			'apply_item_color_from_menu': ('Apply item color from menu',),
+		})
+		with patch('core.commands.palette.get_application_commands', return_value=[]), \
+				patch('core.commands.palette.get_keywords', return_value=()), \
+				patch('core.command_titles.get_setting', return_value={}):
+			commands = CommandPalette(pane)._get_all_commands()
+		self.assertEqual(
+			{'set_item_color', 'clear_item_color', 'choose_color_menu_style'},
+			{command[0] for command in commands}
+		)
+
 	def _suggest(self, query, titles=None, recent_cmd_names=None):
 		keywords = {
 			'set_window_opacity': ('transparency', 'reload'),

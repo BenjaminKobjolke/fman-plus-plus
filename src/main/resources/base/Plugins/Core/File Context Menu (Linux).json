@@ -11,6 +11,18 @@
 	{ "command": "rename", "caption": "Rena&me" },
 	{ "command": "duplicate_file", "caption": "Duplicate..." },
 	{ "command": "move_to_trash", "caption": "Mo&ve to Trash" },
+	{ "caption": "-", "id": "colour" },
+	{ "command": "set_item_color_from_menu", "caption": "Set colour..." },
+	{ "command": "clear_item_color_from_menu", "caption": "Clear colour" },
+	{ "caption": "Colour", "children": [
+		{ "command": "apply_item_color_from_menu", "caption": "Red", "args": { "color": "red" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Orange", "args": { "color": "orange" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Yellow", "args": { "color": "yellow" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Green", "args": { "color": "green" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Blue", "args": { "color": "blue" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Purple", "args": { "color": "purple" } },
+		{ "command": "apply_item_color_from_menu", "caption": "Clear colour", "args": { "color": "none" } }
+	] },
 	{ "caption": "-", "id": "archive" },
 	{ "command": "pack", "caption": "Com&press..." },
 	{ "command": "pack_here", "caption": "Pack here..." }

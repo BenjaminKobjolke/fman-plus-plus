@@ -19,8 +19,10 @@ QUICKSEARCH_PROGRESS_SEARCHED = 'quicksearch_progress_searched'
 QUICKSEARCH_PROGRESS_CHECKING = 'quicksearch_progress_checking'
 FIND_BY_COMMENT_TITLE = 'find_by_comment_title'
 COLORED_FOLDERS_TITLE = 'colored_folders_title'
+COLORED_ITEMS_TITLE = 'colored_items_title'
 FIND_BY_COLOR_PICK = 'find_by_color_pick'
 NO_COLORED_FOLDERS = 'no_colored_folders'
+NO_COLORED_ITEMS = 'no_colored_items'
 READY = 'status_ready'
 ERROR_DISMISS = 'error_dismiss'
 PROMPT_OK = 'prompt_ok'
@@ -116,8 +118,10 @@ ENGLISH_TEXT = {
 	QUICKSEARCH_PROGRESS_CHECKING: '%s files from index, checking…',
 	FIND_BY_COMMENT_TITLE: 'Comments',
 	COLORED_FOLDERS_TITLE: 'Coloured folders',
+	COLORED_ITEMS_TITLE: 'Coloured items',
 	FIND_BY_COLOR_PICK: 'Show only one colour…',
 	NO_COLORED_FOLDERS: 'No coloured folders below this folder.',
+	NO_COLORED_ITEMS: 'No coloured items below this folder.',
 	READY: 'Ready.',
 	ERROR_DISMISS: 'Dismiss',
 	PROMPT_OK: 'OK',

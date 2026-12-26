@@ -1,9 +1,18 @@
 """Undo the latest supported file operation from this fman session."""
 
+from functools import partial
+
+import fman.fs
+
 from core import elevation
+from core.color_label_deletion import restored_labels
+from core.color_label_operations import restore_labels
+from core.color_label_results import LabelPath, MoveResult
 from core.commands.deletion import confirm_trash, trash
 from core.commands import show_file_comment_error
+from core.commands.folder_colors import follow_move_colors, refresh_pane_colors
 from core.commands.tabs import ReopenClosedTab
+from core.move_rollback import MoveRollback
 from core.undo_history import (
 	CopyRecord, MoveRecord, RenameRecord, TabCloseRecord, TrashRecord, history
 )
@@ -46,29 +55,20 @@ class Undo(DirectoryPaneCommand):
 	def _undo_tab_close(self, record):
 		ReopenClosedTab(record.pane)()
 
-	def _undo_trash(self, record):
+	def _undo_trash(self, record: TrashRecord) -> None:
 		if PLATFORM not in ('Windows', 'Mac'):
 			show_alert(_TRASH_UNSUPPORTED)
 			return
 		failures = []
-		last_restored_url = None
-		restored_urls = []
-		for url in record.urls:
-			try:
-				entry = find_entry(url)
-				if entry is None:
-					raise FileNotFoundError(
-						'No matching Recycle Bin entry' if PLATFORM == 'Windows'
-						else 'Not found in the Trash'
-					)
-				restore_entry(entry)
-				notify_file_added(url)
-				last_restored_url = url
-				restored_urls.append(url)
-			except OSError as error:
-				failures.append(_failure(url, error))
-		if last_restored_url is not None:
-			_place_cursor_at(self.pane, last_restored_url)
+		restored_urls: list[str] = []
+		try:
+			for url in record.urls:
+				failures.extend(_restore_from_trash(url, restored_urls))
+		finally:
+			if restore_labels(restored_labels(record.labels, restored_urls)):
+				refresh_pane_colors(self.pane)
+		if restored_urls:
+			_place_cursor_at(self.pane, restored_urls[-1])
 		try:
 			restore_comments(tuple(
 				comment for comment in record.comments
@@ -79,23 +79,17 @@ class Undo(DirectoryPaneCommand):
 		if failures:
 			show_alert('Some items could not be restored:\n' + '\n'.join(failures))
 
-	def _undo_moves(self, record):
+	def _undo_moves(self, record: MoveRecord | RenameRecord) -> None:
 		failures = []
-		for src_url, dst_url in record.urls:
-			try:
-				if exists(src_url) and not samefile(src_url, dst_url):
-					raise FileExistsError('The original location is occupied')
-				if not exists(dst_url):
-					raise FileNotFoundError('The moved file no longer exists')
-				if elevation.move(
-					[dst_url], dirname(src_url), basename(src_url)
-				):
-					_move_comment_back(dst_url, src_url)
-				else:
-					submit_task(_MoveBack(dst_url, src_url))
-				_place_cursor_at(self.pane, src_url)
-			except OSError as error:
-				failures.append(_failure(dst_url, error))
+		completed: list[MoveResult] = []
+		moved_urls = tuple(moved for _, moved in record.urls)
+		with follow_move_colors(self.pane, moved_urls, lambda: tuple(completed)):
+			for original, moved in record.urls:
+				try:
+					if restored := _move_back(moved, original, completed):
+						_place_cursor_at(self.pane, restored)
+				except OSError as error:
+					failures.append(_failure(moved, error))
 		if failures:
 			show_alert('Some items could not be moved back:\n' + '\n'.join(failures))
 
@@ -104,7 +98,7 @@ class Undo(DirectoryPaneCommand):
 		if not urls:
 			return
 		if confirm_trash(urls):
-			trash(urls, undoable=False)
+			trash(urls, undoable=False, pane=self.pane)
 		else:
 			history.record(record)
 
@@ -122,18 +116,71 @@ def _is_reopenable(record):
 	return record.pane._widget.get_tabs().last_closed is record.closed
 
 
+def _restore_from_trash(url: str, restored_urls: list[str]) -> list[str]:
+	"""Add the URL to `restored_urls` once it is back; return the failures."""
+	failures = []
+	previous_count = len(restored_urls)
+	try:
+		if (entry := find_entry(url)) is None:
+			raise FileNotFoundError(
+				'No matching Recycle Bin entry' if PLATFORM == 'Windows'
+				else 'Not found in the Trash'
+			)
+		restore_entry(entry, on_restored=partial(restored_urls.append, url))
+	except OSError as error:
+		failures.append(_failure(url, error))
+	if len(restored_urls) > previous_count:
+		try:
+			notify_file_added(url)
+		except OSError as error:
+			failures.append(_failure(url, error))
+	return failures
+
+
+def _move_back(moved: str, original: str, completed: list[MoveResult]) -> str | None:
+	if exists(original) and not samefile(original, moved):
+		raise FileExistsError('The original location is occupied')
+	if not exists(moved):
+		raise FileNotFoundError('The moved file no longer exists')
+	elevated_results: list[MoveResult] = []
+	try:
+		handled = elevation.move(
+			[moved], dirname(original), basename(original),
+			on_completed=elevated_results.extend
+		)
+	finally:
+		completed.extend(elevated_results)
+	if handled:
+		source = LabelPath.from_url(moved).key
+		for result in elevated_results:
+			if LabelPath.from_url(result.source).key == source:
+				_move_comment_back(moved, result.destination)
+				return result.destination
+		return None
+
+	task = _MoveBack(moved, original)
+	try:
+		submit_task(task)
+	finally:
+		completed.extend(task.moves.completed_moves())
+	return original if task.finished else None
+
+
 class _MoveBack(Task):
-	def __init__(self, src_url, dst_url):
+	def __init__(self, src_url: str, dst_url: str) -> None:
 		self._src_url = src_url
 		self._dst_url = dst_url
+		self.moves = MoveRollback()
+		self.finished = False
 		super().__init__('Moving ' + basename(src_url) + ' back')
 
-	def __call__(self):
+	def __call__(self) -> None:
 		tasks = list(prepare_move(self._src_url, self._dst_url))
 		self.set_size(sum(task.get_size() for task in tasks))
 		for task in tasks:
 			self.check_canceled()
-			self.run(task)
+			self.moves.run_task(fman.fs, task, partial(self.run, task))
+		self.finished = True
 		_move_comment_back(self._src_url, self._dst_url)
 
 

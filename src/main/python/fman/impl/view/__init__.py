@@ -7,6 +7,7 @@ from fman.impl.model.shading import ShadeRole, SHADE_BOLD
 from fman.impl.util.qt import WA_MacShowFocusRect, Key_Home, Key_End, \
 	ShiftModifier, Key_Return, Key_Enter, ToolTipRole, connect_once
 from fman.impl.view.pane_surface import PaneSurface
+from fman.impl.view.context_menu_builder import populate_context_menu
 from fman.impl.view.drag_and_drop import DragAndDrop
 from fman.impl.view.move_without_updating_selection import \
 	MoveWithoutUpdatingSelection
@@ -21,10 +22,10 @@ from fman.impl.view.header_sort_arrow import HeaderSortArrow, SortArrowPosition,
 from PyQt5 import sip
 from PyQt5.QtCore import QEvent, QItemSelection, QItemSelectionModel as QISM, \
 	QRect, Qt, pyqtSignal, QRectF
-from PyQt5.QtGui import QPen, QContextMenuEvent, QKeySequence, QPainter, \
+from PyQt5.QtGui import QPen, QContextMenuEvent, QPainter, \
 	QPainterPath, QRegion
 from PyQt5.QtWidgets import QTableView, QLineEdit, QVBoxLayout, QStyle, \
-	QStyledItemDelegate, QProxyStyle, QHeaderView, QToolTip, QMenu, QAction, \
+	QStyledItemDelegate, QProxyStyle, QHeaderView, QToolTip, QMenu, \
 	QStyleOption, QStyleOptionHeader, QWidget
 
 class FileListView(
@@ -118,16 +119,7 @@ class FileListView(
 				entries = entries()
 			if not entries:
 				return
-			for caption, shortcut, callback in entries:
-				if caption == '-':
-					menu.addSeparator()
-				else:
-					action = QAction(caption, self)
-					# Need `c=callback` to create one lambda per loop:
-					action.triggered.connect(lambda _, c=callback: c())
-					if shortcut:
-						action.setShortcut(QKeySequence(shortcut))
-					menu.addAction(action)
+			populate_context_menu(menu, entries)
 			pos = event.globalPos()
 			pos.setY(pos.y() + y_offset)
 			menu.exec(pos)

@@ -1,4 +1,5 @@
 from core import LocalFileSystem
+from core.color_label_results import MoveKind, MoveResult
 from core.move_rollback import MoveRollback
 from fman.url import as_url
 from pathlib import Path
@@ -99,6 +100,50 @@ class MoveRollbackTest(TestCase):
 
 			self.assertEqual([], failed)
 			self.assertEqual('keep', foreign.read_text())
+
+	def test_does_not_restore_the_wrong_file_when_two_moves_share_a_target(self):
+		with TemporaryDirectory() as tmp_dir:
+			root = Path(tmp_dir)
+			first = root / 'first' / 'file.txt'
+			second = root / 'second' / 'file.txt'
+			target = root / 'target.txt'
+			rollback = MoveRollback()
+			for source, contents in ((first, 'first'), (second, 'second')):
+				source.parent.mkdir()
+				source.write_text(contents)
+				task = next(self._fs.prepare_move(as_url(source), as_url(target)))
+				rollback.run_task(self._fs, task, task)
+			second.write_text('occupied')
+
+			rollback.run(self._fs)
+
+			self.assertFalse(first.exists())
+			self.assertEqual('occupied', second.read_text())
+			self.assertEqual('second', target.read_text())
+			self.assertEqual((
+				MoveResult(as_url(first), as_url(target), MoveKind.LOST_SOURCE),
+				MoveResult(as_url(second), as_url(target), MoveKind.REPLACE_FILE),
+			), rollback.completed_moves())
+
+	def test_preserves_moved_empty_folder_when_reverse_move_fails(self):
+		with TemporaryDirectory() as tmp_dir:
+			root = Path(tmp_dir)
+			source = root / 'empty'
+			source.mkdir()
+			target = root / 'new' / 'empty'
+			target.parent.mkdir()
+			rollback = MoveRollback()
+			rollback.add_new_destination(as_url(target.parent))
+			task = next(self._fs.prepare_move(as_url(source), as_url(target)))
+			rollback.run_task(self._fs, task, task)
+			source.mkdir()  # A different directory now occupies the old path.
+
+			self.assertEqual([as_url(target)], rollback.run(self._fs))
+
+			self.assertTrue(target.is_dir())
+			self.assertEqual((
+				MoveResult(as_url(source), as_url(target), MoveKind.TREE),
+			), rollback.completed_moves())
 
 
 def _move(source_url, destination_url):

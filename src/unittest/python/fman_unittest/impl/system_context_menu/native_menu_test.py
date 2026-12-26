@@ -2,46 +2,30 @@
 
 from fbs_runtime.platform import is_windows
 from fman.impl.system_context_menu.models import ActionSelected, \
-	Activity, FailureStage, MenuCancelled, MenuEntry, MenuFailed, MenuRequest, \
-	Modifiers, ShellTarget, TargetKind
-from unittest import TestCase, skipUnless
+	Activity, FailureStage, MenuCancelled, MenuFailed, Modifiers
+from fman_unittest.impl.system_context_menu.native_menu_case import \
+	NativeMenuCase
+from unittest import skipUnless
 from unittest.mock import patch
 
 if is_windows():
 	from fman.impl.system_context_menu import native_menu
-	from fman.impl.system_context_menu.native_menu import NativeMenu, \
+	from fman.impl.system_context_menu.native_menu import \
 		SHELL_IDS, ShellVerb
-	from fman.impl.system_context_menu.shell_menu import ShellMenu
 	from fman_unittest.impl.system_context_menu.fake_extension import \
 		E_FAIL, FakeExtension, IN_SUBMENU, Invocation, PLAIN
 	from fman_unittest.impl.system_context_menu.hidden_desktop import \
-		get_texts, is_enabled, show_on_hidden_desktop
+		get_texts, is_enabled
 	from win32con import VK_DOWN, VK_ESCAPE, VK_RETURN, VK_RIGHT, VK_UP
 	import win32api
 	import win32con
 	import win32gui
 
-SEPARATOR = MenuEntry('-', '', None)
-ENTRIES = (
-	SEPARATOR, MenuEntry('Cu&t', 'ctrl+x', 2), SEPARATOR, SEPARATOR,
-	MenuEntry('&Copy', '', 70000), SEPARATOR
-)
 WINDOWS = 4
 
 
 @skipUnless(is_windows(), 'The Windows context menu needs Windows')
-class NativeMenuTest(TestCase):
-	def setUp(self):
-		self.extension = FakeExtension()
-		self.binds = []
-		self.activities = []
-		# Whoever uses this computer may be typing.
-		patcher = patch.object(
-			native_menu, 'get_pressed_modifiers', return_value=Modifiers.NONE
-		)
-		self.get_pressed_modifiers = patcher.start()
-		self.addCleanup(patcher.stop)
-
+class NativeMenuTest(NativeMenuCase):
 	def test_shows_entries_in_order_before_the_windows_submenu(self):
 		def use(driver):
 			root, = driver.wait_for_popups(1)
@@ -274,32 +258,6 @@ class NativeMenuTest(TestCase):
 	def test_ids_of_shell_and_fman_do_not_overlap(self):
 		self.assertNotIn(0, SHELL_IDS)
 		self.assertLess(SHELL_IDS[-1], native_menu.FIRST_FMAN_ID)
-
-	def _show(
-		self, use, position=(200, 150), bind=None, after=lambda *_: None
-	):
-		self.request = MenuRequest(
-			ShellTarget(TargetKind.ITEMS, ('C:\\a.txt',)), ENTRIES, position,
-			Modifiers.NONE
-		)
-		def show():
-			with NativeMenu(
-				self.request, self.activities.append, bind or self._bind
-			) as menu:
-				self.owner = menu.owner
-				result = menu.track()
-				after(menu, result)
-				return result
-		return show_on_hidden_desktop(show, use)
-
-	def _bind(self, request, owner):
-		self.binds.append((request, owner))
-		return ShellMenu(self.extension.pointer, 0)
-
-	def _expand(self, driver):
-		driver.wait_for_popups(1)
-		driver.press(VK_UP, VK_RIGHT)
-		return driver.wait_for_popups(2)[-1]
 
 	def _messages(self, message):
 		return [m for m in self.extension.messages if m[1] == message]

@@ -6,6 +6,7 @@ reopens itself after Shift+Enter unless the selected action navigates the pane.
 """
 from core.command_keywords import get_keywords
 from core.command_titles import apply_custom_title
+from core.commands.item_colors import COLOR_MENU_COMMANDS
 from core.key_bindings import get_shortcuts_for_command as \
 	_get_shortcuts_for_command, format_shortcut_hint, KEY_BINDINGS_FILE
 from core.keyword_editor import edit_command_keywords
@@ -127,7 +128,8 @@ class CommandPalette(DirectoryPaneCommand):
 	def _get_all_commands(self):
 		result = []
 		for cmd_name in self.pane.get_commands():
-			if not self.pane.is_command_visible(cmd_name):
+			if cmd_name in COLOR_MENU_COMMANDS \
+					or not self.pane.is_command_visible(cmd_name):
 				continue
 			result.append(_palette_row(
 				cmd_name, self.pane.get_command_aliases(cmd_name),
