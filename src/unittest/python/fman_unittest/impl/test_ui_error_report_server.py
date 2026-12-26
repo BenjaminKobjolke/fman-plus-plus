@@ -8,7 +8,9 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from fman.impl.app_error_report import AppErrorReporter
-from fman.impl.ui_error_report_server import UiErrorReportServer, _atomic_json
+from fman.impl.ui_error_report_server import (
+	UiErrorReportServer, _atomic_json, _read_json,
+)
 
 
 class UiErrorReportServerIntegrationTest(TestCase):
@@ -89,6 +91,15 @@ class UiErrorReportServerIntegrationTest(TestCase):
 
 
 class AtomicJsonTest(TestCase):
+	def test_read_json_retries_when_windows_denies_the_open(self):
+		original = Path.read_text
+		with tempfile.TemporaryDirectory() as temp:
+			path = Path(temp) / 'snapshot.json'
+			path.write_text('{"ready": true}', encoding='utf-8')
+			with patch.object(Path, 'read_text',
+					side_effect=[PermissionError(), original(path, encoding='utf-8')]):
+				self.assertEqual({'ready': True}, _read_json(path))
+
 	def test_retries_when_windows_denies_the_replace(self):
 		with tempfile.TemporaryDirectory() as temp:
 			with patch.object(Path, 'replace',

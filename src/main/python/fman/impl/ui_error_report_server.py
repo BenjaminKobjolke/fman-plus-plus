@@ -62,11 +62,22 @@ def _atomic_json(path: Path, value: Any) -> None:
 		temporary.unlink(missing_ok=True)
 
 
+def _read_json(path: Path) -> Any:
+	"""Read an atomic snapshot, retrying brief Windows file-sharing denials."""
+	for attempts_left in range(19, -1, -1):
+		try:
+			return json.loads(path.read_text(encoding='utf-8'))
+		except PermissionError:
+			if not attempts_left:
+				raise
+			time.sleep(.01)
+
+
 def read_report_snapshot(profile: str | Path) -> UiErrorReportSnapshot:
 	profile = Path(profile).resolve()
 	metadata_path = profile / 'Local' / METADATA_NAME
 	receipts_path = profile / 'Local' / RECEIPTS_NAME
-	metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
+	metadata = _read_json(metadata_path)
 	if not isinstance(metadata, dict) or metadata.get('profile') != str(profile):
 		raise ValueError('Command-error fixture metadata profile mismatch.')
 	if not isinstance(metadata.get('receipt_path'), str) or \
@@ -75,7 +86,7 @@ def read_report_snapshot(profile: str | Path) -> UiErrorReportSnapshot:
 	if not isinstance(metadata.get('endpoint'), str) or \
 			not metadata['endpoint'].startswith('http://127.0.0.1:'):
 		raise ValueError('Command-error fixture endpoint is invalid.')
-	data = json.loads(receipts_path.read_text(encoding='utf-8'))
+	data = _read_json(receipts_path)
 	if not isinstance(data, dict) or \
 			data.get('session_id') != metadata.get('session_id') or \
 			data.get('start_id') != metadata.get('start_id'):
