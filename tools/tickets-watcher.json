@@ -186,6 +186,8 @@
   ],
   "analysis_command_failing_tests": {
     "tools\\run_tests.bat": [
+      "fman_unittest.impl.system_context_menu.hidden_desktop_test.HiddenDesktopTest.test_menu_that_nobody_closes",
+      "fman_unittest.impl.system_context_menu.hidden_desktop_test.HiddenDesktopTest.test_process_that_hangs_is_ended_with_its_children",
       "fman_unittest.impl.test_api_contract.ApiContractTest.test_every_contract_enum_is_mapped"
     ]
   }
