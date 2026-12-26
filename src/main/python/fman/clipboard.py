@@ -56,7 +56,8 @@ def cut_files(file_urls):
 
 @run_in_main_thread
 def get_files():
-	return get_urls(_clipboard().mimeData())
+	mime_data = _clipboard().mimeData()
+	return [] if mime_data is None else get_urls(mime_data)
 
 @run_in_main_thread
 def files_were_cut():
