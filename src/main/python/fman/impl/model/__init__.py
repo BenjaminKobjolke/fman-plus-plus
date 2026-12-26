@@ -128,6 +128,7 @@ class SortedFileSystemModel(QSortFilterProxyModel):
 		old_model = self.sourceModel()
 		if old_model:
 			self._previous_location = old_model.get_location()
+			old_model.shutdown()
 			self._disconnect_signals(old_model)
 		new_model = Model(
 			self._fs, url, columns, sort_col_index, ascending,

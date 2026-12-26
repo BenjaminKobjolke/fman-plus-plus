@@ -697,6 +697,19 @@ class SortedFileSystemModelUnavailableTest(TestCase):
 							)
 
 		self.assertEqual('file://C:', model._previous_location)
+	def test_set_location_main_shuts_down_replaced_model(self) -> None:
+		model = self._create_model()
+		old_model = MagicMock(spec=Model)
+		with patch.object(model, 'sourceModel', return_value=old_model):
+			with patch.object(model, 'setSourceModel'):
+				with patch.object(model, '_connect_signals'):
+					with patch.object(model, '_disconnect_signals'):
+						with patch('fman.impl.model.Model'):
+							model._set_location_main.__wrapped__(
+								model, 'file://D:', [], 0, True, lambda: None
+							)
+
+		old_model.shutdown.assert_called_once_with()
 	def test_drop_dest_url_is_forwarded_to_the_source_model(self):
 		# The view calls drop_dest_url on the proxy for every Windows drop.
 		model = self._create_model()
