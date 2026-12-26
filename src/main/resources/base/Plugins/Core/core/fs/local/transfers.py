@@ -161,6 +161,9 @@ class CopyFile(Task):
 		if dst_existed:
 			locks.raise_if_locked(dst)
 		temp = dst + '.fman-partial'
+		# Reserve the staging name before writing or registering it for cleanup.
+		with open(temp, 'xb'):
+			pass
 		try:
 			write_temp(temp)
 			if dst_existed:
