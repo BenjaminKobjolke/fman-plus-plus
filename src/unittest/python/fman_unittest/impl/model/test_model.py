@@ -4,6 +4,8 @@ from fman.impl.model import SortedFileSystemModel
 from fman.impl.model import model as model_module
 from fman.impl.model.file_watcher import FileWatcher
 from fman.impl.model.model import File, _NOT_LOADED
+from fman.impl.model.worker import Worker
+from fman.impl.plugins.mother_fs import MotherFileSystem
 from fman.impl.util import Event
 from fman.impl.util.qt.thread import Executor
 from fman.url import basename, splitscheme
@@ -12,6 +14,7 @@ from PyQt5.QtCore import QModelIndex, QObject, pyqtSignal
 from random import shuffle
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
+from typing import Callable
 
 import random
 
@@ -561,6 +564,72 @@ class TimedReloadTest(ExecutorTestCase):
 		priority, fn, *args = queued.pop()
 		fn(*args)
 		self.assertEqual(['stub://', 'stub://'], calls)
+
+class SortedFileSystemModelLoadTest(ExecutorTestCase):
+	def test_changes_location_immediately_and_starts_after_timer(self):
+		with patch('PyQt5.QtCore.QTimer.singleShot') as single_shot:
+			self._model.set_location(
+				'stub://parent', callback=self._callback, load_delay_ms=150
+			)
+
+		self.assertEqual(['stub://parent'], self._locations)
+		self.assertEqual('stub://parent', self._model.get_location())
+		self._start.assert_not_called()
+		delay, load = single_shot.call_args.args
+		self.assertEqual(150, delay)
+		load()
+		self._start.assert_called_once_with(
+			self._model.sourceModel(), self._callback
+		)
+
+	def test_starts_immediately_with_default_delay(self):
+		with patch('PyQt5.QtCore.QTimer.singleShot') as single_shot:
+			self._model.set_location('stub://parent', callback=self._callback)
+
+		self.assertEqual(['stub://parent'], self._locations)
+		self._start.assert_called_once_with(
+			self._model.sourceModel(), self._callback
+		)
+		single_shot.assert_not_called()
+
+	def setUp(self):
+		super().setUp()
+		fs = MagicMock(spec=MotherFileSystem)
+		fs.file_removed = Event()
+		fs.columns_changed = Event()
+		fs.resolve.side_effect = lambda url: url
+		fs.get_columns.return_value = [NameColumn()]
+		self._start = self.enterContext(patch.object(Model, 'start', autospec=True))
+		self._model = SortedFileSystemModel(None, fs, 'stub://parent/child')
+		self.addCleanup(self._model.shutdown)
+		self._start.reset_mock()
+		self._callback = MagicMock(spec=Callable)
+		self._locations = []
+		self._model.location_changed.connect(self._locations.append)
+
+class ModelShutdownTest(ExecutorTestCase):
+	def test_shutdown_prevents_delayed_start(self):
+		self._model.start(self._callback)
+
+		self._worker.start.assert_not_called()
+
+	def test_shutdown_skips_callback_for_initialized_rows(self):
+		file = f('stub://file', [c('file')])
+		self._model._on_rows_inited_main([file], [file], self._callback)
+
+		self._callback.assert_not_called()
+
+	def test_shutdown_skips_callback_for_empty_listing(self):
+		self._model._on_rows_inited([], [], self._callback)
+
+		self._callback.assert_not_called()
+
+	def setUp(self):
+		super().setUp()
+		self._model = Model(StubFileSystem({}), 'stub://', [NameColumn()])
+		self._worker = self._model._worker = MagicMock(spec=Worker)
+		self._callback = MagicMock(spec=Callable)
+		self._model.shutdown()
 
 class SortedFileSystemModelShutdownTest(TestCase):
 	def test_shutdown_unregisters_file_removed_callback_and_is_idempotent(self):

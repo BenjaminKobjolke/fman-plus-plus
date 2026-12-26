@@ -98,6 +98,8 @@ class Model(SortFilterTableModel, DragAndDrop):
 			return column.get_mixed_sort_value(url, ascending)
 		return column.get_sort_value(url, ascending)
 	def start(self, callback):
+		if self._shutdown:
+			return
 		self._worker.start()
 		self._init(callback)
 	@transaction(priority=1)
@@ -213,10 +215,12 @@ class Model(SortFilterTableModel, DragAndDrop):
 			# this avoids flickering effects. For further details, see the
 			# comment in #_on_rows_inited_main(...).
 			self._on_rows_inited_main(rows, preloaded_rows, callback)
-		else:
+		elif not self._shutdown:
 			callback()
 	@run_in_main_thread
 	def _on_rows_inited_main(self, rows, preloaded_rows, callback):
+		if self._shutdown:
+			return
 		self._files = {
 			row.url: row for row in rows
 		}

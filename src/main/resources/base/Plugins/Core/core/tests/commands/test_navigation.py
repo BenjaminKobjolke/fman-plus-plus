@@ -78,20 +78,80 @@ class GoUpTest(TestCase):
 		pane = self._pane('file:////SERVER/share')
 		set_path = pane.set_path
 		# LocalFileSystem.resolve hands a bare \\server to network://.
-		pane.set_path = lambda new_path, callback=None: set_path(
-			new_path.replace('file:////', 'network://'), callback
+		pane.set_path = lambda new_path, callback=None, load_delay_ms=0: set_path(
+			new_path.replace('file:////', 'network://'), callback, load_delay_ms
 		)
 		navigation.go_up(pane)
 		self.assertEqual(['network://SERVER'], pane.set_path_calls)
 		self.assertEqual('network://SERVER/share', pane.cursor_url)
 
+	def test_first_press_loads_immediately(self):
+		pane = self._pane('file://C:/one/two')
+
+		navigation.go_up(pane)
+
+		self.assertEqual([0], pane.load_delays)
+
+	def test_quick_repeat_uses_typing_delay_then_series_expires(self):
+		pane = self._pane('file://C:/one/two/three/four')
+		self._clock.side_effect = [10, 11, 12.01]
+
+		for _ in range(3):
+			navigation.go_up(pane)
+
+		self.assertEqual([0, 275, 0], pane.load_delays)
+		self.assertEqual('file://C:/one', pane.path)
+		self.assertEqual('file://C:/one/two', pane.cursor_url)
+
+	def test_first_press_can_wait_for_typing_delay(self):
+		pane = self._pane('file://C:/one/two')
+		self._get_setting.return_value = True
+
+		navigation.go_up(pane)
+
+		self.assertEqual([275], pane.load_delays)
+
+	def test_other_pane_starts_its_own_series(self):
+		first = self._pane('file://C:/one/two/three')
+		second = self._pane('file://C:/one/two')
+
+		navigation.go_up(first)
+		navigation.go_up(second)
+		navigation.go_up(first)
+
+		self.assertEqual([0, 275], first.load_delays)
+		self.assertEqual([0], second.load_delays)
+
+	def test_zero_typing_delay_disables_wait(self):
+		pane = self._pane('file://C:/one/two/three')
+		self._get_setting.return_value = True
+		self._typing_delay.return_value = 0
+
+		navigation.go_up(pane)
+		navigation.go_up(pane)
+
+		self.assertEqual([0, 0], pane.load_delays)
+
+	def setUp(self):
+		self._clock = self.enterContext(
+			patch.object(navigation, 'monotonic', return_value=10)
+		)
+		self._get_setting = self.enterContext(
+			patch.object(navigation, 'get_setting', return_value=False)
+		)
+		self._typing_delay = self.enterContext(
+			patch.object(navigation, 'typing_delay_ms', return_value=275)
+		)
+
 	def _pane(self, path):
 		pane = FakePane(url=path)
 		pane.path = path
 		pane.set_path_calls = []
+		pane.load_delays = []
 		pane.get_path = lambda: pane.path
-		def set_path(new_path, callback=None):
+		def set_path(new_path, callback=None, load_delay_ms=0):
 			pane.set_path_calls.append(new_path)
+			pane.load_delays.append(load_delay_ms)
 			pane.path = new_path
 			if callback:
 				callback()

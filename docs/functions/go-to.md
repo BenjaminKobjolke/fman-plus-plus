@@ -86,6 +86,22 @@ also receive the change; see [the plugin API](../PLUGINS_API.md#incognito-mode).
 |--------------|---------------|------------------------|---------------------|
 | `toggle_incognito` | Toggle incognito mode | incognito, privacy, private, folder, history, folder history, visit history | none (palette only) |
 
+## Go up through parent folders
+
+Press **`Ctrl+Up`** (**`Cmd+Up`** on macOS) or **`Backspace`** to go up one
+level. The path bar updates on every press. By default, the first press
+starts loading the parent folder immediately. When you press again within
+one second in the same pane, fman waits for a short pause before loading the
+file list. If you keep pressing during that pause, fman skips the intermediate
+lists and loads the folder where you stop, with the cursor on the folder you
+came through.
+
+The pause uses `typing_delay_ms` in `Core Settings.json` (150 milliseconds
+by default, or `0` for immediate loading on every press). Set
+`go_up_first_press_waits` to `true` in the same settings to wait on the first
+press as well. Going Back to a parent folder uses the same behavior. Back
+history records folders once their lists load.
+
 ## Commands
 
 The GoTo prompt itself:

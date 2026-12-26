@@ -307,15 +307,15 @@ class DirectoryPaneWidget(QWidget):
 		for view in self._view_mode.miller_child_columns():
 			view.model().shutdown()
 		self._model.shutdown()
-	def set_location(
-		self, url, sort_column='', ascending=True, callback=None, onerror=None
-	):
+	def set_location(self, url, sort_column='', ascending=True, callback=None,
+	                 onerror=None, load_delay_ms: int = 0) -> None:
 		if self._view_mode.is_miller_columns():
 			self._view_mode.visible_view().reset()
 		self._callback_placed_cursor = False
 		if callback is not None:
 			callback = self._noting_cursor_placement(callback)
-		self._model.set_location(url, sort_column, ascending, callback, onerror)
+		self._model.set_location(url, sort_column, ascending, callback, onerror,
+		                         load_delay_ms=load_delay_ms)
 	def _noting_cursor_placement(self, callback):
 		# The file view puts the cursor on the first row as soon as the rows are
 		# in, before location_loaded. So only now can we tell who placed it.

@@ -259,7 +259,9 @@ class DirectoryPane:
 		self._widget.set_tabs(tabs)
 		self.set_path(active_url, callback)
 	# TODO: Rename to set_location(...)
-	def set_path(self, dir_url, callback=None, onerror=_set_path_onerror):
+	def set_path(
+		self, dir_url, callback=None, onerror=_set_path_onerror, load_delay_ms: int = 0
+	) -> None:
 		args = dir_url, '', True
 		while True:
 			for listener in self._listeners:
@@ -269,7 +271,9 @@ class DirectoryPane:
 					break
 			else:
 				break
-		self._widget.set_location(args[0], args[1], args[2], callback, onerror)
+		self._widget.set_location(
+			args[0], args[1], args[2], callback, onerror, load_delay_ms=load_delay_ms
+		)
 	def reload(self):
 		self._widget.reload()
 	def edit_name(

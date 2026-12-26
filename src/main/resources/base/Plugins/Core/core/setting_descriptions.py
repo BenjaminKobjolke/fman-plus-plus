@@ -60,6 +60,7 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	FOLDER_COLORS_SETTING: 'Name colors you gave to files and folders.',
 	'folder_tree_lines': 'Draw guide lines in the folder tree.',
 	'ftp_folder_refresh_seconds': 'Seconds between FTP folder refreshes.',
+	'go_up_first_press_waits': 'Wait before loading on the first Go up press too.',
 	'goto_seed_default_paths': 'Offer common folders in Go to.',
 	'hidden_columns': 'Columns you hid in the panes.',
 	'image_viewer_advance_same_type':
@@ -116,8 +117,8 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'tree_follow_cursor': 'The folder tree follows the pane.',
 	'tree_root': 'The folder the folder tree starts at.',
 	'typing_delay_ms':
-		'Milliseconds to wait for a pause in typing before @, # and the '
-		'live filter search.',
+		'Milliseconds to wait for a pause in @, #, the live filter, '
+		'or repeated Go up presses.',
 	'video_viewer_advance_same_type':
 		'Video viewer: next and previous skip other file types.',
 	'video_viewer_muted': 'Video viewer sound is muted.',

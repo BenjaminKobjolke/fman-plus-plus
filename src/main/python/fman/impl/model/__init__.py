@@ -8,7 +8,7 @@ from fman.impl.model.table import (
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.util.url import is_pardir
 from fman.url import dirname, splitscheme
-from PyQt5.QtCore import pyqtSignal, QSortFilterProxyModel, Qt
+from PyQt5.QtCore import pyqtSignal, QSortFilterProxyModel, Qt, QTimer
 
 import errno
 import sip
@@ -55,8 +55,8 @@ class SortedFileSystemModel(QSortFilterProxyModel):
 		self._num_rows_to_preload = preload_rows
 	def set_location(
 		self, url, sort_column='', ascending=True, callback=None, onerror=None,
-		force=False
-	):
+		force=False, load_delay_ms: int = 0
+	) -> None:
 		if callback is None:
 			def callback():
 				pass
@@ -67,7 +67,8 @@ class SortedFileSystemModel(QSortFilterProxyModel):
 		while True:
 			try:
 				self._set_location(
-					url, sort_column, ascending, callback, force=force
+					url, sort_column, ascending, callback, force=force,
+					load_delay_ms=load_delay_ms
 				)
 				break
 			except Exception as e:
@@ -75,7 +76,9 @@ class SortedFileSystemModel(QSortFilterProxyModel):
 				if url in error_urls:
 					raise
 				error_urls.add(url)
-	def _set_location(self, url, sort_column, ascending, callback, force=False):
+	def _set_location(
+		self, url, sort_column, ascending, callback, force=False, load_delay_ms=0
+	):
 		try:
 			url_resolved = self._fs.resolve(url)
 		except FileNotFoundError:
@@ -116,11 +119,11 @@ class SortedFileSystemModel(QSortFilterProxyModel):
 				orig_callback()
 				self.reload()
 		self._set_location_main(
-			url, columns, sort_col_index, ascending, callback
+			url, columns, sort_col_index, ascending, callback, load_delay_ms
 		)
 	@run_in_main_thread
 	def _set_location_main(
-		self, url, columns, sort_col_index, ascending, callback
+		self, url, columns, sort_col_index, ascending, callback, load_delay_ms=0
 	):
 		old_model = self.sourceModel()
 		if old_model:
@@ -145,7 +148,10 @@ class SortedFileSystemModel(QSortFilterProxyModel):
 		# that the FilterBar relies on this signal to clear its filter. If we
 		# start the model before the FilterBar has had a chance to do this, then
 		# the model may start loading files with the wrong filter.
-		new_model.start(callback)
+		if load_delay_ms:
+			QTimer.singleShot(load_delay_ms, lambda: new_model.start(callback))
+		else:
+			new_model.start(callback)
 	def setSourceModel(self, model):
 		# Without this call, #sourceModel() sometimes returns None on Arch:
 		sip.transferto(model, None)

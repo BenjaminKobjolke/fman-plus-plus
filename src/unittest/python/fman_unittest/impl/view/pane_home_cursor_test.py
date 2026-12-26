@@ -6,6 +6,7 @@ cannot tell "nobody placed the cursor" from "a cursor is set" at that point;
 it has to know whether the navigation's callback placed it.
 """
 
+from fman import DirectoryPane
 from fman.impl.widgets import DirectoryPaneWidget
 from PyQt5.QtWidgets import QApplication, QWidget
 from unittest import TestCase
@@ -35,6 +36,13 @@ class PaneHomeCursorTest(TestCase):
 
 	def tearDown(self):
 		self.widget.deleteLater()
+
+	def test_pane_passes_load_delay_to_model(self):
+		pane = DirectoryPane(None, self.widget, None)
+
+		pane.set_path(_FOLDER, load_delay_ms=150)
+
+		self.assertEqual(150, self.model.load_delay_ms)
 
 	def test_first_row_is_home_when_no_callback_placed_the_cursor(self):
 		self.widget.set_location(_FOLDER)
@@ -109,9 +117,11 @@ class _FakeModel:
 		self._view = view
 		self._callback = None
 	def set_location(
-		self, url, sort_column='', ascending=True, callback=None, onerror=None
+		self, url, sort_column='', ascending=True, callback=None, onerror=None,
+		load_delay_ms=0
 	):
 		self._callback = callback
+		self.load_delay_ms = load_delay_ms
 	def init_rows(self):
 		if self._callback is not None:
 			self._callback()

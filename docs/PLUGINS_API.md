@@ -431,11 +431,17 @@ plugin stores data by pane index, remove the deleted pane's entry yourself;
 Core does this for its `Panes.json` settings. Listeners registered on a removed
 pane receive no further events.
 
-Location and selection: `get_path()`, `set_path(url, callback, onerror)`,
+Location and selection: `get_path()`,
+`set_path(url, callback, onerror, load_delay_ms=0)`,
 `reload()`, `get_selected_files()`, `get_file_under_cursor()`,
 `get_chosen_files()`,
 `place_cursor_at(url)`, `select()` / `deselect()`, `focus()`,
 `get_columns()`, `get_sort_column()` / `set_sort_column()`.
+
+`set_path()` updates the pane location after resolving the URL. A positive
+`load_delay_ms` waits that many milliseconds before starting the file list
+load. The default `0` starts the load immediately. If the pane leaves a
+folder before the delay ends, its pending load and callback are skipped.
 
 `get_chosen_files()` returns the selected files, or the file under the cursor
 when nothing is selected, or `[]` when neither is available.

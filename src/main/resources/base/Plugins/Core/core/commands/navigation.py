@@ -8,12 +8,15 @@ the cursor on the directory just left, which plain `set_path` does not do.
 """
 from core.commands.util import is_file_url, is_shortcut, shortcut_target, \
 	SHORTCUT_TARGET_MISSING
+from core.settings import SETTINGS_FILE, get_setting
 from fman import DirectoryPaneCommand, DirectoryPaneListener, PLATFORM, \
 	show_alert
 from fman.fs import is_dir, iterdir
+from fman.impl.typing_delay import typing_delay_ms
 from fman.impl.util import get_user
 from fman.url import as_human_readable, as_url, dirname, join, splitscheme
 from pathlib import PurePath
+from time import monotonic
 
 import os
 import re
@@ -26,6 +29,9 @@ __all__ = [
 ]
 if PLATFORM == 'Windows':
 	__all__ += ['FollowShortcut', 'GoToRootOfCurrentDrive']
+
+_GO_UP_SERIES_SECS = 1
+_GO_UP_FIRST_PRESS_WAITS = 'go_up_first_press_waits'
 
 class MoveCursorDown(DirectoryPaneCommand):
 	def __call__(self, toggle_selection=False):
@@ -94,10 +100,21 @@ def go_up(pane):
 			except ValueError:
 				pane.move_cursor_home()
 	try:
-		pane.set_path(parent_dir, callback)
+		pane.set_path(parent_dir, callback, load_delay_ms=_load_delay_ms(pane))
 	except FileNotFoundError:
 		# The destination may disappear between calculating it and loading it.
 		pass
+
+def _load_delay_ms(pane) -> int:
+	now = monotonic()
+	previous = getattr(pane, '_last_go_up', None)
+	pane._last_go_up = now
+	first_press_waits = get_setting(SETTINGS_FILE, _GO_UP_FIRST_PRESS_WAITS, False)
+	if first_press_waits is True or (
+		previous is not None and now - previous <= _GO_UP_SERIES_SECS
+	):
+		return typing_delay_ms()
+	return 0
 
 class SelectAll(DirectoryPaneCommand):
 	def __call__(self, files_only=False):

@@ -18,7 +18,7 @@ class _NavigationPane(FakePane):
 		self.cursor_home = False
 	def get_path(self):
 		return self.path
-	def set_path(self, path, callback=None):
+	def set_path(self, path, callback=None, load_delay_ms=0):
 		self.path = path
 		if callback:
 			callback()
@@ -63,7 +63,8 @@ class LinkNavigationTest(TestCase):
 
 	def test_go_up_from_inside_the_link_returns_next_to_it(self):
 		pane = _NavigationPane(self.link_url)
-		navigation.go_up(pane)
+		with patch.object(navigation, 'get_setting', return_value=False):
+			navigation.go_up(pane)
 		self.assertEqual(self.root_url, pane.path)
 		self.assertEqual(self.link_url, pane.cursor_url)
 		self.assertFalse(pane.cursor_home)

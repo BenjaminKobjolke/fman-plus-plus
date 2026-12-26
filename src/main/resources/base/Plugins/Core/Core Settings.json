@@ -30,5 +30,6 @@
 	"file_index_check_seconds": 300,
 	"file_index_max_age_days": 30,
 	"file_index_max_entries": 1000000,
+	"go_up_first_press_waits": false,
 	"typing_delay_ms": 150
 }
