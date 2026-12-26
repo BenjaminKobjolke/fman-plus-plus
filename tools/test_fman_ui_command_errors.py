@@ -17,6 +17,7 @@ from fixture_wait_stub import SkipFixtureWait
 from launch_setup import fman_environment, validate_launch_args
 from parser import parser
 import session_reaper
+from test_fman_ui_cleanup_stages import without_real_recycle_bin
 
 
 class CommandErrorFixtureDriverTest(SkipFixtureWait, TestCase):
@@ -213,7 +214,7 @@ class CommandErrorFixtureDriverTest(SkipFixtureWait, TestCase):
 					'session_id': root.name, 'profile': str(profile),
 					'command_error_fixture': fixture.to_dict(),
 				}), encoding='utf-8')
-				with patch.object(session_reaper, 'cleanup_session', return_value=0):
+				with without_real_recycle_bin():
 					if action == 'close':
 						session_reaper.close_session(root)
 					else:

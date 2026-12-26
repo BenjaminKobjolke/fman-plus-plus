@@ -23,6 +23,7 @@ from document_fixtures import make_document_fixtures
 from fixtures import CORE_SETTINGS_PATH
 from parser import parser
 from test_editor import editor_python
+from test_fman_ui_cleanup_stages import without_real_recycle_bin
 
 _CORE = (Path(__file__).resolve().parents[1] / 'src' / 'main' / 'resources' /
 	'base' / 'Plugins' / 'Core' / 'core')
@@ -293,6 +294,6 @@ class DocumentFixtureLaunchTest(TestCase):
 		self.assertEqual(b'{}', receipt.read_bytes())
 		profile = Path(session['profile'])
 		self.assertFalse(profile.joinpath(*CORE_SETTINGS_PATH).exists())
-		with patch.object(session_reaper, 'cleanup_session', return_value=0):
+		with without_real_recycle_bin():
 			fman_ui._run(parser().parse_args(['close', *selected]))
 		self.assertFalse(profile.parent.exists())

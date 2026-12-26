@@ -2,8 +2,6 @@
 
 import functools
 import json
-import os
-import psutil
 from pathlib import Path
 import subprocess
 import sys
@@ -14,14 +12,13 @@ import uuid
 from build_info import describe_build
 from atomic_files import write_json_atomic
 from close_command import close_command
+from cleanup_stages import CleanupStageError
 from frozen_launch import launch_command, launch_kind_fields
 from global_hotkey_check import run_global_hotkey_command
 from global_hotkey_models import Outcome
 from global_hotkey_session import Lifecycle
 from parser import parser as _parser
-from process_launch import (
-	describe_refused, detached_popen, kill_tree as _kill_tree, log_tail,
-)
+from process_launch import describe_refused, detached_popen, log_tail
 from restart import restart_session
 from test_editor import with_test_editor
 from fixtures import (
@@ -39,6 +36,7 @@ import recording_launch
 from mapped_drive import map_drive
 from dispatch import dispatch, dispatch_document_open_receipts
 from document_fixture_args import DOCUMENT_OPEN_RECEIPTS
+from session_cleanup_diagnostics import cleanup_error_response
 from session_select import (
 	CURRENT_FILE, clear_current, refresh_current, select_session,
 	driver_sessions_root as _root,
@@ -235,12 +233,6 @@ def _settle(milliseconds):
 
 
 def _close(session: dict) -> int:
-	if 'start_time' not in session and (pid := session.get('pid')) is not None:
-		if sys.platform != 'darwin':
-			_kill_tree(pid)
-		elif psutil.pid_exists(pid):
-			# An old PID alone may now belong to an unrelated process.
-			raise ValueError('Cannot establish process ownership for this session.')
 	removed_entries = close_session(Path(session['profile']).parent, session)
 	_clear_current(session)
 	return removed_entries
@@ -290,6 +282,9 @@ def main(argv=None):
 				result.get('status') in (Outcome.INCONCLUSIVE, Outcome.FAILED):
 			return 1
 		return 0
+	except CleanupStageError as error:
+		print(json.dumps(cleanup_error_response(error)))
+		return 1
 	except (OSError, ValueError, RuntimeError, URLError) as error:
 		print(json.dumps({'error': str(error)}))
 		return 1

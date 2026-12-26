@@ -1,15 +1,22 @@
 """Create and safely remove a drive-letter alias for one UI session."""
 
+from collections.abc import Callable
 import ctypes
 from dataclasses import dataclass
 import ntpath
 import os
 from pathlib import Path
 import subprocess
+from time import monotonic
+
+from cleanup_stages import (
+	DEFAULT_CLEANUP_LIMITS, CleanupLimits, CleanupStage, CleanupStageError,
+)
 
 
 DRIVE_LETTERS = tuple(
 	'%s:' % chr(letter) for letter in range(ord('Z'), ord('C') - 1, -1))
+_SubstRunner = Callable[..., subprocess.CompletedProcess[bytes]]
 
 
 @dataclass(frozen=True)
@@ -69,7 +76,8 @@ def map_drive(path, run=None):
 	raise RuntimeError('No unused drive letter is available for the mapped fixture.')
 
 
-def unmap_drive(mapping, run=None):
+def unmap_drive(mapping: MappedDrive | None, run: _SubstRunner | None = None, *,
+		limits: CleanupLimits = DEFAULT_CLEANUP_LIMITS) -> bool:
 	"""Remove a mapping only while the letter still targets this session path."""
 	if mapping is None or os.name != 'nt':
 		return False
@@ -78,18 +86,30 @@ def unmap_drive(mapping, run=None):
 	current_target = _target_path(_query_dos_device(mapping.letter))
 	if current_target != _path_key(mapping.path):
 		return False
-	result = run(
-		['subst', mapping.letter, '/d'], check=False,
-		capture_output=True, text=True,
-	)
-	return result.returncode == 0
+	started = monotonic()
+	try:
+		result = run(
+			['subst', mapping.letter, '/d'], check=False,
+			stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+			timeout=limits.drive_unmap_seconds,
+		)
+	except subprocess.TimeoutExpired as error:
+		raise CleanupStageError.since(CleanupStage.DRIVE_UNMAP, started,
+			'timed out') from error
+	if result.returncode == 0:
+		return True
+	if _target_path(_query_dos_device(mapping.letter)) == current_target:
+		raise CleanupStageError.since(CleanupStage.DRIVE_UNMAP, started,
+			f'failed (exit code {result.returncode})')
+	return False
 
 
-def unmap_session_drive(session, run=None):
+def unmap_session_drive(session: dict, run: _SubstRunner | None = None, *,
+		limits: CleanupLimits = DEFAULT_CLEANUP_LIMITS) -> bool:
 	value = session.get('mapped_drive')
 	if not isinstance(value, dict):
 		return False
 	letter, path = value.get('letter'), value.get('path')
 	if not isinstance(letter, str) or not isinstance(path, str):
 		return False
-	return unmap_drive(MappedDrive(letter, Path(path)), run=run)
+	return unmap_drive(MappedDrive(letter, Path(path)), run=run, limits=limits)

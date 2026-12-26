@@ -9,11 +9,64 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+from test_fman_ui_cleanup_stages import without_real_recycle_bin
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
+from cleanup_stages import CleanupResult, CleanupStage, CleanupStages
+import session_folder
 import session_reaper
 
 
+def _unavailable_recycle(_root, _record_removed):
+	raise OSError('Recycle Bin unavailable')
+
+
+def _directory_removal_denied(root):
+	object_file = next(root.rglob('object'))
+	permission_error = PermissionError('still denied')
+
+	def fail_rmtree(_path, *, onexc):
+		onexc(session_folder.os.unlink, str(object_file), permission_error)
+
+	with patch.object(session_folder.shutil, 'rmtree', side_effect=fail_rmtree), \
+			patch.object(session_folder.os, 'unlink', side_effect=permission_error):
+		session_folder.remove_session_folder(root)
+
+
 class SessionReaperTest(TestCase):
+	def setUp(self):
+		self.stage_factory = self.enterContext(without_real_recycle_bin())
+
+	def test_reap_skips_reused_pid_and_clears_its_matching_pointer(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp).resolve()
+			stale_id, fresh_id = 'a' * 32, 'b' * 32
+			stale = root / stale_id
+			fresh = root / fresh_id
+			current = root / 'current.json'
+			for path, pid in ((stale, 123), (fresh, 456)):
+				path.mkdir()
+				session_reaper.write_json_atomic(path / session_reaper.SESSION_FILE,
+					{'session_id': path.name, 'pid': pid, 'start_time': 10})
+			session_reaper.write_json_atomic(current, {'session_id': stale_id})
+			readonly = self._add_read_only_plugin_object(stale)
+			reused = Mock(spec=session_reaper.psutil.Process)
+			reused.create_time.return_value = 30
+			live = Mock(spec=session_reaper.psutil.Process)
+			live.create_time.return_value = 10
+			try:
+				with patch.object(session_reaper.psutil, 'Process',
+						side_effect={123: reused, 456: live}.__getitem__):
+					session_reaper.reap_stale(root, session_reaper.time.time())
+				self.assertFalse(stale.exists() or current.exists())
+				self.assertTrue(fresh.is_dir())
+				reused.children.assert_not_called()
+				reused.kill.assert_not_called()
+				live.kill.assert_not_called()
+			finally:
+				if readonly.exists():
+					readonly.chmod(stat.S_IWRITE)
+
 	def test_reap_skips_locked_session_and_continues(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp)
@@ -103,8 +156,7 @@ class SessionReaperTest(TestCase):
 			session_root.mkdir()
 			object_file = self._add_read_only_plugin_object(session_root)
 			try:
-				with patch.object(session_reaper, 'cleanup_session', return_value=0):
-					self.assertEqual(0, session_reaper.close_session(session_root))
+				self.assertEqual(0, session_reaper.close_session(session_root))
 				self.assertFalse(session_root.exists())
 			finally:
 				if object_file.exists():
@@ -118,23 +170,17 @@ class SessionReaperTest(TestCase):
 			session_file.write_text(json.dumps({'pid': 123, 'start_time': 4.5}),
 				encoding='utf-8')
 			object_file = self._add_read_only_plugin_object(session_root)
-			permission_error = PermissionError('still denied')
-
-			def fail_rmtree(path, *, onexc):
-				onexc(session_reaper.os.unlink, str(object_file), permission_error)
+			self.stage_factory.return_value = CleanupStages(
+				recycle=_unavailable_recycle, remove=_directory_removal_denied)
 
 			try:
 				with patch.object(session_reaper, 'kill_process'), \
-					patch.object(session_reaper, 'cleanup_session', return_value=0), \
-					patch.object(session_reaper.shutil, 'rmtree',
-						side_effect=fail_rmtree), \
-					patch.object(session_reaper.os, 'unlink',
-						side_effect=PermissionError('still denied')):
-					with self.assertRaisesRegex(RuntimeError,
-							'Could not remove fman session directory'):
-						session_reaper.close_session(session_root)
-				self.assertEqual('still denied', json.loads(
-					session_file.read_text(encoding='utf-8'))['cleanup_error'])
+						self.assertRaisesRegex(RuntimeError,
+							'session directory removal failed') as failure:
+					session_reaper.close_session(session_root)
+				stored = json.loads(session_file.read_text(encoding='utf-8'))
+				self.assertEqual(str(failure.exception), stored['cleanup_error'])
+				self.assertIsInstance(failure.exception.__cause__, PermissionError)
 				self.assertTrue(session_root.exists())
 			finally:
 				if object_file.exists():
@@ -147,31 +193,12 @@ class SessionReaperTest(TestCase):
 			session_root.mkdir()
 			object_file = self._add_read_only_plugin_object(session_root)
 			try:
-				with patch.object(session_reaper, 'is_stale', return_value=True), \
-					patch.object(session_reaper, 'cleanup_session', return_value=0):
+				with patch.object(session_reaper, 'is_stale', return_value=True):
 					session_reaper.reap_stale(root, 100)
 				self.assertFalse(session_root.exists())
 			finally:
 				if object_file.exists():
 					object_file.chmod(stat.S_IWRITE)
-
-	def test_frozen_process_identity_ignores_python_shell_descendants(self):
-		frozen = Mock(pid=20, **{'exe.return_value': r'C:\session\app\fman.exe',
-			'create_time.return_value': 30})
-		shell = Mock(pid=21, **{'exe.return_value': r'C:\Python\python.exe',
-			'create_time.return_value': 31})
-		parent = Mock(**{'exe.return_value': r'C:\driver\python.exe',
-			'children.return_value': [frozen, shell]})
-		with patch.object(session_reaper.psutil, 'Process', return_value=parent):
-			self.assertEqual((20, 30), session_reaper.fman_process_identity(
-				10, r'C:\session\app\fman.exe'))
-
-	def test_frozen_process_identity_refuses_reused_pid(self):
-		process = Mock(**{'exe.return_value': r'C:\session\app\fman.exe',
-			'create_time.return_value': 45, 'children.return_value': []})
-		with patch.object(session_reaper.psutil, 'Process', return_value=process):
-			self.assertIsNone(session_reaper.fman_process_identity(
-				10, r'C:\session\app\fman.exe', expected_start_time=40))
 
 	def test_close_session_kills_process_cleans_recycle_bin_and_removes_folder(self):
 		with TemporaryDirectory() as temp:
@@ -180,11 +207,13 @@ class SessionReaperTest(TestCase):
 			(session_root / session_reaper.SESSION_FILE).write_text(
 				json.dumps({'pid': 123, 'start_time': 4.5}), encoding='utf-8')
 			with patch.object(session_reaper, 'kill_process') as kill_process, \
-				patch.object(session_reaper, 'cleanup_session', return_value=3), \
+				patch.object(self.stage_factory.return_value, 'clean_recycle_bin',
+					return_value=CleanupResult(CleanupStage.RECYCLE_BIN, 0, 3)), \
 				patch.object(session_reaper, 'unmap_session_drive') as unmap:
 				removed = session_reaper.close_session(session_root)
 			kill_process.assert_called_once_with(123, 4.5)
-			unmap.assert_called_once_with({'pid': 123, 'start_time': 4.5})
+			unmap.assert_called_once_with({'pid': 123, 'start_time': 4.5},
+				limits=session_reaper.DEFAULT_CLEANUP_LIMITS)
 			self.assertEqual(3, removed)
 			self.assertFalse(session_root.exists())
 
@@ -196,8 +225,7 @@ class SessionReaperTest(TestCase):
 				'pid': 123, 'start_time': 4.5,
 				'fman_pid': 456, 'fman_start_time': 6.5,
 			}), encoding='utf-8')
-			with patch.object(session_reaper, 'kill_process') as kill_process, \
-				patch.object(session_reaper, 'cleanup_session', return_value=0):
+			with patch.object(session_reaper, 'kill_process') as kill_process:
 				session_reaper.close_session(session_root)
 			kill_process.assert_called_once_with(456, 6.5)
 
@@ -207,66 +235,12 @@ class SessionReaperTest(TestCase):
 			session_root.mkdir()
 			(session_root / session_reaper.SESSION_FILE).write_text(
 				json.dumps({'pid': 123, 'start_time': 4.5}), encoding='utf-8')
-			with patch.object(session_reaper, 'kill_process') as kill_process, \
-				patch.object(session_reaper, 'cleanup_session',
-					side_effect=OSError('Recycle Bin unavailable')):
+			self.stage_factory.return_value = CleanupStages(
+				recycle=_unavailable_recycle)
+			with patch.object(session_reaper, 'kill_process') as kill_process:
 				self.assertEqual(0, session_reaper.close_session(session_root))
 			kill_process.assert_called_once_with(123, 4.5)
 			self.assertFalse(session_root.exists())
-
-	def test_close_session_stops_only_its_virtual_phone_before_removing_storage(self):
-		with TemporaryDirectory() as temp:
-			session_root = Path(temp) / 'session'
-			session_root.mkdir()
-			session = {'pid': 123, 'start_time': 4.5, 'virtual_phone': {
-				'session_id': 'phone-123', 'storage': str(session_root / 'phone'),
-			}}
-			(session_root / session_reaper.SESSION_FILE).write_text(
-				json.dumps(session), encoding='utf-8')
-			with patch.object(session_reaper, 'kill_process'), \
-				patch.object(session_reaper, 'cleanup_session', return_value=0), \
-				patch.object(session_reaper.subprocess, 'run') as run:
-				session_reaper.close_session(session_root)
-		run.assert_called_once_with(
-			['cmd', '/c', str(session_reaper.VIRTUAL_MTP_STOP), 'phone-123'], cwd=str(
-				session_reaper.VIRTUAL_MTP_ROOT), check=True,
-				capture_output=True, text=True, timeout=120)
-		self.assertFalse(session_root.exists())
-
-	def test_failed_virtual_phone_stop_preserves_session_storage(self):
-		with TemporaryDirectory() as temp:
-			session_root = Path(temp) / 'session'
-			session_root.mkdir()
-			(session_root / session_reaper.SESSION_FILE).write_text(json.dumps({
-				'pid': 123, 'start_time': 4.5,
-				'virtual_phone': {'session_id': 'phone-123'},
-			}), encoding='utf-8')
-			with patch.object(session_reaper, 'kill_process'), \
-				patch.object(session_reaper, 'cleanup_session') as cleanup, \
-				patch.object(session_reaper.subprocess, 'run',
-					side_effect=session_reaper.subprocess.CalledProcessError(
-						1, 'stop.bat', stderr='detach failed')):
-				with self.assertRaisesRegex(RuntimeError, 'detach failed'):
-					session_reaper.close_session(session_root)
-			cleanup.assert_not_called()
-			self.assertTrue(session_root.exists())
-
-	def test_stale_session_reaper_stops_its_virtual_phone(self):
-		with TemporaryDirectory() as temp:
-			root = Path(temp)
-			session_root = root / 'session'
-			session_root.mkdir()
-			(session_root / session_reaper.SESSION_FILE).write_text(json.dumps({
-				'pid': 123, 'start_time': 4.5,
-				'virtual_phone': {'session_id': 'phone-123'},
-			}), encoding='utf-8')
-			with patch.object(session_reaper, 'is_stale', return_value=True), \
-				patch.object(session_reaper, 'kill_process'), \
-				patch.object(session_reaper, 'cleanup_session', return_value=0), \
-				patch.object(session_reaper.subprocess, 'run') as run:
-				session_reaper.reap_stale(root, 100)
-		self.assertEqual('phone-123', run.call_args.args[0][-1])
-		self.assertFalse(session_root.exists())
 
 	def test_close_session_removes_only_its_session_folder(self):
 		with TemporaryDirectory() as temp:
@@ -284,8 +258,7 @@ class SessionReaperTest(TestCase):
 			(session_root / 'fixture.txt').write_text('fixture', encoding='utf-8')
 			current = root / 'current.json'
 			current.write_text('current', encoding='utf-8')
-			with patch.object(session_reaper, 'kill_process'), \
-				patch.object(session_reaper, 'cleanup_session', return_value=0):
+			with patch.object(session_reaper, 'kill_process'):
 				session_reaper.close_session(session_root)
 			self.assertFalse(session_root.exists())
 			self.assertTrue(source.joinpath('fman.exe').is_file())
@@ -300,13 +273,12 @@ class SessionReaperTest(TestCase):
 				json.dumps({'pid': 123, 'start_time': 4.5}), encoding='utf-8')
 			with patch.object(session_reaper, 'kill_process',
 					side_effect=RuntimeError('Could not stop owned process')):
-				with self.assertRaisesRegex(RuntimeError, 'Could not stop'):
+				with self.assertRaisesRegex(RuntimeError, 'could not stop') as failure:
 					session_reaper.close_session(session_root)
 			self.assertTrue(session_root.exists())
 			stored = json.loads((session_root / session_reaper.SESSION_FILE)
 				.read_text(encoding='utf-8'))
-			self.assertEqual('Could not stop owned process',
-				stored['cleanup_error'])
+			self.assertEqual(str(failure.exception), stored['cleanup_error'])
 
 
 if __name__ == '__main__':

@@ -1,4 +1,3 @@
-import json
 import os
 from pathlib import Path
 import sys
@@ -11,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src' / 'main' / 'python'))
 import test_fman_ui_session_reaper
 import test_fman_ui_session_staleness
+import test_fman_ui_session_phone
 import test_fman_ui_fixtures
 import test_fman_ui_deep_files
 import test_fman_ui_generated_fixtures
@@ -20,6 +20,7 @@ import test_fman_ui_document_opening
 import test_fman_ui_network_share
 import test_fman_ui_shortcuts
 import test_fman_ui_launch
+import test_fman_ui_launch_fixtures
 import test_fman_ui_frozen_launch
 import test_fman_ui_plugin_updates
 import test_fman_ui_binding_conflicts
@@ -38,12 +39,16 @@ import test_fman_ui_process_launch
 import test_fman_ui_installer
 import test_fman_ui_installer_session
 import test_fman_ui_recycle_cleanup
+import test_fman_ui_cleanup_stages
+import test_fman_ui_session_cleanup
+import test_fman_ui_mapped_drive
 import test_fman_ui_driver
 import test_fman_ui_driver_actions
 import test_fman_ui_listing_check
 import test_fman_ui_session_api
 import test_fman_ui_driver_close
 import test_fman_ui_close_missing
+import test_fman_ui_close_ownership
 import test_fman_ui_driver_devices
 import test_fman_ui_readouts
 import test_fman_ui_status_check
@@ -186,31 +191,6 @@ class FmanUiParserTest(TestCase):
 		self.assertFalse(parser().parse_args(
 			['launch']).plugin_info_fixtures)
 
-	def test_plugin_info_fixtures_reach_the_isolated_fman_process(self):
-		with tempfile.TemporaryDirectory() as temp:
-			session = {
-				'profile': str(Path(temp) / 'profile'),
-				'left': str(Path(temp) / 'left'),
-				'right': str(Path(temp) / 'right'),
-				'plugin_info_fixtures': True,
-			}
-			with patch.object(fman_ui, 'detached_popen') as popen, \
-				patch.object(fman_ui, '_wait_for_state', return_value={}), \
-				patch.object(fman_ui, 'read_startup_prompts', return_value={}), \
-				patch.object(fman_ui, 'wait_for_fixtures',
-					side_effect=lambda session, state, *args: state), \
-				patch.object(fman_ui, '_api', return_value={}), \
-				patch.object(fman_ui, 'process_start_time', return_value=1), \
-				patch.object(fman_ui, 'fman_process_identity', return_value=None):
-				popen.return_value.pid = 123
-				fman_ui._start_fman(session, Path(temp))
-			environment = popen.call_args.kwargs['env']
-			catalog = json.loads(environment['FMAN_UI_PLUGIN_INFO_CATALOG'])
-			self.assertEqual(
-				{'FmanShortReadmeFixture', 'FmanLongReadmeFixture'},
-				{entry['name'] for entry in catalog})
-
-
 
 def load_tests(loader, tests, pattern):
 	for case in (
@@ -223,14 +203,19 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_session_api.ListingCheckDispatchIntegrationTest,
 			test_fman_ui_driver_close.FmanUiCloseTest,
 			test_fman_ui_close_missing.CloseMissingSessionTest,
+			test_fman_ui_close_ownership.CloseOwnershipTest,
 			test_fman_ui_driver_devices.FmanUiDeviceTest,
 			test_fman_ui_readouts.FmanUiReadoutTest,
 			test_fman_ui_status_check.StatusCheckTest,
 			test_fman_ui_paced_typing.PacedTypingTest,
 			test_fman_ui_paced_typing_integration.PacedTypingIntegrationTest,
 			test_fman_ui_recycle_cleanup.RecycleCleanupTest,
+			test_fman_ui_cleanup_stages.CleanupStagesTest,
+			test_fman_ui_session_cleanup.SessionCleanupIntegrationTest,
+			test_fman_ui_mapped_drive.MappedDriveTest,
 			test_fman_ui_session_reaper.SessionReaperTest,
 			test_fman_ui_session_staleness.SessionStalenessTest,
+			test_fman_ui_session_phone.SessionVirtualPhoneTest,
 			test_fman_ui_fixtures.FixturesTest,
 			test_fman_ui_generated_fixtures.GeneratedFixturesTest,
 			test_fman_ui_deep_files.DeepFixtureFilesTest,
@@ -244,6 +229,7 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_network_share.NetworkShareTest,
 			test_fman_ui_shortcuts.ShortcutFixturesTest,
 			test_fman_ui_launch.FmanUiLaunchTest,
+			test_fman_ui_launch_fixtures.LaunchFixturesTest,
 			test_fman_ui_frozen_launch.FrozenLaunchTest,
 			test_fman_ui_plugin_updates.PluginUpdateFixturesTest,
 			test_fman_ui_binding_conflicts.BindingConflictFixtureTest,

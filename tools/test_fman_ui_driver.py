@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -42,7 +43,7 @@ class FmanUiTest(TestCase):
 			args = SimpleNamespace(action='state')
 			with patch.object(fman_ui, '_read_current', return_value=session), \
 				patch.object(fman_ui, '_api', return_value={'ok': True}) as api, \
-				patch.object(fman_ui.os, 'utime') as utime:
+				patch.object(os, 'utime') as utime:
 				self.assertEqual({'ok': True}, fman_ui._run(args))
 			utime.assert_called_once_with(session_file, None)
 			api.assert_called_once()

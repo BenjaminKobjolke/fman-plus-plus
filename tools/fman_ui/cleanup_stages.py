@@ -1,0 +1,190 @@
+"""Deadlines and results for cleanup of one disposable driver session."""
+
+from collections.abc import Callable
+from ctypes import Structure, c_bool, c_int
+from dataclasses import dataclass
+from enum import StrEnum
+from errno import EACCES, EIO
+from functools import partial
+from math import isfinite
+import multiprocessing
+from multiprocessing.process import BaseProcess
+import os
+from pathlib import Path
+from time import monotonic
+
+from recycle_cleanup import cleanup_session
+from session_folder import remove_session_folder
+
+
+@dataclass(frozen=True)
+class CleanupLimits:
+	"""Wall-clock limits in seconds, including the waits after stop signals."""
+
+	drive_unmap_seconds: float = 5
+	recycle_bin_seconds: float = 30
+	session_directory_seconds: float = 30
+	worker_stop_seconds: float = 1
+
+	def __post_init__(self) -> None:
+		limits = (self.drive_unmap_seconds, self.recycle_bin_seconds,
+			self.session_directory_seconds, self.worker_stop_seconds)
+		if not all(isfinite(limit) and limit > 0 for limit in limits):
+			raise ValueError('Cleanup limits must be finite and positive.')
+
+
+DEFAULT_CLEANUP_LIMITS = CleanupLimits()
+
+
+class CleanupStage(StrEnum):
+	"""Names shared by cleanup operations and their diagnostics."""
+
+	FMAN_PROCESS = 'fman process shutdown'
+	VIRTUAL_PHONE = 'virtual phone shutdown'
+	DRIVE_UNMAP = 'drive unmapping'
+	RECYCLE_BIN = 'Recycle Bin cleanup'
+	SESSION_DIRECTORY = 'session directory removal'
+
+
+@dataclass(frozen=True)
+class CleanupResult:
+	"""Timing and completed Recycle Bin removals, including partial work."""
+
+	stage: CleanupStage
+	elapsed_seconds: float
+	removed_entries: int = 0
+
+
+class CleanupStageError(RuntimeError):
+	"""A stage failed with the available timing and progress."""
+
+	def __init__(self, result: CleanupResult, detail: str) -> None:
+		self.result = result
+		self.detail = detail
+		super().__init__(f'{result.stage} {detail} after {result.elapsed_seconds:.2f}s')
+
+	@classmethod
+	def since(cls, stage: CleanupStage, started: float,
+			detail: str) -> 'CleanupStageError':
+		return cls(CleanupResult(stage, monotonic() - started), detail)
+
+
+class _WorkerProgress(Structure):
+	removed_entries: int
+	error_number: int
+	finished: bool
+	_fields_ = [
+		('removed_entries', c_int), ('error_number', c_int), ('finished', c_bool),
+	]
+
+	def record_removed(self, count: int) -> None:
+		self.removed_entries = count
+
+
+_RecycleCleanup = Callable[[Path, Callable[[int], None]], int]
+_DirectoryCleanup = Callable[[Path], None]
+_WorkerOperation = Callable[[Path, _WorkerProgress], None]
+
+
+def _clean_recycle_bin(root: Path, progress: _WorkerProgress, *,
+		recycle: _RecycleCleanup) -> None:
+	try:
+		progress.removed_entries = recycle(root, progress.record_removed)
+	except OSError:
+		# A Recycle Bin enumeration error still permits directory cleanup.
+		pass
+
+
+def _remove_directory(root: Path, _progress: _WorkerProgress, *,
+		remove: _DirectoryCleanup) -> None:
+	remove(root)
+
+
+def _execute_worker(operation: _WorkerOperation, root: Path,
+		progress: _WorkerProgress) -> None:
+	try:
+		operation(root, progress)
+	except OSError as error:
+		fallback = EACCES if isinstance(error, PermissionError) else EIO
+		progress.error_number = error.errno or fallback
+	except Exception:
+		# The CLI reports a named stage failure without a worker traceback or paths.
+		raise SystemExit(1) from None
+	progress.finished = True
+
+
+def _stop_worker(process: BaseProcess, grace: float) -> None:
+	for signal in (process.terminate, process.kill):
+		try:
+			signal()
+		except OSError:
+			# The worker may have exited between the timeout and the signal.
+			pass
+		process.join(grace)
+		if process.exitcode is not None:
+			return
+
+
+def _wait_for_worker(process: BaseProcess, deadline: float,
+		grace: float) -> tuple[bool, int | None]:
+	try:
+		process.join(max(0, deadline - monotonic()))
+		timed_out = process.exitcode is None
+	finally:
+		if process.exitcode is None:
+			_stop_worker(process, grace)
+		exit_code = process.exitcode
+		if exit_code is not None:
+			process.close()
+	return timed_out, exit_code
+
+
+class CleanupStages:
+	"""Run each potentially blocking filesystem operation in its own process."""
+
+	def __init__(self, limits: CleanupLimits = DEFAULT_CLEANUP_LIMITS, *,
+			recycle: _RecycleCleanup = cleanup_session,
+			remove: _DirectoryCleanup = remove_session_folder) -> None:
+		self._limits = limits
+		self._recycle = recycle
+		self._remove = remove
+
+	def clean_recycle_bin(self, session_root: Path) -> CleanupResult:
+		return self._run_worker(session_root, CleanupStage.RECYCLE_BIN,
+			self._limits.recycle_bin_seconds,
+			partial(_clean_recycle_bin, recycle=self._recycle))
+
+	def remove_session_directory(self, session_root: Path) -> CleanupResult:
+		return self._run_worker(session_root, CleanupStage.SESSION_DIRECTORY,
+			self._limits.session_directory_seconds,
+			partial(_remove_directory, remove=self._remove))
+
+	def _run_worker(self, root: Path, stage: CleanupStage, timeout: float,
+			operation: _WorkerOperation) -> CleanupResult:
+		started = monotonic()
+		context = multiprocessing.get_context('spawn')
+		# A killed child cannot hold a lock or strand a partial message on this buffer.
+		progress = context.RawValue(_WorkerProgress)
+		process = context.Process(target=_execute_worker,
+			args=(operation, root, progress))
+		try:
+			process.start()
+		except (OSError, RuntimeError) as error:
+			process.close()
+			result = CleanupResult(stage, monotonic() - started)
+			raise CleanupStageError(result, 'could not start its worker') from error
+		timed_out, exit_code = _wait_for_worker(
+			process, started + timeout, self._limits.worker_stop_seconds)
+		result = CleanupResult(stage, monotonic() - started, progress.removed_entries)
+		if exit_code is None:
+			raise CleanupStageError(result, 'timed out and could not stop its worker')
+		if timed_out:
+			raise CleanupStageError(result, 'timed out')
+		if exit_code:
+			raise CleanupStageError(result, f'worker crashed (exit code {exit_code})')
+		if not progress.finished:
+			raise CleanupStageError(result, 'worker exited without completing cleanup')
+		if progress.error_number:
+			cause = OSError(progress.error_number, os.strerror(progress.error_number))
+			raise CleanupStageError(result, f'failed ({cause.strerror})') from cause
+		return result

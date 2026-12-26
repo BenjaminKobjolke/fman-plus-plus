@@ -139,6 +139,24 @@ class SessionStalenessTest(TestCase):
 				session_reaper.watch(gone)
 			close.assert_not_called()
 
+	def test_frozen_process_identity_ignores_python_shell_descendants(self):
+		frozen = Mock(pid=20, **{'exe.return_value': r'C:\session\app\fman.exe',
+			'create_time.return_value': 30})
+		shell = Mock(pid=21, **{'exe.return_value': r'C:\Python\python.exe',
+			'create_time.return_value': 31})
+		parent = Mock(**{'exe.return_value': r'C:\driver\python.exe',
+			'children.return_value': [frozen, shell]})
+		with patch.object(session_reaper.psutil, 'Process', return_value=parent):
+			self.assertEqual((20, 30), session_reaper.fman_process_identity(
+				10, r'C:\session\app\fman.exe'))
+
+	def test_frozen_process_identity_refuses_reused_pid(self):
+		process = Mock(**{'exe.return_value': r'C:\session\app\fman.exe',
+			'create_time.return_value': 45, 'children.return_value': []})
+		with patch.object(session_reaper.psutil, 'Process', return_value=process):
+			self.assertIsNone(session_reaper.fman_process_identity(
+				10, r'C:\session\app\fman.exe', expected_start_time=40))
+
 
 if __name__ == '__main__':
 	from unittest import main

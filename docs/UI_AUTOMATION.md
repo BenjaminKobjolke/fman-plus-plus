@@ -69,6 +69,21 @@ this call removed. For example, when it removed zero entries, it returns
 Confirming process shutdown or release of external resources requires the
 session's ownership metadata. This response confirms directory cleanup.
 
+`close` uses the session metadata directly and works after Quit has shut down
+the scripting endpoint. It waits up to five seconds for an owned fman process
+to stop. On Windows, owned drive unmapping has a five-second timeout, and
+Recycle Bin cleanup and session directory removal each have their own
+30-second worker deadline. The driver stops a stalled worker and bounds those
+stop waits as well. If the session has a virtual phone, its stop command has a
+120-second timeout.
+
+A failed cleanup exits with a nonzero code. Its JSON includes `error`,
+`cleanup_stage`, `cleanup_elapsed_seconds`, and `recycle_bin_entries_removed`
+for that attempt. The driver keeps the session metadata and its current index
+entry for retry. Keep using `close --session <session_id>` with the same temp
+root. Successful cleanup removes `current.json` only if it still names that
+session.
+
 On Windows, opt in to a disposable network share with `launch --network-share`.
 The driver creates a `share` fixture inside the session folder and exposes it
 through the matching loopback admin-share UNC path (for example,

@@ -133,7 +133,7 @@ class FmanUiDeviceTest(TestCase):
 		with TemporaryDirectory() as temp:
 			root = Path(temp) / 'fman-ui'
 			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui.os, 'name', 'nt'), \
+				patch.object(os, 'name', 'nt'), \
 				patch.object(fman_ui, 'map_drive', return_value=SimpleNamespace(
 					letter='Z:', path=root / 'session' / 'mapped_drive'
 				)) as map_drive, \

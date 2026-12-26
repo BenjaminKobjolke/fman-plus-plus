@@ -5,7 +5,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import time
 
-from session_reaper import close_session, session_folder_missing
+from session_folder import (
+	is_linked_session_folder, session_folder_missing, validate_session_metadata,
+)
+from session_reaper import close_session
 from session_select import (
 	CURRENT_FILE, MissingSessionMetadata, clear_current, is_session_id, select_session,
 )
@@ -29,13 +32,21 @@ def close_command(root: Path, session_id: str | None,
 		if not session_folder_missing(root / error.session_id):
 			raise
 		return _close_absent(root, error.session_id)
-	target_id = session_id if session_id is not None else session.get('session_id')
-	message = None
-	if is_session_id(target_id) and session_folder_missing(root / target_id):
-		message = ALREADY_REMOVED_MESSAGE
 	profile = session.get('profile')
 	if not isinstance(profile, str) or not profile:
 		raise ValueError('Invalid fman UI session metadata.')
+	target_id = session_id if session_id is not None else session.get('session_id')
+	target = root / target_id if is_session_id(target_id) else Path(profile).parent
+	if target.parent.resolve() != root.resolve():
+		raise ValueError('Session metadata points outside the fman UI session root.')
+	if is_linked_session_folder(target):
+		raise ValueError('Cannot clean up a linked fman UI session directory.')
+	validate_session_metadata(target, session)
+	message = None
+	if is_session_id(target_id):
+		session.setdefault('session_id', target_id)
+		if session_folder_missing(target):
+			message = ALREADY_REMOVED_MESSAGE
 	return CloseResult(close_selected(session), message)
 
 

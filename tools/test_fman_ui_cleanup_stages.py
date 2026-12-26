@@ -1,0 +1,147 @@
+"""Exercise cleanup deadlines with spawned workers and disposable files."""
+
+import multiprocessing
+from multiprocessing.process import BaseProcess
+import os
+from pathlib import Path
+import stat
+import sys
+from tempfile import TemporaryDirectory
+from threading import Event
+from time import monotonic
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
+
+from cleanup_stages import CleanupLimits, CleanupStage, CleanupStageError, CleanupStages
+import recycle_cleanup
+import session_reaper
+
+
+def fake_recycle_cleanup(root, record_removed):
+	def entries(_root):
+		for path in (root / 'first', root / 'locked', root.parent / 'keep'):
+			yield SimpleNamespace(original_path=str(path))
+		if (root / 'enumeration-error').exists():
+			raise OSError('could not continue enumeration')
+		if (root / 'stall').exists():
+			Event().wait()
+		yield SimpleNamespace(original_path=str(root / 'second'))
+
+	def remove(entry):
+		path = Path(entry.original_path)
+		if path.name == 'locked':
+			raise PermissionError('entry is in use')
+		path.unlink()
+
+	bin_module = SimpleNamespace(iter_entries=entries, remove_entry=remove)
+	with patch.object(recycle_cleanup, '_is_windows', return_value=True), \
+		patch.object(recycle_cleanup, '_load_recycle_bin', return_value=bin_module):
+		return recycle_cleanup.cleanup_session(root, record_removed)
+
+
+def _remove_one_then_crash(root):
+	(root / 'first').unlink()
+	os._exit(17)
+
+
+def _remove_one_then_stall(root):
+	(root / 'first').unlink()
+	Event().wait()
+
+
+def empty_recycle(_root, _record_removed):
+	return 0
+
+
+def without_real_recycle_bin():
+	return patch.object(session_reaper, 'CleanupStages',
+		return_value=CleanupStages(recycle=empty_recycle))
+
+
+class CleanupWorkerCase(TestCase):
+	def setUp(self):
+		self.children = {child.pid for child in multiprocessing.active_children()}
+		self.limits = CleanupLimits(recycle_bin_seconds=2, session_directory_seconds=2,
+			worker_stop_seconds=0.1)
+
+	def tearDown(self):
+		survivors = [child for child in multiprocessing.active_children()
+			if child.pid not in self.children]
+		for child in survivors:
+			child.kill()
+			child.join(1)
+		self.assertEqual([], survivors)
+		self.assertTrue(self.keep.is_file())
+
+
+class CleanupStagesTest(CleanupWorkerCase):
+	def setUp(self):
+		super().setUp()
+		temporary = self.enterContext(TemporaryDirectory())
+		self.root = Path(temporary) / 'session'
+		self.root.mkdir()
+		self.keep = self.root.parent / 'keep'
+		self.keep.touch()
+		for name in ('first', 'second', 'locked'):
+			(self.root / name).touch()
+
+	def test_recycle_worker_counts_only_successful_session_removals(self):
+		stages = CleanupStages(self.limits, recycle=fake_recycle_cleanup)
+		result = stages.clean_recycle_bin(self.root)
+		self.assertIs(CleanupStage.RECYCLE_BIN, result.stage)
+		self.assertEqual(2, result.removed_entries)
+		self.assertFalse((self.root / 'first').exists())
+		self.assertFalse((self.root / 'second').exists())
+		self.assertTrue((self.root / 'locked').is_file())
+
+	def test_recycle_enumeration_error_keeps_the_count_so_far(self):
+		(self.root / 'enumeration-error').touch()
+		stages = CleanupStages(self.limits, recycle=fake_recycle_cleanup)
+		result = stages.clean_recycle_bin(self.root)
+		self.assertEqual(1, result.removed_entries)
+		self.assertTrue((self.root / 'second').is_file())
+
+	def test_recycle_timeout_reports_completed_removals_and_reaps_worker(self):
+		(self.root / 'stall').touch()
+		stages = CleanupStages(self.limits, recycle=fake_recycle_cleanup)
+		started = monotonic()
+		with self.assertRaisesRegex(
+				CleanupStageError, 'Recycle Bin.*timed out') as error:
+			stages.clean_recycle_bin(self.root)
+		self.assertLess(monotonic() - started, 5)
+		self.assertEqual(1, error.exception.result.removed_entries)
+		self.assertFalse((self.root / 'first').exists())
+		self.assertTrue((self.root / 'second').is_file())
+
+	def test_directory_worker_handles_read_only_entries_and_an_absent_root(self):
+		locked = self.root / 'locked'
+		locked.chmod(locked.stat().st_mode & ~stat.S_IWRITE)
+		stages = CleanupStages(self.limits)
+		result = stages.remove_session_directory(self.root)
+		self.assertIs(CleanupStage.SESSION_DIRECTORY, result.stage)
+		self.assertFalse(self.root.exists())
+		stages.remove_session_directory(self.root)
+
+	def test_directory_worker_reports_a_crash_after_partial_removal(self):
+		stages = CleanupStages(self.limits, remove=_remove_one_then_crash)
+		with self.assertRaisesRegex(
+				CleanupStageError, 'session directory.*exit code 17'):
+			stages.remove_session_directory(self.root)
+		self.assertFalse((self.root / 'first').exists())
+		self.assertTrue((self.root / 'second').is_file())
+
+	def test_directory_worker_reports_a_timeout_after_partial_removal(self):
+		stages = CleanupStages(self.limits, remove=_remove_one_then_stall)
+		started = monotonic()
+		with patch.object(BaseProcess, 'terminate', autospec=True) as terminate:
+			with self.assertRaisesRegex(
+					CleanupStageError, 'session directory.*timed out') as error:
+				stages.remove_session_directory(self.root)
+		terminate.assert_called_once()
+		self.assertNotIn('could not stop', str(error.exception))
+		self.assertLess(monotonic() - started, 5)
+		self.assertFalse((self.root / 'first').exists())
+		self.assertTrue((self.root / 'second').is_file())

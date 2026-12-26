@@ -1,6 +1,9 @@
 """Tests for closing a UI driver session and cleaning up its files."""
 
+from contextlib import redirect_stdout
+from io import StringIO
 import json
+import os
 from pathlib import Path
 import stat
 import sys
@@ -9,14 +12,44 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+from test_fman_ui_cleanup_stages import without_real_recycle_bin
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import close_command
+from cleanup_stages import CleanupResult, CleanupStage, CleanupStageError
 import fman_ui
 import launch_setup
+import process_launch
 import session_reaper
 
 
 class FmanUiCloseTest(TestCase):
+	def test_close_after_fman_exits_does_not_call_http_or_kill_launcher(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp).resolve()
+			session_id = 'a' * 32
+			target = root / session_id
+			target.mkdir()
+			session = {'session_id': session_id, 'profile': str(target / 'profile'),
+				'pid': 123, 'start_time': 1, 'fman_pid': 456, 'fman_start_time': 2}
+			session_reaper.write_json_atomic(target / session_reaper.SESSION_FILE,
+				session)
+			current = root / 'current.json'
+			session_reaper.write_json_atomic(current, session)
+			with patch.object(fman_ui, '_root', return_value=root), \
+					patch.object(fman_ui, '_api',
+						side_effect=ConnectionRefusedError) as api, \
+					without_real_recycle_bin(), \
+					patch.object(session_reaper.psutil, 'Process',
+						side_effect=session_reaper.psutil.NoSuchProcess(456)) as proc, \
+					redirect_stdout(StringIO()) as output:
+				self.assertEqual(0, fman_ui.main(['close', '--session', session_id]))
+			api.assert_not_called()
+			proc.assert_called_once_with(456)
+			self.assertEqual({'ok': True, 'recycle_bin_entries_removed': 0},
+				json.loads(output.getvalue()))
+			self.assertFalse(target.exists() or current.exists())
+
 	def test_failed_launch_cleanup_removes_read_only_plugin_object(self):
 		with TemporaryDirectory() as temp:
 			session_root = Path(temp) / 'session'
@@ -33,6 +66,20 @@ class FmanUiCloseTest(TestCase):
 			finally:
 				if object_file.exists():
 					object_file.chmod(stat.S_IWRITE)
+
+	def test_failed_launch_preserves_metadata_when_unmapping_fails(self):
+		with TemporaryDirectory() as temp:
+			root = Path(temp).resolve() / ('a' * 32)
+			session = {'session_id': root.name, 'profile': str(root / 'profile'),
+				'mapped_drive': {'letter': 'Z:', 'path': str(root / 'mapped_drive')}}
+			error = CleanupStageError(CleanupResult(CleanupStage.DRIVE_UNMAP, 0.1),
+				'failed (exit code 1)')
+			with patch.object(launch_setup, 'unmap_session_drive', side_effect=error):
+				self.assertEqual(str(error), launch_setup.cleanup_failed_launch(
+					session, root))
+			stored = json.loads((root / session_reaper.SESSION_FILE).read_bytes())
+			self.assertEqual(session['mapped_drive'], stored['mapped_drive'])
+			self.assertEqual(str(error), stored['cleanup_error'])
 
 	def test_close_resolves_partial_launch_and_failed_launch_clears_current(self):
 		with TemporaryDirectory() as temp:
@@ -70,37 +117,13 @@ class FmanUiCloseTest(TestCase):
 			current_path.write_text('{}', encoding='utf-8')
 			session = {'profile': str(profile), 'pid': 123, 'start_time': 1}
 			with patch.object(close_command, 'select_session', return_value=session), \
+				patch.object(fman_ui, '_root', return_value=Path(temp)), \
 				patch.object(fman_ui, '_current_path', return_value=current_path), \
-				patch.object(fman_ui, '_kill_tree'), \
 				patch.object(fman_ui, 'close_session', return_value=2) as close_session:
 				result = fman_ui._run(SimpleNamespace(action='close'))
 			close_session.assert_called_once_with(session_root, session)
 		self.assertEqual(
 			{'ok': True, 'recycle_bin_entries_removed': 2}, result)
-		self.assertFalse(session_root.exists())
-		self.assertFalse(current_path.exists())
-
-	def test_close_cleans_session_even_when_recycle_cleanup_fails(self):
-		self._assert_close_cleans_files(removed_entries=0)
-
-	def _assert_close_cleans_files(self, removed_entries):
-		with TemporaryDirectory() as temp:
-			session_root = Path(temp) / 'session'
-			profile = session_root / 'profile'
-			profile.mkdir(parents=True)
-			current_path = Path(temp) / 'current.json'
-			current_path.write_text('{}', encoding='utf-8')
-			session = {'profile': str(profile), 'pid': 123, 'start_time': 1}
-			with patch.object(close_command, 'select_session', return_value=session), \
-				patch.object(fman_ui, '_current_path', return_value=current_path), \
-				patch.object(fman_ui, '_kill_tree'), \
-				patch.object(fman_ui, 'close_session',
-					return_value=removed_entries):
-				result = fman_ui._run(SimpleNamespace(action='close'))
-		self.assertEqual({
-			'ok': True,
-			'recycle_bin_entries_removed': removed_entries,
-		}, result)
 		self.assertFalse(session_root.exists())
 		self.assertFalse(current_path.exists())
 
@@ -117,66 +140,39 @@ class FmanUiCloseTest(TestCase):
 			other = json.dumps({'session_id': other_id})
 			current.write_text(other, encoding='utf-8')
 			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, '_kill_tree'), \
 				patch.object(fman_ui, 'close_session', return_value=0) as close:
 				self.assertEqual(0, fman_ui.main(['close', '--session', own_id]))
 			close.assert_called_once_with(root / own_id, session)
 			self.assertEqual(other, current.read_text(encoding='utf-8'))
 
-	def test_close_old_format_session_kills_its_process_tree(self):
-		if sys.platform == 'darwin':
-			self.skipTest('Legacy Mac sessions cannot establish process ownership')
+	def test_close_old_session_requires_ownership_for_a_live_pid(self):
 		with TemporaryDirectory() as temp:
-			current_path = Path(temp) / 'current.json'
-			current_path.write_text('{}', encoding='utf-8')
-			session = {'profile': str(Path(temp) / 'session' / 'profile'), 'pid': 123}
-			with patch.object(close_command, 'select_session', return_value=session), \
-				patch.object(fman_ui, '_current_path', return_value=current_path), \
-				patch.object(fman_ui, '_kill_tree') as kill_tree, \
-				patch.object(fman_ui, 'close_session') as close_session:
-				fman_ui._run(SimpleNamespace(action='close'))
-			close_session.assert_called_once_with(
-				Path(session['profile']).parent, session)
-			kill_tree.assert_called_once_with(123)
-			self.assertFalse(current_path.exists())
-
-	def test_mac_close_refuses_to_kill_a_pid_without_start_time(self):
-		with TemporaryDirectory() as temp:
-			profile = Path(temp) / 'session' / 'profile'
-			profile.mkdir(parents=True)
-			session = {'profile': str(profile), 'pid': 123}
-			with patch.object(fman_ui.sys, 'platform', 'darwin'), \
-					patch.object(close_command, 'select_session',
-						return_value=session), \
-					patch.object(fman_ui.psutil, 'pid_exists', return_value=True), \
-					patch.object(fman_ui, '_kill_tree') as kill_tree, \
-					patch.object(fman_ui, 'close_session') as close:
-				with self.assertRaisesRegex(ValueError, 'process ownership'):
-					fman_ui._run(SimpleNamespace(action='close'))
-			kill_tree.assert_not_called()
-			close.assert_not_called()
-			self.assertTrue(profile.exists())
-
-	def test_mac_close_cleans_old_session_when_process_is_gone(self):
-		with TemporaryDirectory() as temp:
-			root = Path(temp) / 'session'
-			current = Path(temp) / 'current.json'
-			session = {'profile': str(root / 'profile'), 'pid': 123}
-			with patch.object(fman_ui.sys, 'platform', 'darwin'), \
-					patch.object(close_command, 'select_session',
-						return_value=session), \
-					patch.object(fman_ui, '_current_path', return_value=current), \
-					patch.object(fman_ui.psutil, 'pid_exists', return_value=False), \
-					patch.object(fman_ui, '_kill_tree') as kill_tree, \
-					patch.object(fman_ui, 'close_session', return_value=0) as close:
-				self.assertTrue(fman_ui._run(SimpleNamespace(action='close'))['ok'])
-			kill_tree.assert_not_called()
-			close.assert_called_once_with(root, session)
+			root = Path(temp).resolve()
+			session_id = 'a' * 32
+			target = root / session_id
+			session = {'session_id': session_id,
+				'profile': str(target / 'profile'), 'pid': 123}
+			session_reaper.write_json_atomic(target / session_reaper.SESSION_FILE,
+				session)
+			current = root / 'current.json'
+			session_reaper.write_json_atomic(current, session)
+			with patch.object(fman_ui, '_root', return_value=root), \
+					patch.object(session_reaper.psutil, 'pid_exists',
+						side_effect=(True, False)), \
+					patch.object(session_reaper, 'kill_process') as kill, \
+					without_real_recycle_bin():
+				args = fman_ui._parser().parse_args(['close', '--session', session_id])
+				with self.assertRaisesRegex(RuntimeError, 'process ownership'):
+					fman_ui._run(args)
+				self.assertTrue(target.is_dir() and current.is_file())
+				self.assertTrue(fman_ui._run(args)['ok'])
+			kill.assert_not_called()
+			self.assertFalse(target.exists() or current.exists())
 
 	def test_kill_tree_uses_taskkill_on_windows(self):
-		with patch.object(fman_ui.os, 'name', 'nt'), \
+		with patch.object(os, 'name', 'nt'), \
 			patch.object(fman_ui.subprocess, 'run') as run:
-			fman_ui._kill_tree(123)
+			process_launch.kill_tree(123)
 		run.assert_called_once_with(
 			['taskkill', '/PID', '123', '/T', '/F'], check=False,
 			stdout=fman_ui.subprocess.DEVNULL,
@@ -188,22 +184,22 @@ class FmanUiCloseTest(TestCase):
 		order = []
 		child.kill.side_effect = lambda: order.append('child')
 		parent.kill.side_effect = lambda: order.append('parent')
-		with patch.object(fman_ui.os, 'name', 'posix'), \
-			patch.object(fman_ui.psutil, 'Process', return_value=parent):
-			fman_ui._kill_tree(123)
+		with patch.object(os, 'name', 'posix'), \
+			patch.object(process_launch.psutil, 'Process', return_value=parent):
+			process_launch.kill_tree(123)
 		self.assertEqual(['child', 'parent'], order)
 
 	def test_kill_tree_goes_on_past_a_child_that_already_exited(self):
 		gone, parent = Mock(), Mock()
-		gone.kill.side_effect = fman_ui.psutil.NoSuchProcess(456)
+		gone.kill.side_effect = process_launch.psutil.NoSuchProcess(456)
 		parent.children.return_value = [gone]
-		with patch.object(fman_ui.os, 'name', 'posix'), \
-			patch.object(fman_ui.psutil, 'Process', return_value=parent):
-			fman_ui._kill_tree(123)
+		with patch.object(os, 'name', 'posix'), \
+			patch.object(process_launch.psutil, 'Process', return_value=parent):
+			process_launch.kill_tree(123)
 		parent.kill.assert_called_once_with()
 
 	def test_kill_tree_ignores_a_process_that_is_gone(self):
-		with patch.object(fman_ui.os, 'name', 'posix'), \
-			patch.object(fman_ui.psutil, 'Process',
-				side_effect=fman_ui.psutil.NoSuchProcess(123)):
-			fman_ui._kill_tree(123)
+		with patch.object(os, 'name', 'posix'), \
+			patch.object(process_launch.psutil, 'Process',
+				side_effect=process_launch.psutil.NoSuchProcess(123)):
+			process_launch.kill_tree(123)

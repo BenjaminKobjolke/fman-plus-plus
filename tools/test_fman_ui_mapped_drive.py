@@ -1,14 +1,21 @@
+import os
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
-from unittest import TestCase
+from time import monotonic
+from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
 import sys
 
+import psutil
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 
+from cleanup_stages import CleanupLimits, CleanupStage, CleanupStageError
 import mapped_drive
 
 
+@skipUnless(os.name == 'nt', 'Windows-only drive mapping')
 class MappedDriveTest(TestCase):
 	def test_maps_the_first_unused_letter_to_the_session_fixture(self):
 		with TemporaryDirectory() as temp:
@@ -56,8 +63,67 @@ class MappedDriveTest(TestCase):
 				return_value=r'\??\C:\session\fixture'):
 			self.assertTrue(mapped_drive.unmap_drive(mapping, run=run))
 		run.assert_called_once_with(
-			['subst', 'Z:', '/d'], check=False, capture_output=True, text=True,
+			['subst', 'Z:', '/d'], check=False,
+			stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+			timeout=5,
 		)
+
+	def test_unmap_timeout_names_the_stage_and_accepts_an_injected_limit(self):
+		mapping = mapped_drive.MappedDrive('Z:', Path('C:/session/fixture'))
+		limits = CleanupLimits(drive_unmap_seconds=0.1)
+
+		def run(command, *, timeout, **_kwargs):
+			self.assertEqual(limits.drive_unmap_seconds, timeout)
+			raise subprocess.TimeoutExpired(command, timeout)
+
+		with patch.object(mapped_drive, '_query_dos_device',
+				return_value=r'\??\C:\session\fixture'):
+			with self.assertRaisesRegex(
+					CleanupStageError, 'drive unmapping.*timed out') as error:
+				mapped_drive.unmap_drive(mapping, run=run, limits=limits)
+		self.assertIs(CleanupStage.DRIVE_UNMAP, error.exception.result.stage)
+
+	def test_failed_unmap_reports_an_owned_mapping_that_remains(self):
+		mapping = mapped_drive.MappedDrive('Z:', Path('C:/session/fixture'))
+		run = Mock(return_value=Mock(returncode=1))
+		with patch.object(mapped_drive, '_query_dos_device',
+				return_value=r'\??\C:\session\fixture'):
+			with self.assertRaisesRegex(
+					CleanupStageError, 'drive unmapping.*exit code 1'):
+				mapped_drive.unmap_drive(mapping, run=run)
+
+	def test_failed_unmap_allows_a_mapping_that_disappeared(self):
+		mapping = mapped_drive.MappedDrive('Z:', Path('C:/session/fixture'))
+		run = Mock(return_value=Mock(returncode=1))
+		with patch.object(mapped_drive, '_query_dos_device',
+				side_effect=(r'\??\C:\session\fixture', None)):
+			self.assertFalse(mapped_drive.unmap_drive(mapping, run=run))
+
+	def test_unmap_timeout_stops_the_subprocess(self):
+		mapping = mapped_drive.MappedDrive('Z:', Path('C:/session/fixture'))
+		with TemporaryDirectory() as temp:
+			pid_file = Path(temp) / 'pid'
+			program = '\n'.join((
+				'from pathlib import Path',
+				'from threading import Event',
+				'import os, sys',
+				'Path(sys.argv[1]).write_text(str(os.getpid()))',
+				'Event().wait()',
+			))
+
+			def run(_command, **kwargs):
+				return subprocess.run(
+					[sys.executable, '-c', program, str(pid_file)], **kwargs)
+
+			with patch.object(mapped_drive, '_query_dos_device',
+					return_value=r'\??\C:\session\fixture'):
+				started = monotonic()
+				with self.assertRaisesRegex(
+						CleanupStageError, 'drive unmapping.*timed out'):
+					mapped_drive.unmap_drive(mapping, run=run,
+						limits=CleanupLimits(drive_unmap_seconds=1))
+			self.assertLess(monotonic() - started, 5)
+			self.assertFalse(psutil.pid_exists(int(pid_file.read_text())))
 
 	def test_mapping_is_windows_only(self):
 		with patch.object(mapped_drive.os, 'name', 'posix'):

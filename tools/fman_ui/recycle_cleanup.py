@@ -1,5 +1,6 @@
 """Remove only Recycle Bin entries created by a disposable UI session."""
 
+from collections.abc import Callable
 import ntpath
 import os
 from pathlib import Path
@@ -23,7 +24,8 @@ def _load_recycle_bin():
 	return recycle_bin
 
 
-def cleanup_session(session_root):
+def cleanup_session(session_root: Path | str,
+		record_removed: Callable[[int], None] | None = None) -> int:
 	"""Remove trash entries whose original paths belong to this session."""
 	if not _is_windows():
 		return 0
@@ -44,4 +46,6 @@ def cleanup_session(session_root):
 		except OSError:
 			continue
 		removed += 1
+		if record_removed is not None:
+			record_removed(removed)
 	return removed

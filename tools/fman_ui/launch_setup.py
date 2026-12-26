@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from atomic_files import write_json_atomic
+from cleanup_stages import CleanupStageError
 import subprocess
 import sys
 import uuid
@@ -24,8 +25,10 @@ from mapped_drive import unmap_session_drive
 from plugin_info_catalog import plugin_info_catalog
 from plugin_update_fixtures import fixture_expectations
 from command_error_fixture import FIXTURE_MARKER
+from session_cleanup_diagnostics import save_cleanup_failure
+from session_folder import remove_session_folder
 from session_reaper import (
-	SESSION_FILE, kill_process, remove_session_folder, stop_virtual_phone,
+	SESSION_FILE, kill_process, stop_virtual_phone,
 )
 
 
@@ -241,6 +244,9 @@ def cleanup_failed_launch(session, session_root):
 			return 'Could not stop the failed fman session: %s' % error
 	try:
 		unmap_session_drive(session)
+	except CleanupStageError as error:
+		save_cleanup_failure(session_root / SESSION_FILE, session, error)
+		return str(error)
 	except OSError:
 		pass
 	if 'virtual_phone' in session:
