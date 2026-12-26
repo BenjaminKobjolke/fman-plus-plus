@@ -6,6 +6,7 @@ from threading import Lock
 
 
 _API_PREFIX = '/api/v1'
+DEMO_TOKEN = 'demo-token'
 _DEMO_USER = {'email': 'ada@example.com'}
 _SETTINGS_UPDATED_AT = '2026-01-01T00:00:00+00:00'
 _DESCRIBE_CHANGES_ROUTE = 'describe-changes'
@@ -73,7 +74,7 @@ def respond(method: str, path: str, body: object) -> tuple[int, dict[str, object
 	if method == 'post' and route == '/auth/init':
 		return 200, {'register_code': 'demo', 'oauth_url': 'about:blank'}
 	if method == 'post' and route in ('/auth/callback', '/auth/refresh'):
-		return 200, {'access_token': 'demo-token', 'user': _DEMO_USER.copy()}
+		return 200, {'access_token': DEMO_TOKEN, 'user': _DEMO_USER.copy()}
 	if method == 'get' and route == '/auth/me':
 		return 200, {
 			'user': {'name': 'Ada Demo', 'email': 'ada@example.com'}

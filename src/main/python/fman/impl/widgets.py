@@ -1342,13 +1342,8 @@ class MessageBox(QMessageBox):
 		self._make_text_scrollable(label)
 	def _make_text_scrollable(self, label):
 		layout = self.layout()
-		parent = label.parentWidget()
-		while parent is not None and parent is not self:
-			if isinstance(parent, QScrollArea):
-				scroll_area = parent
-				break
-			parent = parent.parentWidget()
-		else:
+		scroll_area = self._scroll_area_of(label)
+		if scroll_area is None:
 			index = layout.indexOf(label)
 			row, column, row_span, column_span = layout.getItemPosition(index)
 			scroll_area = QScrollArea(self)
@@ -1448,7 +1443,11 @@ class MessageBox(QMessageBox):
 		# Before super(), so the box is laid out at its final size rather than
 		# resizing once it is already on screen.
 		self._apply_layout_fixes()
-		super().showEvent(event)
+		if is_windows() and QApplication.platformName() == 'offscreen':
+			# Qt's message-box hook accesses the missing native window menu.
+			QDialog.showEvent(self, event)
+		else:
+			super().showEvent(event)
 		label = self.findChild(QLabel, 'qt_msgbox_label')
 		scroll_area = self._scroll_area_of(label) if label is not None else None
 		if scroll_area is not None:

@@ -196,7 +196,8 @@ class DemoPlayer(QObject):
 	"""
 
 	def __init__(self, window, client, script, hwnd, screenshots, plugin_support,
-			tutorial_factory=None, system_context_menu_setting=None):
+			tutorial_factory=None, system_context_menu_setting=None,
+			command_callback=None):
 		super().__init__(window)
 		self._window = window
 		self._client = client
@@ -207,6 +208,8 @@ class DemoPlayer(QObject):
 		self._plugin_support = plugin_support
 		self._tutorial_factory = tutorial_factory
 		self._system_context_menu_setting = system_context_menu_setting
+		self._command_callback = command_callback
+		self._manual_sync_demo = None
 		self._plugin_info_dialog = None
 		self._command_error_demo = None
 		self._file_mention_demo = None
@@ -274,11 +277,13 @@ class DemoPlayer(QObject):
 
 	def _self_advancing_steps(self):
 		from fman.impl.demo_scripts_locked_delete import RunLockedDeleteDemo
+		from fman.impl.demo_scripts_manual_sync import MANUAL_SYNC_STEPS
 		from fman.impl.demo_scripts_system_context_menu import (
 			RecordWindowsMenu,
 		)
 
 		return (
+			(MANUAL_SYNC_STEPS, self._run_manual_sync_step),
 			(RunLockedDeleteDemo, self._run_locked_delete_step),
 			(RecordWindowsMenu, self._run_system_context_menu_step),
 			(NETWORK_DEMO_STEPS, self._run_network_goto_step),
@@ -291,6 +296,16 @@ class DemoPlayer(QObject):
 			(ExpectChildWindow, self._expect_child_window),
 			(ExpectForwarded, self._expect_forwarded),
 		)
+
+	def _run_manual_sync_step(self, step):
+		from fman.impl.demo_manual_sync import ManualSyncDemo
+
+		if self._manual_sync_demo is None:
+			self._manual_sync_demo = ManualSyncDemo(
+				self._window, self._client, self._screenshots, self._advance,
+				self._fail, self._plugin_support, self._command_callback,
+			)
+		self._manual_sync_demo.run(step)
 
 	def _run_locked_delete_step(self, step):
 		from fman.impl.demo_locked_delete import LockedDeleteDemo
@@ -677,8 +692,9 @@ class DemoPlayer(QObject):
 			if child.poll() is None:
 				child.terminate()
 
-	def _fail(self):
-		"""Close a failed recording instead of raising from a timer callback."""
+	def _close_demos(self):
+		if self._manual_sync_demo is not None:
+			self._manual_sync_demo.close()
 		if self._file_mention_demo is not None:
 			self._file_mention_demo.stop()
 		if self._network_goto_demo is not None:
@@ -691,6 +707,10 @@ class DemoPlayer(QObject):
 			self._locked_delete_demo.close()
 		if self._system_context_menu_demo is not None:
 			self._system_context_menu_demo.close()
+
+	def _fail(self):
+		"""Close a failed recording instead of raising from a timer callback."""
+		self._close_demos()
 		self._close_unpainted_window()
 		self._terminal_windows.close_new()
 		self._terminate_children()
@@ -725,18 +745,7 @@ class DemoPlayer(QObject):
 		post_chord(self._target(), chord)
 
 	def _finish(self):
-		if self._file_mention_demo is not None:
-			self._file_mention_demo.stop()
-		if self._network_goto_demo is not None:
-			self._network_goto_demo.stop()
-		if self._macos_setup_demo is not None:
-			self._macos_setup_demo.stop()
-		if self._tail_demo is not None:
-			self._tail_demo.close()
-		if self._locked_delete_demo is not None:
-			self._locked_delete_demo.close()
-		if self._system_context_menu_demo is not None:
-			self._system_context_menu_demo.close()
+		self._close_demos()
 		self._terminal_windows.close_new()
 		self._terminate_children()
 		self._client.send_ended(self._script.id)

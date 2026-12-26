@@ -2,6 +2,7 @@ import sys
 import types
 import unittest
 from pathlib import Path
+from threading import Thread
 
 
 DEMO_PLUGIN_ROOT = Path(__file__).parent / 'create_media' / 'DemoAccount'
@@ -17,6 +18,8 @@ from demo_account.fake_api import respond  # noqa: E402
 
 _DESCRIBE_CHANGES = '/api/v1/describe-changes'
 _DEMO_NAMES = ('旅.jpg', 'notes.txt', 'report.pdf', 'old.tmp')
+_DEMO_SETTINGS = '/api/v1/settings/Windows/command_keywords'
+_PLUGIN_LIST = '/api/v1/plugin-list'
 
 
 class FakeApiTest(unittest.TestCase):
@@ -135,6 +138,91 @@ class FakeApiTest(unittest.TestCase):
 		self.assertEqual(body['id'], request_id)
 		self.assertIsNone(body['message'])
 		return body
+
+
+class SyncFixtureTest(unittest.TestCase):
+	def setUp(self) -> None:
+		from demo_account.sync_fixture import SyncFixture
+
+		self.fixture = SyncFixture()
+		self.addCleanup(self.fixture.close)
+
+	def test_settings_are_retained_by_value_and_revision(self):
+		self.assertEqual((404, {}), self.fixture.respond('get', _DEMO_SETTINGS, None))
+		content = {'copy': ['example']}
+		status, first = self.fixture.respond(
+			'put', _DEMO_SETTINGS, {'content': content, 'base_revision': None},
+		)
+		self.assertEqual(200, status)
+		self.assertEqual(1, first['revision'])
+		content['copy'].append('request mutation')
+		first['content']['copy'].append('response mutation')
+		_, stored = self.fixture.respond('get', _DEMO_SETTINGS, None)
+		self.assertEqual({'copy': ['example']}, stored['content'])
+		self.assertEqual(1, stored['revision'])
+		_, second = self.fixture.respond(
+			'put', _DEMO_SETTINGS, {'content': {}, 'base_revision': 1},
+		)
+		self.assertEqual(2, second['revision'])
+
+	def test_gate_only_holds_one_matching_request(self):
+		from demo_account.sync_fixture import SyncRequest
+
+		gate = self.fixture.arm(SyncRequest.SETTINGS)
+		self.assertEqual(
+			(200, {'plugins': []}), self.fixture.respond('get', _PLUGIN_LIST, None)
+		)
+		self.assertFalse(gate.entered)
+		worker = self._start_worker()
+		self.assertTrue(gate.wait_until_entered(1))
+		self.assertTrue(worker.is_alive())
+		self.assertEqual((404, {}), self.fixture.respond('get', _DEMO_SETTINGS, None))
+		gate.release()
+		worker.join(1)
+		self.assertFalse(worker.is_alive())
+		self.assertEqual([(404, {})], self.responses)
+
+	def test_close_releases_a_waiting_worker(self):
+		from demo_account.sync_fixture import SyncRequest
+
+		gate = self.fixture.arm(SyncRequest.SETTINGS)
+		worker = self._start_worker()
+		self.assertTrue(gate.wait_until_entered(1))
+		self.fixture.close()
+		worker.join(1)
+		self.assertFalse(worker.is_alive())
+
+	def test_plugin_gate_ignores_requests_for_individual_plugins(self):
+		from demo_account.sync_fixture import SyncRequest
+
+		gate = self.fixture.arm(SyncRequest.PLUGINS)
+		path = _PLUGIN_LIST + '/Example'
+		entry = {'name': 'Example', 'version': '1'}
+		self.assertEqual((503, {}), self.fixture.respond('get', path, None))
+		self.assertEqual((200, entry), self.fixture.respond('put', path, entry))
+		self.assertFalse(gate.entered)
+		gate.release()
+		self.assertEqual(
+			(200, {'plugins': [entry]}),
+			self.fixture.respond('get', _PLUGIN_LIST, None),
+		)
+		self.assertEqual((204, {}), self.fixture.respond('delete', path, None))
+
+	def test_timeout_does_not_return_a_success_response(self):
+		from demo_account.sync_fixture import SyncRequest
+
+		gate = self.fixture.arm(SyncRequest.SETTINGS, timeout_s=0.01)
+		status, _ = self.fixture.respond('get', _DEMO_SETTINGS, None)
+		self.assertEqual(503, status)
+		self.assertTrue(gate.entered)
+
+	def _start_worker(self) -> Thread:
+		self.responses = []
+		worker = Thread(target=lambda: self.responses.append(
+			self.fixture.respond('get', _DEMO_SETTINGS, None)
+		), daemon=True)
+		worker.start()
+		return worker
 
 
 if __name__ == '__main__':

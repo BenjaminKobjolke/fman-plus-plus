@@ -11,6 +11,7 @@ REM Args from the tool: %1=demo id  %2=port  %3=width  %4=height
 setlocal enabledelayedexpansion
 set "FMAN_UI_PLUGIN_UPDATE_FIXTURES="
 set "FMAN_UI_PLUGIN_UPDATE_MANIFEST="
+set "FMAN_MANUAL_SYNC_PROFILE="
 set "ISOLATED_PROFILE="
 if defined VIRTUAL_ENV call set "PATH=%%PATH:%VIRTUAL_ENV%\Scripts;=%%"
 set "VIRTUAL_ENV="
@@ -30,6 +31,10 @@ if "%1"=="70" (
 )
 if "%1"=="72" (
 	call :ISOLATED_RECORDING fman-item-colors item-colors %1 %2 %3 %4
+	exit /b !ERRORLEVEL!
+)
+if "%1"=="73" (
+	call :ISOLATED_RECORDING fman-manual-sync manual-sync %1 %2 %3 %4
 	exit /b !ERRORLEVEL!
 )
 :RECORD
@@ -66,6 +71,14 @@ if defined ISOLATED_PROFILE set "FMAN_DATA_DIRECTORY=%ISOLATED_PROFILE%"
 REM Isolate the OS credential store too: profile isolation alone would still
 REM read a signed-in recordist's real account and could sync their plugins/settings.
 set "PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring"
+if "%1"=="73" (
+	REM This take needs English messages and a visible status bar.
+	mkdir "%FMAN_DATA_DIRECTORY%\Local"
+	if errorlevel 1 exit /b 1
+	>"%FMAN_DATA_DIRECTORY%\Local\Settings.json" echo {"theme":"Dark","language":"en","status_bar_visible":true,"usage_metrics":false,"error_reports":false}
+	if errorlevel 1 exit /b 1
+	goto LOCAL_SETTINGS_READY
+)
 if exist "%FMAN_DATA_DIRECTORY%\Plugins" rmdir /s /q "%FMAN_DATA_DIRECTORY%\Plugins"
 if not exist "%FMAN_DATA_DIRECTORY%\Local\libmpv" mkdir "%FMAN_DATA_DIRECTORY%\Local\libmpv"
 REM Without a cached libmpv the first video view downloads ~100 MB behind a
@@ -95,6 +108,7 @@ if "%1"=="57" (
 	set "FMAN_UI_PLUGIN_UPDATE_FIXTURES=1"
 	set "FMAN_UI_PLUGIN_UPDATE_MANIFEST=%FMAN_DATA_DIRECTORY%\Local\PluginUpdateFixtures\manifest.json"
 )
+:LOCAL_SETTINGS_READY
 set "SETTINGS_FILE=%FMAN_DATA_DIRECTORY%\Local\Settings.json"
 set "SHOW_LOCATION_BARS="
 if "%1"=="18" (
@@ -143,7 +157,7 @@ if defined IS_TOUR (
 )
 REM A custom theme lives outside the bundled Themes dir, so mirror those too -
 REM otherwise load_theme silently falls back to the default.
-if not "%1"=="72" if exist "%APPDATA%\fman\Themes" (
+if not "%1"=="72" if not "%1"=="73" if exist "%APPDATA%\fman\Themes" (
 	xcopy /e /i /q /y "%APPDATA%\fman\Themes" "%FMAN_DATA_DIRECTORY%\Themes\" >nul
 )
 
@@ -182,6 +196,7 @@ if "%1"=="10" set "FONT_CSS=demo_Theme.css"
 if "%1"=="21" set "FONT_CSS=demo_Theme.css"
 mkdir "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoFont" 2>nul
 copy /y "%CD%\tools\create_media\%FONT_CSS%" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoFont\Theme.css" >nul
+if "%1"=="73" if errorlevel 1 exit /b 1
 
 REM Demo 24 shows a user-bound viewer shortcut in the viewer palette; Core ships none.
 if "%1"=="24" mkdir "%FMAN_DATA_DIRECTORY%\Plugins\User\Settings" 2>nul
@@ -214,9 +229,18 @@ if "%1"=="17" (
 	)
 )
 
-REM Demo 16 uses a fake signed-in account and API; the null keyring above keeps
-REM the real credential store out of the recording.
-if "%1"=="16" xcopy /e /i /q /y "%CD%\tools\create_media\DemoAccount" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoAccount\" >nul
+REM Both account demos share DemoAccount. Only the focused sync take owns a
+REM fresh profile and suppresses the startup listener.
+if "%1"=="16" call :SEED_DEMO_ACCOUNT
+if "%1"=="73" (
+	call :SEED_DEMO_ACCOUNT
+	if errorlevel 1 (
+		echo ERROR: cannot install DemoAccount for manual sync.
+		exit /b 1
+	)
+	if not exist "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoAccount\demo_account\sync_fixture.py" exit /b 1
+	set "FMAN_MANUAL_SYNC_PROFILE=%FMAN_DATA_DIRECTORY%"
+)
 
 REM Demo 42 installs one Mac-only command to capture its Windows warning.
 if "%1"=="42" xcopy /e /i /q /y "%CD%\tools\create_media\DemoUnsupportedCommand" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoUnsupportedCommand\" >nul
@@ -254,6 +278,7 @@ if %1 GEQ 3 if not "%1"=="72" (
 	if exist "!RIGHT!" rmdir /s /q "!RIGHT!"
 	mkdir "!LEFT!"
 	mkdir "!RIGHT!"
+	if "%1"=="73" if errorlevel 1 exit /b 1
 	REM Unlike %TEMP% the base can be missing; an empty pane would only show up as a wasted take.
 	if not exist "!LEFT!" (
 		echo ERROR: cannot create !LEFT! - set FMAN_DEMO_SCRATCH to a writable folder.
@@ -626,6 +651,10 @@ if "%1"=="19" if exist "%LOCK_READY%" del "%LOCK_READY%"
 if "%1"=="40" exit /b %DEMO40_EXIT%
 exit /b %DEMO_EXIT%
 
+:SEED_DEMO_ACCOUNT
+xcopy /e /i /q /y "%CD%\tools\create_media\DemoAccount" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoAccount\" >nul
+exit /b %ERRORLEVEL%
+
 :COMMAND_ERROR_RECORDING
 if not defined FMAN_COMMAND_ERROR_EVIDENCE set "FMAN_COMMAND_ERROR_EVIDENCE=%CD%\media\demos\visual-command-error-report\command-error-reports.json"
 for %%I in ("%FMAN_COMMAND_ERROR_EVIDENCE%") do set "FMAN_COMMAND_ERROR_EVIDENCE=%%~fI"
@@ -644,6 +673,14 @@ REM This take owns both folders. They are removed here, on every way out of
 REM :RECORD, and an existing one is never reused.
 set "ISOLATED_PROFILE=%TEMP%\%1-%RANDOM%-%RANDOM%"
 set "ISOLATED_SCRATCH=%FMAN_DEMO_SCRATCH%\%2-%RANDOM%-%RANDOM%"
+if "%3"=="73" (
+	REM Separate cmd processes can receive the same random sequence.
+	set "ISOLATED_TAKE="
+	for /f %%I in ('powershell -NoProfile -Command "[guid]::NewGuid().ToString()"') do set "ISOLATED_TAKE=%%I"
+	if not defined ISOLATED_TAKE exit /b 1
+	set "ISOLATED_PROFILE=%TEMP%\%1-!ISOLATED_TAKE!"
+	set "ISOLATED_SCRATCH=%FMAN_DEMO_SCRATCH%\%2-!ISOLATED_TAKE!"
+)
 for %%D in ("%ISOLATED_PROFILE%" "%ISOLATED_SCRATCH%") do if exist "%%~D" (
 	echo ERROR: refusing to reuse %%~D.
 	exit /b 1

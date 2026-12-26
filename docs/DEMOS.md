@@ -221,6 +221,7 @@ cannot be shown without it:
 | 9 | `service.log` in the left folder with 40 deterministic seed lines; demo 9 owns the later open-writer and delete/recreate phases |
 | 10 | the MatrixRain plugin copied in from `%APPDATA%`, and the example text files in the *right* folder too — see [DEMOS_PLUGINS.md](DEMOS_PLUGINS.md) |
 | 16 | the DemoAccount fake-account plugin in `Plugins\User` |
+| 73 | DemoAccount in a fresh profile for manual sync |
 | 24 | a `Viewer Key Bindings.json` binding Ctrl+J to `viewer_next_file` in the demo profile's Settings plugin |
 | 27 | the right pane starts at `network://localhost/<drive>$/<path>` when the matching Windows admin share is reachable; otherwise it stays local |
 | 35 | the left pane starts at `network://localhost/<drive>$/<path>` through the matching Windows admin share; recording stops if it is unreachable |
@@ -1101,8 +1102,8 @@ start, and end with a `Pause(1.0)` so the recording doesn't cut off abruptly.
    palette and captures the available choices in a still before one is selected.
    A palette command whose flow needs seeded data or several dialogs gets a
    focused stills demo instead of demo 14.
-   A feature demo that needs a signed-in fman account goes into demo 16, which
-   uses the seeded fake account.
+   Demo 16 uses the seeded fake account for sign-in, account details and sign-out.
+   Demo 73 uses the same fake for the manual sync feedback sequence.
 3. **Set its `group`**, which is what decides where it ends up — the name
    prefix only shapes the filename:
 
@@ -1363,3 +1364,31 @@ Refer to the listings for visible label changes. The neutral file carries the
 cursor in those listings so cursor paint leaves both names readable. These
 stills cover the ordinary Qt menu on Windows. The native Windows menu,
 foreground keyboard focus, Linux and label persistence require their own checks.
+
+## Manual sync feedback (demo 73)
+
+`visual-manual-sync` captures **Sync settings**, **Sync plugins**, and **Toggle
+sync result dialog**. The Windows launcher copies DemoAccount into a fresh profile
+with its own scratch folders and a null OS keyring. DemoAccount keeps its synthetic
+login and remote settings in memory. It suppresses startup sync before the panes
+open so that each captured result belongs to a manual command.
+
+```bat
+set "FMAN_NO_PAUSE=1"
+tools\demos_record.bat --demo 73 --stills-only --output <absolute folder>
+```
+
+In `demos/visual-manual-sync/`, the `manual-sync-*-start.png` pictures show the
+status while a fake request waits. The corresponding `*-result.png` pictures show
+the results. The first settings run downloads synthetic command keywords. The
+plugin inventory is empty. The later runs use the same fake account state and
+show the up-to-date dialogs with the start message cleared. The
+`manual-sync-dialog-on.png` and `manual-sync-dialog-off.png` stills show the
+real toggle before and after the dialog runs.
+
+Qt renders and uploads the PNGs, so this demo can run without desktop pixel
+capture. The desktop recorder still requires a valid Windows window handle.
+The focused demo test also exercises the Qt render path with the offscreen
+platform. The launcher removes its profile and scratch folders on exit.
+These stills cover the displayed feedback using the fake. Use the installed app
+with an intact profile to check live account synchronization.

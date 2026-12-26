@@ -219,6 +219,7 @@ class DevelopmentApplicationContext(ApplicationContext):
 			tutorial_factory=self.tutorial_factory,
 			system_context_menu_setting=getattr(
 				self.system_context_menu, 'setting', None),
+			command_callback=self.command_callback,
 		)
 		player.start()
 		return self.app.exec_()

@@ -15,7 +15,7 @@ def demo_modules(events):
 		# The same parameters as the real player, so a changed call fails here.
 		def __init__(self, window, client, script, hwnd, screenshots,
 				plugin_support, tutorial_factory=None,
-				system_context_menu_setting=None):
+				system_context_menu_setting=None, command_callback=None):
 			self._script = script
 		def start(self):
 			events.append(('player', self._script))
