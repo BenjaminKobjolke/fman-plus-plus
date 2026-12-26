@@ -350,14 +350,16 @@ class ReportExceptions:
 		if not exc_val:
 			return
 		self.exception = exc_val
-		if isinstance(exc_val, SystemExit):
+		is_system_exit = isinstance(exc_val, SystemExit)
+		if is_system_exit:
 			exc_code = 0 if exc_val.code is None else exc_val.code
 			self._error_handler.handle_system_exit(exc_code)
 		for exclude_class in self._exclude:
 			if isinstance(exc_val, exclude_class):
 				break
 		else:
-			self._error_handler.report(self._message, exc_val)
+			if not is_system_exit:
+				self._error_handler.report(self._message, exc_val)
 			return True
 
 class ListenerWrapper(Wrapper):

@@ -1,7 +1,8 @@
 from fman import DirectoryPaneListener
 from fman.fs import FileSystem
 from fman.impl.plugins.plugin import _get_command_name, \
-	get_command_class_name, ExternalPlugin, FileSystemWrapper, ListenerWrapper
+	get_command_class_name, ExternalPlugin, FileSystemWrapper, ListenerWrapper, \
+	ReportExceptions
 from fman_unittest.impl.plugins import StubErrorHandler
 from os.path import join
 from threading import Event, current_thread
@@ -173,6 +174,27 @@ class ReportIfPackageNameTakenTest(TestCase):
 			_MINE, None, None, None, None,
 			self._error_handler, None, None, None, None, None, None
 		)
+
+class ReportExceptionsTest(TestCase):
+	def test_system_exit_is_handled_without_reporting(self) -> None:
+		error_handler = StubErrorHandler()
+		with ReportExceptions(error_handler, 'Quitting fman'):
+			raise SystemExit(0)
+
+		self.assertEqual([0], error_handler.exit_codes)
+		self.assertEqual([], error_handler.error_messages)
+		self.assertEqual([], error_handler.exceptions)
+
+	def test_value_error_is_reported_without_exiting(self) -> None:
+		error_handler = StubErrorHandler()
+		message = 'Command failed'
+		error = ValueError('Invalid value')
+		with ReportExceptions(error_handler, message):
+			raise error
+
+		self.assertEqual([message], error_handler.error_messages)
+		self.assertEqual([error], error_handler.exceptions)
+		self.assertEqual([], error_handler.exit_codes)
 
 class FileSystemWrapperTest(TestCase):
 	def test_iterdir_not_implemented(self):
