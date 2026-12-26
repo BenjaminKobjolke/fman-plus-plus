@@ -7,6 +7,8 @@ call "%~dp0unittest_with_timeout.bat" fman_unittest.impl.scripting_automation_te
 set "FIRST_RESULT=%ERRORLEVEL%"
 call "%~dp0unittest_with_timeout.bat" fman_unittest.impl.scripting_dialog_test
 set "DIALOG_RESULT=%ERRORLEVEL%"
+call "%~dp0unittest_with_timeout.bat" fman_unittest.impl.scripting_document_progress_test
+set "DOCUMENT_PROGRESS_RESULT=%ERRORLEVEL%"
 call "%~dp0unittest_with_timeout.bat" fman_unittest.impl.external_drop_test
 set "DROP_RESULT=%ERRORLEVEL%"
 call "%~dp0unittest_with_timeout.bat" fman_unittest.impl.pane_drag_test
@@ -19,6 +21,7 @@ call "%~dp0unittest_with_timeout.bat" fman_unittest.impl.status_message_state_te
 set "FOURTH_RESULT=%ERRORLEVEL%"
 if not "%FIRST_RESULT%"=="0" exit /b %FIRST_RESULT%
 if not "%DIALOG_RESULT%"=="0" exit /b %DIALOG_RESULT%
+if not "%DOCUMENT_PROGRESS_RESULT%"=="0" exit /b %DOCUMENT_PROGRESS_RESULT%
 if not "%DROP_RESULT%"=="0" exit /b %DROP_RESULT%
 if not "%PANE_DRAG_RESULT%"=="0" exit /b %PANE_DRAG_RESULT%
 if not "%SECOND_RESULT%"=="0" exit /b %SECOND_RESULT%

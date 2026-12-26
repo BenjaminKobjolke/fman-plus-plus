@@ -7,6 +7,7 @@ from binding_conflict_fixture import (
 	prepare_fixture as prepare_binding_conflict_fixture,
 )
 from command_error_fixture import stage_fixture
+from document_fixtures import install_document_fixtures
 from fixtures import (
 	install_drop_plugin, install_favorites_plugin, install_platform_test_plugin,
 )
@@ -43,3 +44,7 @@ def install_launch_extras(
 	if getattr(args, 'shortcuts', False):
 		session['shortcuts'] = make_shortcut_fixtures(
 			Path(session['left'])).to_dict()
+	if getattr(args, 'document_fixtures', False):
+		manifest = install_document_fixtures(
+			session_root, getattr(args, 'document_pdfs', 0))
+		session['document_fixtures'] = manifest.to_launch_dict()

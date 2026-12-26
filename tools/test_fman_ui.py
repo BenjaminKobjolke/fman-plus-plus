@@ -13,6 +13,9 @@ import test_fman_ui_session_reaper
 import test_fman_ui_session_staleness
 import test_fman_ui_fixtures
 import test_fman_ui_generated_fixtures
+import test_fman_ui_document_fixtures
+import test_fman_ui_document_integration
+import test_fman_ui_document_opening
 import test_fman_ui_network_share
 import test_fman_ui_shortcuts
 import test_fman_ui_launch
@@ -228,6 +231,12 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_session_staleness.SessionStalenessTest,
 			test_fman_ui_fixtures.FixturesTest,
 			test_fman_ui_generated_fixtures.GeneratedFixturesTest,
+			test_fman_ui_document_fixtures.DocumentFixturesTest,
+			test_fman_ui_document_fixtures.DocumentFixtureLaunchTest,
+			test_fman_ui_document_opening.DocumentOpeningTest,
+			test_fman_ui_document_integration.DocumentReceiptCliTest,
+			test_fman_ui_document_integration.DocumentEnterRoutingTest,
+			test_fman_ui_document_integration.DocumentBackgroundSearchTest,
 			test_fman_ui_network_share.NetworkShareTest,
 			test_fman_ui_shortcuts.ShortcutFixturesTest,
 			test_fman_ui_launch.FmanUiLaunchTest,

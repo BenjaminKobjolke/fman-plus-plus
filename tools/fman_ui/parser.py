@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from document_fixture_args import add_document_fixture_args
 from file_contents import DEFAULT_PREVIEW_BYTES
 from paced_typing_args import ACTION as PACED_TYPING, add_paced_typing_parser
 from window_size import MIN_HEIGHT, MIN_WIDTH
@@ -295,4 +296,5 @@ def parser():
 					'terminal-window-check', 'global-hotkey-check'),
 				help=("session_id from the launch result; required when "
 					"several sessions run"))
+	add_document_fixture_args(launch, _bounded_int_range, commands.add_parser)
 	return parser

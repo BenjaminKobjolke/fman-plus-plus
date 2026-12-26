@@ -1,6 +1,7 @@
 """Tests for launching isolated copies of frozen fman builds."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import sys
@@ -14,6 +15,7 @@ import fman_ui
 from fixture_wait_stub import SkipFixtureWait
 import frozen_launch
 import launch_setup
+from fixtures import CORE_SETTINGS_PATH
 from parser import parser
 
 
@@ -130,6 +132,29 @@ class FrozenLaunchTest(SkipFixtureWait, TestCase):
 			})
 		self.assertNotIn('PYTHONPATH', environment)
 		self.assertEqual('private-profile', environment['FMAN_DATA_DIRECTORY'])
+
+	@skipUnless(os.name == 'nt', 'Windows frozen build wiring')
+	def test_frozen_launch_stages_document_fixtures_in_private_profile(self) -> None:
+		root = Path(self.enterContext(TemporaryDirectory())).resolve()
+		bundle, executable = self._bundle(root)
+		self.enterContext(patch.object(
+			fman_ui, '_root', return_value=root / 'driver sessions'))
+		self.enterContext(patch.object(fman_ui, 'detached_popen', autospec=True))
+		start = self.enterContext(patch.object(fman_ui, '_start_fman', autospec=True))
+		with patch.object(frozen_launch, 'read_file_version', return_value='1.2.3'):
+			session = fman_ui._run(parser().parse_args([
+				'launch', '--frozen-exe', str(executable), '--document-fixtures']))
+		self.assertEqual('frozen', session['launch_kind'])
+		self.assertEqual(executable.read_bytes(),
+			Path(session['frozen_executable']).read_bytes())
+		self.assertEqual({executable.name, 'Plugins', 'Data'},
+			{item.name for item in bundle.iterdir()})
+		settings = Path(session['profile']).joinpath(*CORE_SETTINGS_PATH)
+		self.assertEqual({'auto_update': False}, json.loads(settings.read_bytes()))
+		self.assertTrue(settings.with_name('File Type Actions.json').is_file())
+		fixture = session['document_fixtures']
+		self.assertTrue(Path(fixture['manifest']).is_file())
+		self.assertEqual(fixture, start.call_args.args[0]['document_fixtures'])
 
 	def test_failed_startup_cleanup_stops_process_and_removes_only_session(self):
 		with TemporaryDirectory() as temp:

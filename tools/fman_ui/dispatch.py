@@ -8,6 +8,8 @@ from urllib.error import URLError
 
 from editor_file import run_editor_file
 from atomic_files import write_json_atomic
+from document_fixture_models import DocumentOpenReceiptsJson
+from document_open_receipts import read_document_open_receipts
 from file_contents import pane_path, resolve_file_url, run_file_contents
 from frame_burst import run_frames
 from guards import guard_drop_sources, guard_input
@@ -58,6 +60,12 @@ def dispatch(args, session, api, settle):
 	if handler is None:
 		raise RuntimeError('Unknown command.')
 	return handler(_Call(args, session, api, settle, state))
+
+
+def dispatch_document_open_receipts(
+	sessions_root: Path, session_id: str,
+) -> DocumentOpenReceiptsJson:
+	return read_document_open_receipts(sessions_root, session_id).to_dict()
 
 
 def _terminal_window_check(call):

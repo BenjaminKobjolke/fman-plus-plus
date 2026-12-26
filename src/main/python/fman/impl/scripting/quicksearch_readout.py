@@ -1,9 +1,9 @@
-"""Typed, read-only snapshots of the visible Quicksearch result model."""
+"""Typed, read-only snapshots of Quicksearch results and progress."""
 
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
-from PyQt5.QtWidgets import QListView
+from PyQt5.QtWidgets import QLabel, QListView, QProgressBar, QWidget
 
 from fman.impl.quicksearch import ItemRole, Quicksearch
 
@@ -19,6 +19,31 @@ class QuicksearchRowReadout:
 class QuicksearchListReadout:
 	items: Tuple[QuicksearchRowReadout, ...]
 	current_index: Optional[int]
+
+
+@dataclass(frozen=True)
+class QuicksearchProgressReadout:
+	busy: bool
+	text: str
+
+
+def quicksearch_progress_readout(
+	dialog: Quicksearch,
+) -> Optional[QuicksearchProgressReadout]:
+	"""Read the rendered progress widgets on the GUI thread."""
+	row = dialog.findChild(QWidget, 'progress-container')
+	if row is None or not row.isVisible():
+		return None
+	bar = row.findChild(QProgressBar, 'progress')
+	if bar is None:
+		return None
+	busy = bar.isVisible()
+	label = row.findChild(QLabel, 'progress-label')
+	if label is not None and label.isVisible():
+		return QuicksearchProgressReadout(busy=busy, text=label.text())
+	if busy:
+		return QuicksearchProgressReadout(busy=True, text='')
+	return None
 
 
 def quicksearch_list_readout(dialog: Quicksearch) -> QuicksearchListReadout:

@@ -9,6 +9,7 @@ import subprocess
 import sys
 import uuid
 
+from document_fixture_args import validate_document_fixture_args
 from fixtures import (
 	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_FILE, VIRTUAL_PHONE_DEVICE_NAME,
 	VIRTUAL_PHONE_MTP_ROOT, APPS_SETTINGS_PATH, copy_video_fixture,
@@ -95,6 +96,7 @@ def _frozen_core_settings(args, core_settings):
 
 
 def validate_launch_args(args):
+	validate_document_fixture_args(args)
 	_validate_large_args(args)
 	validate_deep_count(args.deep)
 	validate_archive_count(args.archive)

@@ -7,7 +7,6 @@ import psutil
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import time
 from urllib.error import URLError
 import uuid
@@ -38,9 +37,11 @@ from plugin_update_fixtures import seed_plugin_update_fixtures
 from command_error_fixture import refresh_startup_metadata
 import recording_launch
 from mapped_drive import map_drive
-from dispatch import dispatch
+from dispatch import dispatch, dispatch_document_open_receipts
+from document_fixture_args import DOCUMENT_OPEN_RECEIPTS
 from session_select import (
 	CURRENT_FILE, clear_current, refresh_current, select_session,
+	driver_sessions_root as _root,
 )
 from session_reaper import (
 	SESSION_FILE, close_session, fman_process_identity, kill_process,
@@ -52,11 +53,6 @@ from startup_fixtures import wait_for_fixtures
 from installer_session import run_installer
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 WINDOW_SIZE = {'width': 1280, 'height': 800}
-
-
-def _root():
-	# Resolved, so session paths match the canonical folders fman reports.
-	return (Path(os.environ.get('TEMP') or tempfile.gettempdir()) / 'fman-ui').resolve()
 
 
 def _current_path():
@@ -254,6 +250,8 @@ def _run(args):
 		return run_installer(args)
 	if args.action == 'launch':
 		return _launch(args)
+	if args.action == DOCUMENT_OPEN_RECEIPTS:
+		return dispatch_document_open_receipts(_root(), args.session)
 	if args.action == 'record-command-error-demo':
 		return recording_launch.run_recording(args, _launch_recording,
 			_close_recording_session, _api, _launched_fman_identity)

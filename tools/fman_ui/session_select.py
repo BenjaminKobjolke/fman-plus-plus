@@ -7,7 +7,9 @@ is only rewritten or removed by the session it names.
 """
 
 import json
+import os
 from pathlib import Path
+import tempfile
 from typing import TypeGuard
 
 from atomic_files import write_json_atomic
@@ -30,6 +32,11 @@ class MissingSessionMetadata(RuntimeError):
 def is_session_id(session_id: object) -> TypeGuard[str]:
 	return (isinstance(session_id, str)
 		and _SESSION_ID.fullmatch(session_id) is not None)
+
+
+def driver_sessions_root() -> Path:
+	# Resolved, so session paths match the canonical folders fman reports.
+	return (Path(os.environ.get('TEMP') or tempfile.gettempdir()) / 'fman-ui').resolve()
 
 
 def select_session(root: Path, session_id: str | None, now: float) -> dict:

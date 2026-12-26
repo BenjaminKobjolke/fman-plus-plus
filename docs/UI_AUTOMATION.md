@@ -792,6 +792,298 @@ saved session, so startup shows the update message and its Changelog link.
 recent status messages. Status messages remain in this readout after they fade
 from the status bar.
 
+## Office and PDF content search (validation task #3285)
+
+`launch --document-fixtures` creates the following files in the generated
+left pane's `documents` folder. Each marker occurs in the file's content.
+
+| File | Content marker |
+| --- | --- |
+| `word.docx` | `fmanwordneedle` |
+| `sheet.xlsx` | `fmanexcelneedle` |
+| `slides.pptx` | `fmanpptneedle` |
+| `text.odt` | `fmanodtneedle` |
+| `selectable.pdf` | `fmanpdfneedle` |
+| `control.txt` | `fmancontrolneedle` |
+
+The PDF contains selectable text. `--document-pdfs N` adds 0–2,000 PDFs
+(default 0) in `documents/pdf-batch/`. The batch starts at `sample-0001.pdf`
+with marker `fmanbatchneedle0001`. Positive counts require
+`--document-fixtures`. The fixture uses the generated left pane, so the
+driver rejects `--left`, `--mapped-drive`, `--first-start`, and `--demo`
+with this option. A supplied `--right` is allowed and left alone.
+
+The launch result and saved session expose `document_fixtures` with
+`manifest`, `corpus`, `receipt_folder`, `samples` (the six base fixtures),
+and `batch_count`. The manifest at `<session>/document_fixtures.json` is
+outside the searched folder. It holds `session_id`, absolute `corpus`,
+`batch_count`, and `entries`. Each entry has an absolute `path`, byte
+`size`, `sha256`, content `marker`, and expected `snippet`. Use it for
+expectations and retain the actual `dialog`, `state`, and receipt responses
+as observations.
+
+The disposable profile maps the five document suffixes to a private
+receiver. It writes one receipt per delivery of an unchanged, manifested
+file. Read them with `document-open-receipts --session <id>`, which requires
+the session id exactly once. The result is `{session_id, count, receipts}`;
+each receipt has a unique `id`, `session_id`, absolute `path`, byte `size`,
+`sha256`, and UTC `received_at`. An unused receiver returns an empty list.
+The readout fails on invalid or foreign records and when there are more
+than 100 receipt files or a receipt exceeds 16 KiB. Restart keeps the
+fixtures and receipts. Close removes them with the disposable profile.
+
+### Windows PowerShell recipes
+
+Run the helpers and recipes from the checkout root in the same PowerShell
+session. The `Select` run starts with both document settings at their defaults.
+The `Open` run uses a separate profile with document search enabled, Enter set
+to open, and a 256-PDF batch. Each launch uses count-mode progress.
+
+The query check polls `dialog` for the intended `value`, a visible count
+label with `progress.busy: false`, and the expected rows together. Null
+progress is insufficient for completion. An empty result must match again
+on the next poll, giving the UI time to refresh. Keep the dialog output
+separate from the manifest used to construct the expected row. The paced
+typing reports show actual queries and rows between key presses. Use the
+separate settled dialog observations for the final verdict.
+
+```powershell
+function Invoke-FmanDocumentDriver {
+    $output = & .\tools\fman_ui.bat @args
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -ne 0) { throw "Driver $($args[0]) failed ($exitCode). $output" }
+    ($output -join [Environment]::NewLine) | ConvertFrom-Json -ErrorAction Stop
+}
+
+function Wait-FmanDocumentEvidence([string] $Label, [scriptblock] $Observe, [int] $Consecutive = 1) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $matchesInARow = 0
+    do {
+        $observation = & $Observe
+        if ($null -ne $observation) {
+            $matchesInARow++
+            if ($matchesInARow -eq $Consecutive) { return $observation }
+        } else {
+            $matchesInARow = 0
+        }
+        Start-Sleep -Milliseconds 250
+    } while ($clock.Elapsed.TotalSeconds -lt 30)
+    throw "Timed out waiting for $Label"
+}
+
+function Wait-FmanDocumentQuery($Session, [string] $Query, [string] $ExpectedTitle = '') {
+    $consecutive = if ($ExpectedTitle) { 1 } else { 2 }
+    Wait-FmanDocumentEvidence "settled progress and expected rows for $Query" {
+        $popup = (Invoke-FmanDocumentDriver dialog --session $Session).dialog
+        if ($popup.type -notin @('Quicksearch', 'QuicksearchWindow') -or
+            $popup.value -cne $Query -or $null -eq $popup.items -or
+            $popup.progress.busy -isnot [bool] -or $popup.progress.busy -or
+            [string]::IsNullOrWhiteSpace($popup.progress.text)) { return }
+        if ($ExpectedTitle) {
+            if ($popup.items.Count -eq 1 -and $popup.current_index -eq 0 -and
+                $popup.items[0].title -ceq $ExpectedTitle) { $popup }
+        } elseif ($popup.items.Count -eq 0) {
+            $popup
+        }
+    } $consecutive
+}
+
+function Set-FmanDocumentSearch($Session, [bool] $Enabled) {
+    Invoke-FmanDocumentDriver keys Ctrl+Shift+P --session $Session | Out-Null
+    Invoke-FmanDocumentDriver type 'Toggle document content search' --session $Session | Out-Null
+    $label = 'Toggle document content search'
+    Wait-FmanDocumentEvidence $label {
+        $popup = (Invoke-FmanDocumentDriver dialog --session $Session).dialog
+        if ($null -ne $popup.current_index -and
+            $popup.items[$popup.current_index].title -eq $label) { $popup }
+    } | Out-Null
+    Invoke-FmanDocumentDriver keys Return --session $Session | Out-Null
+    $state = if ($Enabled) { 'on' } else { 'off' }
+    $message = "Document content search: $state"
+    Wait-FmanDocumentEvidence $message {
+        $history = (Invoke-FmanDocumentDriver links --session $Session).status_messages
+        if ($history -and $history[-1].text -ceq $message) { $history[-1] }
+    }
+}
+
+function Start-FmanDocumentQuery($Session, [string] $Marker) {
+    Invoke-FmanDocumentDriver keys '#' --settle 0 --session $Session | Out-Null
+    Wait-FmanDocumentEvidence 'opening # search' {
+        $popup = (Invoke-FmanDocumentDriver dialog --session $Session).dialog
+        if ($popup.type -in @('Quicksearch', 'QuicksearchWindow') -and $popup.value -ceq '#') {
+            $popup
+        }
+    } | Out-Null
+    Invoke-FmanDocumentDriver type $Marker --settle 0 --session $Session | Out-Null
+}
+
+function Test-FmanDocumentSearch {
+    param(
+        [Parameter(Mandatory)] [ValidateSet('Select', 'Open')] [string] $Mode,
+        [string] $FrozenExecutable,
+        [string] $EvidenceDirectory
+    )
+    $settings = '{"quicksearch_progress":"count"}'
+    if ($Mode -eq 'Open') {
+        $settings = '{"quicksearch_progress":"count","search_documents":true,"search_documents_enter":"open"}'
+    }
+    # The Windows batch wrapper needs the inner JSON quotes escaped.
+    $launchArgs = @('launch', '--document-fixtures', '--core-settings', $settings.Replace('"', '\"'))
+    if ($Mode -eq 'Open') { $launchArgs += @('--document-pdfs', '256') }
+    if ($FrozenExecutable) { $launchArgs += @('--frozen-exe', $FrozenExecutable) }
+    $session = $null
+    try {
+        $output = & .\tools\fman_ui.bat @launchArgs
+        $launchExit = $LASTEXITCODE
+        if ($output) {
+            $launch = ($output -join [Environment]::NewLine) | ConvertFrom-Json -ErrorAction Stop
+            $session = $launch.session_id
+        }
+        if ($launchExit -ne 0 -or -not $session) { throw "Launch failed ($launchExit). $output" }
+        $launch.build
+
+        $expected = Get-Content -LiteralPath $launch.document_fixtures.manifest -Raw -ErrorAction Stop |
+            ConvertFrom-Json -ErrorAction Stop
+        $pdf = $expected.entries | Where-Object marker -EQ 'fmanpdfneedle'
+        if ($Mode -eq 'Select') {
+            Start-FmanDocumentQuery $session $pdf.marker
+            Wait-FmanDocumentQuery $session "#$($pdf.marker)"
+            Invoke-FmanDocumentDriver keys Escape --session $session | Out-Null
+
+            Set-FmanDocumentSearch $session $true
+            $settingsPath = Join-Path $launch.profile 'Plugins\User\Settings\Core Settings (Windows).json'
+            $saved = Invoke-FmanDocumentDriver file-contents $settingsPath --bytes 65536 --session $session
+            if ($saved.truncated -or
+                ($saved.text | ConvertFrom-Json -ErrorAction Stop).search_documents -ne $true) {
+                throw 'Document search on was not saved'
+            }
+            $saved
+
+            $leftUrl = 'file://' + $launch.left.Replace('\', '/')
+            $corpusUrl = 'file://' + $expected.corpus.Replace('\', '/')
+            $documents = @($expected.entries | Where-Object marker -NE 'fmancontrolneedle')
+            if ($documents.Count -ne 5) { throw 'Expected five document samples' }
+            foreach ($entry in $documents) {
+                $row = "documents/$([IO.Path]::GetFileName($entry.path))  $($entry.snippet)"
+                Start-FmanDocumentQuery $session $entry.marker
+                Wait-FmanDocumentQuery $session "#$($entry.marker)" $row
+                Invoke-FmanDocumentDriver keys Return --settle 0 --session $session | Out-Null
+                $cursorUrl = 'file://' + $entry.path.Replace('\', '/')
+                Wait-FmanDocumentEvidence "placing the cursor on $($entry.path)" {
+                    $state = Invoke-FmanDocumentDriver state --session $session
+                    $pane = $state.panes[$state.active_pane]
+                    if ($pane.path -eq $corpusUrl -and $pane.cursor -eq $cursorUrl -and
+                        $pane.selection.Count -eq 0) { $state }
+                }
+                # Search from the original left pane for the next document.
+                Invoke-FmanDocumentDriver keys Ctrl+Up --settle 0 --session $session | Out-Null
+                Wait-FmanDocumentEvidence 'returning to the left fixture root' {
+                    $state = Invoke-FmanDocumentDriver state --session $session
+                    if ($state.panes[$state.active_pane].path -eq $leftUrl) { $state }
+                } | Out-Null
+            }
+            $receipts = Invoke-FmanDocumentDriver document-open-receipts --session $session
+            if ($receipts.count -ne 0) { throw 'Default Enter produced an opening receipt' }
+
+            Set-FmanDocumentSearch $session $false
+            $saved = Invoke-FmanDocumentDriver file-contents $settingsPath --bytes 65536 --session $session
+            $savedValue = ($saved.text | ConvertFrom-Json -ErrorAction Stop).search_documents
+            if ($saved.truncated -or ($null -ne $savedValue -and $savedValue -ne $false)) {
+                throw 'Document search off was not restored'
+            }
+            $saved
+            Start-FmanDocumentQuery $session $pdf.marker
+            Wait-FmanDocumentQuery $session "#$($pdf.marker)"
+            Invoke-FmanDocumentDriver keys Escape --session $session | Out-Null
+        } else {
+            $before = Invoke-FmanDocumentDriver document-open-receipts --session $session
+            Start-FmanDocumentQuery $session $pdf.marker
+            Wait-FmanDocumentQuery $session "#$($pdf.marker)" "documents/selectable.pdf  $($pdf.snippet)"
+            Invoke-FmanDocumentDriver keys Return --settle 0 --session $session | Out-Null
+            Wait-FmanDocumentEvidence 'receiving the opened PDF' {
+                $after = Invoke-FmanDocumentDriver document-open-receipts --session $session
+                $new = @($after.receipts | Where-Object { $_.id -notin $before.receipts.id })
+                if ($new.Count -gt 0) {
+                    if ($new.Count -ne 1 -or $new[0].path -ne $pdf.path -or
+                        $new[0].size -ne $pdf.size -or $new[0].sha256 -cne $pdf.sha256) {
+                        throw 'Expected one new receipt for the exact PDF'
+                    }
+                    $after
+                }
+            }
+
+            $batch = $expected.entries | Where-Object marker -EQ 'fmanbatchneedle0256'
+            Start-FmanDocumentQuery $session 'fmanbatchneedle02'
+            Invoke-FmanDocumentDriver type-paced '56' --target popup --interval 25 --settle 0 --session $session
+            $row = "documents/pdf-batch/sample-0256.pdf  $($batch.snippet)"
+            Wait-FmanDocumentQuery $session "#$($batch.marker)" $row
+            if ($EvidenceDirectory) {
+                $png = Join-Path $EvidenceDirectory "$session-pdf-search.png"
+                Invoke-FmanDocumentDriver screenshot $png --session $session
+            }
+            Invoke-FmanDocumentDriver type-paced '99' --target popup --interval 25 --settle 0 --session $session
+            Wait-FmanDocumentQuery $session "#$($batch.marker)99"
+            Invoke-FmanDocumentDriver keys Escape --session $session | Out-Null
+        }
+    } finally {
+        if ($session) { Invoke-FmanDocumentDriver close --session $session | Out-Null }
+    }
+}
+
+Test-FmanDocumentSearch -Mode Select
+Test-FmanDocumentSearch -Mode Open
+```
+
+In the Select run, compare the emitted pane `path`, `cursor`, and
+`selection` fields. The cursor should point to the result in the document
+folder and the explicit selection should stay empty. The second palette
+toggle restores effective document search off. The saved Windows settings
+may omit the key because the shipped default is already false. In the Open
+run, the Enter override belongs only to that session, and close discards
+it. The receipt is evidence of delivery through fman's file-type action.
+
+For a picture of the settled PDF popup, pass `-EvidenceDirectory` to the
+Open run. Use a directory outside the session, such as the ticket's
+`attach/validation/` folder. Plain `screenshot` grabs the popup through
+Qt and can capture it with Qt running offscreen, provided Qt paints it and
+the image meets the driver's size checks. `screenshot --screen` needs a
+visible desktop. Use the structured observations for the interaction checks.
+
+The examples above launch the checkout. To repeat against a Windows artifact,
+set `$frozenExe` to the absolute path of `fman.exe` in the unpacked bundle
+and use the [frozen launch lifecycle](#pane-terminal-and-frozen-build-validation-task-3095).
+
+```powershell
+Test-FmanDocumentSearch -Mode Select -FrozenExecutable $frozenExe
+Test-FmanDocumentSearch -Mode Open -FrozenExecutable $frozenExe -EvidenceDirectory $env:TEMP
+```
+
+Keep the emitted `build.driver_checkout` with checkout evidence. For a
+frozen run, also keep `build.frozen_artifact`, including its executable
+path, file version and SHA-256. The launched artifact must contain the
+document search and popup progress readout. A current driver can generate
+fixtures for an older binary, so assess progress support from the launched
+build and its actual `dialog` replies. A missing or null progress readout
+leaves the settled-query check inconclusive.
+
+### What task #3285 can check with this driver
+
+- Steps 1–3 and 7 can use the generated documents, the PDF search with
+  document search off, the palette toggle in both directions, the saved
+  settings, and the five completed document rows with no line numbers.
+  Checking that the executable is the newest Windows release still
+  requires matching the actual artifact identity to the current release.
+- Step 4 can check the pane path and cursor after default Enter.
+- Step 5 can check Enter in open mode with a fresh receiver receipt. The
+  disposable settings are discarded on close. Opening in the usual
+  Windows Office or PDF app and restoring any settings edited in the
+  real profile still require a check on the target Windows installation.
+- Step 6 can check paced input, the final matching and empty queries,
+  and extraction from the selectable PDF. The newest-release part of
+  that step needs the identified current Windows artifact.
+
+Run the checklist separately from the driver implementation.
+
 ## Paced typing in large folders
 
 Run `type-paced <text> --target popup|pane --session <id>` to record the full

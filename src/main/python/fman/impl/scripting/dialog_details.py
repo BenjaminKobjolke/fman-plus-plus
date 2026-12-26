@@ -12,7 +12,9 @@ from PyQt5.QtGui import QTextDocument
 
 from fman.impl.prompt_popup import Prompt
 from fman.impl.quicksearch import Quicksearch
-from fman.impl.scripting.quicksearch_readout import quicksearch_list_readout
+from fman.impl.scripting.quicksearch_readout import (
+	quicksearch_list_readout, quicksearch_progress_readout,
+)
 from fman.impl.text_input_popup import TextInputPrompt
 
 
@@ -23,16 +25,18 @@ def _point_size(widget):
 	return widget.font().pointSizeF()
 
 
-def quicksearch_details(dialog):
+def quicksearch_details(dialog: Quicksearch) -> dict[str, object]:
 	header = dialog.findChild(QLabel, 'header')
 	footer = dialog.findChild(QLabel, 'footer')
 	query = dialog.focusProxy()
+	progress = quicksearch_progress_readout(dialog)
 	result = {
 		'type': type(dialog).__name__,
 		'title': header.text() if header and header.isVisible() else '',
 		'text': footer.text() if footer else '',
 		'value': query.text(),
 		'buttons': [],
+		'progress': asdict(progress) if progress is not None else None,
 		'font_sizes': {
 			'title': _point_size(header),
 			'value': _point_size(query),
