@@ -58,12 +58,30 @@ class SettingsSyncRunnerTest(TestCase):
 		state.entries[self.kind] = entry
 		state.save()
 
+	def test_no_local_or_remote_settings_reports_up_to_date(self) -> None:
+		self.client.get_settings.return_value = None
+
+		message = settings_sync_runner.sync_settings(self.client, [self.kind])
+
+		self.assertEqual('Settings are up to date', message)
+
+	def test_get_settings_error_shows_status_without_summary(self) -> None:
+		self.client.get_settings.side_effect = FmanApiError('offline')
+
+		message = settings_sync_runner.sync_settings(self.client, [self.kind])
+
+		self.assertIsNone(message)
+		settings_sync_runner.show_status_message.assert_called_once_with(
+			'Could not sync settings: offline'
+		)
+
 	def test_first_sync_pulls_remote_and_records_state(self):
 		remote = [{'keys': 'Ctrl+A', 'command': 'select_all'}]
 		self.client.get_settings.return_value = self.document(remote, 4)
 
-		settings_sync_runner.sync_settings(self.client, [self.kind])
+		message = settings_sync_runner.sync_settings(self.client, [self.kind])
 
+		self.assertEqual('Settings sync: updated key bindings', message)
 		self.assertEqual(remote, self.read_local())
 		self.assertEqual(
 			SyncedEntry(4, content_hash(remote)), self.state().entries[self.kind]
@@ -187,8 +205,9 @@ class SettingsSyncRunnerTest(TestCase):
 		self.client.get_settings.return_value = self.document([{'keys': 'Ctrl+B'}], 5)
 		settings_sync_runner.ask_conflict.return_value = None
 
-		settings_sync_runner.sync_settings(self.client, [self.kind])
+		message = settings_sync_runner.sync_settings(self.client, [self.kind])
 
+		self.assertEqual('Settings sync: skipped key bindings', message)
 		self.assertEqual(local, self.read_local())
 		self.assertEqual(before, self.state().to_json())
 		self.client.put_settings.assert_not_called()
@@ -207,8 +226,9 @@ class SettingsSyncRunnerTest(TestCase):
 			settings_sync_runner.ConflictChoice.KEEP_LOCAL
 		)
 
-		settings_sync_runner.sync_settings(self.client, [self.kind])
+		message = settings_sync_runner.sync_settings(self.client, [self.kind])
 
+		self.assertIsNone(message)
 		self.assertEqual(before, self.state().to_json())
 		settings_sync_runner.show_status_message.assert_called_once()
 
@@ -233,6 +253,9 @@ class SettingsSyncRunnerTest(TestCase):
 
 
 class SettingsConflictPickerTest(TestCase):
+	def test_settings_kind_label_is_human_readable(self) -> None:
+		self.assertEqual('key bindings', SyncedSettingsKind.KEY_BINDINGS.label)
+
 	def test_picker_lists_three_choices_and_escape_returns_none(self):
 		picker = settings_sync_runner.SettingsConflictPicker(
 			SyncedSettingsKind.KEY_BINDINGS

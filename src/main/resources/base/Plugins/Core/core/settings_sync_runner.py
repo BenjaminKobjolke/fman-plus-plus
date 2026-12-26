@@ -16,6 +16,12 @@ import json
 
 
 _NETWORK_ERROR = 'Could not sync settings: %s'
+_UP_TO_DATE = 'Settings are up to date'
+_SUMMARY_PREFIX = 'Settings sync: '
+_UPDATED = 'updated '
+_SKIPPED = 'skipped '
+
+
 class ConflictChoice(Enum):
 	KEEP_LOCAL = 'keep_local'
 	USE_ACCOUNT = 'use_account'
@@ -39,7 +45,7 @@ class SettingsConflictPicker(QuicksearchScreen):
 		return self.choice
 
 	def get_title(self) -> str:
-		return 'Settings changed: %s' % self.kind.value.replace('_', ' ')
+		return 'Settings changed: %s' % self.kind.label
 
 	def get_options(self) -> list[str]:
 		return list(_CHOICE_LABELS)
@@ -56,32 +62,49 @@ def ask_conflict(kind: SyncedSettingsKind) -> ConflictChoice | None:
 def sync_settings(
 	client: FmanApiClient | None = None,
 	kinds: Iterable[SyncedSettingsKind] = tuple(SyncedSettingsKind),
-) -> None:
-	"""Sync selected settings files and save successful revisions once at the end."""
+) -> str | None:
+	"""Sync settings and save revisions, returning None on an error or sign-out."""
 	if client is None:
 		try:
 			client = signed_in_client()
 		except FmanApiError as error:
 			show_status_message(_NETWORK_ERROR % error)
-			return
+			return None
 	if client is None:
-		return
+		return None
 
 	state = SettingsSyncState.load()
 	changed = False
+	failed = False
+	updated: list[str] = []
+	skipped: list[str] = []
 	for kind in kinds:
 		local = _read_local(kind)
 		entry = state.entries.get(kind)
 		try:
 			remote = client.get_settings(PluginOs(PLATFORM).value, kind.value)
 			action = decide(local, remote, entry)
-			changed |= _apply_action(client, kind, local, remote, entry, action, state)
-			if action is SyncAction.NOTHING and remote is not None:
+			applied = _apply_action(client, kind, local, remote, entry, action, state)
+			changed |= applied
+			if action is not SyncAction.NOTHING:
+				(updated if applied else skipped).append(kind.label)
+			elif remote is not None:
 				changed |= _record(state, kind, remote.revision, remote.content)
 		except FmanApiError as error:
+			failed = True
 			show_status_message(_NETWORK_ERROR % error)
 	if changed:
 		state.save()
+	return None if failed else _summary(updated, skipped)
+
+
+def _summary(updated: list[str], skipped: list[str]) -> str:
+	parts = []
+	if updated:
+		parts.append(_UPDATED + ', '.join(updated))
+	if skipped:
+		parts.append(_SKIPPED + ', '.join(skipped))
+	return _SUMMARY_PREFIX + '; '.join(parts) if parts else _UP_TO_DATE
 
 
 def record_settings_change(file_name: str) -> None:
@@ -166,14 +189,10 @@ def _retry_conflict(client, kind, local, conflict, state) -> bool:
 			kind, local, current.content if current is not None else kind.empty_value
 		)
 		_save_local(kind, local)
-	try:
-		saved = client.put_settings(
-			PluginOs(PLATFORM).value, kind.value,
-			current.revision if current is not None else None, local
-		)
-	except FmanApiConflictError as second_conflict:
-		show_status_message(_NETWORK_ERROR % second_conflict)
-		return False
+	saved = client.put_settings(
+		PluginOs(PLATFORM).value, kind.value,
+		current.revision if current is not None else None, local
+	)
 	return _record(state, kind, saved.revision, saved.content)
 
 

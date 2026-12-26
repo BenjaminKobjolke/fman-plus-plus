@@ -1,5 +1,5 @@
 from core.plugin_list import PluginListEntry, PluginOs, PluginSource
-from core.plugin_sync import SyncState, compute_sync
+from core.plugin_sync import SyncPlan, SyncState, compute_sync, sync_summary
 from os.path import join
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -85,6 +85,28 @@ class ComputeSyncTest(TestCase):
 		local = self._entry('Local', os=PluginOs.MAC)
 		plan = compute_sync({}, {'Local': local}, SyncState(), PluginOs.WINDOWS)
 		self.assertEqual((), plan.to_upload)
+
+	def test_empty_summary_reports_up_to_date(self) -> None:
+		self.assertEqual(
+			'Plugins are up to date', sync_summary(SyncPlan(), set(), set())
+		)
+
+	def test_summary_lists_completed_actions(self) -> None:
+		plan = SyncPlan(
+			to_install=(self.remote,),
+			to_remove=('RemovedHere',),
+			to_upload=(self.local, self._entry('Another')),
+			to_delete=('RemovedFromAccount',),
+		)
+		self.assertEqual(
+			'Plugins sync: 2 added to account, 1 removed from account, '
+			'1 installed, 1 removed here',
+			sync_summary(plan, {'Remote'}, {'RemovedHere'}),
+		)
+
+	def test_summary_counts_declined_install_and_removal_as_skipped(self) -> None:
+		plan = SyncPlan(to_install=(self.remote,), to_remove=('RemovedHere',))
+		self.assertEqual('Plugins sync: 2 skipped', sync_summary(plan, set(), set()))
 
 	def _entry(self, name, version='v1', os=PluginOs.WINDOWS):
 		return PluginListEntry(

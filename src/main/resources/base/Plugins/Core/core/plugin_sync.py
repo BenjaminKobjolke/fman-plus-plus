@@ -13,6 +13,8 @@ import os
 
 
 _STATE_FILENAME = join('Local', 'Plugin Sync.json')
+_UP_TO_DATE = 'Plugins are up to date'
+_SUMMARY_PREFIX = 'Plugins sync: '
 
 
 @dataclass(frozen=True)
@@ -21,6 +23,20 @@ class SyncPlan:
 	to_remove: tuple[str, ...] = ()
 	to_upload: tuple[PluginListEntry, ...] = ()
 	to_delete: tuple[str, ...] = ()
+
+
+def sync_summary(plan: SyncPlan, installed: set[str], removed: set[str]) -> str:
+	"""Summarize a completed sync, including local actions the user declined."""
+	skipped = len(plan.to_install) - len(installed) + len(plan.to_remove) - len(removed)
+	counts = (
+		(len(plan.to_upload), 'added to account'),
+		(len(plan.to_delete), 'removed from account'),
+		(len(installed), 'installed'),
+		(len(removed), 'removed here'),
+		(skipped, 'skipped'),
+	)
+	parts = [f'{count} {label}' for count, label in counts if count > 0]
+	return _SUMMARY_PREFIX + ', '.join(parts) if parts else _UP_TO_DATE
 
 
 @dataclass

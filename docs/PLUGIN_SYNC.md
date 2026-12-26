@@ -49,6 +49,13 @@ message; running *Sync plugins* by hand reports that you are signed out.
 - A plugin removed here while the computer was offline is deleted from the
   account list at the next successful sync.
 
+When you run *Sync plugins* yourself while signed in, fman shows "Syncing
+plugins..." and then reports what changed or whether your plugins are up to
+date. The result appears in the status bar for five seconds by default. Use
+*Toggle sync result dialog* in the command palette or set `sync_result_dialog`
+to `true` in `Core Settings.json` (default `false`) to see the result in a
+dialog. Startup sync omits the start message and result.
+
 If an install from the checklist is skipped or left unchecked, fman remembers
 that choice for that plugin version. It is offered again when its saved
 version changes. An inclusive sync (`include_ignored=true`) can offer the same

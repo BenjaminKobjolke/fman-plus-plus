@@ -10,9 +10,14 @@ from core.plugin_installation import (
 	record_installation, remove_plugin_dir,
 )
 from core.plugin_list import PluginOs, PluginSource, entry_for_installed
-from core.plugin_sync import SyncState, compute_sync
+from core.plugin_sync import SyncPlan, SyncState, compute_sync, sync_summary
 from core.plugin_sync_dialog import PluginSyncDialog
+from core.settings import SETTINGS_FILE, save_setting
 from core.settings_sync_runner import sync_settings
+from core.sync_result import (
+	SYNC_RESULT_DIALOG_SETTING, is_enabled as is_sync_result_dialog_enabled,
+	show_sync_result,
+)
 from fman import (
 	ApplicationCommand, DirectoryPaneListener, NO, OK, PLATFORM,
 	YES, run_application_command, show_alert, show_status_message,
@@ -23,7 +28,7 @@ from urllib.error import URLError
 
 __all__ = [
 	'PluginSyncOnStartup', 'SignInToFmanAccount', 'SignOutOfFmanAccount',
-	'ShowFmanAccount', 'SyncPlugins', 'SyncSettings',
+	'ShowFmanAccount', 'SyncPlugins', 'SyncSettings', 'ToggleSyncResultDialog',
 ]
 
 _STARTUP_SYNC_STARTED = False
@@ -33,6 +38,10 @@ _REMOVE_MESSAGE = (
 )
 _NETWORK_ERROR = 'Could not sync plugins: %s'
 _SETTINGS_NETWORK_ERROR = 'Could not sync settings: %s'
+_SYNCING_PLUGINS = 'Syncing plugins...'
+_SYNCING_SETTINGS = 'Syncing settings...'
+_DIALOG_TOGGLE_MESSAGE = 'Sync result dialog: %s'
+_DIALOG_TOGGLE_TIMEOUT_SECS = 3
 
 
 class SignInToFmanAccount(ApplicationCommand):
@@ -103,7 +112,11 @@ class SyncSettings(ApplicationCommand):
 			if not silent:
 				show_status_message('Signed out of fman account')
 			return
-		sync_settings(client)
+		if not silent:
+			show_status_message(_SYNCING_SETTINGS)
+		message = sync_settings(client)
+		if message and not silent:
+			show_sync_result(message)
 
 
 class SyncPlugins(ApplicationCommand):
@@ -119,6 +132,8 @@ class SyncPlugins(ApplicationCommand):
 			if not silent:
 				show_status_message('Signed out of fman account')
 			return
+		if not silent:
+			show_status_message(_SYNCING_PLUGINS)
 		state = SyncState.load()
 		try:
 			server_entries = client.get_plugin_list()
@@ -146,21 +161,28 @@ class SyncPlugins(ApplicationCommand):
 			show_status_message(_NETWORK_ERROR % error)
 			return
 
-		installed_now, selected_names = self._install_selected(client, plan)
+		installed_now, selected_names, install_failed = self._install_selected(
+			client, plan
+		)
 		removed_now = self._remove_confirmed(plan.to_remove, installed_dirs)
 		_record_install_choices(state, plan, installed_now, selected_names)
 		# Keep local names marked as synced when a removal was declined so the
 		# next sync asks again instead of uploading the plugin back to the list.
 		state.synced_names = set(server) | (set(installed) - removed_now)
 		state.save()
+		if not silent and not install_failed:
+			show_sync_result(sync_summary(plan, installed_now, removed_now))
 
-	def _install_selected(self, client, plan):
+	def _install_selected(
+		self, client: FmanApiClient, plan: SyncPlan
+	) -> tuple[set[str], set[str] | None, bool]:
 		if not plan.to_install:
-			return set(), set()
+			return set(), set(), False
 		dialog = PluginSyncDialog(plan.to_install, PluginOs(PLATFORM))
 		if not dialog.exec_():
-			return set(), None
+			return set(), None, False
 		installed = set()
+		failed = False
 		selected = dialog.selected_entries()
 		for entry in selected:
 			try:
@@ -185,8 +207,9 @@ class SyncPlugins(ApplicationCommand):
 				if load_installed_plugin(plugin_dir, self.window):
 					installed.add(entry.name)
 			except (FmanApiError, OSError, URLError, ValueError) as error:
+				failed = True
 				show_status_message(_NETWORK_ERROR % error)
-		return installed, {entry.name for entry in selected}
+		return installed, {entry.name for entry in selected}, failed
 
 	def _remove_confirmed(self, names, installed_dirs):
 		if not names:
@@ -203,6 +226,21 @@ class SyncPlugins(ApplicationCommand):
 				remove_plugin_dir(path)
 				removed.add(name)
 		return removed
+
+
+class ToggleSyncResultDialog(ApplicationCommand):
+	"""Switch where fman displays the result of a manual sync."""
+
+	aliases = ('Toggle sync result dialog',)
+
+	def __call__(self) -> None:
+		enabled = not is_sync_result_dialog_enabled()
+		save_setting(SETTINGS_FILE, SYNC_RESULT_DIALOG_SETTING, enabled)
+		state = 'on' if enabled else 'off'
+		show_status_message(
+			_DIALOG_TOGGLE_MESSAGE % state, timeout_secs=_DIALOG_TOGGLE_TIMEOUT_SECS
+		)
+
 
 class PluginSyncOnStartup(DirectoryPaneListener):
 	def on_path_changed(self):

@@ -20,6 +20,7 @@ from core.plugin_hosts import PLUGIN_HOSTS_SETTING
 from core.plugin_updates import (
 	CHECK_ON_STARTUP_SETTING, INSTALL_FROM_SOURCE_SETTING
 )
+from core.sync_result import SYNC_RESULT_DIALOG_SETTING
 
 UNKNOWN_SETTING_DESCRIPTION = 'Not a known Core setting (hand edit or plugin).'
 
@@ -101,6 +102,8 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'selection_summary_location': 'Where the selection summary shows.',
 	'shell_overlay_icons': 'Show overlay icons such as sync status.',
 	'show_overwrite_details': 'Show size and date when asking to overwrite.',
+	SYNC_RESULT_DIALOG_SETTING:
+		'Show the result of Sync settings and Sync plugins in a dialog.',
 	'taskbar_pinned_folders': 'Folders pinned to the taskbar jump list.',
 	'terminal': '"auto" picks the first installed of Windows Terminal, PowerShell 7, '
 		'Windows PowerShell and Command Prompt; or a full Popen dict '

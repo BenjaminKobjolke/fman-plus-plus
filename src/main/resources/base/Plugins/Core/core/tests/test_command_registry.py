@@ -92,6 +92,7 @@ EXPECTED = frozenset({
 	'ToggleLocalFolderRefresh', 'ToggleNetworkFolderRefresh',
 	'ToggleFtpFolderRefresh', 'ToggleOverwriteDetails', 'DeselectGroup',
 	'ToggleAutomaticUpdates', 'ToggleCheckPluginUpdatesOnStartup',
+	'ToggleSyncResultDialog',
 	'ToggleCopyPathsWithForwardSlashes',
 	'ToggleCopyConfirmation', 'ToggleDeletePermanentlyConfirmation',
 	'ToggleMoveConfirmation', 'ToggleMoveToTrashConfirmation',

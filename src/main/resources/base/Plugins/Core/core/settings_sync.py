@@ -25,6 +25,10 @@ class SyncedSettingsKind(Enum):
 	FAVORITES_LAYOUTS = 'favorites_layouts'
 
 	@property
+	def label(self) -> str:
+		return self.value.replace('_', ' ')
+
+	@property
 	def file_name(self) -> str:
 		match self:
 			case SyncedSettingsKind.KEY_BINDINGS:

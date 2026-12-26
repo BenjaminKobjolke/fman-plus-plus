@@ -28,6 +28,13 @@ command palette editors is sent right away. If you edit a settings file by
 hand, fman notices that change at the next startup or when you run *Sync
 settings*.
 
+When you run *Sync settings* yourself while signed in, fman shows "Syncing
+settings..." and then reports whether your settings are up to date or which
+ones were updated or skipped. The result appears in the status bar for five
+seconds by default. Use *Toggle sync result dialog* in the command palette
+or set `sync_result_dialog` to `true` in `Core Settings.json` (default `false`)
+to see the result in a dialog. Startup sync omits the start message and result.
+
 ## Choosing between different copies
 
 If both this computer and your account have changed the same setting since the
