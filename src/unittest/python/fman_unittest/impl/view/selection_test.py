@@ -27,6 +27,9 @@ class SelectionModel(QStandardItemModel):
 		self.url_calls += 1
 		return self.urls[index.row()]
 
+	def get_location(self) -> str:
+		return 'stub://'
+
 	def removeRow(self, row, parent=None):
 		del self.urls[row]
 		return super().removeRow(row)

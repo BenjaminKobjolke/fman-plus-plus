@@ -13,11 +13,11 @@ from PyQt5.QtWidgets import (
 )
 
 from fman.impl.scripting.automation import (
-	AutomationActions, FileListHidden, UnknownFile, UnknownScreen, UnsafeDrag,
-	WindowSize,
+	AutomationActions, FileListHidden, UnknownFile, UnsafeDrag,
 )
 from fman.impl.scripting.clipboard_check import check_clipboard
 from fman.impl.scripting.actions import InvalidPane
+from fman.impl.scripting.window_resize import UnknownScreen, WindowSize
 from fman.url import as_url
 from fman.impl.util.qt.key_events import (
 	parse_chord, post_chord, post_text,

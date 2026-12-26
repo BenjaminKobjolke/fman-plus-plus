@@ -106,9 +106,9 @@ class DirectoryPaneWidget(QWidget):
 		self._model = SortedFileSystemModel(self, fs, null_location)
 		self._model.file_renamed.connect(self._on_file_renamed)
 		self._model.files_dropped.connect(self._on_files_dropped)
-		self._file_view = FileListView(
-			self, lambda *args: controller.on_context_menu(self, *args)
-		)
+		self._file_view = FileListView(self,
+			lambda *args: controller.on_context_menu(self, *args),
+			get_command_view=self.get_file_view)
 		self._file_view.activated.connect(
 			lambda: controller.on_activated(self)
 		)
@@ -369,9 +369,9 @@ class DirectoryPaneWidget(QWidget):
 		)
 		model.location_unavailable.connect(self._on_location_unavailable)
 		model.set_location(url, sort_column, ascending)
-		view = FileListView(
-			self, lambda *args: self._controller.on_context_menu(self, *args)
-		)
+		view = FileListView(self,
+			lambda *args: self._controller.on_context_menu(self, *args),
+			get_command_view=self.get_file_view)
 		view.setModel(model)
 		# set_location announced the sort order before the view was connected,
 		# so the header would keep Qt's default arrow. Signals are blocked

@@ -1,6 +1,6 @@
 """Drive and inspect the fman window through Qt's event loop."""
 
-from dataclasses import asdict, dataclass, is_dataclass
+from dataclasses import asdict, is_dataclass
 
 from PyQt5.QtCore import QBuffer, QIODevice, QPoint, QPointF, Qt, QEvent
 from PyQt5.QtGui import QContextMenuEvent, QHelpEvent, QMouseEvent
@@ -12,6 +12,9 @@ from PyQt5.QtWidgets import (
 from fman.impl.overlay import Overlay
 from fman.impl.scripting.actions import get_pane
 from fman.impl.scripting.clipboard_check import ClipboardCheck, check_clipboard
+from fman.impl.scripting.context_menu import (
+	ContextMenuController, ContextMenuSnapshot,
+)
 from fman.impl.scripting.native_readout import NativeReadout
 from fman.impl.scripting.listing_readout import ListingReadout
 from fman.impl.status_message_state import StatusMessageSnapshot
@@ -21,6 +24,7 @@ from fman.impl.scripting.dialog_details import (
 from fman.impl.scripting.external_drop import drop_files as send_drop
 from fman.impl.scripting.wheel_input import WheelRequest, send_wheel
 from fman.impl.scripting.window_capture import grab_with_progress_dialogs
+from fman.impl.scripting.window_resize import WindowSize, resize_window
 from fman.impl.util.qt.key_events import (
 	MODIFIERS, post_chord, post_modifier, post_text,
 )
@@ -40,31 +44,23 @@ class UnsafeDrag(Exception):
 	"""Raised when a drag could start a file operation."""
 
 
-class UnknownScreen(Exception):
-	"""Raised when a requested screen index does not exist."""
-
-	def __init__(self, screen_count):
-		self.screen_count = screen_count
-		super().__init__(screen_count)
-
-
-@dataclass(frozen=True)
-class WindowSize:
-	width: int
-	height: int
-	available_width: int
-	available_height: int
-	screen_index: int | None = None
-	hwnd: int | None = None
-
-
 class AutomationActions:
-	def __init__(self, main_window, plugin_support, native_readout=None):
+	def __init__(self, main_window, plugin_support, native_readout=None,
+			context_menu: ContextMenuController | None = None):
 		self._main_window = main_window
 		self._plugin_support = plugin_support
 		self._native_readout = native_readout or NativeReadout(
 			main_window, plugin_support)
+		self._context_menu = context_menu or ContextMenuController(main_window)
 		self._held_modifiers = Qt.NoModifier
+
+	@run_in_main_thread
+	def get_context_menu(self) -> ContextMenuSnapshot:
+		return self._context_menu.inspect()
+
+	@run_in_main_thread
+	def choose_context_menu(self, menu_id: str, action_id: str) -> None:
+		self._context_menu.choose(menu_id, action_id)
 
 	@run_in_main_thread
 	def send_keys(self, chords):
@@ -273,39 +269,7 @@ class AutomationActions:
 	@run_in_main_thread
 	def resize_window(self, width: int, height: int, x: int | None = None,
 			y: int | None = None, screen: int | None = None) -> WindowSize:
-		screens = QApplication.screens()
-		if screen is not None:
-			if screen < 0 or screen >= len(screens):
-				raise UnknownScreen(len(screens))
-			target_screen = screens[screen]
-			available = target_screen.availableGeometry()
-		self._main_window.showNormal()
-		self._main_window.resize(width, height)
-		if screen is not None:
-			self._main_window.move(
-				available.x() + (available.width() - width) // 2,
-				available.y() + (available.height() - height) // 2,
-			)
-		elif x is not None or y is not None:
-			current = self._main_window.frameGeometry().topLeft()
-			self._main_window.move(current.x() if x is None else x,
-				current.y() if y is None else y)
-			target_screen = self._main_window.screen() or QApplication.primaryScreen()
-			available = target_screen.availableGeometry()
-		else:
-			self._main_window.center_on_screen()
-			target_screen = self._main_window.screen() or QApplication.primaryScreen()
-			available = target_screen.availableGeometry()
-		size = self._main_window.size()
-		hwnd = None
-		if QApplication.platformName().lower() == 'windows':
-			hwnd = int(self._main_window.winId())
-		return WindowSize(
-			size.width(), size.height(),
-			available.width(), available.height(),
-			screens.index(target_screen) if target_screen in screens else None,
-			hwnd,
-		)
+		return resize_window(self._main_window, width, height, x, y, screen)
 
 	@run_in_main_thread
 	def get_dialog(self):

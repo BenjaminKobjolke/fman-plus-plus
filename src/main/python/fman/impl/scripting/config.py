@@ -1,7 +1,7 @@
 """Validated settings and shared constants for the scripting API."""
 
 from dataclasses import dataclass
-from ipaddress import ip_address, ip_network
+from ipaddress import IPv4Network, IPv6Network, ip_address, ip_network
 import logging
 from pathlib import Path
 import secrets
@@ -31,6 +31,8 @@ DRAG_FILES_PATH = '/v1/drag-files'
 HOVER_PATH = '/v1/hover'
 SCREENSHOT_PATH = '/v1/screenshot'
 DIALOG_PATH = '/v1/dialog'
+CONTEXT_MENU_PATH = '/v1/context-menu'
+CONTEXT_MENU_CHOOSE_PATH = CONTEXT_MENU_PATH + '/choose'
 LINKS_PATH = '/v1/links'
 STATUS_PATH = '/v1/status'
 FILES_PATH = '/v1/files'
@@ -108,21 +110,7 @@ class ScriptingApiConfig:
 				'Ignoring invalid scripting API port; using %s.', DEFAULT_PORT)
 			port = DEFAULT_PORT
 
-		allowed_networks = []
-		allowed_hosts = settings.get(ALLOWED_HOSTS_KEY, [])
-		if not isinstance(allowed_hosts, list):
-			_LOG.warning(
-				'Ignoring invalid scripting API allowed_hosts; expected a list.')
-			allowed_hosts = []
-		for host in allowed_hosts:
-			if not isinstance(host, str):
-				_LOG.warning('Ignoring invalid scripting API host %r.', host)
-				continue
-			try:
-				allowed_networks.append(ip_network(host, strict=False))
-			except ValueError:
-				_LOG.warning('Ignoring invalid scripting API host %r.', host)
-
+		allowed_networks = _parse_networks(settings.get(ALLOWED_HOSTS_KEY, []))
 		command_access = settings.get(COMMAND_ACCESS_KEY, 'allowlist')
 		if command_access not in ('allowlist', 'all'):
 			_LOG.warning(
@@ -142,7 +130,7 @@ class ScriptingApiConfig:
 			enabled,
 			automation,
 			port,
-			tuple(allowed_networks),
+			allowed_networks,
 			command_access == 'all',
 			frozenset(allowed_commands),
 		)
@@ -163,6 +151,23 @@ class ScriptingApiConfig:
 			client.version == network.version and client in network
 			for network in self.allowed_networks
 		)
+
+
+def _parse_networks(allowed_hosts: object) -> tuple[IPv4Network | IPv6Network, ...]:
+	if not isinstance(allowed_hosts, list):
+		_LOG.warning(
+			'Ignoring invalid scripting API allowed_hosts; expected a list.')
+		return ()
+	networks = []
+	for host in allowed_hosts:
+		if not isinstance(host, str):
+			_LOG.warning('Ignoring invalid scripting API host %r.', host)
+			continue
+		try:
+			networks.append(ip_network(host, strict=False))
+		except ValueError:
+			_LOG.warning('Ignoring invalid scripting API host %r.', host)
+	return tuple(networks)
 
 
 def load_or_create_token(path):

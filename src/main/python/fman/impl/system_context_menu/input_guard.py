@@ -14,13 +14,23 @@ _INPUT = frozenset((
 class InputGuard(QObject):
 	"""Drops the user's input. Disabling fman's window would also do that, but
 	a click on a disabled window does not close the menu."""
+	_active_count = 0
+
+	@classmethod
+	def is_active(cls) -> bool:
+		return cls._active_count > 0
+
 	def __enter__(self) -> 'InputGuard':
 		QCoreApplication.instance().installEventFilter(self)
+		InputGuard._active_count += 1
 		return self
 	def __exit__(
 		self, exc_type: Optional[Type[BaseException]],
 		exc: Optional[BaseException], traceback: Optional[TracebackType]
 	) -> None:
-		QCoreApplication.instance().removeEventFilter(self)
+		try:
+			QCoreApplication.instance().removeEventFilter(self)
+		finally:
+			InputGuard._active_count -= 1
 	def eventFilter(self, watched: QObject, event: QEvent) -> bool:
 		return event.type() in _INPUT

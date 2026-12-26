@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Optional
 
 from fbs_runtime.platform import is_mac
@@ -7,6 +8,7 @@ from fman.impl.model.shading import ShadeRole, SHADE_BOLD
 from fman.impl.util.qt import WA_MacShowFocusRect, Key_Home, Key_End, \
 	ShiftModifier, Key_Return, Key_Enter, ToolTipRole, connect_once
 from fman.impl.view.pane_surface import PaneSurface
+from fman.impl.view.context_menu_actions import FileMenuSource
 from fman.impl.view.context_menu_builder import populate_context_menu
 from fman.impl.view.drag_and_drop import DragAndDrop
 from fman.impl.view.move_without_updating_selection import \
@@ -24,9 +26,9 @@ from PyQt5.QtCore import QEvent, QItemSelection, QItemSelectionModel as QISM, \
 	QRect, Qt, pyqtSignal, QRectF
 from PyQt5.QtGui import QPen, QContextMenuEvent, QPainter, \
 	QPainterPath, QRegion
-from PyQt5.QtWidgets import QTableView, QLineEdit, QVBoxLayout, QStyle, \
-	QStyledItemDelegate, QProxyStyle, QHeaderView, QToolTip, QMenu, \
-	QStyleOption, QStyleOptionHeader, QWidget
+from PyQt5.QtWidgets import QAbstractItemView, QTableView, QLineEdit, \
+	QVBoxLayout, QStyle, QStyledItemDelegate, QProxyStyle, QHeaderView, \
+	QToolTip, QMenu, QStyleOption, QStyleOptionHeader, QWidget
 
 class FileListView(
 	PaneSurface, SingleRowMode, MoveWithoutUpdatingSelection,
@@ -35,9 +37,11 @@ class FileListView(
 ):
 	activated = pyqtSignal()
 
-	def __init__(self, parent, get_context_menu):
+	def __init__(self, parent, get_context_menu, *,
+			get_command_view: Callable[[], QAbstractItemView] | None = None):
 		super().__init__(parent)
 		self._get_context_menu = get_context_menu
+		self.get_command_view = get_command_view or (lambda: self)
 		self.key_press_event_filter = lambda event: False
 		self.wheel_event_filter = lambda event: False
 		self.setShowGrid(False)
@@ -111,6 +115,7 @@ class FileListView(
 			file_under_mouse = None
 		try:
 			menu = Menu(self)
+			source = FileMenuSource.capture(self)
 			entries = self._get_context_menu(
 				event, file_under_mouse, self, y_offset
 			)
@@ -122,7 +127,11 @@ class FileListView(
 			populate_context_menu(menu, entries)
 			pos = event.globalPos()
 			pos.setY(pos.y() + y_offset)
-			menu.exec(pos)
+			menu.file_source = source
+			try:
+				menu.exec(pos)
+			finally:
+				menu.file_source = None
 		finally:
 			if updated_selection and not sip.isdeleted(self):
 				self.clearSelection()
@@ -308,6 +317,8 @@ class FileListView(
 		vertical_header.setSectionResizeMode(QHeaderView.Fixed)
 
 class Menu(QMenu):
+	file_source: FileMenuSource | None = None
+
 	def resizeEvent(self, e):
 		if is_mac():
 			"""
