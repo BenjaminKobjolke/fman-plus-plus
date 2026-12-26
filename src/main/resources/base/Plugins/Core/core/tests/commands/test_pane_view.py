@@ -7,7 +7,7 @@ from PyQt5.QtCore import QObject, QTimer
 from PyQt5.QtGui import QFont
 from core.tests.commands import FakeWindow
 from PyQt5.QtWidgets import QApplication
-from unittest.mock import patch, Mock
+from unittest.mock import call, patch, Mock
 from unittest import TestCase
 
 # ShowOnlyActivePane is decorated with @run_in_main_thread, which needs a
@@ -329,6 +329,26 @@ class ZoomDebounceTest(TestCase):
 		patcher = patch.object(pane_view, '_apply_to_all_panes')
 		self.apply = patcher.start()
 		self.addCleanup(patcher.stop)
+		patcher = patch.object(pane_view, 'show_status_message', autospec=True)
+		self.show_status = patcher.start()
+		self.addCleanup(patcher.stop)
+	def test_quick_steps_show_each_target_before_applying(self) -> None:
+		for _ in range(3):
+			pane_view._change_pane_font_size(self.window, +1)
+		self.assertEqual([
+			call('Font size 11', timeout_secs=3),
+			call('Font size 12', timeout_secs=3),
+			call('Font size 13', timeout_secs=3),
+		], self.show_status.call_args_list)
+		self.apply.assert_not_called()
+	def test_step_at_maximum_shows_clamped_target(self) -> None:
+		self.saved['pane_font_size'] = 40
+		pane_view._change_pane_font_size(self.window, +1)
+		self.show_status.assert_called_once_with('Font size 40', timeout_secs=3)
+	def test_reset_shows_confirmation_before_applying(self) -> None:
+		pane_view._reset_pane_font_size(self.window)
+		self.show_status.assert_called_once_with('Font size reset', timeout_secs=3)
+		self.apply.assert_not_called()
 	def test_quick_steps_are_saved_at_once_but_applied_together(self):
 		for _ in range(5):
 			pane_view._change_pane_font_size(self.window, +1)

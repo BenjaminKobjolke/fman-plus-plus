@@ -68,9 +68,9 @@ These can be rebound in `Key Bindings.json` like any other command, e.g.:
   from *that* size, not from fman's built-in default. Resetting removes the
   override completely, so the pane goes back to rendering your theme exactly
   as authored.
-- Quick steps are collected: the new size shows about 0.3 seconds after the
-  last key press or wheel notch, so five presses redraw fman once, not five
-  times.
+- Quick steps are collected. The status bar shows the target font size
+  immediately on every step and confirms a reset. The panes redraw once,
+  about 0.3 seconds after the last key press or wheel notch.
 - Font size is clamped between 6pt and 40pt; repeatedly zooming past either
   end has no further effect.
 - **The icons zoom too.** Both panes' icons scale by the same proportion as
@@ -118,10 +118,12 @@ These can be rebound in `Key Bindings.json` like any other command, e.g.:
   and their buttons follow the pane zoom. Neither zoom is saved here, because
   `pane_font_size` already persists and is re-applied on startup; saving it
   twice would give one zoom two homes that could disagree.
-- **Delayed apply:** every step saves `pane_font_size` right away, but
-  `_apply_when_zoom_settles` restarts a single-shot timer (`_ZOOM_SETTLE_MS`)
-  that applies the saved size once. Reset uses the same timer. Applying the
-  saved size on startup is not delayed.
+- **Delayed apply.** Every step saves `pane_font_size` right away.
+  `_change_pane_font_size` reports the target size in the status bar and
+  `_reset_pane_font_size` reports the reset before the timer fires.
+  `_apply_when_zoom_settles` restarts the single-shot timer (`_ZOOM_SETTLE_MS`)
+  on each step or reset. The timer applies the saved size once. Startup
+  applies the saved size immediately.
 - The zoom baseline is captured by `_remember_base_pane_font_size`, once
   per session, **before** any override stylesheet is set. After that the view
   reports the override, so the theme's own size is no longer readable — which

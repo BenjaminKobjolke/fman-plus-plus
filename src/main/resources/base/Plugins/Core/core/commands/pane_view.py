@@ -14,7 +14,7 @@ from core.font_size import PANE_FONT_SIZE_KEY, change_font_size, \
 from core.folder_tree_view import FolderTreeView
 from core.pane_terminal.view import PaneTerminalView
 from core.thumbnails import change_thumbnail_size
-from fman import DirectoryPaneCommand, DirectoryPaneListener
+from fman import DirectoryPaneCommand, DirectoryPaneListener, show_status_message
 # Not in fman's __all__, so a star import would not bring these in - the same
 # reason commands/theme.py names the icon functions explicitly.
 from fman import set_icon_scale, set_palette_font_offset
@@ -193,16 +193,18 @@ def _change_pane_font_size(window, delta):
 	# Before the step, not after: once an override is applied the view reports
 	# it, and the theme's own size - the icon scale's baseline - is gone.
 	_remember_base_pane_font_size(first_pane)
-	change_font_size(
+	size = change_font_size(
 		PANE_FONT_SIZE_KEY, lambda: pane_font(first_pane),
 		lambda _size: _apply_when_zoom_settles(window), delta
 	)
+	show_status_message('Font size %d' % size, timeout_secs=3)
 
 @run_in_main_thread
 def _reset_pane_font_size(window):
 	reset_font_size(
 		PANE_FONT_SIZE_KEY, lambda _size: _apply_when_zoom_settles(window)
 	)
+	show_status_message('Font size reset', timeout_secs=3)
 
 class IncreasePaneFontSize(DirectoryPaneCommand):
 
