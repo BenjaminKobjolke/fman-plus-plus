@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src' / 'main' / 'p
 import test_fman_ui_session_reaper
 import test_fman_ui_session_staleness
 import test_fman_ui_fixtures
+import test_fman_ui_deep_files
 import test_fman_ui_generated_fixtures
 import test_fman_ui_document_fixtures
 import test_fman_ui_document_integration
@@ -232,6 +233,8 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_session_staleness.SessionStalenessTest,
 			test_fman_ui_fixtures.FixturesTest,
 			test_fman_ui_generated_fixtures.GeneratedFixturesTest,
+			test_fman_ui_deep_files.DeepFixtureFilesTest,
+			test_fman_ui_deep_files.DeepFixtureLaunchTest,
 			test_fman_ui_document_fixtures.DocumentFixturesTest,
 			test_fman_ui_document_fixtures.DocumentFixtureLaunchTest,
 			test_fman_ui_document_opening.DocumentOpeningTest,

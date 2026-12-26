@@ -9,6 +9,8 @@ import struct
 import subprocess
 import zipfile
 
+from deep_fixture_files import populate_deep_parent, validate_deep_file_count
+
 
 FIXTURE_FOLDER = 'folder'
 AGE_FOLDER = 'ages'
@@ -189,13 +191,17 @@ def validate_deep_count(count: int) -> None:
 		raise ValueError('--deep must be between 0 and 5000.')
 
 
-def make_deep_folder(path: Path, count: int) -> Path | None:
+def make_deep_folder(
+	path: Path, count: int, files_per_parent: int = 0,
+) -> Path | None:
 	validate_deep_count(count)
+	validate_deep_file_count(files_per_parent, count)
 	if count == 0:
 		return None
 	current = Path(path) / DEEP_FOLDER
 	current.mkdir(parents=True, exist_ok=True)
 	for level in range(1, DEEP_LEVELS + 1):
+		populate_deep_parent(current, files_per_parent)
 		for index in range(count):
 			(current / ('sibling_%04d' % index)).mkdir(exist_ok=True)
 		current = current / ('level_%d' % level)

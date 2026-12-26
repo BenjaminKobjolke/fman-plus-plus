@@ -1,8 +1,8 @@
 """Command line parser for the fman UI automation driver."""
-
 import argparse
 from pathlib import Path
 
+from deep_fixture_files import add_deep_fixture_args
 from document_fixture_args import add_document_fixture_args
 from file_contents import DEFAULT_PREVIEW_BYTES
 from paced_typing_args import ACTION as PACED_TYPING, add_paced_typing_parser
@@ -64,9 +64,7 @@ def parser():
 		help="number of files in the left fixture's large folder (max 250000)")
 	launch.add_argument('--large-text', action='store_true',
 		help="write searchable text in --large files, with sparse needle matches")
-	launch.add_argument('--deep', type=int, default=0,
-		help=("number of sibling folders per level in the left fixture's "
-			"deep folder tree"))
+	add_deep_fixture_args(launch)
 	launch.add_argument('--archive', type=int, default=0,
 		help=("number of small files in the left fixture's archive.zip, "
 			"which may include a large file with --archive-large-file"))

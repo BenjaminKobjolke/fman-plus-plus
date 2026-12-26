@@ -9,6 +9,7 @@ import subprocess
 import sys
 import uuid
 
+from deep_fixture_files import validate_deep_file_count
 from document_fixture_args import validate_document_fixture_args
 from fixtures import (
 	MAPPED_DRIVE_APP_NAME, MAPPED_DRIVE_FILE, VIRTUAL_PHONE_DEVICE_NAME,
@@ -99,6 +100,12 @@ def validate_launch_args(args):
 	validate_document_fixture_args(args)
 	_validate_large_args(args)
 	validate_deep_count(args.deep)
+	deep_files = getattr(args, 'deep_files', 0)
+	validate_deep_file_count(deep_files, args.deep)
+	mapped_drive = getattr(args, 'mapped_drive', False)
+	if deep_files and (args.left or mapped_drive):
+		raise ValueError(
+			'--deep-files cannot be combined with --left or --mapped-drive.')
 	validate_archive_count(args.archive)
 	archive_large_file = getattr(args, 'archive_large_file', False)
 	core_settings = parse_core_settings(args.core_settings)
@@ -109,7 +116,6 @@ def validate_launch_args(args):
 	plugin_info_fixtures = getattr(args, 'plugin_info_fixtures', False)
 	plugin_update_fixtures = getattr(args, 'plugin_update_fixtures', False)
 	command_error_fixture = getattr(args, 'command_error_fixture', False)
-	mapped_drive = getattr(args, 'mapped_drive', False)
 	virtual_phone = getattr(args, 'virtual_phone', False)
 	if virtual_phone and os.name != 'nt':
 		raise ValueError('--virtual-phone is supported on Windows only.')

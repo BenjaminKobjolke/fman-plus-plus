@@ -1326,6 +1326,20 @@ left fixture, with `N` empty `sibling_0000`-style folders at each level above
 the absolute `level_6` path as `deep` in its JSON result and saved session when
 `N` is greater than zero. Caller-provided `--left` folders are not changed.
 
+Add `--deep-files N` to put `N` empty `file_00000.txt`-style files directly
+in each of the six parents, `deep` and `level_1` through `level_5`. Each
+parent also contains the requested sibling folders and its next level folder.
+`level_6` stays empty. The file count defaults to zero and accepts up to
+40,000 per parent (240,000 files total). A positive count requires a positive
+`--deep` count and is refused with `--left` or `--mapped-drive`.
+
+For example, `launch --deep 2 --deep-files 5000` creates 5,000 files and three
+folders in each parent. Add `--frozen-exe <unpacked-build>\fman.exe` to check
+an unpacked Windows build. The driver creates all files synchronously before
+starting fman. Close the session to remove the generated tree and profile.
+The fixture gives fman thousands of entries to load, and the time it takes
+depends on the machine.
+
 `--archive N` creates `archive.zip` in the left fixture with `N` small text
 files spread across the root and a four-level folder chain. This fast default
 does not include the large member. Add `--archive-large-file` when a
@@ -1388,6 +1402,78 @@ tools\fman_ui.bat keys Escape
 tools\fman_ui.bat state
 tools\fman_ui.bat close
 ```
+
+## Check rapid Go Up in a file-heavy tree
+
+Run this from the checkout root in PowerShell. It repeats the same checks in
+three fresh sessions, first with default Core settings, then with
+`go_up_first_press_waits=true`, and finally with `typing_delay_ms=0`. Keep the
+launch result for each session. On Windows, convert the returned `deep` path
+from `D:\...\level_6` to fman's `file://D:/.../level_6` form before passing
+it to `open_directory`.
+
+```powershell
+function Invoke-GoUpDriver {
+  $json = & .\tools\fman_ui.bat @args
+  if ($LASTEXITCODE -ne 0) { throw "Driver $($args[0]) failed. $json" }
+  $json | ConvertFrom-Json -ErrorAction Stop
+}
+
+function Confirm-GoUpListing($session, $path, $count) {
+  $listing = Invoke-GoUpDriver listing-check --pane 0 --path $path `
+    --count $count --wait 30000 --session $session
+  if (-not $listing.ready) {
+    throw "Expected $count entries at $path. Observed $($listing.row_count) at $($listing.path)."
+  }
+  $listing
+}
+
+function Confirm-GoUpCursor($session, $parent, $child) {
+  $listing = Confirm-GoUpListing $session $parent 5003
+  $pane = (Invoke-GoUpDriver state --session $session).panes[0]
+  if ($pane.path -ne $parent -or $pane.cursor -ne $child) {
+    throw "Expected $parent with cursor on $child. Observed $($pane.path) and $($pane.cursor)."
+  }
+  [pscustomobject]@{ path = $pane.path; cursor = $pane.cursor; entries = $listing.row_count }
+}
+
+foreach ($settings in @('', '{"go_up_first_press_waits":true}', '{"typing_delay_ms":0}')) {
+  $launchArgs = @('launch', '--deep', '2', '--deep-files', '5000')
+  # For an unpacked build, append @('--frozen-exe', 'D:\path\to\fman.exe').
+  if ($settings) { $launchArgs += @('--core-settings', $settings.Replace('"', '\"')) }
+  $launch = Invoke-GoUpDriver @launchArgs
+  $session = $launch.session_id
+  try {
+    $level6 = 'file://' + $launch.deep.Replace('\', '/')
+    $level5 = $level6 -replace '/level_6$', ''
+    $level4 = $level5 -replace '/level_5$', ''
+    $level3 = $level4 -replace '/level_4$', ''
+    $openArgs = @{ url = $level6 } | ConvertTo-Json -Compress
+    $openArgs = $openArgs.Replace('"', '\"')
+
+    Invoke-GoUpDriver command open_directory $openArgs --pane 0 --session $session | Out-Null
+    Confirm-GoUpListing $session $level6 0 | Out-Null
+    Invoke-GoUpDriver keys Ctrl+Up --session $session | Out-Null
+    Confirm-GoUpCursor $session $level5 $level6
+
+    Invoke-GoUpDriver command open_directory $openArgs --pane 0 --session $session | Out-Null
+    Confirm-GoUpListing $session $level6 0 | Out-Null
+    Invoke-GoUpDriver keys Ctrl+Up Ctrl+Up Ctrl+Up --session $session | Out-Null
+    Confirm-GoUpCursor $session $level3 $level4
+  }
+  finally {
+    Invoke-GoUpDriver close --session $session | Out-Null
+  }
+}
+```
+
+Sending the three chords in one `keys` call keeps the driver's settle delay
+after the burst. For one press, `listing-check` should settle at `level_5`
+with 5,003 entries, and `state` should show the cursor on `level_6`. For
+three presses, expect 5,003 entries at `level_3` and the cursor on `level_4`.
+When running validation task #3288, record the intermediate load timing and
+path transitions separately. These settled reads show the final path, row
+count and cursor.
 
 ## Plugin update fixtures
 
@@ -1869,8 +1955,9 @@ The tickets watcher's validation agent finds this driver through the
 `tools/fman_ui.bat` on Windows; `tools/fman_ui.sh` is the macOS command. Both
 paths must stay real files inside
 the checkout or the watcher ignores the key. Agents may use `--large`, `--deep`,
-`--archive`, `--network-share`, `--shortcuts`, `--mapped-drive`, `read-check`,
-`--core-settings`, `--test-editor`, `editor-file`, `file-contents`, `--drop-plugin`, `drop`,
+`--deep-files`, `--archive`, `--network-share`, `--shortcuts`, `--mapped-drive`,
+`read-check`, `--core-settings`, `--test-editor`, `editor-file`, `file-contents`,
+`--drop-plugin`, `drop`,
 `drag-file` and `restart` to
 check settings across a restart; these options stay inside the temporary fixture
 and profile. Agents may use the `installer` actions for the Windows installer

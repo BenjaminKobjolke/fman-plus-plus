@@ -161,7 +161,8 @@ def _launch(args, recording_options=None):
 	if not args.left:
 		make_large_folder(left, args.large, now,
 			text=getattr(args, 'large_text', False))
-		deep = make_deep_folder(left, args.deep)
+		deep = make_deep_folder(
+			left, args.deep, files_per_parent=getattr(args, 'deep_files', 0))
 		archive = make_archive_fixture(
 			left, args.archive, include_large_file=archive_large_file)
 	port = _reserve_port()
