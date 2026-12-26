@@ -56,7 +56,7 @@ def elide_title(
 			shown = shortened.shown_index(index)
 			if shown is not None:
 				shortened_highlight.append(shown)
-		return shortened.text, shortened_highlight
+		title, highlight = shortened.text, shortened_highlight
 
 	shown_title, removed_chars = elide_title_left(title, font, available_width)
 	return shown_title, shift_highlight(highlight, removed_chars)
