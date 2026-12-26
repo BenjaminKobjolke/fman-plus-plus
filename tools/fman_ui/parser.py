@@ -2,8 +2,10 @@
 import argparse
 from pathlib import Path
 
+from context_menu_args import DriverArgumentParser, add_context_menu_parsers
 from deep_fixture_files import add_deep_fixture_args
 from document_fixture_args import add_document_fixture_args
+from drag_args import add_drag_parsers
 from file_contents import DEFAULT_PREVIEW_BYTES
 from paced_typing_args import ACTION as PACED_TYPING, add_paced_typing_parser
 from wheel_args import ACTION as WHEEL, add_wheel_parser
@@ -52,7 +54,7 @@ class _IncreasingInts(argparse.Action):
 
 
 def parser():
-	parser = argparse.ArgumentParser(prog='fman_ui')
+	parser = DriverArgumentParser(prog='fman_ui')
 	commands = parser.add_subparsers(dest='action', required=True)
 	launch = commands.add_parser('launch')
 	launch.add_argument('--left')
@@ -132,6 +134,7 @@ def parser():
 			'command-error-reports',
 			'native-windows', 'close-native-windows'):
 		commands.add_parser(name)
+	add_context_menu_parsers(commands.add_parser, _nonempty_text)
 	status_check = commands.add_parser(
 		'status-check', help='observe one status message at timed checkpoints')
 	status_check.add_argument('--contains', required=True, type=_nonempty_text)
@@ -235,33 +238,7 @@ def parser():
 	click.add_argument('--double', action='store_true')
 	click.add_argument('--settle', type=int, default=500)
 	add_wheel_parser(commands.add_parser, _bounded_int_range)
-	drag = commands.add_parser('drag')
-	drag.add_argument('--x', type=int, required=True)
-	drag.add_argument('--y', type=int, required=True)
-	drag.add_argument('--to-x', type=int, required=True)
-	drag.add_argument('--to-y', type=int, required=True)
-	drag.add_argument('--settle', type=int, default=500)
-	drop = commands.add_parser('drop')
-	drop.add_argument('--file', action='append', required=True,
-		help="session-owned file to drop; may be repeated")
-	drop.add_argument('--pane', type=int, default=0)
-	drop.add_argument('--onto')
-	action = drop.add_mutually_exclusive_group()
-	action.add_argument('--copy', action='store_true')
-	action.add_argument('--move', action='store_true')
-	drop.add_argument('--settle', type=int, default=500)
-	drag_file = commands.add_parser('drag-file')
-	drag_file.add_argument('--file', action='append', required=True,
-		help="file-list row to drag; may be repeated")
-	drag_file.add_argument('--pane', type=int, default=0,
-		help='source pane')
-	drag_file.add_argument('--to-pane', type=int, default=1,
-		help='target pane')
-	drag_file.add_argument('--onto')
-	action = drag_file.add_mutually_exclusive_group()
-	action.add_argument('--copy', action='store_true')
-	action.add_argument('--move', action='store_true')
-	drag_file.add_argument('--settle', type=int, default=500)
+	add_drag_parsers(commands.add_parser)
 	hover = commands.add_parser('hover')
 	hover.add_argument('--x', type=int, required=True)
 	hover.add_argument('--y', type=int, required=True)

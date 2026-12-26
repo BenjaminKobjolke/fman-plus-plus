@@ -51,6 +51,8 @@ import test_fman_ui_close_missing
 import test_fman_ui_close_ownership
 import test_fman_ui_driver_devices
 import test_fman_ui_readouts
+import test_fman_ui_context_menu
+import test_fman_ui_rename_quit_integration
 import test_fman_ui_status_check
 import test_fman_ui_paced_typing
 import test_fman_ui_paced_typing_integration
@@ -206,6 +208,8 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_close_ownership.CloseOwnershipTest,
 			test_fman_ui_driver_devices.FmanUiDeviceTest,
 			test_fman_ui_readouts.FmanUiReadoutTest,
+			test_fman_ui_context_menu.ContextMenuDriverTest,
+			test_fman_ui_rename_quit_integration.RenameQuitIntegrationTest,
 			test_fman_ui_status_check.StatusCheckTest,
 			test_fman_ui_paced_typing.PacedTypingTest,
 			test_fman_ui_paced_typing_integration.PacedTypingIntegrationTest,

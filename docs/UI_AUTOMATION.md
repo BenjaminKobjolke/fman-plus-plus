@@ -2430,6 +2430,8 @@ tools\fman_ui.bat key-up Shift
 tools\fman_ui.bat type hidden
 tools\fman_ui.bat click --file visible.txt --pane 0 --double
 tools\fman_ui.bat click --x 250 --y 140 --right
+tools\fman_ui.bat context-menu --session <session_id>
+tools\fman_ui.bat choose-context-menu --menu-id <menu_id> --action-id <action_id> --session <session_id>
 tools\fman_ui.bat click --x 50 --y 7 --middle
 tools\fman_ui.bat drag --x 300 --y 60 --to-x 240 --to-y 60
 tools\fman_ui.bat drop --file <drop_source path from launch> --copy
@@ -2931,6 +2933,100 @@ tools\fman_ui.bat close
 
 Compare each prompt's destination line with the right pane's folder in the
 `state` result.
+
+## Choose from a file context menu
+
+Right-click a fixture with `click --file <name> --right`, then run
+`context-menu --session <session_id>`. It reads fman's active Qt file-view menu
+and returns a `menu_id` and an `actions` list. Each leaf has an `action_id`, a
+`caption` without accelerator markup, a `path` of captions from the top level
+through any submenus, and `enabled` and `visible` flags. Find the intended action
+by its full path, check that it is enabled and visible, then pass both IDs from
+that read to `choose-context-menu --menu-id <menu_id> --action-id <action_id>`
+with the same session ID. The driver checks the fixture boundary and runs the
+action on the source view with the right-clicked target selected.
+
+IDs are opaque and apply only to the latest read of that open menu in that
+session. A successful choice consumes the IDs. The driver checks that the
+popup, menu contents, source view, location and selection still match the
+readout. It refuses ambiguous action paths and unavailable actions. Both
+commands support fman's Qt menu, including its Qt submenus, and refuse the
+optional native Windows menu when it is open. Coordinate clicks use the active
+popup or modal widget's origin while one is open, and the main window's origin
+otherwise. Use the returned IDs to choose a context-menu action.
+
+### Windows example: Rename from the Qt menu, then Quit from the palette
+
+Use a fresh private launch with generated fixtures. You can point `TEMP` and
+`TMP` to the same fresh directory before launch to isolate the session index as
+well. Keep that environment for every command in the example. Fresh profiles
+start with the optional native Windows menu off. From Windows Command Prompt,
+enable folder sizes in the new profile with this command.
+
+```bat
+tools\fman_ui.bat launch --core-settings "{\"selection_summary_folder_sizes\":true,\"selection_summary_location\":\"window\"}"
+```
+
+Use the returned `session_id` in place of `ID` throughout. Put a small file such
+as `payload.txt` in the generated `folder` under the returned `left` directory.
+Choose an unused name such as `renamed-fixture`. If scripting the recipe, put
+the final `close --session ID` in `finally` so a returned ID is cleaned up even
+when a check fails.
+
+```bat
+tools\fman_ui.bat click --file folder --session ID
+tools\fman_ui.bat keys Space --session ID
+tools\fman_ui.bat state --session ID
+tools\fman_ui.bat status --session ID
+tools\fman_ui.bat keys Ctrl+D --session ID
+tools\fman_ui.bat click --file visible.txt --session ID
+tools\fman_ui.bat state --session ID
+tools\fman_ui.bat click --file folder --right --session ID
+tools\fman_ui.bat context-menu --session ID
+```
+
+Check that the first `state` lists the folder as the only selection and `status`
+shows one folder selected with the payload size. In the second `state`, the
+selection should be empty and the cursor should be on `visible.txt`. In the
+menu readout, locate the unique enabled, visible `Rename` leaf. Replace
+`MENU_ID` and `RENAME_ID` with the returned IDs before proceeding.
+
+```bat
+tools\fman_ui.bat choose-context-menu --menu-id MENU_ID --action-id RENAME_ID --session ID
+tools\fman_ui.bat dialog --session ID
+tools\fman_ui.bat keys Ctrl+A --session ID
+tools\fman_ui.bat type renamed-fixture --session ID
+tools\fman_ui.bat dialog --session ID
+tools\fman_ui.bat keys Return --session ID
+tools\fman_ui.bat files --session ID
+tools\fman_ui.bat dialog --session ID
+```
+
+The first `dialog` should be `RenameEditor` with `value` set to `folder`. Check
+the new value before pressing Return. Afterwards `files` should show the new
+name in place of `folder`, the payload should be inside the renamed folder, and
+`dialog` should be empty.
+
+```bat
+tools\fman_ui.bat keys Ctrl+Shift+P --session ID
+tools\fman_ui.bat dialog --session ID
+tools\fman_ui.bat type Quit --session ID
+tools\fman_ui.bat dialog --session ID
+```
+
+Check for `Quicksearch` titled `Command Palette`, then check that the query is
+`>Quit` and `items[current_index]` is titled `Quit`. Press Return and wait for
+the owned fman process from `launch` (`fman_pid`, or `pid` if absent) to exit
+before running close by ID.
+
+```bat
+tools\fman_ui.bat keys Return --session ID
+tools\fman_ui.bat close --session ID
+```
+
+Check that `close` returns `ok: true`, removes the session directory, and clears
+its matching `current.json` entry. If cleanup reports a failed stage, keep the
+session ID and temp environment for a retry.
 
 ## Example: palette text sizes across themes and zoom (validation task #2273)
 

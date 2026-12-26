@@ -7,13 +7,14 @@ import re
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from context_menu_args import CHOOSE_MENU
 from fixtures import VIRTUAL_PHONE_DEVICE_NAME, VIRTUAL_PHONE_MTP_ROOT
 from paced_typing_args import ACTION as PACED_TYPING
 from wheel_args import ACTION as WHEEL
 
 FENCED_ACTIONS = frozenset((
 	'keys', 'key-down', 'key-up', 'type', 'click', WHEEL, 'drag', 'drop',
-	'drag-file', 'command', PACED_TYPING,
+	'drag-file', 'command', PACED_TYPING, CHOOSE_MENU,
 	'read-check', 'clipboard-check', 'terminal-window-check',
 ))
 PROGRESS_DIALOG_TYPE = 'QProgressDialog'
@@ -108,6 +109,18 @@ def _is_inside_url_root(url, root):
 		return False
 
 
+def _is_inside_path_root(path: str, windows_path: bool, root: str) -> bool:
+	normalized_root, windows_root = _normalized_path(root)
+	if windows_path != windows_root:
+		return False
+	try:
+		common = (ntpath.commonpath((normalized_root, path))
+			if windows_path else posixpath.commonpath((normalized_root, path)))
+	except ValueError:
+		return False
+	return common == normalized_root
+
+
 def is_inside(url, roots):
 	if not isinstance(url, str) or '://' not in url:
 		return False
@@ -125,15 +138,7 @@ def is_inside(url, roots):
 			if _is_inside_url_root(url, root):
 				return True
 			continue
-		normalized_root, windows_root = _normalized_path(root)
-		if windows_path != windows_root:
-			continue
-		try:
-			common = (ntpath.commonpath((normalized_root, path))
-				if windows_path else posixpath.commonpath((normalized_root, path)))
-		except ValueError:
-			continue
-		if common == normalized_root:
+		if _is_inside_path_root(path, windows_path, root):
 			return True
 	return False
 

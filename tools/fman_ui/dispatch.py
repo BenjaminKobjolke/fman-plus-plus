@@ -8,6 +8,9 @@ from urllib.error import URLError
 
 from editor_file import run_editor_file
 from atomic_files import write_json_atomic
+from context_menu_args import (
+	CHOOSE_MENU, CONTEXT_MENU_CHOOSE_PATH, CONTEXT_MENU_PATH, INSPECT_MENU,
+)
 from document_fixture_models import DocumentOpenReceiptsJson
 from document_open_receipts import read_document_open_receipts
 from file_contents import pane_path, resolve_file_url, run_file_contents
@@ -246,6 +249,10 @@ _HANDLERS = {
 		expected_count=call.args.count, wait_ms=call.args.wait,
 		api=call.api, session=call.session).to_dict(),
 	'dialog': lambda call: call.get('/v1/dialog'),
+	INSPECT_MENU: lambda call: call.get(CONTEXT_MENU_PATH),
+	CHOOSE_MENU: lambda call: call.api(
+		call.session, 'POST', CONTEXT_MENU_CHOOSE_PATH,
+		{'menu_id': call.args.menu_id, 'action_id': call.args.action_id}),
 	'links': lambda call: call.get('/v1/links'),
 	'status': lambda call: call.get('/v1/status'),
 	'status-check': lambda call: run_status_check(
