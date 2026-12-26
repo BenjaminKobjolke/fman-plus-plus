@@ -167,6 +167,8 @@
     {"id": 70, "name": "visual-windows-context-menu", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 71, "name": "visual-typing-delay", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 72, "name": "visual-item-colors", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

@@ -11,6 +11,7 @@ REM Args from the tool: %1=demo id  %2=port  %3=width  %4=height
 setlocal enabledelayedexpansion
 set "FMAN_UI_PLUGIN_UPDATE_FIXTURES="
 set "FMAN_UI_PLUGIN_UPDATE_MANIFEST="
+set "ISOLATED_PROFILE="
 if defined VIRTUAL_ENV call set "PATH=%%PATH:%VIRTUAL_ENV%\Scripts;=%%"
 set "VIRTUAL_ENV="
 call "%~dp0..\find_build_python.bat"
@@ -24,7 +25,11 @@ REM Not %TEMP%: its path holds the Windows user name, and the Move, Copy and
 REM Pack prompts show the scratch path on camera. Override with FMAN_DEMO_SCRATCH.
 if not defined FMAN_DEMO_SCRATCH set "FMAN_DEMO_SCRATCH=D:\fman-demo"
 if "%1"=="70" (
-	call :DEMO70 %1 %2 %3 %4
+	call :ISOLATED_RECORDING fman-windows-menu menu %1 %2 %3 %4
+	exit /b !ERRORLEVEL!
+)
+if "%1"=="72" (
+	call :ISOLATED_RECORDING fman-item-colors item-colors %1 %2 %3 %4
 	exit /b !ERRORLEVEL!
 )
 :RECORD
@@ -57,7 +62,7 @@ if "%1"=="62" mkdir "%FMAN_DATA_DIRECTORY%"
 if "%1"=="62" if errorlevel 1 exit /b 1
 if "%1"=="63" mkdir "%FMAN_DATA_DIRECTORY%"
 if "%1"=="63" if errorlevel 1 exit /b 1
-if "%1"=="70" set "FMAN_DATA_DIRECTORY=%DEMO70_PROFILE%"
+if defined ISOLATED_PROFILE set "FMAN_DATA_DIRECTORY=%ISOLATED_PROFILE%"
 REM Isolate the OS credential store too: profile isolation alone would still
 REM read a signed-in recordist's real account and could sync their plugins/settings.
 set "PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring"
@@ -81,6 +86,7 @@ REM without any plugin or key binding. The window_opacity in it is ignored:
 REM demo mode pins DEMO_OPACITY so every chapter records at a known value.
 if exist "%APPDATA%\fman\Local\Settings.json" (
 	copy /y "%APPDATA%\fman\Local\Settings.json" "%FMAN_DATA_DIRECTORY%\Local\" >nul
+	if "%1"=="72" if errorlevel 1 exit /b 1
 )
 if "%1"=="57" (
 	set "FMAN_DEMO_ID=57"
@@ -117,6 +123,14 @@ if "%1"=="70" (
 		exit /b 1
 	)
 )
+if "%1"=="72" (
+	REM The script names English controls, and both themes must use bundled colours.
+	powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $p=$env:SETTINGS_FILE; if (Test-Path -LiteralPath $p) { $json=Get-Content -Raw -Encoding UTF8 -LiteralPath $p; if (-not $json -or -not $json.TrimStart().StartsWith('{')) { throw 'Expected a settings object' }; $null=ConvertFrom-Json -InputObject $json }; $demo=[ordered]@{theme='Dark'; language='en'; windows_system_context_menu=$false; right_button_selection=$false}; [System.IO.File]::WriteAllText($p, ($demo | ConvertTo-Json), [System.Text.UTF8Encoding]::new($false))"
+	if errorlevel 1 (
+		echo ERROR: cannot reset Settings.json for demo 72.
+		exit /b 1
+	)
+)
 if "%1"=="25" (
 	REM The copied settings hold the developer's consent answer, which would skip the question demo 25 films.
 	powershell -NoProfile -Command "$p=$env:SETTINGS_FILE; if (Test-Path -LiteralPath $p) { $s=Get-Content -Raw -LiteralPath $p | ConvertFrom-Json; $null=$s.PSObject.Properties.Remove('usage_metrics'); $null=$s.PSObject.Properties.Remove('error_reports'); [System.IO.File]::WriteAllText($p, ($s | ConvertTo-Json -Depth 20), [System.Text.UTF8Encoding]::new($false)) }"
@@ -129,7 +143,7 @@ if defined IS_TOUR (
 )
 REM A custom theme lives outside the bundled Themes dir, so mirror those too -
 REM otherwise load_theme silently falls back to the default.
-if exist "%APPDATA%\fman\Themes" (
+if not "%1"=="72" if exist "%APPDATA%\fman\Themes" (
 	xcopy /e /i /q /y "%APPDATA%\fman\Themes" "%FMAN_DATA_DIRECTORY%\Themes\" >nul
 )
 
@@ -233,7 +247,7 @@ REM rename, move and pack files, so they get a fresh scratch copy of both
 REM example folders on the left and an empty folder on the right.
 set "LEFT=%CD%\examples\left_pane"
 set "RIGHT=%CD%\examples\right_pane"
-if %1 GEQ 3 (
+if %1 GEQ 3 if not "%1"=="72" (
 	set "LEFT=%FMAN_DEMO_SCRATCH%\%1-left"
 	set "RIGHT=%FMAN_DEMO_SCRATCH%\%1-right"
 	if exist "!LEFT!" rmdir /s /q "!LEFT!"
@@ -247,6 +261,16 @@ if %1 GEQ 3 (
 	)
 	xcopy /q /y "%CD%\examples\left_pane\*" "!LEFT!\" >nul
 	xcopy /q /y "%CD%\examples\right_pane\*" "!LEFT!\" >nul
+)
+if "%1"=="72" (
+	set "LEFT=%FMAN_DEMO_SCRATCH%\item-colours"
+	set "RIGHT=!LEFT!"
+	mkdir "!LEFT!\folder"
+	if errorlevel 1 exit /b 1
+	>"!LEFT!\labelled.txt" echo File to label
+	if errorlevel 1 exit /b 1
+	>"!LEFT!\neutral.txt" echo Unlabelled reference
+	if errorlevel 1 exit /b 1
 )
 if "%1"=="61" (
 	set "FMAN_DEMO_ID=61"
@@ -615,23 +639,23 @@ call "%CD%\tools\fman_ui.bat" record-command-error-demo ^
 	--evidence "%FMAN_COMMAND_ERROR_EVIDENCE%"
 exit /b !ERRORLEVEL!
 
-:DEMO70
+:ISOLATED_RECORDING
 REM This take owns both folders. They are removed here, on every way out of
 REM :RECORD, and an existing one is never reused.
-set "DEMO70_PROFILE=%TEMP%\fman-windows-menu-%RANDOM%-%RANDOM%"
-set "DEMO70_SCRATCH=%FMAN_DEMO_SCRATCH%\menu-%RANDOM%-%RANDOM%"
-for %%D in ("%DEMO70_PROFILE%" "%DEMO70_SCRATCH%") do if exist "%%~D" (
+set "ISOLATED_PROFILE=%TEMP%\%1-%RANDOM%-%RANDOM%"
+set "ISOLATED_SCRATCH=%FMAN_DEMO_SCRATCH%\%2-%RANDOM%-%RANDOM%"
+for %%D in ("%ISOLATED_PROFILE%" "%ISOLATED_SCRATCH%") do if exist "%%~D" (
 	echo ERROR: refusing to reuse %%~D.
 	exit /b 1
 )
-set "FMAN_DEMO_SCRATCH=%DEMO70_SCRATCH%"
-call :RECORD %1 %2 %3 %4
-set "DEMO70_EXIT=!ERRORLEVEL!"
-for %%D in ("%DEMO70_PROFILE%" "%DEMO70_SCRATCH%") do if exist "%%~D" (
+set "FMAN_DEMO_SCRATCH=%ISOLATED_SCRATCH%"
+call :RECORD %3 %4 %5 %6
+set "ISOLATED_EXIT=!ERRORLEVEL!"
+for %%D in ("%ISOLATED_PROFILE%" "%ISOLATED_SCRATCH%") do if exist "%%~D" (
 	rmdir /s /q "%%~D"
 	if exist "%%~D" echo WARNING: cannot remove %%~D.
 )
-exit /b !DEMO70_EXIT!
+exit /b !ISOLATED_EXIT!
 
 :DEMO45
 set "DEMO45_EXIT=0"

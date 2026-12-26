@@ -38,6 +38,9 @@ from fman.impl.util.qt.key_events import (
 	parse_chord, post_chord, post_context_menu, post_text,
 )
 from fman.impl.demo_window import foreground_process_window
+from fman.impl.demo_context_menu import (
+	OpenContextMenuSubmenu, choose_context_menu_action, open_context_menu_submenu,
+)
 from fman.impl.demo_drop import DropCursorFile, drop_cursor_file
 from fman.impl.demo_unpainted_window import (
 	CloseUnpaintedWindow, ShowUnpaintedWindow, close_unpainted_window,
@@ -313,7 +316,8 @@ class DemoPlayer(QObject):
 	def _immediate_steps(self):
 		return (
 			(OpenContextMenu, lambda _: self._open_context_menu()),
-			(ChooseContextMenuAction, self._choose_context_menu_action),
+			((ChooseContextMenuAction, OpenContextMenuSubmenu),
+				self._context_menu_step),
 			(TERMINAL_STEPS, self._terminal_step),
 			(DropCursorFile,
 				lambda step: drop_cursor_file(self._plugin_support, step)),
@@ -419,31 +423,18 @@ class DemoPlayer(QObject):
 			self._plugin_info_dialog.close()
 			self._plugin_info_dialog = None
 
-	def _choose_context_menu_action(self, step):
-		menu = QApplication.activePopupWidget()
-		if not isinstance(menu, QMenu):
-			logging.getLogger(__name__).error(
-				'Cannot choose context menu action %r: no menu is open.',
-				step.text,
-			)
+	def _context_menu_step(
+		self, step: ChooseContextMenuAction | OpenContextMenuSubmenu
+	) -> bool:
+		try:
+			if isinstance(step, OpenContextMenuSubmenu):
+				open_context_menu_submenu(step.text)
+			else:
+				choose_context_menu_action(step.text)
+		except ValueError as error:
+			logging.getLogger(__name__).error('%s', error)
 			self._fail()
 			return False
-
-		actions = [
-			action for action in menu.actions()
-			if action.text().replace('&', '') == step.text
-		]
-		if len(actions) != 1:
-			logging.getLogger(__name__).error(
-				'Expected one context menu action %r; found %d.',
-				step.text, len(actions),
-			)
-			self._fail()
-			return False
-
-		action = actions[0]
-		menu.close()
-		action.trigger()
 		return True
 
 	def _raise_explorer_window(self, step):

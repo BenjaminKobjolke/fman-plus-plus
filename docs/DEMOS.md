@@ -1331,3 +1331,35 @@ no files. This shows only what the menus look like and that they close. A hidden
 desktop has no foreground window, so it **cannot** show that the keyboard focus
 returns to the file list. Treat the focus as unverified then, neither as passed nor
 as broken.
+
+## Item-colour menus and labels (demo 72)
+
+`visual-item-colors` records the ordinary fman menu and label changes in Dark and
+Windows 11 Light. Both panes open the same disposable fixture so each listing
+shows the repaint. The launcher uses a fresh Core profile, English controls and
+the bundled themes. The Windows system menu starts off.
+
+```bat
+set "FMAN_NO_PAUSE=1"
+tools\demos_record.bat --demo 72 --stills-only --output <absolute folder>
+```
+
+Look in `demos/visual-item-colors/` below the output folder. Every name below
+starts with `item-colors-` and ends with `-dark.png` or `-light.png`.
+
+| Still | What to check |
+| --- | --- |
+| `layout-chooser` | Both layout choices are visible |
+| `mixed-selection`, `commands-menu` | The folder and file are selected, and the menu offers **Set colour...** and **Clear colour** |
+| `picker`, `labelled` | The picker shows six colours and **none**. Both names then appear red |
+| `submenu-root`, `submenu-expanded`, `recolored` | **Colour** opens six direct choices and **Clear colour**. Choosing Blue changes the folder and preserves the red file label |
+| `clear-menu`, `file-cleared` | Clearing the file leaves the blue folder label in place |
+| `all-cleared` | The folder label clears through the submenu |
+
+Each Qt screenshot shows the active popup or the main window. Read the
+`mixed-selection` and `commands-menu` stills together, then use the
+`submenu-root` and `submenu-expanded` pair to see the submenu in context.
+Refer to the listings for visible label changes. The neutral file carries the
+cursor in those listings so cursor paint leaves both names readable. These
+stills cover the ordinary Qt menu on Windows. The native Windows menu,
+foreground keyboard focus, Linux and label persistence require their own checks.
