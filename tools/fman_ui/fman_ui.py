@@ -11,7 +11,7 @@ import uuid
 
 from build_info import describe_build
 from atomic_files import write_json_atomic
-from close_command import close_command
+from close_command import ALREADY_REMOVED_MESSAGE, close_command
 from cleanup_stages import CleanupStageError
 from frozen_launch import launch_command, launch_kind_fields
 from global_hotkey_check import run_global_hotkey_command
@@ -38,7 +38,7 @@ from dispatch import dispatch, dispatch_document_open_receipts
 from document_fixture_args import DOCUMENT_OPEN_RECEIPTS
 from session_cleanup_diagnostics import cleanup_error_response
 from session_select import (
-	CURRENT_FILE, clear_current, refresh_current, select_session,
+	CURRENT_FILE, publish_current, refresh_current, select_session,
 	driver_sessions_root as _root,
 )
 from session_reaper import (
@@ -49,6 +49,7 @@ from session_api import api as _api, reserve_port as _reserve_port
 from startup_prompts import read_startup_prompts
 from startup_fixtures import wait_for_fixtures
 from installer_session import run_installer
+from sync_result_check import cli_error_response
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 WINDOW_SIZE = {'width': 1280, 'height': 800}
 
@@ -69,7 +70,7 @@ def _write_session(session, session_root):
 
 def _write_launched_session(session, session_root):
 	write_json_atomic(Path(session_root, SESSION_FILE), session)
-	write_json_atomic(_current_path(), session)
+	publish_current(_current_path(), session)
 
 
 def _launched_fman_identity(pid, session):
@@ -79,24 +80,28 @@ def _launched_fman_identity(pid, session):
 	return fman_process_identity(pid)
 
 
-def _clear_current(session):
-	clear_current(_current_path(), session)
+def _track_fman_identity(session: dict, pid: int) -> None:
+	identity = _launched_fman_identity(pid, session)
+	if identity is not None and identity != (
+			session.get('fman_pid'), session.get('fman_start_time')):
+		session['fman_pid'], session['fman_start_time'] = identity
+		_write_session(session, Path(session['profile']).parent)
 
 
 def _wait_for_state(session, process, log_path):
 	deadline = time.monotonic() + 60
 	while time.monotonic() < deadline:
-		identity = _launched_fman_identity(process.pid, session)
-		if identity is not None and identity != (
-				session.get('fman_pid'), session.get('fman_start_time')):
-			session['fman_pid'], session['fman_start_time'] = identity
-			_write_session(session, Path(session['profile']).parent)
+		_track_fman_identity(session, process.pid)
 		try:
-			return _api(session, 'GET', '/v1/state')
+			state = _api(session, 'GET', '/v1/state')
 		except (OSError, RuntimeError, URLError):
 			if process.poll() is not None:
 				break
 			time.sleep(.25)
+		else:
+			# The interpreter can start after the first process-tree read.
+			_track_fman_identity(session, process.pid)
+			return state
 	if process.poll() is None:
 		kill_process(session.get('fman_pid', process.pid),
 			session.get('fman_start_time', session['start_time']))
@@ -198,7 +203,6 @@ def _launch(args, recording_options=None):
 		_start_fman(session, session_root)
 		_write_launched_session(session, session_root)
 	except Exception as error:
-		_clear_current(session)
 		cleanup_error_message = cleanup_failed_launch(session, session_root)
 		if cleanup_error_message is not None:
 			raise RuntimeError('%s; %s' % (error, cleanup_error_message)) from error
@@ -213,7 +217,7 @@ def _launch(args, recording_options=None):
 			stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
 			cwd=str(REPOSITORY_ROOT),
 		)
-	write_json_atomic(_current_path(), session)
+	publish_current(_current_path(), session)
 	return session
 
 
@@ -224,18 +228,11 @@ def _launch_recording(options):
 
 def _close_recording_session(session):
 	close_session(Path(session['profile']).parent)
-	_clear_current(session)
 
 
 def _settle(milliseconds):
 	if milliseconds:
 		time.sleep(milliseconds / 1000)
-
-
-def _close(session: dict) -> int:
-	removed_entries = close_session(Path(session['profile']).parent, session)
-	_clear_current(session)
-	return removed_entries
 
 
 def _run(args):
@@ -249,9 +246,9 @@ def _run(args):
 		return recording_launch.run_recording(args, _launch_recording,
 			_close_recording_session, _api, _launched_fman_identity)
 	if args.action == 'close':
-		closed = close_command(_root(), getattr(args, 'session', None), _close)
+		closed = close_command(_root(), getattr(args, 'session', None))
 		return {'ok': True, 'recycle_bin_entries_removed': closed.removed_entries,
-			**({'message': closed.message} if closed.message else {})}
+			**({'message': ALREADY_REMOVED_MESSAGE} if closed.already_removed else {})}
 	session = _read_current(getattr(args, 'session', None))
 	if args.action == 'restart':
 		start_fman = functools.partial(_start_fman, open_launch_folders=False) \
@@ -274,6 +271,7 @@ def _run(args):
 
 
 def main(argv=None):
+	args = None
 	try:
 		args = _parser().parse_args(argv)
 		result = _run(args)
@@ -286,7 +284,7 @@ def main(argv=None):
 		print(json.dumps(cleanup_error_response(error)))
 		return 1
 	except (OSError, ValueError, RuntimeError, URLError) as error:
-		print(json.dumps({'error': str(error)}))
+		print(json.dumps(cli_error_response(args, error)))
 		return 1
 
 

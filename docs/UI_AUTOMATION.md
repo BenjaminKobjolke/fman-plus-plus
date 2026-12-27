@@ -71,13 +71,16 @@ session's ownership metadata. This response confirms directory cleanup.
 
 `close` uses the session metadata directly and works after Quit has shut down
 the scripting endpoint. It waits up to five seconds for an owned fman process
-to stop. On Windows, owned drive unmapping has a five-second timeout, and
-Recycle Bin cleanup and session directory removal each have their own
-30-second worker deadline. The driver stops a stalled worker and bounds those
-stop waits as well. If the session has a virtual phone, its stop command has a
-120-second timeout.
+to stop. On Windows, owned drive unmapping has a five-second timeout.
+Recycle Bin cleanup has a 90-second worker deadline and session directory
+removal has a 30-second worker deadline. Within directory removal, the driver
+retries brief Windows permission and sharing errors for up to two seconds.
+The driver stops a stalled worker and bounds those stop waits as well. If the
+session has a virtual phone, its stop command has a 120-second timeout.
 
-A failed cleanup exits with a nonzero code. Its JSON includes `error`,
+Only one process can clean up a session at a time. If an explicit close reports
+that cleanup is busy after waiting up to one second, retry with the same ID
+and temp root. A failed cleanup stage exits with a nonzero code and includes `error`,
 `cleanup_stage`, `cleanup_elapsed_seconds`, and `recycle_bin_entries_removed`
 for that attempt. The driver keeps the session metadata and its current index
 entry for retry. Keep using `close --session <session_id>` with the same temp
@@ -1505,14 +1508,15 @@ cannot be combined with `--demo`, `--first-start`, `--plugin-info-fixtures`,
 `--plugin-update-fixtures`, or `check_plugin_updates_on_startup: true` in
 `--core-settings`.
 
-Pass `--session <id>` to all four fixture commands.
+Pass the launch's `--session <id>` to every fixture command.
 
 | Command | Result |
 | --- | --- |
 | `sync-fixture-state` | Reports the confirmed `start_id`, process ID, sync command starts and ends, request counts, document revisions, dialogs, and hold state. `startup` stays null until both startup commands finish, then contains the captured status history and dialog count. |
 | `sync-fixture-prepare --scenario <name>` | Returns the preparation's `request_id` and `error: null` on success. Use it after startup finishes and between sync commands. |
 | `sync-fixture-hold --target settings\|plugins` | Arms one matching read and returns its `hold_id`. Once the worker reaches the read, state reports `hold: "held"` and the same ID. |
-| `sync-fixture-release` | Clears the armed request and reports `release_requested`. State reports `"released"` once the waiting worker resumes. |
+| `sync-fixture-release` | Cancels an armed hold or releases a waiting worker when you are finished without a result check. Reports `release_requested`. |
+| `sync-result-check --hold-id <id> --target settings\|plugins --expect status\|dialog --contains <text>` | Releases the matching held request and observes its result in the same driver invocation. |
 
 A hold times out after 60 seconds. A restart gets a fresh start ID and clears
 hold and observation state. If `startup.history_complete` is false, the
@@ -1528,9 +1532,22 @@ Use these PowerShell helpers for both examples.
 
 ```powershell
 function Invoke-FmanSyncDriver {
+    $PSNativeCommandUseErrorActionPreference = $false
     $output = & tools\fman_ui.bat @args
     if ($LASTEXITCODE -ne 0) { throw ($output -join "`n") }
     $output | ConvertFrom-Json
+}
+
+function Start-FmanSyncSession([ref]$session) {
+    $PSNativeCommandUseErrorActionPreference = $false
+    $output = & tools\fman_ui.bat launch --sync-fixture
+    $code = $LASTEXITCODE
+    if ($output) {
+        $launch = ($output -join "`n") | ConvertFrom-Json
+        $session.Value = $launch.session_id
+    }
+    if ($code -ne 0) { throw ($output -join "`n") }
+    if (-not $session.Value) { throw 'Launch returned no session ID.' }
 }
 
 function Wait-FmanSyncStartup($session) {
@@ -1544,21 +1561,44 @@ function Wait-FmanSyncStartup($session) {
 }
 ```
 
-### Watch a manual settings sync
+### Check a manual settings or plugin sync
 
-The held read gives you time to see the start message. The command palette
-starts sync on a worker, so the driver can observe and release it while it runs.
+The command palette starts sync on a worker. Wait for the worker to reach the
+hold, then pass the exact `hold_id` returned by `sync-fixture-hold` to
+`sync-result-check`. This gives the checker a starting point for the status
+and dialog evidence and keeps release and observation in the same process.
+Set `$target` to `settings` or `plugins`, `$expect` to `status` or `dialog`,
+and `$changed` according to the scenario you want to check.
 
 ```powershell
+$target = 'settings'
+$expect = 'status'
+$changed = $true
+$results = @{
+    'settings-changed' = 'Settings sync: updated command keywords'
+    'plugins-changed' = 'Plugins sync: 1 added to account'
+    'settings-current' = 'Settings are up to date'
+    'plugins-current' = 'Plugins are up to date'
+}
+$scenario = 'up-to-date'
+$text = $results["$target-current"]
+if ($changed) {
+    $scenario = "$target-changed"
+    $text = $results[$scenario]
+}
+
 $session = $null
 try {
-    $session = (Invoke-FmanSyncDriver launch --sync-fixture).session_id
+    Start-FmanSyncSession ([ref]$session)
     $null = Wait-FmanSyncStartup $session
-    Invoke-FmanSyncDriver sync-fixture-prepare --scenario settings-changed --session $session
-    $armed = Invoke-FmanSyncDriver sync-fixture-hold --target settings --session $session
-    Invoke-FmanSyncDriver keys Ctrl+Shift+P --session $session
-    Invoke-FmanSyncDriver type 'Sync settings' --session $session
-    Invoke-FmanSyncDriver keys Return --session $session
+    if ($expect -eq 'dialog') {
+        $null = Invoke-FmanSyncDriver command toggle_sync_result_dialog --settle 0 --session $session
+    }
+    $null = Invoke-FmanSyncDriver sync-fixture-prepare --scenario $scenario --session $session
+    $armed = Invoke-FmanSyncDriver sync-fixture-hold --target $target --session $session
+    $null = Invoke-FmanSyncDriver keys Ctrl+Shift+P --session $session
+    $null = Invoke-FmanSyncDriver type "Sync $target" --session $session
+    $null = Invoke-FmanSyncDriver keys Return --session $session
 
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
     do {
@@ -1567,28 +1607,55 @@ try {
         Start-Sleep -Milliseconds 100
     } while ([DateTime]::UtcNow -lt $deadline)
     if ($state.hold -ne 'held' -or $state.hold_id -ne $armed.hold_id) {
-        throw 'The settings read did not reach the hold.'
+        throw "The $target read did not reach the hold."
     }
-    $start = Invoke-FmanSyncDriver status --session $session
-    if (-not $start.visible -or $start.current_text -ne 'Syncing settings...') {
-        throw 'The start message was not visible.'
+    $check = Invoke-FmanSyncDriver sync-result-check --session $session `
+        --hold-id $armed.hold_id --target $target --expect $expect --contains $text
+    $check | ConvertTo-Json -Depth 10
+    if ($expect -eq 'dialog') {
+        $dialog = (Invoke-FmanSyncDriver dialog --session $session).dialog
+        if ($null -eq $dialog -or $dialog.text -ne $check.dialog.text) {
+            throw 'The checked result dialog is no longer open.'
+        }
+        $dialog | ConvertTo-Json -Depth 8
+        $null = Invoke-FmanSyncDriver keys Return --session $session
     }
-    Invoke-FmanSyncDriver sync-fixture-release --session $session
-    Invoke-FmanSyncDriver status-check --after-id $start.message_id --wait 5000 `
-        --contains 'Settings sync: updated command keywords' `
-        --at 1500 4200 5600 --session $session
 }
 finally {
-    if ($session) { Invoke-FmanSyncDriver close --session $session }
+    if ($session) {
+        Write-Host "Closing fman sync session $session"
+        Invoke-FmanSyncDriver close --session $session
+    }
 }
 ```
 
-Expect the result to be visible at the first two samples and cleared at the
-last. A missed or late sample, a result that could not be acquired, or a
-different message replacing the result makes the timing inconclusive.
-For plugins, use `plugins-changed`, hold `plugins`, and run **Sync plugins**.
-The corresponding messages are `Syncing plugins...` and
-`Plugins sync: 1 added to account`.
+`--wait` gives the checker 5000 ms by default to acquire the expected result.
+In status mode, a pass requires the same result visible at 1500 and 4200 ms
+from when fman showed it, and cleared at 5600 ms. Those points bracket the
+five-second display. The response includes the raw samples and whether the
+matching command ended. Status history proves that a message existed. Only
+the live samples establish whether it was visible at those points.
+
+In dialog mode, a pass confirms the expected result dialog and the cleared
+starting status. The checker returns with the dialog open. Inspect it with
+`dialog`, then dismiss it with Return so the command can finish. You can
+confirm the matching `end` callback in `sync-fixture-state` using the check's
+invocation number.
+
+`passed` exits with code 0. `failed` means the observed behavior contradicted
+the check, for example a status appeared when a dialog was expected.
+`inconclusive` means evidence was missing, late, replaced, or no longer tied
+to the same fman start. Both exit nonzero and report a reason with the
+evidence collected so far.
+
+The `finally` block attempts explicit close even if a check fails or startup
+returns an ID with an error. Allow up to 180 seconds for close in a sync
+automation caller on Windows. The Recycle Bin and directory workers have
+90 and 30 seconds respectively, with up to two seconds of transient file
+retries within directory removal. If close reports contention, retry the same
+ID and temp root shortly. If a stage fails persistently, the driver keeps
+the ownership record and reports which stage failed and how many Recycle Bin
+entries it finished. Once the blocking condition clears, retry the same close.
 
 ### Check sync during restart
 
@@ -1600,7 +1667,7 @@ should be silent with either setting.
 ```powershell
 $session = $null
 try {
-    $session = (Invoke-FmanSyncDriver launch --sync-fixture).session_id
+    Start-FmanSyncSession ([ref]$session)
     $before = Wait-FmanSyncStartup $session
     Invoke-FmanSyncDriver sync-fixture-prepare --scenario settings-changed --session $session
     $null = Invoke-FmanSyncDriver restart --restore-panes --session $session
@@ -1609,7 +1676,10 @@ try {
     $after | ConvertTo-Json -Depth 8
 }
 finally {
-    if ($session) { Invoke-FmanSyncDriver close --session $session }
+    if ($session) {
+        Write-Host "Closing fman sync session $session"
+        Invoke-FmanSyncDriver close --session $session
+    }
 }
 ```
 

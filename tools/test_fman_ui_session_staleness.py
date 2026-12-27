@@ -118,24 +118,26 @@ class SessionStalenessTest(TestCase):
 			(root / 'current.json').write_text('{}')
 			with patch.object(session_reaper, 'is_stale',
 					side_effect=lambda path, now: path == stale), \
-				patch.object(session_reaper, 'close_session') as close:
+				patch.object(session_reaper, '_clean_resources') as close:
 				session_reaper.reap_stale(root, 100)
-		close.assert_called_once_with(stale)
+		close.assert_called_once_with(stale.parent.resolve() / stale.name, {},
+			limits=session_reaper.DEFAULT_CLEANUP_LIMITS)
 
 	def test_watch_closes_stale_session_and_returns_when_folder_disappears(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp) / 'session'
 			root.mkdir()
 			with patch.object(session_reaper, 'is_stale', return_value=True), \
-				patch.object(session_reaper, 'close_session') as close, \
+				patch.object(session_reaper, '_clean_resources') as close, \
 				patch.object(session_reaper.time, 'sleep'):
 				session_reaper.watch(root)
-			close.assert_called_once_with(root)
+			close.assert_called_once_with(root.parent.resolve() / root.name, {},
+				limits=session_reaper.DEFAULT_CLEANUP_LIMITS)
 			gone = root.parent / 'gone'
 			gone.mkdir()
 			with patch.object(session_reaper.time, 'sleep',
 					side_effect=lambda _seconds: gone.rmdir()), \
-				patch.object(session_reaper, 'close_session') as close:
+				patch.object(session_reaper, '_clean_resources') as close:
 				session_reaper.watch(gone)
 			close.assert_not_called()
 
@@ -149,6 +151,26 @@ class SessionStalenessTest(TestCase):
 		with patch.object(session_reaper.psutil, 'Process', return_value=parent):
 			self.assertEqual((20, 30), session_reaper.fman_process_identity(
 				10, r'C:\session\app\fman.exe'))
+
+	def test_checkout_process_identity_ignores_unrelated_python_descendants(
+		self,
+	) -> None:
+		launch = ['fman/main.py', 'left', 'right']
+		interpreter = Mock(spec=session_reaper.psutil.Process, pid=20)
+		interpreter.exe.return_value = 'python.exe'
+		interpreter.cmdline.return_value = ['python.exe', *launch]
+		interpreter.create_time.return_value = 30
+		helper = Mock(spec=session_reaper.psutil.Process, pid=21)
+		helper.exe.return_value = 'python.exe'
+		helper.cmdline.return_value = ['python.exe', 'helper.py']
+		helper.create_time.return_value = 31
+		launcher = Mock(spec=session_reaper.psutil.Process)
+		launcher.cmdline.return_value = ['venv/python.exe', *launch]
+		launcher.children.return_value = [interpreter, helper]
+		with patch.object(session_reaper.psutil, 'Process', return_value=launcher):
+			self.assertEqual((20, 30), session_reaper.fman_process_identity(10))
+			launcher.children.return_value = [helper]
+			self.assertIsNone(session_reaper.fman_process_identity(10))
 
 	def test_frozen_process_identity_refuses_reused_pid(self):
 		process = Mock(**{'exe.return_value': r'C:\session\app\fman.exe',

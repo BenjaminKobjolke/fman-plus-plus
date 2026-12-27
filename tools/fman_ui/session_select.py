@@ -9,12 +9,12 @@ is only rewritten or removed by the session it names.
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 from typing import TypeGuard
 
 from atomic_files import write_json_atomic
-import re
-
+from session_cleanup_lock import lock_cleanup_path
 from session_reaper import SESSION_FILE, is_stale
 
 CURRENT_FILE = 'current.json'
@@ -55,14 +55,23 @@ def select_session(root: Path, session_id: str | None, now: float) -> dict:
 	return current
 
 
+def publish_current(current_path: Path, session: dict) -> None:
+	with lock_cleanup_path(current_path):
+		write_json_atomic(current_path, session)
+
+
 def refresh_current(current_path: Path, session: dict) -> None:
-	if _names_session(current_path, session):
-		write_json_atomic(Path(current_path), session)
+	session_id = _pointer_id(current_path, session)
+	with lock_cleanup_path(current_path):
+		if matching_current(current_path, session_id) is not None:
+			write_json_atomic(current_path, session)
 
 
-def clear_current(current_path: Path, session: dict) -> None:
-	if _names_session(current_path, session):
-		Path(current_path).unlink(missing_ok=True)
+def clear_current(current_path: Path, session_id: str) -> None:
+	# Serialize the match and unlink with publication by other sessions.
+	with lock_cleanup_path(current_path):
+		if matching_current(current_path, session_id) is not None:
+			current_path.unlink(missing_ok=True)
 
 
 def _read_named(root: Path, session_id: str) -> dict:
@@ -91,10 +100,24 @@ def _live_ids(root: Path, now: float) -> list[str]:
 	return live
 
 
-def _names_session(current_path: Path, session: dict) -> bool:
+def matching_current(current_path: Path, session_id: str | None) -> dict | None:
+	if session_id is None:
+		return None
 	try:
-		current = json.loads(Path(current_path).read_text(encoding='utf-8'))
-	except (OSError, ValueError):
-		return False
-	return (isinstance(current, dict)
-		and current.get('session_id') == session.get('session_id'))
+		current = json.loads(current_path.read_text(encoding='utf-8'))
+	except (FileNotFoundError, ValueError):
+		return None
+	if isinstance(current, dict) and _pointer_id(current_path, current) == session_id:
+		return current
+	return None
+
+
+def _pointer_id(current_path: Path, session: dict) -> str | None:
+	if (session_id := session.get('session_id')) is not None:
+		return session_id if isinstance(session_id, str) else None
+	profile = session.get('profile')
+	if isinstance(profile, str) and profile:
+		target = Path(profile).parent
+		if target.parent == current_path.parent:
+			return target.name
+	return None

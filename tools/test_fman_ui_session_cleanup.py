@@ -1,6 +1,7 @@
 """Exercise closing and reaping sessions with real cleanup workers."""
 
 from contextlib import redirect_stdout
+from dataclasses import replace
 from io import StringIO
 import json
 import multiprocessing
@@ -17,17 +18,24 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 from cleanup_stages import CleanupStage, CleanupStages
 import fman_ui
+import launch_setup
 import mapped_drive
 import session_reaper
 from session_select import CURRENT_FILE
 from test_fman_ui_cleanup_stages import (
 	CleanupWorkerCase, empty_recycle, fake_recycle_cleanup,
 )
+from test_fman_ui_session_folder import hold_without_delete_sharing
 
 
 def _remove_metadata_then_crash(root):
 	(root / session_reaper.SESSION_FILE).unlink()
 	os._exit(17)
+
+
+def _remove_metadata_then_close(root):
+	(root / session_reaper.SESSION_FILE).unlink()
+	session_reaper.remove_session_folder(root)
 
 
 def _remove_root_then_stall(root):
@@ -107,6 +115,54 @@ class SessionCleanupIntegrationTest(CleanupWorkerCase):
 		self._retry(args)
 		self.assertEqual(pointer, self.current.read_bytes())
 		self.assertEqual(b'other session', fixture.read_bytes())
+
+	def test_named_close_retries_incomplete_recycle_cleanup(self):
+		(self.target / 'removal-error').touch()
+		(self.target / 'owned-trash').touch()
+		session_reaper.write_json_atomic(self.current, self.session)
+		args = ('close', '--session', self.session_id)
+		stages = CleanupStages(self.limits, recycle=fake_recycle_cleanup)
+		self._assert_failed(args, stages, CleanupStage.RECYCLE_BIN,
+			'owned entry removal failed', 2)
+		self.assertTrue(self.current.is_file())
+		self.assertTrue((self.target / 'locked').is_file())
+		(self.target / 'removal-error').unlink()
+		with patch.object(session_reaper, 'CleanupStages', return_value=stages):
+			self.assertEqual((0, {'ok': True, 'recycle_bin_entries_removed': 1}),
+				self._cli(*args))
+		self.assertFalse(self.target.exists())
+		self.assertFalse(self.current.exists())
+
+	@skipUnless(os.name == 'nt', 'Windows delete sharing')
+	def test_named_close_recovers_metadata_after_persistent_sharing_denial(self):
+		self.session.update(fman_pid=4321, fman_start_time=17.5, sync_fixture=True,
+			sync_fixture_start_id='original')
+		session_reaper.write_json_atomic(self.metadata, self.session)
+		session_reaper.write_json_atomic(self.current, self.session)
+		args = ('close', '--session', self.session_id)
+		limits = replace(self.limits, session_directory_seconds=3.5)
+		stages = CleanupStages(limits, recycle=fake_recycle_cleanup,
+			remove=_remove_metadata_then_close)
+		with hold_without_delete_sharing(self.target / 'locked'):
+			self._assert_failed(args, stages, CleanupStage.SESSION_DIRECTORY,
+				'WinError 32', 2)
+		self.assertTrue(self.current.is_file())
+		self._retry(args)
+		self.assertFalse(self.current.exists())
+
+	def test_failed_launch_retains_metadata_after_partial_directory_removal(self):
+		stages = CleanupStages(self.limits, remove=_remove_metadata_then_crash)
+		session_reaper.write_json_atomic(self.current, self.session)
+		with patch.object(launch_setup, 'CleanupStages', return_value=stages), \
+				patch.object(launch_setup, 'kill_process'):
+			error = launch_setup.cleanup_failed_launch(self.session, self.target)
+		self.assertIn('session directory removal worker crashed', error)
+		stored = json.loads(self.metadata.read_text(encoding='utf-8'))
+		self.assertEqual(self.session, {key: stored[key] for key in self.session})
+		self.assertEqual(error, stored['cleanup_error'])
+		self.assertTrue(self.current.is_file())
+		self._retry(('close', '--session', self.session_id))
+		self.assertFalse(self.current.exists())
 
 	def test_named_close_restores_metadata_after_directory_worker_crashes(self):
 		session_reaper.write_json_atomic(self.current, self.session)

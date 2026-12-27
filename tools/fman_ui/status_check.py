@@ -1,8 +1,8 @@
 """Acquire one live status message and sample it at requested offsets."""
 
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 import time
-from typing import Callable
 
 
 DEFAULT_CHECKPOINTS_MS = (1000, 4000, 7500, 9000)
@@ -87,6 +87,15 @@ class StatusCheckResult:
 	checkpoints: tuple[StatusCheckpoint, ...]
 	reason: str | None = None
 
+	@classmethod
+	def from_samples(
+		cls, snapshot: StatusSnapshot | None, checkpoints: tuple[StatusCheckpoint, ...],
+	) -> 'StatusCheckResult':
+		if snapshot is None:
+			return cls(False, None, None, None, (), 'timed_out')
+		return cls(True, snapshot.message_id, snapshot.message_text,
+			snapshot.shown_at_ms, checkpoints)
+
 	def to_dict(self) -> dict:
 		return {
 			'found': self.found, 'message_id': self.message_id,
@@ -112,61 +121,92 @@ def run_status_check(args: object, session: dict, api: Callable, *,
 	if not checkpoints or len(checkpoints) > 32 or any(
 		not _is_int(item) or item < 0 or item > 60000
 		for item in checkpoints) or tuple(sorted(set(checkpoints))) != checkpoints:
-		raise ValueError('--at must contain 1-32 strictly increasing distinct values from 0 to 60000 ms.')
+		raise ValueError(
+			'--at must contain 1-32 strictly increasing distinct values '
+			'from 0 to 60000 ms.')
 	if not _is_int(wait_ms) or not 0 <= wait_ms <= 60000:
 		raise ValueError('--wait must be between 0 and 60000 ms.')
 	if after_id is not None and (not _is_int(after_id) or after_id < 0):
 		raise ValueError('--after-id must be nonnegative.')
 
-	started = clock()
-	deadline = started + wait_ms / 1000
-	snapshot = _read_snapshot(session, api)
-	while not _matches(snapshot, selector, after_id):
-		remaining = deadline - clock()
-		if remaining <= 0:
-			return StatusCheckResult(
-				False, None, None, None, (), 'timed_out')
-		sleep(min(POLL_INTERVAL_MS / 1000, remaining))
-		snapshot = _read_snapshot(session, api)
-
-	target_id = snapshot.message_id
-	target_text = snapshot.message_text
-	shown_at_ms = snapshot.shown_at_ms
-	acquired_at = clock()
-	initial_elapsed = snapshot.sampled_at_ms - shown_at_ms
-	if initial_elapsed < 0:
-		raise RuntimeError('The status endpoint returned inconsistent monotonic timestamps.')
-	results = []
-	latest = snapshot
-	for requested_ms in checkpoints:
-		if latest.sampled_at_ms - shown_at_ms >= requested_ms:
-			# Another read could only be later and turn this into a false miss.
-			current = latest
-		else:
-			target_time = acquired_at + (requested_ms - initial_elapsed) / 1000
-			if target_time > clock():
-				sleep(target_time - clock())
-			current = _read_snapshot(session, api)
-		elapsed_ms = current.sampled_at_ms - shown_at_ms
-		if elapsed_ms < 0:
-			raise RuntimeError('The status endpoint returned inconsistent monotonic timestamps.')
-		latest = current
-		late_by_ms = max(0, elapsed_ms - requested_ms)
-		missed = late_by_ms > LATENESS_ALLOWANCE_MS
-		visible = None if missed else (
-			current.message_id == target_id and current.active and current.visible)
-		results.append(StatusCheckpoint(
-			requested_ms, elapsed_ms, late_by_ms, missed, visible, current))
-	return StatusCheckResult(
-		True, target_id, target_text, shown_at_ms, tuple(results))
+	sampler = StatusSampler(
+		lambda: StatusSnapshot.from_response(api(session, 'GET', STATUS_PATH)),
+		clock, sleep,
+	)
+	snapshot = sampler.acquire(selector, after_id, clock() + wait_ms / 1000)
+	samples = () if snapshot is None else tuple(sampler.samples(snapshot, checkpoints))
+	return StatusCheckResult.from_samples(snapshot, samples)
 
 
-def _read_snapshot(session: dict, api: Callable) -> StatusSnapshot:
-	return StatusSnapshot.from_response(api(session, 'GET', STATUS_PATH))
+@dataclass(frozen=True)
+class StatusSampler:
+	"""Acquire and time one live message using the application's timestamp."""
+
+	read: Callable[[], StatusSnapshot]
+	clock: Callable[[], float]
+	sleep: Callable[[float], None]
+
+	def acquire(
+		self, selector: str, after_id: int | None, deadline: float,
+	) -> StatusSnapshot | None:
+		snapshot = self.read()
+		while not matches_status(snapshot, selector, after_id):
+			remaining = deadline - self.clock()
+			if remaining <= 0:
+				return None
+			self.sleep(min(POLL_INTERVAL_MS / 1000, remaining))
+			snapshot = self.read()
+		return snapshot
+
+	def samples(
+		self, snapshot: StatusSnapshot, checkpoints: tuple[int, ...], *,
+		require_on_time: bool = False,
+	) -> Iterator[StatusCheckpoint]:
+		shown_at_ms = snapshot.shown_at_ms
+		if shown_at_ms is None:
+			raise RuntimeError('The acquired status message has no timestamp.')
+		acquired_at = self.clock()
+		initial_elapsed = _elapsed(snapshot, shown_at_ms)
+		current = snapshot
+		for requested_ms in checkpoints:
+			elapsed_ms = _elapsed(current, shown_at_ms)
+			if elapsed_ms < requested_ms:
+				target_time = acquired_at + (requested_ms - initial_elapsed) / 1000
+				self._sleep_until(target_time)
+				current = self.read()
+				elapsed_ms = _elapsed(current, shown_at_ms)
+			# A scheduling or clock rounding difference can land just before
+			# the boundary. The combined check needs a sample at or after it.
+			while require_on_time and elapsed_ms < requested_ms:
+				self.sleep((requested_ms - elapsed_ms) / 1000)
+				current = self.read()
+				elapsed_ms = _elapsed(current, shown_at_ms)
+			late_by_ms = max(0, elapsed_ms - requested_ms)
+			missed = late_by_ms > LATENESS_ALLOWANCE_MS
+			visible = None if missed else (
+				current.message_id == snapshot.message_id
+				and current.active and current.visible)
+			yield StatusCheckpoint(
+				requested_ms, elapsed_ms, late_by_ms, missed, visible, current)
+
+	def _sleep_until(self, target: float) -> None:
+		remaining = target - self.clock()
+		if remaining > 0:
+			self.sleep(remaining)
 
 
-def _matches(snapshot: StatusSnapshot, selector: str,
-		after_id: int | None) -> bool:
+def _elapsed(snapshot: StatusSnapshot, shown_at_ms: int) -> int:
+	elapsed = snapshot.sampled_at_ms - shown_at_ms
+	if elapsed < 0:
+		raise RuntimeError(
+			'The status endpoint returned inconsistent monotonic timestamps.')
+	return elapsed
+
+
+def matches_status(
+	snapshot: StatusSnapshot, selector: str, after_id: int | None,
+) -> bool:
+	"""Match an active message newer than the caller's baseline, when supplied."""
 	return snapshot.active and snapshot.message_text is not None and \
 		selector in snapshot.message_text and \
 		(after_id is None or snapshot.message_id > after_id)

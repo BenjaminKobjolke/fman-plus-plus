@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 from atomic_files import write_json_atomic
-from cleanup_stages import CleanupStageError
+from cleanup_stages import CleanupStageError, CleanupStages
 import subprocess
 import sys
 import uuid
@@ -26,10 +26,15 @@ from plugin_info_catalog import plugin_info_catalog
 from plugin_update_fixtures import fixture_expectations
 from command_error_fixture import FIXTURE_MARKER
 from session_cleanup_diagnostics import save_cleanup_failure
-from session_folder import remove_session_folder
+from session_cleanup_lock import SessionCleanupBusy, lock_cleanup_path
+from session_folder import (
+	is_linked_session_folder, session_folder_missing,
+	validate_session_metadata,
+)
 from session_reaper import (
 	SESSION_FILE, kill_process, stop_virtual_phone,
 )
+from session_select import CURRENT_FILE, clear_current
 from sync_fixture import configure_sync_environment
 from sync_fixture_args import validate_sync_fixture_launch
 
@@ -237,8 +242,22 @@ def configure_mapped_drive(session, mapping, session_root):
 	}, indent=2), encoding='utf-8')
 
 
-def cleanup_failed_launch(session, session_root):
-	session_root = Path(session_root).resolve()
+def cleanup_failed_launch(session: dict, session_root: Path) -> str | None:
+	try:
+		with lock_cleanup_path(Path(session_root)) as session_root:
+			if is_linked_session_folder(session_root):
+				return 'Cannot clean up a linked fman UI session directory.'
+			if not session_folder_missing(session_root):
+				validate_session_metadata(session_root, session)
+				if (error := _cleanup_failed_launch(session, session_root)) is not None:
+					return error
+			clear_current(session_root.parent / CURRENT_FILE, session_root.name)
+	except SessionCleanupBusy as error:
+		return str(error)
+	return None
+
+
+def _cleanup_failed_launch(session: dict, session_root: Path) -> str | None:
 	pid = session.get('fman_pid', session.get('pid'))
 	start_time = session.get('fman_start_time', session.get('start_time'))
 	if pid is not None and start_time is not None:
@@ -264,7 +283,8 @@ def cleanup_failed_launch(session, session_root):
 		if 'virtual_phone_cleanup_error' in session:
 			return stop_error_message
 	try:
-		remove_session_folder(session_root)
-	except OSError as error:
-		return 'Could not remove the failed fman session: %s' % error
+		CleanupStages().remove_session_directory(session_root)
+	except CleanupStageError as error:
+		save_cleanup_failure(session_root / SESSION_FILE, session, error)
+		return str(error)
 	return None

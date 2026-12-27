@@ -250,5 +250,23 @@ class FmanUiTest(TestCase):
 					fman_ui._wait_for_state({'start_time': 10}, process, log)
 			kill_process.assert_called_once_with(process.pid, 10)
 
+	def test_launch_readiness_records_the_interpreter_when_the_endpoint_opens(
+		self,
+	) -> None:
+		with TemporaryDirectory() as temp:
+			root = Path(temp)
+			process = SimpleNamespace(pid=123)
+			session = {
+				'profile': str(root / 'profile'), 'pid': process.pid, 'start_time': 10}
+			with patch.object(fman_ui, 'fman_process_identity',
+						side_effect=[None, (456, 11)]), \
+					patch.object(fman_ui, '_api', return_value={'ready': True}), \
+					patch.object(fman_ui, '_write_session', autospec=True) as write:
+				state = fman_ui._wait_for_state(session, process, root / 'fman.log')
+			self.assertEqual({'ready': True}, state)
+			self.assertEqual(
+				(456, 11), (session['fman_pid'], session['fman_start_time']))
+			write.assert_called_once_with(session, root)
+
 if __name__ == '__main__':
 	main()

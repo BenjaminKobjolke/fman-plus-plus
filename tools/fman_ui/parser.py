@@ -9,6 +9,7 @@ from drag_args import add_drag_parsers
 from file_contents import DEFAULT_PREVIEW_BYTES
 from paced_typing_args import ACTION as PACED_TYPING, add_paced_typing_parser
 from sync_fixture_args import add_sync_fixture_commands, add_sync_fixture_launch_arg
+from sync_result_check_args import add_sync_result_check_parser
 from wheel_args import ACTION as WHEEL, add_wheel_parser
 from window_size import MIN_HEIGHT, MIN_WIDTH
 
@@ -277,4 +278,5 @@ def parser():
 					"several sessions run"))
 	add_document_fixture_args(launch, _bounded_int_range, commands.add_parser)
 	add_sync_fixture_commands(commands.add_parser)
+	add_sync_result_check_parser(commands.add_parser)
 	return parser

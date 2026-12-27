@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from test_fman_ui_cleanup_stages import without_real_recycle_bin
+from test_fman_ui_cleanup_stages import empty_recycle, without_real_recycle_bin
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 from cleanup_stages import CleanupResult, CleanupStage, CleanupStages
@@ -77,15 +77,14 @@ class SessionReaperTest(TestCase):
 			removed = root / 'removed'
 			removed.mkdir()
 			permission_error = PermissionError('folder is in use')
-			def close(path):
+			def close(path, session, *, limits):
 				if path == locked:
-					session = json.loads(metadata.read_text(encoding='utf-8'))
 					session['cleanup_error'] = str(permission_error)
 					metadata.write_text(json.dumps(session), encoding='utf-8')
 					raise RuntimeError('locked') from permission_error
 				path.rmdir()
 			with patch.object(session_reaper, 'is_stale', return_value=True), \
-				patch.object(session_reaper, 'close_session', side_effect=close):
+				patch.object(session_reaper, '_clean_resources', side_effect=close):
 				session_reaper.reap_stale(root, 100)
 			self.assertTrue(locked.exists())
 			self.assertEqual('folder is in use',
@@ -137,10 +136,13 @@ class SessionReaperTest(TestCase):
 			broken.mkdir()
 			metadata = broken / session_reaper.SESSION_FILE
 			metadata.write_text('{"pid": 1}', encoding='utf-8')
-			with patch.object(session_reaper, 'is_stale', return_value=True), \
-				patch.object(session_reaper, 'close_session',
-					side_effect=json.JSONDecodeError('bad', '{', 0)):
+			def corrupt_metadata(_path, now):
+				metadata.write_text('{', encoding='utf-8')
+				return True
+
+			with patch.object(session_reaper, 'is_stale', side_effect=corrupt_metadata):
 				session_reaper.reap_stale(root, 100)
+			self.assertEqual('{', metadata.read_text(encoding='utf-8'))
 
 	def _add_read_only_plugin_object(self, session_root):
 		object_file = session_root / 'profile' / 'Plugins' / 'User' / 'Example' / \
@@ -171,7 +173,7 @@ class SessionReaperTest(TestCase):
 				encoding='utf-8')
 			object_file = self._add_read_only_plugin_object(session_root)
 			self.stage_factory.return_value = CleanupStages(
-				recycle=_unavailable_recycle, remove=_directory_removal_denied)
+				recycle=empty_recycle, remove=_directory_removal_denied)
 
 			try:
 				with patch.object(session_reaper, 'kill_process'), \
@@ -229,7 +231,7 @@ class SessionReaperTest(TestCase):
 				session_reaper.close_session(session_root)
 			kill_process.assert_called_once_with(456, 6.5)
 
-	def test_close_session_removes_folder_when_recycle_cleanup_fails(self):
+	def test_close_session_keeps_folder_for_retry_when_recycle_cleanup_fails(self):
 		with TemporaryDirectory() as temp:
 			session_root = Path(temp) / 'session'
 			session_root.mkdir()
@@ -237,10 +239,15 @@ class SessionReaperTest(TestCase):
 				json.dumps({'pid': 123, 'start_time': 4.5}), encoding='utf-8')
 			self.stage_factory.return_value = CleanupStages(
 				recycle=_unavailable_recycle)
-			with patch.object(session_reaper, 'kill_process') as kill_process:
-				self.assertEqual(0, session_reaper.close_session(session_root))
+			with patch.object(session_reaper, 'kill_process') as kill_process, \
+					self.assertRaisesRegex(
+						RuntimeError, 'Recycle Bin.*enumeration failed'):
+				session_reaper.close_session(session_root)
 			kill_process.assert_called_once_with(123, 4.5)
-			self.assertFalse(session_root.exists())
+			stored = json.loads((session_root / session_reaper.SESSION_FILE)
+				.read_text(encoding='utf-8'))
+			self.assertEqual(CleanupStage.RECYCLE_BIN, stored['cleanup_stage'])
+			self.assertEqual(123, stored['pid'])
 
 	def test_close_session_removes_only_its_session_folder(self):
 		with TemporaryDirectory() as temp:

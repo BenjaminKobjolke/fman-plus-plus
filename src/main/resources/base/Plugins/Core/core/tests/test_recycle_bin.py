@@ -134,6 +134,25 @@ class FindEntryTest(TestCase):
 
 
 class IterateEntriesTest(TestCase):
+	def test_cleanup_enumeration_propagates_an_inaccessible_bin(self):
+		with patch('core.recycle_bin.get_current_user_sid', return_value='test'), \
+				patch('core.recycle_bin.scandir', create=True,
+					side_effect=PermissionError):
+			with self.assertRaises(PermissionError):
+				list(iter_entries(r'C:\Users\fixture', for_cleanup=True))
+
+	def test_cleanup_can_finish_removing_metadata_after_data_was_deleted(self):
+		with TemporaryDirectory() as folder:
+			entry = FindEntryTest()._entry(folder, '$Iremaining', r'C:\Users\file', 1)
+			os.remove(entry.data_path)
+			with patch('core.recycle_bin.get_current_user_sid', return_value='test'), \
+					patch('core.recycle_bin._recycle_bin_directory',
+						return_value=folder):
+				entries = list(iter_entries(r'C:\Users\fixture', for_cleanup=True))
+			self.assertEqual([entry], entries)
+			remove_entry(entries[0], missing_ok=True)
+			self.assertFalse(exists(entry.info_path))
+
 	def test_iterates_parsed_entries_and_skips_unreadable_or_missing_data(self):
 		with TemporaryDirectory() as folder:
 			first = FindEntryTest()._entry(

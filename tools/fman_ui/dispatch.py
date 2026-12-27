@@ -28,6 +28,8 @@ from window_size import capture_screenshot, png_size
 from plugin_update_fixtures import advance_plugin_update_release
 from command_error_fixture import command_error_reports
 from sync_fixture import SYNC_FIXTURE_HANDLERS
+from sync_result_check import run_sync_result_check
+from sync_result_check_args import SYNC_RESULT_CHECK, SyncResultOptions
 from terminal_window_check import observe_terminal_windows
 from wheel_args import ACTION as WHEEL, WHEEL_PATH
 
@@ -58,7 +60,7 @@ def dispatch(args, session, api, settle):
 			os.utime(session_file, None)
 	unfenced = args.action in (
 		'window', 'native-windows', 'close-native-windows',
-		'status', 'status-check', 'command-error-reports',
+		'status', 'status-check', 'command-error-reports', SYNC_RESULT_CHECK,
 	)
 	state = None if unfenced else guard_input(session, args, api)
 	handler = _HANDLERS.get(args.action)
@@ -292,4 +294,6 @@ _HANDLERS = {
 	'plugin-update-release': _plugin_update_release,
 	'command-error-reports': lambda call: command_error_reports(call.session),
 	**SYNC_FIXTURE_HANDLERS,
+	SYNC_RESULT_CHECK: lambda call: run_sync_result_check(
+		SyncResultOptions.from_args(call.args), call.session, call.api).to_dict(),
 }

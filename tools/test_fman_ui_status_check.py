@@ -1,5 +1,6 @@
 """Deterministic tests for timed status visibility observations."""
 
+from io import StringIO
 from pathlib import Path
 import sys
 from unittest import TestCase
@@ -23,6 +24,23 @@ def _snapshot(message_id=1, text='Copied 2 files', shown=1000, sampled=1000,
 
 
 class StatusCheckTest(TestCase):
+	def test_held_sync_result_check_requires_valid_options(self) -> None:
+		command = parser()
+		baseline = [
+			'sync-result-check', '--session', '1' * 32, '--hold-id', '3' * 32,
+			'--target', 'settings', '--expect', 'status',
+			'--contains', 'Settings are up to date',
+		]
+		self.assertEqual(5000, command.parse_args(baseline).wait)
+		for invalid in (
+			['--session', '../profile'], ['--hold-id', 'wrong'],
+			['--contains', ' '], ['--target', 'other'], ['--expect', 'other'],
+			['--wait', '-1'], ['--wait', '60001'],
+		):
+			with self.subTest(invalid=invalid), self.assertRaises(SystemExit), \
+				patch('sys.stderr', new=StringIO()):
+				command.parse_args([*baseline, *invalid])
+
 	def test_status_is_registered_as_a_read_only_session_command(self):
 		args = parser().parse_args(['status', '--session', 'fixture'])
 		api = Mock(return_value=_snapshot())
@@ -81,6 +99,14 @@ class StatusCheckTest(TestCase):
 			])
 		self.assertEqual(5, result['message_id'])
 		self.assertEqual([.1], clock.sleeps)
+
+	def test_expired_identical_message_cannot_be_acquired(self):
+		result = _run([
+			'status-check', '--contains', 'Copied', '--after-id', '4',
+			'--at', '0', '--wait', '0',
+		], [_snapshot(message_id=5, sampled=6001, active=False, visible=False)])
+		self.assertFalse(result['found'])
+		self.assertEqual([], result['checkpoints'])
 
 	def test_no_match_timeout_including_zero_wait_returns_no_checkpoints(self):
 		for wait in ('0', '200'):

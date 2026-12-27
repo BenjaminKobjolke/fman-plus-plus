@@ -13,6 +13,7 @@ import fman_ui
 from cleanup_stages import CleanupResult, CleanupStage, CleanupStageError
 from close_session_case import SESSION_ID, CloseSessionCase, recycled
 import launch_setup
+import session_cleanup
 import session_folder
 import session_reaper
 
@@ -25,35 +26,35 @@ class CloseMissingSessionTest(CloseSessionCase):
 		self.assertIsNone(session_reaper.remove_session_folder(self.target))
 		self.assertFalse(self.target.exists())
 
-	def test_close_session_keeps_recycle_count_for_absent_root(self):
+	def test_close_session_skips_cleanup_for_an_already_removed_root(self):
 		self.recycle.return_value = recycled(3)
-		self.assertEqual(3, session_reaper.close_session(self.target))
-		self.recycle.assert_called_once_with(self.target)
+		self.assertEqual(0, session_reaper.close_session(self.target))
+		self.recycle.assert_not_called()
 		self.kill.assert_not_called()
 
 	def test_close_session_accepts_root_disappearing_before_metadata_read(self):
 		self._write_session()
 		self.recycle.return_value = recycled(2)
-		read_metadata = session_reaper._read_session_metadata
+		read_metadata = session_cleanup._read_session_metadata
 
 		def remove_before_read(path):
 			shutil.rmtree(self.target)
 			return read_metadata(path)
 
-		with patch.object(session_reaper, '_read_session_metadata',
+		with patch.object(session_cleanup, '_read_session_metadata',
 				side_effect=remove_before_read):
 			self.assertEqual(2, session_reaper.close_session(self.target))
 		self.kill.assert_not_called()
 
 	def test_close_session_reports_metadata_disappearing_from_surviving_root(self):
 		self._write_session()
-		read_metadata = session_reaper._read_session_metadata
+		read_metadata = session_cleanup._read_session_metadata
 
 		def remove_before_read(path):
 			path.unlink()
 			return read_metadata(path)
 
-		with patch.object(session_reaper, '_read_session_metadata',
+		with patch.object(session_cleanup, '_read_session_metadata',
 				side_effect=remove_before_read), self.assertRaises(FileNotFoundError):
 			session_reaper.close_session(self.target)
 		self.assertTrue(self.target.is_dir())

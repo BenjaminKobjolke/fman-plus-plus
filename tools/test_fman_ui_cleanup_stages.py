@@ -8,32 +8,42 @@ import stat
 import sys
 from tempfile import TemporaryDirectory
 from threading import Event
-from time import monotonic
+from time import monotonic, sleep
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 
-from cleanup_stages import CleanupLimits, CleanupStage, CleanupStageError, CleanupStages
+from cleanup_stages import (
+	DEFAULT_CLEANUP_LIMITS, CleanupLimits, CleanupStage, CleanupStageError,
+	CleanupStages,
+)
 import recycle_cleanup
 import session_reaper
 
 
 def fake_recycle_cleanup(root, record_removed):
-	def entries(_root):
-		for path in (root / 'first', root / 'locked', root.parent / 'keep'):
+	def entries(_root, **_options):
+		for path in (root / 'first', root.parent / 'keep'):
+			if path.exists():
+				yield SimpleNamespace(original_path=str(path))
+		if (root / 'owned-trash').exists():
+			path = root / 'locked'
 			yield SimpleNamespace(original_path=str(path))
 		if (root / 'enumeration-error').exists():
-			raise OSError('could not continue enumeration')
+			raise PermissionError(13, 'private enumeration detail', str(root))
 		if (root / 'stall').exists():
 			Event().wait()
-		yield SimpleNamespace(original_path=str(root / 'second'))
+		if (root / 'second').exists():
+			yield SimpleNamespace(original_path=str(root / 'second'))
 
-	def remove(entry):
+	def remove(entry, **_options):
 		path = Path(entry.original_path)
-		if path.name == 'locked':
-			raise PermissionError('entry is in use')
+		if path.name == 'locked' and (root / 'removal-error').exists():
+			error = PermissionError(13, 'private removal detail', str(path))
+			error.winerror = 32
+			raise error
 		path.unlink()
 
 	bin_module = SimpleNamespace(iter_entries=entries, remove_entry=remove)
@@ -54,6 +64,11 @@ def _remove_one_then_stall(root):
 
 def empty_recycle(_root, _record_removed):
 	return 0
+
+
+def _slow_recycle(root, record_removed):
+	sleep(0.25)
+	return fake_recycle_cleanup(root, record_removed)
 
 
 def without_real_recycle_bin():
@@ -89,20 +104,40 @@ class CleanupStagesTest(CleanupWorkerCase):
 			(self.root / name).touch()
 
 	def test_recycle_worker_counts_only_successful_session_removals(self):
-		stages = CleanupStages(self.limits, recycle=fake_recycle_cleanup)
+		stages = CleanupStages(self.limits, recycle=_slow_recycle)
 		result = stages.clean_recycle_bin(self.root)
 		self.assertIs(CleanupStage.RECYCLE_BIN, result.stage)
+		self.assertGreaterEqual(result.elapsed_seconds, 0.25)
 		self.assertEqual(2, result.removed_entries)
 		self.assertFalse((self.root / 'first').exists())
 		self.assertFalse((self.root / 'second').exists())
 		self.assertTrue((self.root / 'locked').is_file())
 
+	def test_default_filesystem_budgets(self):
+		self.assertEqual(90, DEFAULT_CLEANUP_LIMITS.recycle_bin_seconds)
+		self.assertEqual(30, DEFAULT_CLEANUP_LIMITS.session_directory_seconds)
+
 	def test_recycle_enumeration_error_keeps_the_count_so_far(self):
 		(self.root / 'enumeration-error').touch()
 		stages = CleanupStages(self.limits, recycle=fake_recycle_cleanup)
-		result = stages.clean_recycle_bin(self.root)
-		self.assertEqual(1, result.removed_entries)
+		with self.assertRaisesRegex(CleanupStageError, 'enumeration failed') as error:
+			stages.clean_recycle_bin(self.root)
+		self.assertEqual(1, error.exception.result.removed_entries)
+		self.assertNotIn(str(self.root), str(error.exception))
 		self.assertTrue((self.root / 'second').is_file())
+
+	def test_recycle_entry_failure_preserves_successes_before_and_after(self):
+		(self.root / 'removal-error').touch()
+		(self.root / 'owned-trash').touch()
+		stages = CleanupStages(self.limits, recycle=fake_recycle_cleanup)
+		with self.assertRaisesRegex(
+				CleanupStageError, 'owned entry removal failed') as error:
+			stages.clean_recycle_bin(self.root)
+		self.assertEqual(2, error.exception.result.removed_entries)
+		self.assertIn('WinError 32', str(error.exception))
+		self.assertNotIn('private removal detail', str(error.exception))
+		self.assertTrue((self.root / 'locked').is_file())
+		self.assertFalse((self.root / 'second').exists())
 
 	def test_recycle_timeout_reports_completed_removals_and_reaps_worker(self):
 		(self.root / 'stall').touch()

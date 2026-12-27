@@ -1,6 +1,7 @@
 """Close abandoned fman UI test sessions after their driver stops using them."""
 
 from dataclasses import replace
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -16,16 +17,19 @@ from cleanup_stages import (
 	CleanupStages,
 )
 from mapped_drive import unmap_session_drive
+from session_cleanup import (
+	SESSION_FILE as SESSION_FILE, CleanupMode, SessionCleanup, cleanup_target,
+)
 from session_cleanup_diagnostics import save_cleanup_failure
+from session_cleanup_lock import SessionCleanupBusy
 from session_folder import (
 	is_linked_session_folder, remove_session_folder as remove_session_folder,
-	session_folder_missing as session_folder_missing, validate_session_metadata,
+	session_folder_missing as session_folder_missing,
 )
 
 
 IDLE_LIMIT_SECONDS = 30 * 60
 WATCH_INTERVAL_SECONDS = 30
-SESSION_FILE = 'session.json'
 RESTART_MARKER = 'restarting'
 RESTART_GRACE_SECONDS = 120
 VIRTUAL_MTP_ROOT = (
@@ -92,16 +96,20 @@ def fman_process_identity(
 	if frozen_executable is not None:
 		return _frozen_identity(
 			(process, *children), frozen_executable, expected_start_time)
-	python_children = []
+	try:
+		launch_args = process.cmdline()[1:]
+	except psutil.Error:
+		return None
+	# A Windows virtualenv launcher forwards its command line to fman's
+	# interpreter. Other Python descendants can belong to app helpers.
 	for child in children:
 		try:
-			if Path(child.exe()).name.lower() in ('python.exe', 'pythonw.exe'):
-				python_children.append((child.pid, child.create_time()))
+			if (Path(child.exe()).name.lower() in ('python.exe', 'pythonw.exe')
+					and launch_args and child.cmdline()[1:] == launch_args):
+				return child.pid, child.create_time()
 		except psutil.Error:
 			continue
-	if not python_children:
-		return None
-	return python_children[-1]
+	return None
 
 
 def kill_process(pid, start_time):
@@ -122,28 +130,6 @@ def kill_process(pid, start_time):
 	if alive:
 		pids = ', '.join(str(item.pid) for item in alive)
 		raise RuntimeError('Could not stop owned fman processes: %s' % pids)
-
-
-def _read_session_metadata(session_file: Path) -> dict:
-	try:
-		session = json.loads(session_file.read_text(encoding='utf-8'))
-	except json.JSONDecodeError as error:
-		raise RuntimeError('Could not read session metadata %s: %s' % (
-			session_file, error)) from error
-	if not isinstance(session, dict):
-		raise ValueError('Invalid fman UI session metadata.')
-	return session
-
-
-def _session_for_cleanup(session_file: Path, selected: dict | None) -> dict:
-	if selected is None and session_folder_missing(session_file):
-		return {}
-	try:
-		return _read_session_metadata(session_file)
-	except FileNotFoundError:
-		if not session_folder_missing(session_file.parent):
-			raise
-		return selected or {}
 
 
 def _stop_session_process(session: dict) -> None:
@@ -194,16 +180,22 @@ def _unmap_session_drive(session_root: Path, session: dict,
 			'could not disconnect owned drive') from error
 
 
-def close_session(session_root: Path, selected: dict | None = None, *,
+def close_session(session_root: Path, *,
 		limits: CleanupLimits = DEFAULT_CLEANUP_LIMITS) -> int:
-	"""Clean up a session; `selected` owns its resources if the root is gone."""
-	session_root = Path(session_root)
-	if is_linked_session_folder(session_root):
-		raise ValueError('Cannot clean up a linked fman UI session directory.')
-	session_root = session_root.parent.resolve() / session_root.name
-	session_file = session_root / SESSION_FILE
-	session = _session_for_cleanup(session_file, selected)
-	validate_session_metadata(session_root, session)
+	"""Clean up a session and return the number of owned Recycle Bin removals."""
+	return close_session_result(session_root, limits=limits).removed_entries
+
+
+def close_session_result(session_root: Path, mode: CleanupMode = CleanupMode.INTERNAL,
+		*, stale_at: float | None = None,
+		limits: CleanupLimits = DEFAULT_CLEANUP_LIMITS) -> SessionCleanup:
+	"""Run the same cleanup for commands and automatic reaping."""
+	stale = None if stale_at is None else partial(is_stale, now=stale_at)
+	return cleanup_target(Path(session_root), partial(_clean_resources, limits=limits),
+		mode=mode, stale=stale)
+
+
+def _clean_resources(session_root: Path, session: dict, limits: CleanupLimits) -> int:
 	stages = CleanupStages(limits)
 	removed = 0
 	try:
@@ -216,7 +208,7 @@ def close_session(session_root: Path, selected: dict | None = None, *,
 	except CleanupStageError as error:
 		if removed:
 			error.result = replace(error.result, removed_entries=removed)
-		save_cleanup_failure(session_file, session, error)
+		save_cleanup_failure(session_root / SESSION_FILE, session, error)
 		raise
 	return removed
 
@@ -243,44 +235,44 @@ def is_stale(session_root: Path, now: float) -> bool:
 		return True
 
 
-def _close_stale_session(session_root: Path) -> None:
-	from session_select import CURRENT_FILE, clear_current
-	close_session(session_root)
-	clear_current(session_root.parent / CURRENT_FILE, {'session_id': session_root.name})
-
-
 def reap_stale(root: Path, now: float) -> None:
 	root = Path(root)
 	if not root.exists():
 		return
 	for session_root in root.iterdir():
-		if is_linked_session_folder(session_root) or not session_root.is_dir():
-			continue
-		try:
-			if is_stale(session_root, now):
-				_close_stale_session(session_root)
-		except json.JSONDecodeError:
-			continue
-		except RuntimeError as error:
-			if not isinstance(error.__cause__, (json.JSONDecodeError, PermissionError)):
-				raise
-		except FileNotFoundError:
-			if not session_folder_missing(session_root):
-				raise
+		if not is_linked_session_folder(session_root) and session_root.is_dir():
+			_reap_session(session_root, now)
+
+
+def _reap_session(session_root: Path, now: float) -> None:
+	try:
+		close_session_result(session_root, stale_at=now)
+	except (json.JSONDecodeError, SessionCleanupBusy):
+		return
+	except CleanupStageError as error:
+		if (error.result.stage is not CleanupStage.SESSION_DIRECTORY
+				or not isinstance(error.__cause__, PermissionError)):
+			raise
+	except RuntimeError as error:
+		if not isinstance(error.__cause__, (json.JSONDecodeError, PermissionError)):
+			raise
+	except FileNotFoundError:
+		if not session_folder_missing(session_root):
+			raise
 
 
 def watch(session_root: Path) -> None:
 	session_root = Path(session_root)
-	while session_root.exists():
+	while True:
 		time.sleep(WATCH_INTERVAL_SECONDS)
-		if session_root.exists():
-			try:
-				stale = is_stale(session_root, time.time())
-			except json.JSONDecodeError:
-				return
-			if stale:
-				_close_stale_session(session_root)
-				return
+		try:
+			result = close_session_result(session_root, stale_at=time.time())
+		except SessionCleanupBusy:
+			continue
+		except json.JSONDecodeError:
+			return
+		if not result.fresh:
+			return
 
 
 if __name__ == '__main__':

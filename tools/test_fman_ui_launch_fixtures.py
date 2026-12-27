@@ -116,7 +116,6 @@ class LaunchFixturesTest(LaunchCase):
 			plugin_dir = Path(session['favorites_plugin_dir'])
 			self.assertTrue(plugin_dir.is_dir())
 			with patch.object(fman_ui, '_root', return_value=Path(temp) / 'fman-ui'), \
-				patch.object(fman_ui, '_clear_current'), \
 				without_real_recycle_bin():
 				fman_ui._run(SimpleNamespace(action='close'))
 			self.assertFalse(plugin_dir.exists())

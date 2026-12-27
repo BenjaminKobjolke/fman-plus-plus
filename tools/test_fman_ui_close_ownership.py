@@ -8,11 +8,27 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 from cleanup_stages import CleanupStage
 from close_session_case import OTHER_ID, SESSION_ID, CloseSessionCase
+import session_cleanup
 import session_reaper
 import session_select
 
 
 class CloseOwnershipTest(CloseSessionCase):
+	def test_named_close_rejects_a_link_before_reading_session_metadata(self):
+		self._write_session()
+		self._write_current()
+		with (
+			patch.object(
+				session_cleanup, 'is_linked_session_folder', return_value=True),
+			patch.object(session_cleanup, '_read_session_metadata') as read,
+		):
+			status, output = self._cli('close', '--session', SESSION_ID)
+		self.assertEqual(1, status, output)
+		self.assertIn('linked', output['error'])
+		read.assert_not_called()
+		self.recycle.assert_not_called()
+		self.assertTrue(self.target.is_dir() and self.current.is_file())
+
 	def test_named_close_refuses_metadata_pointing_at_another_session(self):
 		self._write_session()
 		other = self._write_session(OTHER_ID)
@@ -70,6 +86,14 @@ class CloseOwnershipTest(CloseSessionCase):
 		self.kill.assert_called_once_with(123, 4.5)
 		self.stop_phone.assert_called_once_with({'session_id': SESSION_ID})
 		self.unmap.assert_called_once()
+		self.assertFalse(self.current.exists() or self.target.exists())
+
+	def test_unqualified_close_uses_session_metadata_instead_of_cached_process(self):
+		self._write_session(fman_pid=456, fman_start_time=6.5)
+		self._write_current(fman_pid=345, fman_start_time=5.5)
+		status, output = self._cli('close')
+		self.assertEqual(0, status, output)
+		self.kill.assert_called_once_with(456, 6.5)
 		self.assertFalse(self.current.exists() or self.target.exists())
 
 	def test_unqualified_close_keeps_stale_ownership_when_stopping_fails(self):

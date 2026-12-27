@@ -95,12 +95,13 @@ def wait_for_sync_fixture(
 def read_fixture_state(session: dict[str, Any]) -> 'SyncRuntimeState':
 	"""Read typed evidence for the start the driver confirmed was ready."""
 	try:
-		return _read_confirmed_state(session)
+		return read_confirmed_state(session)
 	except PermissionError as error:
 		raise RuntimeError('Sync fixture state is temporarily unreadable.') from error
 
 
-def _read_confirmed_state(session: dict[str, Any]) -> 'SyncRuntimeState':
+def read_confirmed_state(session: dict[str, Any]) -> 'SyncRuntimeState':
+	"""Read the confirmed start, letting polling callers handle sharing denials."""
 	state = _read_process_state(session, _state_path(session))
 	if state.start_id != session.get(_START_ID):
 		raise RuntimeError('Sync fixture state has no matching confirmed start.')
@@ -155,13 +156,23 @@ def _control_command(
 	call: '_Call',
 ) -> Iterator[tuple[Path, 'SyncControl', 'SyncRuntimeState']]:
 	_require_matching_session(call)
-	if call.session.get(SYNC_FIXTURE) is not True:
-		raise RuntimeError('Sync fixture is not enabled for this session.')
-	profile = _owned_profile(call.session)
-	with _driver_control_lock(profile):
+	with locked_fixture_control(call.session, call.args.session) as path:
 		state = read_fixture_state(call.session)
-		path = _names.sync_file_path(profile, _names.SYNC_CONTROL_FILE)
 		yield path, _names.SyncControl.read(path, state.start_id), state
+
+
+@contextmanager
+def locked_fixture_control(
+	session: dict[str, Any], session_id: str,
+) -> Iterator[Path]:
+	"""Protect control mutations for one explicitly named, opted-in session."""
+	if not session_id or session_id != session.get('session_id'):
+		raise RuntimeError('The sync fixture requires the matching --session.')
+	if session.get(SYNC_FIXTURE) is not True:
+		raise RuntimeError('Sync fixture is not enabled for this session.')
+	profile = _owned_profile(session)
+	with _driver_control_lock(profile):
+		yield _names.sync_file_path(profile, _names.SYNC_CONTROL_FILE)
 
 
 @contextmanager
@@ -189,7 +200,8 @@ def _driver_control_lock(profile: Path) -> Iterator[None]:
 		os.close(descriptor)
 
 
-def _write_control(path: Path, control: 'SyncControl') -> None:
+def write_fixture_control(path: Path, control: 'SyncControl') -> None:
+	"""Atomically publish fixture requests, tolerating brief reader sharing."""
 	for attempt in range(_CONTROL_WRITE_ATTEMPTS):
 		try:
 			write_json_atomic(path, asdict(control))
@@ -206,7 +218,7 @@ def _prepare_command(call: '_Call') -> dict[str, object]:
 		request = _names.SyncPreparationRequest(
 			uuid4().hex, _names.SyncScenario(call.args.scenario),
 		)
-		_write_control(path, replace(control, preparation=request))
+		write_fixture_control(path, replace(control, preparation=request))
 		deadline = monotonic() + _PREPARATION_TIMEOUT_S
 		try:
 			call.api(call.session, 'POST', '/v1/command', {
@@ -219,7 +231,7 @@ def _prepare_command(call: '_Call') -> dict[str, object]:
 				raise
 		while True:
 			try:
-				result = _read_confirmed_state(call.session).preparation
+				result = read_confirmed_state(call.session).preparation
 			except PermissionError:
 				result = None
 			if result is not None and result.request_id == request.request_id:
@@ -228,7 +240,7 @@ def _prepare_command(call: '_Call') -> dict[str, object]:
 				return asdict(result)
 			remaining = deadline - monotonic()
 			if remaining <= 0:
-				_write_control(path, replace(control, preparation=None))
+				write_fixture_control(path, replace(control, preparation=None))
 				raise RuntimeError(
 					f'Sync fixture preparation did not finish within '
 					f'{_PREPARATION_TIMEOUT_S} seconds.',
@@ -243,7 +255,7 @@ def _hold_command(call: '_Call') -> dict[str, object]:
 		):
 			raise RuntimeError('A sync fixture hold is already armed or active.')
 		hold = _names.SyncHoldRequest(uuid4().hex, _names.SyncRequest(call.args.target))
-		_write_control(path, replace(control, hold=hold))
+		write_fixture_control(path, replace(control, hold=hold))
 		return {
 			'hold_id': hold.request_id, 'hold': 'armed', 'target': hold.target.value,
 		}
@@ -252,7 +264,7 @@ def _hold_command(call: '_Call') -> dict[str, object]:
 def _release_command(call: '_Call') -> dict[str, object]:
 	with _control_command(call) as (path, control, _state):
 		if control.hold is not None:
-			_write_control(path, replace(control, hold=None))
+			write_fixture_control(path, replace(control, hold=None))
 		return {'release_requested': control.hold is not None}
 
 

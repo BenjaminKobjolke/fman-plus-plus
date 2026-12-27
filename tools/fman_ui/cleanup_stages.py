@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 from time import monotonic
 
-from recycle_cleanup import cleanup_session
+from recycle_cleanup import RecycleCleanupError, RecycleOperation, cleanup_session
 from session_folder import remove_session_folder
 
 
@@ -22,7 +22,7 @@ class CleanupLimits:
 	"""Wall-clock limits in seconds, including the waits after stop signals."""
 
 	drive_unmap_seconds: float = 5
-	recycle_bin_seconds: float = 30
+	recycle_bin_seconds: float = 90
 	session_directory_seconds: float = 30
 	worker_stop_seconds: float = 1
 
@@ -72,13 +72,36 @@ class CleanupStageError(RuntimeError):
 class _WorkerProgress(Structure):
 	removed_entries: int
 	error_number: int
+	winerror: int
+	recycle_operation: int
 	finished: bool
 	_fields_ = [
-		('removed_entries', c_int), ('error_number', c_int), ('finished', c_bool),
+		('removed_entries', c_int), ('error_number', c_int), ('winerror', c_int),
+		('recycle_operation', c_int), ('finished', c_bool),
 	]
 
 	def record_removed(self, count: int) -> None:
 		self.removed_entries = count
+
+	def record_error(self, error: Exception) -> None:
+		fallback = EACCES if isinstance(error, PermissionError) else EIO
+		self.error_number = getattr(error, 'errno', None) or fallback
+		self.winerror = getattr(error, 'winerror', None) or 0
+
+	def raise_failure(self, result: CleanupResult) -> None:
+		if not self.error_number:
+			return
+		cause = OSError(self.error_number, os.strerror(self.error_number))
+		numeric = f', WinError {self.winerror}' if self.winerror else ''
+		match self.recycle_operation:
+			case RecycleOperation.ENUMERATE:
+				action = 'enumeration failed'
+			case RecycleOperation.REMOVE_ENTRY:
+				action = 'owned entry removal failed'
+			case _:
+				action = 'failed'
+		detail = f'{action} ({cause.strerror}{numeric})'
+		raise CleanupStageError(result, detail) from cause
 
 
 _RecycleCleanup = Callable[[Path, Callable[[int], None]], int]
@@ -90,9 +113,12 @@ def _clean_recycle_bin(root: Path, progress: _WorkerProgress, *,
 		recycle: _RecycleCleanup) -> None:
 	try:
 		progress.removed_entries = recycle(root, progress.record_removed)
-	except OSError:
-		# A Recycle Bin enumeration error still permits directory cleanup.
-		pass
+	except RecycleCleanupError as error:
+		progress.recycle_operation = error.operation
+		progress.record_error(error.cause)
+	except OSError as error:
+		progress.recycle_operation = RecycleOperation.ENUMERATE
+		progress.record_error(error)
 
 
 def _remove_directory(root: Path, _progress: _WorkerProgress, *,
@@ -105,8 +131,7 @@ def _execute_worker(operation: _WorkerOperation, root: Path,
 	try:
 		operation(root, progress)
 	except OSError as error:
-		fallback = EACCES if isinstance(error, PermissionError) else EIO
-		progress.error_number = error.errno or fallback
+		progress.record_error(error)
 	except Exception:
 		# The CLI reports a named stage failure without a worker traceback or paths.
 		raise SystemExit(1) from None
@@ -184,7 +209,5 @@ class CleanupStages:
 			raise CleanupStageError(result, f'worker crashed (exit code {exit_code})')
 		if not progress.finished:
 			raise CleanupStageError(result, 'worker exited without completing cleanup')
-		if progress.error_number:
-			cause = OSError(progress.error_number, os.strerror(progress.error_number))
-			raise CleanupStageError(result, f'failed ({cause.strerror})') from cause
+		progress.raise_failure(result)
 		return result

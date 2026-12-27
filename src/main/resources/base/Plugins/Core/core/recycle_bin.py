@@ -1,10 +1,10 @@
 """Read and restore entries from the current user's Windows Recycle Bin."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from glob import escape, glob
-from os import remove, rename
+from os import lstat, remove, rename, scandir
 from os.path import basename, dirname, isdir, join, lexists
 import ntpath
 import shutil
@@ -30,24 +30,7 @@ def parse_entry(info_path):
 	version = int.from_bytes(data[0:8], 'little', signed=True)
 	size = int.from_bytes(data[8:16], 'little', signed=True)
 	filetime = int.from_bytes(data[16:24], 'little', signed=False)
-	if version == 1:
-		if len(data) < 544:
-			raise ValueError('Truncated version 1 Recycle Bin metadata')
-		encoded_path = data[24:544]
-	elif version == 2:
-		if len(data) < 28:
-			raise ValueError('Truncated version 2 Recycle Bin metadata')
-		character_count = int.from_bytes(data[24:28], 'little', signed=True)
-		if character_count < 1 or len(data) < 28 + character_count * 2:
-			raise ValueError('Truncated version 2 Recycle Bin path')
-		encoded_path = data[28:28 + character_count * 2]
-	else:
-		raise ValueError('Unsupported Recycle Bin metadata version: %s' % version)
-
-	try:
-		original_path = encoded_path.decode('utf-16-le').split('\0', 1)[0]
-	except UnicodeDecodeError as error:
-		raise ValueError('Invalid UTF-16 Recycle Bin path') from error
+	original_path = _decode_original_path(data, version)
 	if not original_path or size < 0:
 		raise ValueError('Invalid Recycle Bin metadata')
 	try:
@@ -65,21 +48,67 @@ def parse_entry(info_path):
 	)
 
 
-def iter_entries(original_path):
-	"""Yield readable current-user trash entries for the path's drive."""
+def _decode_original_path(data: bytes, version: int) -> str:
+	if version == 1:
+		if len(data) < 544:
+			raise ValueError('Truncated version 1 Recycle Bin metadata')
+		encoded_path = data[24:544]
+	elif version == 2:
+		if len(data) < 28:
+			raise ValueError('Truncated version 2 Recycle Bin metadata')
+		character_count = int.from_bytes(data[24:28], 'little', signed=True)
+		if character_count < 1 or len(data) < 28 + character_count * 2:
+			raise ValueError('Truncated version 2 Recycle Bin path')
+		encoded_path = data[28:28 + character_count * 2]
+	else:
+		raise ValueError('Unsupported Recycle Bin metadata version: %s' % version)
+
+	try:
+		return encoded_path.decode('utf-16-le').split('\0', 1)[0]
+	except UnicodeDecodeError as error:
+		raise ValueError('Invalid UTF-16 Recycle Bin path') from error
+
+
+def iter_entries(
+	original_path: str, *, for_cleanup: bool = False
+) -> Iterator[RecycleBinEntry]:
+	"""Yield current-user trash entries for the path's drive.
+
+	Cleanup also sees metadata left after deleting data and surfaces scan errors.
+	"""
 	if original_path.startswith('file://'):
 		original_path = as_human_readable(original_path)
 	sid = get_current_user_sid()
 	bin_directory = _recycle_bin_directory(original_path, sid)
-	if not isdir(bin_directory):
-		return
-	for info_path in glob(join(escape(bin_directory), '$I*')):
+	if for_cleanup:
+		info_paths = _cleanup_info_paths(bin_directory)
+	else:
+		if not isdir(bin_directory):
+			return
+		info_paths = glob(join(escape(bin_directory), '$I*'))
+	for info_path in info_paths:
 		try:
 			entry = parse_entry(info_path)
-		except (OSError, ValueError):
+		except (FileNotFoundError, ValueError):
 			continue
-		if lexists(entry.data_path):
+		except OSError:
+			if for_cleanup:
+				raise
+			continue
+		if for_cleanup or lexists(entry.data_path):
 			yield entry
+
+
+def _cleanup_info_paths(bin_directory: str) -> list[str]:
+	# glob hides scanning errors. Capture a list before cleanup starts deleting entries.
+	if not bin_directory:
+		return []
+	try:
+		entries = scandir(bin_directory)
+	except FileNotFoundError:
+		return []
+	with entries:
+		return [entry.path for entry in entries if entry.name.startswith('$I')]
 
 
 def find_entry(original_path):
@@ -107,13 +136,28 @@ def restore_entry(
 	remove(entry.info_path)
 
 
-def remove_entry(entry):
+def remove_entry(entry: RecycleBinEntry, *, missing_ok: bool = False) -> None:
 	"""Permanently remove trashed data, then remove its metadata file."""
-	if isdir(entry.data_path):
-		shutil.rmtree(entry.data_path)
-	else:
-		remove(entry.data_path)
-	remove(entry.info_path)
+	try:
+		if isdir(entry.data_path):
+			shutil.rmtree(entry.data_path)
+		else:
+			remove(entry.data_path)
+	except FileNotFoundError as error:
+		if not missing_ok:
+			raise
+		# A prior attempt may have removed the data but failed to remove its metadata.
+		try:
+			lstat(entry.data_path)
+		except FileNotFoundError:
+			pass
+		else:
+			raise error
+	try:
+		remove(entry.info_path)
+	except FileNotFoundError:
+		if not missing_ok:
+			raise
 
 
 def get_current_user_sid():

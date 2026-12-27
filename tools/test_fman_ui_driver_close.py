@@ -15,7 +15,6 @@ from unittest.mock import Mock, patch
 from test_fman_ui_cleanup_stages import without_real_recycle_bin
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
-import close_command
 from cleanup_stages import CleanupResult, CleanupStage, CleanupStageError
 import fman_ui
 import launch_setup
@@ -70,6 +69,7 @@ class FmanUiCloseTest(TestCase):
 	def test_failed_launch_preserves_metadata_when_unmapping_fails(self):
 		with TemporaryDirectory() as temp:
 			root = Path(temp).resolve() / ('a' * 32)
+			root.mkdir()
 			session = {'session_id': root.name, 'profile': str(root / 'profile'),
 				'mapped_drive': {'letter': 'Z:', 'path': str(root / 'mapped_drive')}}
 			error = CleanupStageError(CleanupResult(CleanupStage.DRIVE_UNMAP, 0.1),
@@ -96,13 +96,11 @@ class FmanUiCloseTest(TestCase):
 				patch.object(fman_ui, 'reap_stale'), \
 				patch.object(fman_ui, '_reserve_port', return_value=12345), \
 				patch.object(fman_ui, '_start_fman', side_effect=fail_after_close), \
-				patch.object(
-					fman_ui, 'close_session', return_value=0
-				) as close_session, \
+				without_real_recycle_bin() as stages, \
 				patch.object(fman_ui.subprocess, 'run') as run:
 				with self.assertRaisesRegex(RuntimeError, 'startup failed'):
 					fman_ui._launch(args)
-			close_session.assert_called_once()
+			stages.assert_called_once()
 			taskkill_calls = [call.args[0] for call in run.call_args_list
 				if call.args and call.args[0][0] == 'taskkill']
 			self.assertEqual([], taskkill_calls)
@@ -110,22 +108,21 @@ class FmanUiCloseTest(TestCase):
 
 	def test_close_reports_the_number_of_removed_recycle_bin_entries(self):
 		with TemporaryDirectory() as temp:
-			session_root = Path(temp) / 'session'
+			root = Path(temp).resolve()
+			session_root = root / 'session'
 			profile = session_root / 'profile'
-			profile.mkdir(parents=True)
-			current_path = Path(temp) / 'current.json'
-			current_path.write_text('{}', encoding='utf-8')
-			session = {'profile': str(profile), 'pid': 123, 'start_time': 1}
-			with patch.object(close_command, 'select_session', return_value=session), \
-				patch.object(fman_ui, '_root', return_value=Path(temp)), \
-				patch.object(fman_ui, '_current_path', return_value=current_path), \
-				patch.object(fman_ui, 'close_session', return_value=2) as close_session:
+			current_path = root / 'current.json'
+			session = {'profile': str(profile)}
+			session_reaper.write_json_atomic(current_path, session)
+			session_reaper.write_json_atomic(session_root / session_reaper.SESSION_FILE,
+				session)
+			with patch.object(fman_ui, '_root', return_value=root), \
+					without_real_recycle_bin() as stages, \
+					patch.object(stages.return_value, 'clean_recycle_bin',
+						return_value=CleanupResult(CleanupStage.RECYCLE_BIN, 0, 2)):
 				result = fman_ui._run(SimpleNamespace(action='close'))
-			close_session.assert_called_once_with(session_root, session)
-		self.assertEqual(
-			{'ok': True, 'recycle_bin_entries_removed': 2}, result)
-		self.assertFalse(session_root.exists())
-		self.assertFalse(current_path.exists())
+			self.assertEqual({'ok': True, 'recycle_bin_entries_removed': 2}, result)
+			self.assertFalse(session_root.exists() or current_path.exists())
 
 	def test_close_named_session_keeps_another_sessions_current(self):
 		with TemporaryDirectory() as temp:
@@ -140,9 +137,9 @@ class FmanUiCloseTest(TestCase):
 			other = json.dumps({'session_id': other_id})
 			current.write_text(other, encoding='utf-8')
 			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'close_session', return_value=0) as close:
+					without_real_recycle_bin():
 				self.assertEqual(0, fman_ui.main(['close', '--session', own_id]))
-			close.assert_called_once_with(root / own_id, session)
+			self.assertFalse(profile.parent.exists())
 			self.assertEqual(other, current.read_text(encoding='utf-8'))
 
 	def test_close_old_session_requires_ownership_for_a_live_pid(self):

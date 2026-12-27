@@ -150,8 +150,8 @@ class WindowSizeTest(TestCase):
 			current_file = Path(temp) / 'current.json'
 			session_root.mkdir()
 			session_file.write_text('{}', encoding='utf-8')
-			current_file.write_text('{}', encoding='utf-8')
 			session = {'profile': str(profile)}
+			current_file.write_text(json.dumps(session), encoding='utf-8')
 			api = Mock(return_value={
 				'ok': True, 'width': 800, 'height': 600,
 				'available_width': 1920, 'available_height': 1080,

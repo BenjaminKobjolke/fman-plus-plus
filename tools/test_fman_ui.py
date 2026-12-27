@@ -26,7 +26,10 @@ import test_fman_ui_plugin_updates
 import test_fman_ui_binding_conflicts
 import test_fman_ui_command_errors
 from test_fman_ui_sync_fixture import SYNC_FIXTURE_TESTS
+from test_fman_ui_sync_cleanup_integration import SyncFixtureCleanupIntegrationTest
+from test_fman_ui_sync_feedback_integration import SyncFixtureFeedbackIntegrationTest
 from test_fman_ui_sync_integration import SyncFixtureIntegrationTest
+from test_fman_ui_sync_result_check import SyncResultCheckTest
 import test_fman_ui_command_error_recording
 import test_fman_ui_recording_launch
 import test_fman_ui_startup_prompts
@@ -51,6 +54,8 @@ import test_fman_ui_session_api
 import test_fman_ui_driver_close
 import test_fman_ui_close_missing
 import test_fman_ui_close_ownership
+import test_fman_ui_cleanup_concurrency
+import test_fman_ui_session_folder
 import test_fman_ui_driver_devices
 import test_fman_ui_readouts
 import test_fman_ui_context_menu
@@ -208,15 +213,18 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_driver_close.FmanUiCloseTest,
 			test_fman_ui_close_missing.CloseMissingSessionTest,
 			test_fman_ui_close_ownership.CloseOwnershipTest,
+			test_fman_ui_cleanup_concurrency.CleanupConcurrencyTest,
 			test_fman_ui_driver_devices.FmanUiDeviceTest,
 			test_fman_ui_readouts.FmanUiReadoutTest,
 			test_fman_ui_context_menu.ContextMenuDriverTest,
 			test_fman_ui_rename_quit_integration.RenameQuitIntegrationTest,
 			test_fman_ui_status_check.StatusCheckTest,
+			SyncResultCheckTest,
 			test_fman_ui_paced_typing.PacedTypingTest,
 			test_fman_ui_paced_typing_integration.PacedTypingIntegrationTest,
 			test_fman_ui_recycle_cleanup.RecycleCleanupTest,
 			test_fman_ui_cleanup_stages.CleanupStagesTest,
+			test_fman_ui_session_folder.SessionFolderTest,
 			test_fman_ui_session_cleanup.SessionCleanupIntegrationTest,
 			test_fman_ui_mapped_drive.MappedDriveTest,
 			test_fman_ui_session_reaper.SessionReaperTest,
@@ -242,6 +250,8 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_command_errors.CommandErrorFixtureDriverTest,
 			*SYNC_FIXTURE_TESTS,
 			SyncFixtureIntegrationTest,
+			SyncFixtureCleanupIntegrationTest,
+			SyncFixtureFeedbackIntegrationTest,
 			test_fman_ui_command_error_recording.CommandErrorRecordingTest,
 			test_fman_ui_recording_launch.RecordingLaunchTest,
 			test_fman_ui_startup_prompts.StartupPromptsTest,

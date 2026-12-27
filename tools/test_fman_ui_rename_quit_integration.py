@@ -21,7 +21,7 @@ from session_select import CURRENT_FILE
 _DRIVER = Path(__file__).resolve().with_name('fman_ui') / 'fman_ui.py'
 _LAUNCH_TIMEOUT = 90
 _COMMAND_TIMEOUT = 10
-_CLOSE_TIMEOUT = 75
+_CLOSE_TIMEOUT = 180
 _OBSERVATION_TIMING = Timing(5)
 _QUIT_TIMEOUT = 10
 _ENDPOINT_TIMEOUT = 2
