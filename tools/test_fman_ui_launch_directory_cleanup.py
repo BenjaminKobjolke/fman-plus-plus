@@ -59,6 +59,7 @@ class LaunchDirectoryCleanupTest(TestCase):
 				self.assertEqual(self.old.name, warning['session_id'])
 				self._assert_directory_diagnostic(warning)
 				self._assert_retry_command(warning)
+				self.assertEqual(code, warning['cleanup_winerror'])
 				self.assertIn(f'WinError {code}', warning['message'])
 				self.assertNotIn(str(self.root), json.dumps(warning))
 				self._assert_retry_record(code)
@@ -69,6 +70,7 @@ class LaunchDirectoryCleanupTest(TestCase):
 		status, closed = self._command('close', '--session', self.old.name)
 		self.assertEqual(1, status, closed)
 		self.assertIn('WinError 32', closed['error'])
+		self.assertEqual(32, closed['cleanup_winerror'])
 		self.assertNotIn('cleanup_warnings', closed)
 		self._assert_directory_diagnostic(closed)
 		self._assert_retry_record(32)
@@ -84,6 +86,7 @@ class LaunchDirectoryCleanupTest(TestCase):
 		warning, = failed['cleanup_warnings']
 		self.assertEqual(self.old.name, warning['session_id'])
 		self._assert_directory_diagnostic(warning)
+		self.assertEqual(32, warning['cleanup_winerror'])
 		self._assert_retry_record(32)
 
 	def test_missing_unknown_or_access_denied_code_is_fatal(self):
@@ -94,7 +97,11 @@ class LaunchDirectoryCleanupTest(TestCase):
 					# Even convincing diagnostic text is insufficient evidence.
 					failure.detail = 'failed (Permission denied, WinError 32)'
 				self.remove.side_effect = failure
-				self._assert_fatal()
+				failed = self._assert_fatal()
+				if code is None:
+					self.assertNotIn('cleanup_winerror', failed)
+				else:
+					self.assertEqual(code, failed['cleanup_winerror'])
 
 	def test_crash_timeout_and_incomplete_worker_exit_are_fatal(self):
 		for detail in ('worker crashed', 'timed out'):
@@ -115,6 +122,7 @@ class LaunchDirectoryCleanupTest(TestCase):
 				side_effect=OSError('private path detail')):
 			failed = self._assert_fatal()
 		self.assertIn('could not save retry metadata', failed['error'])
+		self.assertEqual(32, failed['cleanup_winerror'])
 		self.assertEqual(self.original, self._read(self.metadata))
 
 	def _assert_fatal(self) -> dict:
@@ -144,6 +152,7 @@ class LaunchDirectoryCleanupTest(TestCase):
 		retry = self._read(self.metadata)
 		self.assertEqual(self.original, {key: retry[key] for key in self.original})
 		self.assertIn(f'WinError {code}', retry['cleanup_error'])
+		self.assertEqual(code, retry['cleanup_winerror'])
 		self.assertEqual(3, retry['cleanup_recycle_bin_entries_removed'])
 
 	def _remove_then_fail(self, code: int) -> Callable[[CleanupStages, Path], None]:

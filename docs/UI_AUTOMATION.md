@@ -82,7 +82,9 @@ Only one process can clean up a session at a time. If an explicit close reports
 that cleanup is busy after waiting up to one second, retry with the same ID
 and temp root. A failed cleanup stage exits with a nonzero code and includes `error`,
 `cleanup_stage`, `cleanup_elapsed_seconds`, and `recycle_bin_entries_removed`
-for that attempt. The driver keeps the session metadata and its current index
+for that attempt. When the worker reports a native Windows error, its numeric
+`cleanup_winerror` appears in the response and in the saved retry record.
+The driver keeps the session metadata and its current index
 entry for retry. Keep using `close --session <session_id>` with the same temp
 root. Successful cleanup removes `current.json` only if it still names that
 session.
@@ -124,6 +126,7 @@ an older session whose directory still needs cleanup.
       "session_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "cleanup_stage": "session directory removal",
       "cleanup_elapsed_seconds": 2.28,
+      "cleanup_winerror": 32,
       "recycle_bin_entries_removed": 1,
       "message": "session directory removal failed (Permission denied, WinError 32) after 2.28s",
       "retry_command": "tools\\fman_ui.bat close --session aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -144,12 +147,13 @@ preserves the current pointer when it names the new session.
 An unsafe cleanup failure stops launch before it allocates a new session.
 The exit code is 1 and the response includes `error`, `cleanup_session_id`,
 the cleanup stage, elapsed time, completed removal count, and `recovery`
-instructions. A directory lock is fatal when the driver cannot confirm worker
-exit or save the retry record. Follow the recovery instructions before running
-`retry_command`. Confirm worker exit when needed and restore write access if the
-driver could not save the record. If the new app fails after cleanup was
-deferred, its nonzero startup response still includes the earlier
-`cleanup_warnings`.
+instructions. The directory deferral requires numeric error 32 or 33, a stopped
+worker, and a saved retry record. Access denied (5), an unknown error, a worker
+crash or timeout, and an ownership failure still stop launch. Follow the recovery
+instructions before running `retry_command`. Confirm worker exit when needed
+and restore write access if the driver could not save the record. If the new app
+fails after cleanup was deferred, its nonzero startup response still includes
+the earlier `cleanup_warnings`.
 
 ## Pane terminal and frozen build (validation task #3095)
 
@@ -1708,7 +1712,9 @@ automation caller on Windows. The Recycle Bin and directory workers have
 retries within directory removal. If close reports contention, retry the same
 ID and temp root shortly. If a stage fails persistently, the driver keeps
 the ownership record and reports which stage failed and how many Recycle Bin
-entries it finished. Once the blocking condition clears, retry the same close.
+entries it finished. When `cleanup_winerror` is 32 or 33, wait for the holder
+to release the file or folder, then retry with the old session ID and the same
+temp root. Verify close succeeded before recording that the session was removed.
 
 ### Check sync during restart
 

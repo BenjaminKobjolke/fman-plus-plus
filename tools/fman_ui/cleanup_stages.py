@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from ctypes import Structure, c_bool, c_int
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from errno import EACCES, EIO
 from functools import partial
@@ -49,24 +49,28 @@ class CleanupStage(StrEnum):
 
 @dataclass(frozen=True)
 class CleanupResult:
-	"""Timing and completed Recycle Bin removals, including partial work."""
+	"""Timing, completed Recycle Bin removals and any native failure code."""
 
 	stage: CleanupStage
 	elapsed_seconds: float
 	removed_entries: int = 0
+	winerror: int | None = None
 
 
 class CleanupStageError(RuntimeError):
 	"""A stage failed with the available timing and progress."""
 
 	def __init__(self, result: CleanupResult, detail: str, *,
-			worker_stopped: bool | None = None, winerror: int | None = None) -> None:
+			worker_stopped: bool | None = None) -> None:
 		self.result = result
 		self.detail = detail
 		self.worker_stopped = worker_stopped
-		self.winerror = winerror
 		self.retry_record_saved = False
 		super().__init__(f'{result.stage} {detail} after {result.elapsed_seconds:.2f}s')
+
+	@property
+	def winerror(self) -> int | None:
+		return self.result.winerror
 
 	@classmethod
 	def since(cls, stage: CleanupStage, started: float,
@@ -107,8 +111,8 @@ class _WorkerProgress(Structure):
 			case _:
 				action = 'failed'
 		detail = f'{action} ({cause.strerror}{numeric})'
-		raise CleanupStageError(result, detail, worker_stopped=True,
-			winerror=winerror) from cause
+		raise CleanupStageError(replace(result, winerror=winerror), detail,
+			worker_stopped=True) from cause
 
 
 _RecycleCleanup = Callable[[Path, Callable[[int], None]], int]

@@ -3,6 +3,7 @@
 import multiprocessing
 from multiprocessing.process import BaseProcess
 from errno import EACCES
+import json
 import os
 from pathlib import Path
 import stat
@@ -21,6 +22,7 @@ from cleanup_stages import (
 	CleanupStages,
 )
 import recycle_cleanup
+from session_cleanup_diagnostics import cleanup_error_response, save_cleanup_failure
 import session_reaper
 
 
@@ -185,11 +187,23 @@ class CleanupStagesTest(CleanupWorkerCase):
 					stages.remove_session_directory(self.root)
 				failure = error.exception
 				self.assertEqual(code, failure.winerror)
+				self.assertEqual(code, failure.result.winerror)
 				self.assertIs(True, failure.worker_stopped)
 				self.assertNotIn('private directory detail', str(failure))
 				self.assertEqual(code is not None, 'WinError' in str(failure))
 				if code is not None:
 					self.assertIn(f'WinError {code}', str(failure))
+				metadata = self.root / session_reaper.SESSION_FILE
+				# Retry records may already contain the previous attempt's error number.
+				previous = (json.loads(metadata.read_bytes())
+					if metadata.exists() else {})
+				save_cleanup_failure(metadata, previous, failure)
+				for fields in (cleanup_error_response(failure),
+						json.loads(metadata.read_bytes())):
+					if code is None:
+						self.assertNotIn('cleanup_winerror', fields)
+					else:
+						self.assertEqual(code, fields['cleanup_winerror'])
 
 	def test_directory_worker_reports_a_timeout_after_partial_removal(self):
 		stages = CleanupStages(self.limits, remove=_remove_one_then_stall)

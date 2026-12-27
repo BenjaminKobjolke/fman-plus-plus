@@ -78,7 +78,7 @@ class LaunchSweepError(CleanupStageError):
 	def __init__(self, session_id: str, error: CleanupStageError,
 			sweep: StaleSweepResult) -> None:
 		super().__init__(error.result, error.detail,
-			worker_stopped=error.worker_stopped, winerror=error.winerror)
+			worker_stopped=error.worker_stopped)
 		self.session_id = session_id
 		self.sweep = sweep
 
@@ -148,7 +148,7 @@ class StaleSweep:
 		stage = error.result.stage
 		can_defer = stage is CleanupStage.RECYCLE_BIN or (
 			stage is CleanupStage.SESSION_DIRECTORY
-			and error.winerror in WINDOWS_SHARING_ERRORS)
+			and error.result.winerror in WINDOWS_SHARING_ERRORS)
 		if (can_defer and error.worker_stopped is True
 				and error.retry_record_saved is True):
 			self._warnings.append(CleanupWarning(session_id, error.result, str(error)))

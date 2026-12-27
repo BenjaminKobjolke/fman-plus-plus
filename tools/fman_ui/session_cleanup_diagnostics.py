@@ -8,9 +8,15 @@ from cleanup_stages import CleanupResult, CleanupStage, CleanupStageError
 from session_folder import is_linked_session_folder
 
 
-def _stage_fields(result: CleanupResult) -> dict:
-	return {'cleanup_stage': result.stage,
+CLEANUP_WINERROR = 'cleanup_winerror'
+
+
+def _stage_fields(result: CleanupResult) -> dict[str, object]:
+	fields: dict[str, object] = {'cleanup_stage': result.stage,
 		'cleanup_elapsed_seconds': result.elapsed_seconds}
+	if result.winerror is not None:
+		fields[CLEANUP_WINERROR] = result.winerror
+	return fields
 
 
 def cleanup_error_response(error: CleanupStageError) -> dict:
@@ -35,6 +41,7 @@ def save_cleanup_failure(session_file: Path, session: dict,
 	metadata = dict(session)
 	metadata.setdefault('session_id', root.name)
 	metadata.setdefault('profile', str(root / 'profile'))
+	metadata.pop(CLEANUP_WINERROR, None)
 	metadata.update({
 		'cleanup_error': str(error), **_stage_fields(result),
 		'cleanup_recycle_bin_entries_removed': result.removed_entries,
