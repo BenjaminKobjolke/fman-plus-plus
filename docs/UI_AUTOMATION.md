@@ -1565,7 +1565,10 @@ cannot be combined with `--demo`, `--first-start`, `--plugin-info-fixtures`,
 `--plugin-update-fixtures`, or `check_plugin_updates_on_startup: true` in
 `--core-settings`.
 
-Pass the launch's `--session <id>` to every fixture command.
+Pass the launch's `--session <id>` to every fixture command. Record the
+launch's build and session ID with the `start_id` from each check. A
+`cleanup_warnings` entry names an older session that still needs a named close.
+The top-level session ID identifies the new fixture that passed readiness.
 
 | Command | Result |
 | --- | --- |
@@ -1616,7 +1619,35 @@ function Wait-FmanSyncStartup($session) {
     } while ([DateTime]::UtcNow -lt $deadline)
     throw 'Startup sync did not finish within 10 seconds.'
 }
+
+function Invoke-FmanSyncPalette($session, $title) {
+    $null = Invoke-FmanSyncDriver keys Ctrl+Shift+P --session $session
+    $null = Invoke-FmanSyncDriver type $title --session $session
+    $palette = (Invoke-FmanSyncDriver dialog --session $session).dialog
+    if ($palette.type -ne 'Quicksearch' -or
+        $palette.items[$palette.current_index].title -cne $title) {
+        throw "The palette did not select '$title'."
+    }
+    $null = Invoke-FmanSyncDriver keys Return --session $session
+}
+
+function Switch-FmanSyncResultDialog($session, $expected) {
+    $before = Invoke-FmanSyncDriver status --session $session
+    Invoke-FmanSyncPalette $session 'Toggle sync result dialog'
+    $after = Invoke-FmanSyncDriver status --session $session
+    if ($after.message_id -le $before.message_id -or
+        $after.message_text -cne "Sync result dialog: $expected") {
+        throw 'The toggle did not confirm the requested mode.'
+    }
+}
 ```
+
+A fresh fixture uses status results by default. Change the mode once through
+**Toggle sync result dialog**, then confirm the new `on` or `off` label before
+running sync. If the driver reply is lost, read `status` and check the
+fixture's `profile/Plugins/User/Settings/Core Settings (Windows).json` before
+sending another toggle. When the value matches the shared `Core Settings.json`,
+fman removes the platform override.
 
 ### Check a manual settings or plugin sync
 
@@ -1649,13 +1680,11 @@ try {
     Start-FmanSyncSession ([ref]$session)
     $null = Wait-FmanSyncStartup $session
     if ($expect -eq 'dialog') {
-        $null = Invoke-FmanSyncDriver command toggle_sync_result_dialog --settle 0 --session $session
+        Switch-FmanSyncResultDialog $session 'on'
     }
     $null = Invoke-FmanSyncDriver sync-fixture-prepare --scenario $scenario --session $session
     $armed = Invoke-FmanSyncDriver sync-fixture-hold --target $target --session $session
-    $null = Invoke-FmanSyncDriver keys Ctrl+Shift+P --session $session
-    $null = Invoke-FmanSyncDriver type "Sync $target" --session $session
-    $null = Invoke-FmanSyncDriver keys Return --session $session
+    Invoke-FmanSyncPalette $session "Sync $target"
 
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
     do {
@@ -1718,17 +1747,19 @@ temp root. Verify close succeeded before recording that the session was removed.
 
 ### Check sync during restart
 
-Prepare a change and restart the same session. Run the example with
-`plugins-changed` to check a plugin upload. To enable result dialogs before
-restarting, run **Toggle sync result dialog** from the palette. Startup sync
-should be silent with either setting.
+Prepare changes and restart the same session. Startup sync should apply both
+changes quietly with either setting. Set `$dialogMode` to `on` for the second
+run from a fresh fixture.
 
 ```powershell
 $session = $null
+$dialogMode = 'off'
 try {
     Start-FmanSyncSession ([ref]$session)
     $before = Wait-FmanSyncStartup $session
+    if ($dialogMode -eq 'on') { Switch-FmanSyncResultDialog $session 'on' }
     Invoke-FmanSyncDriver sync-fixture-prepare --scenario settings-changed --session $session
+    Invoke-FmanSyncDriver sync-fixture-prepare --scenario plugins-changed --session $session
     $null = Invoke-FmanSyncDriver restart --restore-panes --session $session
     $after = Wait-FmanSyncStartup $session
     if ($after.start_id -eq $before.start_id) { throw 'No new start was recorded.' }
@@ -1743,9 +1774,14 @@ finally {
 ```
 
 Look for finished `SyncSettings` and `SyncPlugins` callbacks, the prepared
-change in the session's data, and an idle hold. A complete startup history has
-no sync start or result messages, and the startup dialog count is zero. This
-fixture can supply evidence for a separate validation of manual sync feedback.
+command keywords and uploaded plugin in the session's data, and an idle hold.
+A quiet restart has complete status history with zero sync messages and a
+startup dialog count of zero. For the signed-out check, use a fresh `launch`
+without `--sync-fixture`, run both sync commands from the palette and look for
+“Signed out of fman account.” Close that session in `finally` too. Use
+`screenshot <path> --session <id>` for a representative open result dialog or
+sign-out message. With `QT_QPA_PLATFORM=offscreen`, these captures show the
+painted fman window without interacting with the desktop.
 
 ## Plugin update fixtures
 

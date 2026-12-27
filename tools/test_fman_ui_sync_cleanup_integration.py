@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager, suppress
 import json
+import os
 from pathlib import Path
 from subprocess import PIPE, CompletedProcess, Popen, TimeoutExpired
 import sys
@@ -15,14 +16,17 @@ import psutil
 sys.path.insert(0, str(Path(__file__).resolve().with_name('fman_ui')))
 from bounded_wait import Timing
 from cleanup_stages import CleanupStage, DEFAULT_CLEANUP_LIMITS
+import fman_ui
 from fman_ui_sync_test_session import (
 	SYNC_CLOSE_TIMEOUT, SYNC_NAMES, SYNC_OBSERVATION_TIMING, SyncFixtureSessionCase,
 	result_check_args,
 )
+from global_hotkey_models import Outcome
 from session_cleanup_lock import SessionCleanupBusy, lock_cleanup_path
 from session_reaper import SESSION_FILE, WATCH_INTERVAL_SECONDS
 from session_select import CURRENT_FILE
 from sync_result_check_args import ResultMode
+from test_fman_ui_launch_cleanup_integration import _fixture_stages, _invoke_driver
 from test_fman_ui_session_folder import hold_without_delete_sharing
 
 
@@ -122,6 +126,84 @@ class SyncFixtureCleanupIntegrationTest(SyncFixtureSessionCase):
 			self.assertFalse((self._root / CURRENT_FILE).exists())
 			_, alive = psutil.wait_procs(owned, timeout=WATCH_INTERVAL_SECONDS + 5)
 			self.assertFalse(alive, 'Selected session still has an owned process.')
+
+	def test_signed_in_sync_after_deferring_a_locked_session(self) -> None:
+		keep = self._root.parent / 'keep.txt'
+		keep.write_bytes(b'caller data')
+		launches: list[dict] = []
+		with self._fixture_cleanup(launches), self._session() as old:
+			state = self._startup(old)
+			root = self._root / old
+			metadata = root / SESSION_FILE
+			original = json.loads(metadata.read_bytes())
+			self.assertEqual(state['start_id'], original['sync_fixture_start_id'])
+			locked = root / 'right' / 'zz-locked'
+			locked.touch()
+			with ExitStack() as handle:
+				handle.enter_context(hold_without_delete_sharing(locked))
+				failed = self._invoke('close', '--session', old,
+					timeout=SYNC_CLOSE_TIMEOUT)
+				reply = self._read_result(failed)
+				self.assertEqual(1, failed.returncode, reply)
+				self.assertEqual(CleanupStage.SESSION_DIRECTORY, reply['cleanup_stage'])
+				self.assertEqual(32, reply['cleanup_winerror'])
+				self.assertGreaterEqual(reply['cleanup_elapsed_seconds'], 2)
+				self._assert_current(old)
+				retry = json.loads(metadata.read_bytes())
+				self.assertEqual(original, {key: retry[key] for key in original})
+				self.assertEqual(32, retry['cleanup_winerror'])
+
+				with self._session('--core-settings',
+						'{"sync_result_dialog":false}') as fresh:
+					self.assertNotEqual(old, fresh)
+					warning, = launches[-1]['cleanup_warnings']
+					self.assertEqual(old, warning['session_id'])
+					self.assertEqual(CleanupStage.SESSION_DIRECTORY,
+						warning['cleanup_stage'])
+					self.assertEqual(32, warning['cleanup_winerror'])
+					self.assertTrue(locked.is_file())
+					self._startup(fresh)
+					self._prepare(fresh, SYNC_NAMES.SyncScenario.PLUGINS_CHANGED)
+					held = self._start_held_sync(fresh, 'plugins')
+					result = self._call(fresh, *result_check_args(held, 'plugins',
+						ResultMode.STATUS, 'Plugins sync: 1 added to account'))
+					self.assertEqual(Outcome.PASSED, result['status'], result)
+					self.assertTrue(result['command_ended'], result)
+					self._assert_uploaded_plugin(fresh)
+
+					handle.close()
+					self._close(old)
+					self.assertFalse(root.exists())
+					self._assert_current(fresh)
+				self.assertFalse((self._root / fresh).exists())
+		self.assertEqual(b'caller data', keep.read_bytes())
+
+	@contextmanager
+	def _fixture_cleanup(self, launches: list[dict]) -> Iterator[None]:
+		invoke = self._invoke
+		spawn = fman_ui.detached_popen
+
+		def spawn_app_only(args, **kwargs):
+			# Keep background cleanup from racing the test's named attempts.
+			if Path(args[1]).name == 'session_reaper.py':
+				return None
+			process = spawn(args, **kwargs)
+			self.addCleanup(process.wait, timeout=5)
+			return process
+
+		def invoke_with_fixture(*args: str, timeout: int = 20) -> CompletedProcess[str]:
+			if args[0] not in ('launch', 'close'):
+				return invoke(*args, timeout=timeout)
+			with patch.dict(os.environ, self._environment):
+				result = _invoke_driver(*args)
+			if args[0] == 'launch':
+				launches.append(self._read_result(result))
+			return result
+
+		with _fixture_stages(), patch.object(fman_ui, 'detached_popen',
+				side_effect=spawn_app_only), patch.object(self, '_invoke',
+				side_effect=invoke_with_fixture):
+			yield
 
 	def _assert_current(self, session: str) -> None:
 		pointer = json.loads((self._root / CURRENT_FILE).read_bytes())
