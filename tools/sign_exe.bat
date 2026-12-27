@@ -1,34 +1,36 @@
 @echo off
-REM Sign a single exe via the XIDA network-share handshake (reuses release-tool PreSigner).
+REM Sign one executable with the shared XIDA remote signing profile.
 REM Usage: sign_exe.bat <path-to-exe>
-REM Not usable as a Tickets Watcher command: needs the exe path argument, and the signing wait (1800s) equals the watcher timeout.
-REM ponytail: signing params hardcoded here, the only copy in this repo
-REM           (publish_settings.ini has no [PreSigning]: the build signs before upload).
-REM PreSigner's default timeout of 300s is too short: the signing service has
-REM returned fman.exe at ~5min01s, i.e. right at the boundary. 1800s instead.
-setlocal
+REM RELEASE_TOOL_DIR sets the release-tool checkout. Default: next to the fman checkout.
+setlocal DisableDelayedExpansion
 
-REM PreSigner verifies the signer via Windows PowerShell 5.1 (Get-AuthenticodeSignature).
-REM Launched from a PowerShell 7 parent, the inherited PSModulePath points at PS7
-REM module dirs, and 5.1 then fails to load Microsoft.PowerShell.Security - the
-REM signer check silently returns None and the poll loop waits out the whole
-REM timeout. Clearing it lets 5.1 fall back to its own defaults.
-set "PSModulePath="
 if "%~1"=="" (
-    echo ERROR: no exe path given. Usage: sign_exe.bat ^<path-to-exe^>
+    >&2 echo ERROR: no exe path given. Usage: sign_exe.bat ^<path-to-exe^>
     exit /b 1
 )
-if not exist "%~1" (
-    echo ERROR: exe not found: %~1
+set "EXE_PATH=%~f1"
+if not exist "%EXE_PATH%" goto missing_exe
+if exist "%EXE_PATH%\" goto missing_exe
+
+if not defined RELEASE_TOOL_DIR set "RELEASE_TOOL_DIR=%~dp0..\..\release-tool"
+pushd "%RELEASE_TOOL_DIR%" || (
+    >&2 echo ERROR: cannot enter release-tool checkout "%RELEASE_TOOL_DIR%"; set RELEASE_TOOL_DIR
     exit /b 1
 )
 
-cd /d D:\GIT\BenjaminKobjolke\release-tool
-call uv run python -c "from release_tool.pre_signer import PreSigner,PreSignConfig; from pathlib import Path; PreSigner(PreSignConfig(enabled=True, expected_signer='XIDA GmbH', network_path=r'//XIDA-SERVER/SigningExecutables/', network_path_signed=r'//XIDA-SERVER/SigningExecutables/signed', timeout=1800)).process(Path(r'%~1'))"
-if errorlevel 1 (
-    echo ERROR: signing failed for %~1
-    exit /b 1
+REM Signer verification uses Windows PowerShell 5.1, which needs its own module path.
+set "PSModulePath="
+call uv run python -m release_tool sign "%EXE_PATH%" "xida remote"
+set "SIGN_RESULT=%ERRORLEVEL%"
+popd
+
+if "%SIGN_RESULT%"=="0" (
+    echo Signed: "%EXE_PATH%"
+) else (
+    >&2 echo ERROR: signing failed for "%EXE_PATH%" with exit code %SIGN_RESULT%
 )
-echo Signed: %~1
-endlocal
-exit /b 0
+endlocal & exit /b %SIGN_RESULT%
+
+:missing_exe
+>&2 echo ERROR: exe not found "%EXE_PATH%"
+exit /b 1

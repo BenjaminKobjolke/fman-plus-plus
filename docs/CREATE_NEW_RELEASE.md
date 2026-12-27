@@ -225,41 +225,35 @@ to the original project's AWS account and doesn't publish to
 `update.fman.io`, upstream's channel). Distribution is GitHub Releases only
 (step 4.5).
 
-### Signing — XIDA network-share handshake, not fbs's local cert
+### Windows signing with the XIDA remote profile
 
-`sign()` and `sign_installer()` are **overridden** in
-`src/build/python/build_impl/windows.py` (imported into `build.py` in place of
-fbs's own `fbs.builtin_commands.sign`/`sign_installer`). Reason: fbs's built-in
-Windows signing uses a local `signtool` + `src/sign/windows/certificate.pfx`,
-and that certificate (`CN=Michael Herrmann`, issued by Sectigo) **expired
-2022-07-03** — it can no longer sign anything.
+The Windows release calls `tools\sign_exe.bat` for both executables. The wrapper
+runs the shared `release-tool sign` command with the `xida remote` profile.
+The build signs `target/fman/fman.exe` before packaging it into
+`target/fmanSetup.exe`, then signs the installer. Use `tools\build_release.bat`
+for a signed build. The freeze and installer scripts produce unsigned local
+test builds.
 
-The overridden `sign()`/`sign_installer()` instead call `tools\sign_exe.bat`,
-which reuses this org's shared `release-tool` signing handshake
-(`D:\GIT\BenjaminKobjolke\release-tool`, `release_tool.pre_signer.PreSigner`):
+The release machine needs `uv` on PATH and the existing checkout at
+`D:\GIT\BenjaminKobjolke\release-tool`. Its private `signing_profiles.ini`
+must have an enabled `xida remote` profile configured for remote signing and
+the expected signer `XIDA GmbH`. The profile points to the existing SafeNet
+signer checkout, whose `sign.bat` runs in client mode and needs to reach the
+remote signer. Connection settings and credentials stay in the existing
+private shared signing configuration.
 
-1. Copies the exe to `\\XIDA-SERVER\SigningExecutables\`.
-2. Polls `\\XIDA-SERVER\SigningExecutables\signed\` until the same filename
-   appears there, signed by an external signing service watching that share.
-3. Verifies the signer's certificate `CN` is `XIDA GmbH`.
-4. Copies the signed file back over the original, cleans up both network
-   locations.
+The release log shows signing progress as it happens. Release-tool verifies
+the signer on each returned executable. A signing failure stops the build and
+passes the signer's exit code back to the build. For a configuration error,
+check that the profile is enabled and points to the configured SafeNet signer
+checkout. For a remote signing or verification error, keep the signer output
+from the release log.
 
-Requires `uv` on PATH and access to the `release-tool` repo/network share — the
-same prerequisites every other XIDA project's `sign_exe.bat` already assumes.
-Order matters and is preserved from fbs's original `publish()`: the app exe
-(`target/fman/fman.exe`) is signed **before** `installer()` packages it into
-`fmanSetup.exe`, and the installer exe is signed **after**.
-
-`tools\build_windows.bat` / `tools\build_windows_installer.bat` (freeze/installer
-only, no signing) remain unsigned local test builds — only `python build.py
-publish` or `tools\build_release.bat` produces a signed, shippable build.
-
-**Housekeeping:** the dead Windows signing settings and upstream release
-credentials have been removed from the current configuration. Their historical
-values remain in git history. The certificate file
-(`src/sign/windows/certificate.pfx`) is still tracked; it is not used by this
-fork's signing flow.
+Command run #2333 stopped while signing the app executable via the old
+shared-folder route, before installer creation. The saved log does not establish
+why that run ended. Rerun **fman create release** from the Tickets Watcher app
+with the updated checkout. Look for XIDA remote signing progress, confirmation
+for both executables, and a successful release result.
 
 ## 4.5. Publish to GitHub Releases
 
@@ -274,8 +268,7 @@ tools\github_release.bat            :: label from target\release_version.txt
 tools\github_release.bat <version>  :: explicit, for a build without that record
 ```
 
-This calls the shared `release-tool`'s `github-release` command (same
-signing-handshake repo as `sign_exe.bat`, see
+This calls the shared `release-tool`'s `github-release` command (see
 [`GITHUB_RELEASE_COMMAND.md`](https://github.com/BenjaminKobjolke/release-tool/blob/main/docs/GITHUB_RELEASE_COMMAND.md))
 to create a GitHub Release tagged `<version>` at
 [github.com/BenjaminKobjolke/fman/releases](https://github.com/BenjaminKobjolke/fman/releases),

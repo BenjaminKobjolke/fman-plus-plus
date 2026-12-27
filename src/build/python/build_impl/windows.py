@@ -50,9 +50,7 @@ def freeze():
 
 @command
 def sign():
-	# fbs's own sign() uses a local signtool + certificate.pfx that expired
-	# 2022-07-03. Use the XIDA network-share signing handshake instead
-	# (tools/sign_exe.bat -> release-tool's PreSigner).
+	# The shared XIDA remote profile supplies the signing configuration.
 	_sign_exe(path('${freeze_dir}/fman.exe'))
 
 @command
