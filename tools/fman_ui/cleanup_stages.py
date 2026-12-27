@@ -60,10 +60,11 @@ class CleanupStageError(RuntimeError):
 	"""A stage failed with the available timing and progress."""
 
 	def __init__(self, result: CleanupResult, detail: str, *,
-			worker_stopped: bool | None = None) -> None:
+			worker_stopped: bool | None = None, winerror: int | None = None) -> None:
 		self.result = result
 		self.detail = detail
 		self.worker_stopped = worker_stopped
+		self.winerror = winerror
 		self.retry_record_saved = False
 		super().__init__(f'{result.stage} {detail} after {result.elapsed_seconds:.2f}s')
 
@@ -96,7 +97,8 @@ class _WorkerProgress(Structure):
 		if not self.error_number:
 			return
 		cause = OSError(self.error_number, os.strerror(self.error_number))
-		numeric = f', WinError {self.winerror}' if self.winerror else ''
+		winerror = self.winerror or None
+		numeric = f', WinError {winerror}' if winerror is not None else ''
 		match self.recycle_operation:
 			case RecycleOperation.ENUMERATE:
 				action = 'enumeration failed'
@@ -105,7 +107,8 @@ class _WorkerProgress(Structure):
 			case _:
 				action = 'failed'
 		detail = f'{action} ({cause.strerror}{numeric})'
-		raise CleanupStageError(result, detail, worker_stopped=True) from cause
+		raise CleanupStageError(result, detail, worker_stopped=True,
+			winerror=winerror) from cause
 
 
 _RecycleCleanup = Callable[[Path, Callable[[int], None]], int]

@@ -1,4 +1,4 @@
-"""Apply the launch-time Recycle Bin allowance and describe deferred cleanup."""
+"""Apply launch-time cleanup limits and describe deferred stale sessions."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -11,7 +11,7 @@ from cleanup_stages import CleanupLimits, CleanupResult, CleanupStage, CleanupSt
 from session_cleanup import SessionCleanup
 from session_cleanup_diagnostics import cleanup_error_response, cleanup_session_fields
 from session_cleanup_lock import SessionCleanupBusy
-from session_folder import session_folder_missing
+from session_folder import WINDOWS_SHARING_ERRORS, session_folder_missing
 
 
 _LAUNCH_RECYCLE_SECONDS = 5
@@ -78,7 +78,7 @@ class LaunchSweepError(CleanupStageError):
 	def __init__(self, session_id: str, error: CleanupStageError,
 			sweep: StaleSweepResult) -> None:
 		super().__init__(error.result, error.detail,
-			worker_stopped=error.worker_stopped)
+			worker_stopped=error.worker_stopped, winerror=error.winerror)
 		self.session_id = session_id
 		self.sweep = sweep
 
@@ -145,8 +145,12 @@ class StaleSweep:
 					and isinstance(error.__cause__, PermissionError)):
 				return
 			raise error
-		if (error.result.stage is CleanupStage.RECYCLE_BIN
-				and error.worker_stopped is True and error.retry_record_saved):
+		stage = error.result.stage
+		can_defer = stage is CleanupStage.RECYCLE_BIN or (
+			stage is CleanupStage.SESSION_DIRECTORY
+			and error.winerror in WINDOWS_SHARING_ERRORS)
+		if (can_defer and error.worker_stopped is True
+				and error.retry_record_saved is True):
 			self._warnings.append(CleanupWarning(session_id, error.result, str(error)))
 			return
 		raise LaunchSweepError(session_id, error, self.result()) from error

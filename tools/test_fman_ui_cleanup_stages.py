@@ -2,6 +2,7 @@
 
 import multiprocessing
 from multiprocessing.process import BaseProcess
+from errno import EACCES
 import os
 from pathlib import Path
 import stat
@@ -60,6 +61,13 @@ def _remove_one_then_crash(root):
 def _remove_one_then_stall(root):
 	(root / 'first').unlink()
 	Event().wait()
+
+
+def _fail_directory(root: Path) -> None:
+	error = PermissionError(EACCES, 'private directory detail', str(root))
+	if (native := (root / 'winerror').read_text()):
+		error.winerror = int(native)
+	raise error
 
 
 def empty_recycle(_root, _record_removed):
@@ -167,6 +175,21 @@ class CleanupStagesTest(CleanupWorkerCase):
 			stages.remove_session_directory(self.root)
 		self.assertFalse((self.root / 'first').exists())
 		self.assertTrue((self.root / 'second').is_file())
+
+	def test_directory_worker_preserves_native_error_evidence(self):
+		stages = CleanupStages(self.limits, remove=_fail_directory)
+		for code in (32, 33, None):
+			with self.subTest(code=code):
+				(self.root / 'winerror').write_text('' if code is None else str(code))
+				with self.assertRaises(CleanupStageError) as error:
+					stages.remove_session_directory(self.root)
+				failure = error.exception
+				self.assertEqual(code, failure.winerror)
+				self.assertIs(True, failure.worker_stopped)
+				self.assertNotIn('private directory detail', str(failure))
+				self.assertEqual(code is not None, 'WinError' in str(failure))
+				if code is not None:
+					self.assertIn(f'WinError {code}', str(failure))
 
 	def test_directory_worker_reports_a_timeout_after_partial_removal(self):
 		stages = CleanupStages(self.limits, remove=_remove_one_then_stall)

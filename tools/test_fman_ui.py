@@ -2,8 +2,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-from unittest import main
-from unittest import TestCase
+from unittest import TestCase, main
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
@@ -22,6 +21,7 @@ import test_fman_ui_shortcuts
 import test_fman_ui_launch
 import test_fman_ui_launch_cleanup
 import test_fman_ui_launch_cleanup_integration
+from test_fman_ui_launch_directory_cleanup_integration import DIRECTORY_CLEANUP_TESTS
 import test_fman_ui_launch_fixtures
 import test_fman_ui_frozen_launch
 import test_fman_ui_plugin_updates
@@ -248,6 +248,7 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_launch_cleanup.LaunchCleanupTest,
 			test_fman_ui_launch_cleanup_integration.LaunchCleanupWorkerTest,
 			test_fman_ui_launch_cleanup_integration.LaunchCleanupRenameQuitTest,
+			*DIRECTORY_CLEANUP_TESTS,
 			test_fman_ui_launch_fixtures.LaunchFixturesTest,
 			test_fman_ui_frozen_launch.FrozenLaunchTest,
 			test_fman_ui_plugin_updates.PluginUpdateFixturesTest,
@@ -293,7 +294,6 @@ def load_tests(loader, tests, pattern):
 			test_profile_scrolling.ProfileScrollingTest):
 		tests.addTests(loader.loadTestsFromTestCase(case))
 	return tests
-
 
 if __name__ == '__main__':
 	main(verbosity=2, testRunner=StdoutTestRunner)

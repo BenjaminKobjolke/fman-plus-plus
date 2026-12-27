@@ -104,14 +104,17 @@ Before creating a session, `launch` checks for abandoned sessions in the same
 temporary root. Recycle Bin workers share five seconds of work across the
 entire sweep, including worker startup. A timed-out worker also gets up to
 one second after a terminate signal and one second after a kill signal.
-Process shutdown, drive unmapping, and directory removal have their own
-deadlines.
+Directory removal has a 30-second worker deadline. On Windows, its deletion
+retries share a two-second window starting at the first qualifying permission
+error. Process shutdown and drive unmapping have separate deadlines.
 
 If a Recycle Bin worker fails and the driver confirms it has exited and saved
-the retry record, launch can continue. Sessions the sweep could not reach
-within the allowance also appear in `cleanup_warnings`. An exit code of 0
-means the new fman passed its normal readiness checks. For example, these
-fields show a usable session and one old session that still needs cleanup.
+the retry record, launch can continue. The same applies when a Windows session
+directory worker reports a sharing or lock violation (WinError 32 or 33) after
+its retries. Sessions the sweep could not reach within the Recycle Bin
+allowance also appear in `cleanup_warnings`. Exit code 0 means the new fman
+passed its normal readiness checks. This response shows a ready session and
+an older session whose directory still needs cleanup.
 
 ```json
 {
@@ -119,10 +122,10 @@ fields show a usable session and one old session that still needs cleanup.
   "cleanup_warnings": [
     {
       "session_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "cleanup_stage": "Recycle Bin cleanup",
-      "cleanup_elapsed_seconds": 5.02,
+      "cleanup_stage": "session directory removal",
+      "cleanup_elapsed_seconds": 2.28,
       "recycle_bin_entries_removed": 1,
-      "message": "Recycle Bin cleanup timed out after 5.02s",
+      "message": "session directory removal failed (Permission denied, WinError 32) after 2.28s",
       "retry_command": "tools\\fman_ui.bat close --session aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     }
   ]
@@ -132,18 +135,21 @@ fields show a usable session and one old session that still needs cleanup.
 Use the top-level `session_id` for every command in the new session, including
 its final `close`. For the old session, run its `retry_command` from the
 checkout with the same temporary root and `TEMP`/`TMP` settings used for
-launch. Named close uses the usual cleanup deadlines and can still return a
-cleanup failure. Closing the old session leaves the current pointer in place
-when it already names the new session.
+launch. Named close allows up to 90 seconds for its Recycle Bin worker and uses
+the same bounded directory retries. Close can fail while a process still holds
+the file or folder open. Retry with the old session ID after the holder releases
+it. A later launch can also retry the preserved session. Closing the old session
+preserves the current pointer when it names the new session.
 
 An unsafe cleanup failure stops launch before it allocates a new session.
 The exit code is 1 and the response includes `error`, `cleanup_session_id`,
 the cleanup stage, elapsed time, completed removal count, and `recovery`
-instructions. Follow those instructions before running `retry_command`. For
-example, confirm that a surviving cleanup worker has exited before retrying,
-or restore write access when the driver could not save retry metadata. If
-cleanup was deferred and the new app then failed to start, the nonzero
-startup response still includes the earlier `cleanup_warnings`.
+instructions. A directory lock is fatal when the driver cannot confirm worker
+exit or save the retry record. Follow the recovery instructions before running
+`retry_command`. Confirm worker exit when needed and restore write access if the
+driver could not save the record. If the new app fails after cleanup was
+deferred, its nonzero startup response still includes the earlier
+`cleanup_warnings`.
 
 ## Pane terminal and frozen build (validation task #3095)
 
