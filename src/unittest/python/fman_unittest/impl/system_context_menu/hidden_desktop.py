@@ -122,6 +122,9 @@ def show_on_hidden_desktop(show, use):
 		except BaseException as error:
 			errors.append(error)
 	def show_menu():
+		# The menus use posted keys. Windows' input service can keep this
+		# desktop open after the menu thread exits, so disable it here.
+		_imm32.ImmDisableIME(0)
 		_ole32.OleInitialize(None)
 		driver = MenuDriver(win32api.GetCurrentThreadId())
 		drivers.append(driver)
@@ -187,8 +190,13 @@ def run_on_hidden_desktop(command):
 	)
 	try:
 		win32job.AssignProcessToJobObject(job, process)
-	finally:
-		win32process.ResumeThread(thread)
+	except BaseException:
+		# Still suspended and outside the job, so nothing else would end it.
+		win32process.TerminateProcess(process, 1)
+		win32event.WaitForSingleObject(process, 1000 * _CLEANUP_SECONDS)
+		_close_desktop(desktop)
+		raise
+	win32process.ResumeThread(thread)
 	is_timed_out = win32event.WaitForSingleObject(
 		process, 2000 * TIMEOUT_SECONDS
 	)
@@ -241,6 +249,7 @@ def _get_highlighted(menu):
 		if get_entry_state(menu, i) & win32con.MF_HILITE
 	), None)
 
+_imm32 = ctypes.windll.imm32
 _ole32 = ctypes.windll.ole32
 _user32 = ctypes.windll.user32
 _user32.GetMenuStringW.argtypes = (
