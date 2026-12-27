@@ -20,6 +20,8 @@ import test_fman_ui_document_opening
 import test_fman_ui_network_share
 import test_fman_ui_shortcuts
 import test_fman_ui_launch
+import test_fman_ui_launch_cleanup
+import test_fman_ui_launch_cleanup_integration
 import test_fman_ui_launch_fixtures
 import test_fman_ui_frozen_launch
 import test_fman_ui_plugin_updates
@@ -243,6 +245,9 @@ def load_tests(loader, tests, pattern):
 			test_fman_ui_network_share.NetworkShareTest,
 			test_fman_ui_shortcuts.ShortcutFixturesTest,
 			test_fman_ui_launch.FmanUiLaunchTest,
+			test_fman_ui_launch_cleanup.LaunchCleanupTest,
+			test_fman_ui_launch_cleanup_integration.LaunchCleanupWorkerTest,
+			test_fman_ui_launch_cleanup_integration.LaunchCleanupRenameQuitTest,
 			test_fman_ui_launch_fixtures.LaunchFixturesTest,
 			test_fman_ui_frozen_launch.FrozenLaunchTest,
 			test_fman_ui_plugin_updates.PluginUpdateFixturesTest,

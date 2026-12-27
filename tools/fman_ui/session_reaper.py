@@ -16,6 +16,7 @@ from cleanup_stages import (
 	DEFAULT_CLEANUP_LIMITS, CleanupLimits, CleanupStage, CleanupStageError,
 	CleanupStages,
 )
+from launch_cleanup import LaunchCleanupPolicy, StaleSweep, StaleSweepResult
 from mapped_drive import unmap_session_drive
 from session_cleanup import (
 	SESSION_FILE as SESSION_FILE, CleanupMode, SessionCleanup, cleanup_target,
@@ -188,24 +189,34 @@ def close_session(session_root: Path, *,
 
 def close_session_result(session_root: Path, mode: CleanupMode = CleanupMode.INTERNAL,
 		*, stale_at: float | None = None,
-		limits: CleanupLimits = DEFAULT_CLEANUP_LIMITS) -> SessionCleanup:
+		limits: CleanupLimits = DEFAULT_CLEANUP_LIMITS,
+		launch_sweep: StaleSweep | None = None) -> SessionCleanup:
 	"""Run the same cleanup for commands and automatic reaping."""
 	stale = None if stale_at is None else partial(is_stale, now=stale_at)
-	return cleanup_target(Path(session_root), partial(_clean_resources, limits=limits),
-		mode=mode, stale=stale)
+	clean = partial(_clean_resources, limits=limits)
+	if launch_sweep is not None:
+		clean = partial(clean, launch_sweep=launch_sweep)
+	return cleanup_target(Path(session_root), clean, mode=mode, stale=stale)
 
 
-def _clean_resources(session_root: Path, session: dict, limits: CleanupLimits) -> int:
-	stages = CleanupStages(limits)
+def _clean_resources(session_root: Path, session: dict, limits: CleanupLimits,
+		launch_sweep: StaleSweep | None = None) -> int:
+	worker_limits = limits if launch_sweep is None else launch_sweep.limit(limits)
+	stages = CleanupStages(worker_limits)
 	removed = 0
 	try:
 		_stop_session_process(session)
 		_stop_session_phone(session_root, session)
 		if session:
 			_unmap_session_drive(session_root, session, limits)
-		removed = stages.clean_recycle_bin(session_root).removed_entries
+		recycled = stages.clean_recycle_bin(session_root)
+		removed = recycled.removed_entries
+		if launch_sweep is not None:
+			launch_sweep.charge(recycled)
 		stages.remove_session_directory(session_root)
 	except CleanupStageError as error:
+		if launch_sweep is not None:
+			launch_sweep.charge(error.result)
 		if removed:
 			error.result = replace(error.result, removed_entries=removed)
 		save_cleanup_failure(session_root / SESSION_FILE, session, error)
@@ -235,30 +246,22 @@ def is_stale(session_root: Path, now: float) -> bool:
 		return True
 
 
-def reap_stale(root: Path, now: float) -> None:
+def reap_stale(root: Path, now: float, *,
+		launch_policy: LaunchCleanupPolicy | None = None) -> StaleSweepResult:
+	"""Reap stale sessions, optionally limiting and reporting launch cleanup."""
+	from session_select import is_session_id
+
 	root = Path(root)
-	if not root.exists():
-		return
-	for session_root in root.iterdir():
-		if not is_linked_session_folder(session_root) and session_root.is_dir():
-			_reap_session(session_root, now)
-
-
-def _reap_session(session_root: Path, now: float) -> None:
-	try:
-		close_session_result(session_root, stale_at=now)
-	except (json.JSONDecodeError, SessionCleanupBusy):
-		return
-	except CleanupStageError as error:
-		if (error.result.stage is not CleanupStage.SESSION_DIRECTORY
-				or not isinstance(error.__cause__, PermissionError)):
-			raise
-	except RuntimeError as error:
-		if not isinstance(error.__cause__, (json.JSONDecodeError, PermissionError)):
-			raise
-	except FileNotFoundError:
-		if not session_folder_missing(session_root):
-			raise
+	sweep = StaleSweep(launch_policy)
+	if root.exists():
+		for session_root in root.iterdir():
+			# Launch diagnostics must be retryable with the driver's named close.
+			if launch_policy is not None and not is_session_id(session_root.name):
+				continue
+			if not is_linked_session_folder(session_root) and session_root.is_dir():
+				sweep.reap(session_root, partial(close_session_result, session_root,
+					stale_at=now, launch_sweep=sweep if launch_policy else None))
+	return sweep.result()
 
 
 def watch(session_root: Path) -> None:

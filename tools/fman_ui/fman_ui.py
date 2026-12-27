@@ -12,7 +12,6 @@ import uuid
 from build_info import describe_build
 from atomic_files import write_json_atomic
 from close_command import ALREADY_REMOVED_MESSAGE, close_command
-from cleanup_stages import CleanupStageError
 from frozen_launch import launch_command, launch_kind_fields
 from global_hotkey_check import run_global_hotkey_command
 from global_hotkey_models import Outcome
@@ -25,6 +24,7 @@ from fixtures import (
 	make_archive_fixture, make_deep_folder, make_drop_source, make_large_folder,
 )
 from launch_extras import install_launch_extras
+from launch_cleanup import LaunchCleanupPolicy, emit_driver_failure
 from launch_setup import (
 	add_optional_session_data, cleanup_failed_launch, configure_mapped_drive,
 	driver_python, fman_environment, make_pane_fixtures, validate_launch_args,
@@ -36,7 +36,6 @@ import recording_launch
 from mapped_drive import map_drive
 from dispatch import dispatch, dispatch_document_open_receipts
 from document_fixture_args import DOCUMENT_OPEN_RECEIPTS
-from session_cleanup_diagnostics import cleanup_error_response
 from session_select import (
 	CURRENT_FILE, publish_current, refresh_current, select_session,
 	driver_sessions_root as _root,
@@ -144,13 +143,19 @@ def _start_fman(session, session_root, open_launch_folders=True):
 
 
 def _launch(args, recording_options=None):
-	(archive_large_file, core_settings, previous_version, first_start, demo,
-		plugin_info_fixtures, plugin_update_fixtures, mapped_drive,
-		virtual_phone) = validate_launch_args(args)
+	options = validate_launch_args(args)
 	now = time.time()
 	root = _root()
 	root.mkdir(parents=True, exist_ok=True)
-	reap_stale(root, now)
+	sweep = reap_stale(root, now, launch_policy=LaunchCleanupPolicy())
+	return sweep.start(functools.partial(_launch_session, args, options,
+		root, now, recording_options))
+
+
+def _launch_session(args, options, root, now, recording_options):
+	(archive_large_file, core_settings, previous_version, first_start, demo,
+		plugin_info_fixtures, plugin_update_fixtures, mapped_drive,
+		virtual_phone) = options
 	session_id = uuid.uuid4().hex
 	session_root = root / session_id
 	session_root.mkdir(parents=True, exist_ok=True)
@@ -280,12 +285,9 @@ def main(argv=None):
 				result.get('status') in (Outcome.INCONCLUSIVE, Outcome.FAILED):
 			return 1
 		return 0
-	except CleanupStageError as error:
-		print(json.dumps(cleanup_error_response(error)))
-		return 1
 	except (OSError, ValueError, RuntimeError, URLError) as error:
-		print(json.dumps(cli_error_response(args, error)))
-		return 1
+		return emit_driver_failure(error, functools.partial(cli_error_response, args),
+			cli=__name__ == '__main__')
 
 
 if __name__ == '__main__':

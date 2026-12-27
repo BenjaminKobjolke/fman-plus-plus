@@ -12,6 +12,7 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+from launch_cleanup import StaleSweepResult
 from fixture_wait_stub import SkipFixtureWait
 from parser import parser
 from plugin_update_fixtures import (
@@ -30,7 +31,7 @@ class PluginUpdateFixturesTest(SkipFixtureWait, TestCase):
 			patch.object(fman_ui, 'process_start_time', return_value=10.5), \
 			patch.object(fman_ui, 'fman_process_identity',
 				return_value=(456, 20)), \
-			patch.object(fman_ui, 'reap_stale'), \
+			patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 			patch.object(fman_ui.subprocess, 'Popen') as popen, \
 			patch.object(fman_ui.subprocess, 'run'), \
 			patch.object(fman_ui, '_api', return_value={

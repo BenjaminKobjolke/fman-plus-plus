@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+from launch_cleanup import StaleSweepResult
 from command_error_fixture import FIXTURE_MARKER
 from command_error_recording import RecordingOptions, run_owned_recording
 import recording_launch
@@ -57,7 +58,7 @@ class RecordingLaunchTest(TestCase):
 			patch.object(fman_ui, '_wait_for_state', return_value={'ok': True}), \
 			patch.object(fman_ui, 'process_start_time', return_value=10.5), \
 			patch.object(fman_ui, 'fman_process_identity', return_value=(456, 20)), \
-			patch.object(fman_ui, 'reap_stale'), \
+			patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 			patch.object(fman_ui, 'detached_popen') as detached, \
 			patch.object(fman_ui, 'refresh_startup_metadata'), \
 			patch.object(fman_ui, 'read_startup_prompts', return_value={
@@ -109,7 +110,7 @@ class RecordingLaunchTest(TestCase):
 			with patch.dict(os.environ, {'TEMP': temp}), \
 				patch.object(fman_ui, '_root', return_value=Path(temp) / 'fman-ui'), \
 				patch.object(fman_ui, '_reserve_port', return_value=45678), \
-				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 				patch.object(fman_ui, '_start_fman', side_effect=RuntimeError(
 					'startup failed')):
 				with self.assertRaisesRegex(RuntimeError, 'startup failed'):

@@ -6,10 +6,11 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest.mock import call, patch
+from unittest.mock import ANY, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+from launch_cleanup import LaunchCleanupPolicy, StaleSweepResult
 from launch_case import LaunchCase
 
 
@@ -25,7 +26,7 @@ class FmanUiLaunchTest(LaunchCase):
 				self.assertTrue((session_root / fman_ui.SESSION_FILE).is_file())
 				return {'ok': True}
 			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 				patch.object(fman_ui, '_reserve_port', return_value=45678), \
 				patch.object(fman_ui, '_start_fman', side_effect=start_fman), \
 				patch.object(fman_ui, 'detached_popen'):
@@ -40,7 +41,8 @@ class FmanUiLaunchTest(LaunchCase):
 				patch.object(fman_ui, 'process_start_time', return_value=10.5), \
 				patch.object(fman_ui, 'fman_process_identity',
 					return_value=(456, 20)), \
-				patch.object(fman_ui, 'reap_stale') as reap_stale, \
+				patch.object(fman_ui, 'reap_stale',
+					return_value=StaleSweepResult()) as reap_stale, \
 				patch.object(fman_ui.subprocess, 'Popen') as popen, \
 				patch.object(fman_ui.subprocess, 'run'), \
 				patch.object(fman_ui, '_api', return_value={
@@ -100,7 +102,8 @@ class FmanUiLaunchTest(LaunchCase):
 						check=True, stdout=fman_ui.subprocess.DEVNULL,
 						stderr=fman_ui.subprocess.DEVNULL)
 				self.assertEqual(session, fman_ui._read_current())
-				reap_stale.assert_called_once()
+				reap_stale.assert_called_once_with(
+					fman_ui._root(), ANY, launch_policy=LaunchCleanupPolicy())
 				session_data = json.loads((Path(session['profile']).parent /
 					'session.json').read_text())
 				self.assertEqual(session['build'], session_data['build'])

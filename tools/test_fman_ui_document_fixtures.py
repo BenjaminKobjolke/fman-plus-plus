@@ -184,7 +184,6 @@ class DocumentFixtureLaunchTest(TestCase):
 		self._sentinel = self._right / 'keep.txt'
 		self._sentinel.write_text('caller data', encoding='utf-8')
 		self.enterContext(patch.object(fman_ui, '_root', return_value=self._root))
-		self.enterContext(patch.object(fman_ui, 'reap_stale', autospec=True))
 		self.enterContext(patch.object(fman_ui, 'detached_popen', autospec=True))
 		self._start = self.enterContext(patch.object(
 			fman_ui, '_start_fman', autospec=True, return_value={'ok': True}))

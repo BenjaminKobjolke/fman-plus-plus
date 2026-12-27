@@ -8,11 +8,11 @@ import zipfile
 from unittest import TestCase
 from unittest.mock import patch
 
-repository_root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(repository_root / 'src' / 'main' / 'python'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src' / 'main' / 'python'))
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import binding_conflict_fixture
 import fman_ui
+from launch_cleanup import StaleSweepResult
 from parser import parser
 from launch_setup import fman_environment
 
@@ -72,7 +72,7 @@ class BindingConflictFixtureTest(TestCase):
 		with TemporaryDirectory() as temp, \
 			patch.dict('os.environ', {'TEMP': temp}), \
 			patch.object(fman_ui, '_start_fman', return_value={}), \
-			patch.object(fman_ui, 'reap_stale'), \
+			patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 			patch.object(fman_ui, 'detached_popen'), \
 			patch.object(fman_ui, 'read_startup_prompts', return_value={},
 				create=True):

@@ -1,5 +1,7 @@
 """Exercise the Windows driver's Rename and Quit workflow in a private fman."""
 
+from collections.abc import Callable
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -15,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().with_name('fman_ui')))
 from bounded_wait import Timing
 from file_contents import resolve_file_url
 from fixtures import FIXTURE_FOLDER
-from session_select import CURRENT_FILE
+from session_reaper import SESSION_FILE
+from session_select import CURRENT_FILE, is_session_id
 
 
 _DRIVER = Path(__file__).resolve().with_name('fman_ui') / 'fman_ui.py'
@@ -30,8 +33,8 @@ _PAYLOAD_FILE = 'payload.txt'
 _PAYLOAD = b'fixture bytes'
 
 
-@skipUnless(os.name == 'nt', 'Windows driver integration')
-class RenameQuitIntegrationTest(TestCase):
+class RenameQuitCase(TestCase):
+	"""Exercise folder size, Rename and Quit against a fresh isolated session."""
 
 	def setUp(self) -> None:
 		# The watcher may move TEMP to a work drive with a large Recycle Bin.
@@ -47,18 +50,22 @@ class RenameQuitIntegrationTest(TestCase):
 		self._root = temporary / 'fman-ui'
 		self._session_id = None
 
-	def test_rename_through_context_menu_and_quit_through_palette(self) -> None:
+	def _exercise_rename_quit(self,
+			check_launch: Callable[[dict], None] | None = None) -> None:
 		settings = json.dumps({
 			'selection_summary_folder_sizes': True,
 			'selection_summary_location': 'window',
 		})
+		before = self._recorded_sessions()
 		try:
 			result = self._invoke('launch', '--core-settings', settings,
 				timeout=_LAUNCH_TIMEOUT)
 			launch = self._read_result(result)
 			self._session_id = launch.get('session_id')
 			self.assertEqual(0, result.returncode, launch.get('error'))
-			self.assertTrue(self._session_id)
+			self.assertTrue(is_session_id(self._session_id))
+			if check_launch is not None:
+				check_launch(launch)
 			root = self._root / self._session_id
 			left = Path(launch['left'])
 			profile = Path(launch['profile'])
@@ -81,11 +88,25 @@ class RenameQuitIntegrationTest(TestCase):
 						timeout=_ENDPOINT_TIMEOUT):
 					self.fail('The scripting port is still listening after Quit.')
 		finally:
-			if self._session_id is not None:
-				closed = self._command('close', timeout=_CLOSE_TIMEOUT)
-				self.assertTrue(closed['ok'])
+			# A failed launch can leave a new record without returning its ID.
+			new = self._recorded_sessions() - before
+			if is_session_id(self._session_id) and self._session_id not in before:
+				new.add(self._session_id)
+			with ExitStack() as cleanup:
+				for session_id in sorted(new):
+					cleanup.callback(self._close_session, session_id)
 		self.assertFalse(root.exists())
 		self.assertFalse(current.exists())
+
+	def _recorded_sessions(self) -> set[str]:
+		return {path.parent.name for path in self._root.glob(f'*/{SESSION_FILE}')
+			if is_session_id(path.parent.name)}
+
+	def _close_session(self, session_id: str) -> None:
+		result = self._invoke('close', '--session', session_id, timeout=_CLOSE_TIMEOUT)
+		closed = self._read_result(result)
+		self.assertEqual(0, result.returncode, closed)
+		self.assertTrue(closed['ok'])
 
 	def _quit_from_palette(self) -> None:
 		self._command('keys', 'Ctrl+Shift+P')
@@ -168,6 +189,12 @@ class RenameQuitIntegrationTest(TestCase):
 	def _read_result(self, result: subprocess.CompletedProcess[str]) -> dict:
 		self.assertTrue(result.stdout, result.stderr)
 		return json.loads(result.stdout)
+
+
+@skipUnless(os.name == 'nt', 'Windows driver integration')
+class RenameQuitIntegrationTest(RenameQuitCase):
+	def test_rename_through_context_menu_and_quit_through_palette(self) -> None:
+		self._exercise_rename_quit()
 
 
 def _shows_rename(files: list[str], original: str, renamed: str) -> bool:

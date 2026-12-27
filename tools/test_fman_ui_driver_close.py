@@ -17,6 +17,7 @@ from test_fman_ui_cleanup_stages import without_real_recycle_bin
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 from cleanup_stages import CleanupResult, CleanupStage, CleanupStageError
 import fman_ui
+from launch_cleanup import StaleSweepResult
 import launch_setup
 import process_launch
 import session_reaper
@@ -93,7 +94,7 @@ class FmanUiCloseTest(TestCase):
 				fman_ui._run(SimpleNamespace(action='close'))
 				raise RuntimeError('startup failed')
 			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 				patch.object(fman_ui, '_reserve_port', return_value=12345), \
 				patch.object(fman_ui, '_start_fman', side_effect=fail_after_close), \
 				without_real_recycle_bin() as stages, \

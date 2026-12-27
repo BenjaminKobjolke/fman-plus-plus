@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fixtures
 import fman_ui
+from launch_cleanup import StaleSweepResult
 import launch_setup
 
 
@@ -31,7 +32,7 @@ class FmanUiDeviceTest(TestCase):
 			current = root / 'current.json'
 			args = fman_ui._parser().parse_args(['launch', '--virtual-phone'])
 			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 				patch.object(fman_ui, '_reserve_port', return_value=12345), \
 				patch.object(fman_ui.subprocess, 'run') as run, \
 				patch.object(fman_ui, '_start_fman', return_value={'ok': True}), \
@@ -57,7 +58,7 @@ class FmanUiDeviceTest(TestCase):
 			root = Path(temp) / 'fman-ui'
 			args = fman_ui._parser().parse_args(['launch', '--virtual-phone'])
 			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 				patch.object(fman_ui, '_reserve_port', return_value=12345), \
 				patch.object(fman_ui.subprocess, 'run') as run, \
 				patch.object(fman_ui, '_start_fman',
@@ -78,7 +79,7 @@ class FmanUiDeviceTest(TestCase):
 			root = Path(temp) / 'fman-ui'
 			args = fman_ui._parser().parse_args(['launch', '--virtual-phone'])
 			with patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 				patch.object(fman_ui, '_reserve_port', return_value=12345), \
 				patch.object(fman_ui.subprocess, 'run'), \
 				patch.object(launch_setup, 'stop_virtual_phone',

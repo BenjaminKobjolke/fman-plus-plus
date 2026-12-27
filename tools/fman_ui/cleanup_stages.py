@@ -19,7 +19,7 @@ from session_folder import remove_session_folder
 
 @dataclass(frozen=True)
 class CleanupLimits:
-	"""Wall-clock limits in seconds, including the waits after stop signals."""
+	"""Stage deadlines and the separate grace period for each worker stop signal."""
 
 	drive_unmap_seconds: float = 5
 	recycle_bin_seconds: float = 90
@@ -42,6 +42,7 @@ class CleanupStage(StrEnum):
 	FMAN_PROCESS = 'fman process shutdown'
 	VIRTUAL_PHONE = 'virtual phone shutdown'
 	DRIVE_UNMAP = 'drive unmapping'
+	SESSION_METADATA = 'session metadata validation'
 	RECYCLE_BIN = 'Recycle Bin cleanup'
 	SESSION_DIRECTORY = 'session directory removal'
 
@@ -58,9 +59,12 @@ class CleanupResult:
 class CleanupStageError(RuntimeError):
 	"""A stage failed with the available timing and progress."""
 
-	def __init__(self, result: CleanupResult, detail: str) -> None:
+	def __init__(self, result: CleanupResult, detail: str, *,
+			worker_stopped: bool | None = None) -> None:
 		self.result = result
 		self.detail = detail
+		self.worker_stopped = worker_stopped
+		self.retry_record_saved = False
 		super().__init__(f'{result.stage} {detail} after {result.elapsed_seconds:.2f}s')
 
 	@classmethod
@@ -101,7 +105,7 @@ class _WorkerProgress(Structure):
 			case _:
 				action = 'failed'
 		detail = f'{action} ({cause.strerror}{numeric})'
-		raise CleanupStageError(result, detail) from cause
+		raise CleanupStageError(result, detail, worker_stopped=True) from cause
 
 
 _RecycleCleanup = Callable[[Path, Callable[[int], None]], int]
@@ -202,12 +206,15 @@ class CleanupStages:
 			process, started + timeout, self._limits.worker_stop_seconds)
 		result = CleanupResult(stage, monotonic() - started, progress.removed_entries)
 		if exit_code is None:
-			raise CleanupStageError(result, 'timed out and could not stop its worker')
+			raise CleanupStageError(result, 'timed out and could not stop its worker',
+				worker_stopped=False)
 		if timed_out:
-			raise CleanupStageError(result, 'timed out')
+			raise CleanupStageError(result, 'timed out', worker_stopped=True)
 		if exit_code:
-			raise CleanupStageError(result, f'worker crashed (exit code {exit_code})')
+			raise CleanupStageError(result, f'worker crashed (exit code {exit_code})',
+				worker_stopped=True)
 		if not progress.finished:
-			raise CleanupStageError(result, 'worker exited without completing cleanup')
+			raise CleanupStageError(result, 'worker exited without completing cleanup',
+				worker_stopped=True)
 		progress.raise_failure(result)
 		return result

@@ -98,6 +98,53 @@ Launch fails with the UNC path when Windows cannot reach the loopback admin
 share, such as when admin shares are disabled. This option is available on
 Windows only.
 
+## Stale cleanup during launch
+
+Before creating a session, `launch` checks for abandoned sessions in the same
+temporary root. Recycle Bin workers share five seconds of work across the
+entire sweep, including worker startup. A timed-out worker also gets up to
+one second after a terminate signal and one second after a kill signal.
+Process shutdown, drive unmapping, and directory removal have their own
+deadlines.
+
+If a Recycle Bin worker fails and the driver confirms it has exited and saved
+the retry record, launch can continue. Sessions the sweep could not reach
+within the allowance also appear in `cleanup_warnings`. An exit code of 0
+means the new fman passed its normal readiness checks. For example, these
+fields show a usable session and one old session that still needs cleanup.
+
+```json
+{
+  "session_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "cleanup_warnings": [
+    {
+      "session_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cleanup_stage": "Recycle Bin cleanup",
+      "cleanup_elapsed_seconds": 5.02,
+      "recycle_bin_entries_removed": 1,
+      "message": "Recycle Bin cleanup timed out after 5.02s",
+      "retry_command": "tools\\fman_ui.bat close --session aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}
+```
+
+Use the top-level `session_id` for every command in the new session, including
+its final `close`. For the old session, run its `retry_command` from the
+checkout with the same temporary root and `TEMP`/`TMP` settings used for
+launch. Named close uses the usual cleanup deadlines and can still return a
+cleanup failure. Closing the old session leaves the current pointer in place
+when it already names the new session.
+
+An unsafe cleanup failure stops launch before it allocates a new session.
+The exit code is 1 and the response includes `error`, `cleanup_session_id`,
+the cleanup stage, elapsed time, completed removal count, and `recovery`
+instructions. Follow those instructions before running `retry_command`. For
+example, confirm that a surviving cleanup worker has exited before retrying,
+or restore write access when the driver could not save retry metadata. If
+cleanup was deferred and the new app then failed to start, the nonzero
+startup response still includes the earlier `cleanup_warnings`.
+
 ## Pane terminal and frozen build (validation task #3095)
 
 On Windows, `launch --frozen-exe <unpacked-build>\fman.exe` opts into an

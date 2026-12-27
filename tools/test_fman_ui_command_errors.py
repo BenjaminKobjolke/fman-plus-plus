@@ -13,6 +13,7 @@ from command_error_fixture import (
 	read_receipts,
 )
 import fman_ui
+from launch_cleanup import StaleSweepResult
 from fixture_wait_stub import SkipFixtureWait
 from launch_setup import fman_environment, validate_launch_args
 from parser import parser
@@ -140,7 +141,7 @@ class CommandErrorFixtureDriverTest(SkipFixtureWait, TestCase):
 			outside.write_text('keep', encoding='utf-8')
 			with patch.dict(os.environ, {'TEMP': temp}), \
 				patch.object(fman_ui, '_root', return_value=root), \
-				patch.object(fman_ui, 'reap_stale'), \
+				patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 				patch.object(fman_ui, '_reserve_port', return_value=45678), \
 				patch.object(fman_ui, 'make_pane_fixtures', return_value=(
 					Path(temp) / 'left', Path(temp) / 'right', None, None)), \

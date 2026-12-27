@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'fman_ui'))
 import fman_ui
+from launch_cleanup import StaleSweepResult
 from deep_fixture_files import validate_deep_file_count
 from fixtures import make_deep_folder, make_large_folder
 
@@ -177,7 +178,7 @@ class DeepFixtureLaunchTest(TestCase):
 
 	def _launch(self, args, root: Path) -> dict:
 		with patch.object(fman_ui, '_root', return_value=root), \
-			patch.object(fman_ui, 'reap_stale'), \
+			patch.object(fman_ui, 'reap_stale', return_value=StaleSweepResult()), \
 			patch.object(fman_ui, '_reserve_port', return_value=45678), \
 			patch.object(fman_ui, 'detached_popen'), patch('fixtures._hide'):
 			return fman_ui._launch(args)
