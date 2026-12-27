@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Dokumentumkeresés, színes címkék és MI-vel támogatott fájlmódosítások",
+  "notes": [
+    "Újdonság: Futtassa a „Dokumentumtartalom-keresés be-/kikapcsolása” parancsot, hogy a # a Word-, Excel-, PowerPoint-, OpenDocument-szöveg- és PDF-fájlokban is kereshessen.",
+    "Újdonság: Kattintson a jobb gombbal a fájlok és mappák szín szerinti címkézéséhez, majd a „Keresés szín szerint” paranccsal keresse meg őket később.",
+    "Újdonság: Jelentkezzen be, és a „Módosítások leírása” funkcióval mondja el az fman MI-jének, hogyan rendezze el a helyi fájlokat. Tekintse át a javasolt átnevezéseket, áthelyezéseket, másolatokat és törléseket, mielőtt kiválasztja, melyeket alkalmazza.",
+    "Újdonság: Futtassa a „Windows rendszer helyi menüjének be-/kikapcsolása” parancsot, hogy a Fájlkezelő műveletei – köztük a telepített alkalmazások műveletei – megjelenjenek az fman jobb gombos menüjében.",
+    "Továbbfejlesztve: A @- és #-keresés, valamint az élő szűrő rövid szünetet vár gépelés közben. A @-találatok gépelés közben is láthatók maradnak.",
+    "Továbbfejlesztve: Nyomja meg gyors egymásutánban többször a „Feljebb lépés” parancsot, hogy kihagyja a köztes mappák betöltését.",
+    "Továbbfejlesztve: A nagyítás közben az állapotsor jelzi a betűméretet, valamint a beállítások vagy bővítmények kézi szinkronizálásának eredményét.",
+    "Továbbfejlesztve: Az Apple Silicon chipes Mac gépek letölthetik az Intel-frissítést, és Rosetta segítségével használhatják, ha natív frissítés nem érhető el.",
+    "Javítva: A kijelölés összegzése most már helyesen adja össze a kijelölt mappákban található fájlok méretét.",
+    "Javítva: Ha egy fájl már az fman másoláshoz szükséges ideiglenes nevét használja, az fman most már változatlanul hagyja."
+  ]
+}

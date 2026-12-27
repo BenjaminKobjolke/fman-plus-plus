@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Căutare în documente, etichete colorate și modificări de fișiere asistate de IA",
+  "notes": [
+    "Nou: Rulați „Comută căutarea în conținutul documentelor” pentru a permite căutarea cu # în fișiere Word, Excel, PowerPoint, OpenDocument Text și PDF.",
+    "Nou: Faceți clic dreapta pentru a eticheta fișierele și folderele după culoare, apoi folosiți „Găsește după culoare” pentru a le găsi din nou.",
+    "Nou: Conectați-vă și folosiți „Descrie modificările” pentru a-i spune IA din fman cum să organizeze fișierele locale. Examinați redenumirile, mutările, copiile și ștergerile propuse înainte de a alege ce să aplicați.",
+    "Nou: Rulați „Comută meniul contextual de sistem Windows” pentru a adăuga acțiunile din Explorer, inclusiv cele din aplicațiile instalate, în meniul contextual al fman.",
+    "Îmbunătățit: Căutările cu @ și # și filtrul în timp real așteaptă o scurtă pauză în timp ce tastați. Rezultatele pentru @ rămân vizibile pe măsură ce tastați.",
+    "Îmbunătățit: Apăsați de mai multe ori rapid pe „Urcă” pentru a sări peste încărcarea folderelor intermediare.",
+    "Îmbunătățit: Bara de stare afișează dimensiunea fontului când măriți sau micșorați și rezultatul sincronizării manuale a setărilor sau a pluginurilor.",
+    "Îmbunătățit: Mac-urile cu Apple Silicon pot descărca actualizarea Intel pentru a o folosi cu Rosetta atunci când nu este disponibilă o actualizare nativă.",
+    "Remediat: Rezumatul selecției însumează acum corect dimensiunile fișierelor din folderele selectate.",
+    "Remediat: Dacă un fișier folosește deja numele temporar de care fman are nevoie pentru o copie, fman îl lasă acum nemodificat."
+  ]
+}

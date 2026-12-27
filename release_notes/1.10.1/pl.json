@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Wyszukiwanie w dokumentach, kolorowe etykiety i zmiany plików wspomagane przez AI",
+  "notes": [
+    "Nowość: Uruchom polecenie „Przełącz wyszukiwanie w treści dokumentów”, aby wyszukiwanie # obejmowało pliki Word, Excel, PowerPoint, OpenDocument Text i PDF.",
+    "Nowość: Kliknij pliki i foldery prawym przyciskiem myszy, aby oznaczyć je kolorami, a następnie użyj polecenia „Znajdź według koloru”, aby je ponownie odszukać.",
+    "Nowość: Zaloguj się i użyj polecenia „Opisz zmiany”, aby wskazać AI fman, jak uporządkować lokalne pliki. Przejrzyj proponowane zmiany nazw, przeniesienia, kopie i usunięcia, zanim zdecydujesz, które z nich zastosować.",
+    "Nowość: Uruchom polecenie „Przełącz systemowe menu kontekstowe Windows”, aby dodać do menu kontekstowego fman polecenia Eksploratora plików, w tym te dostępne w zainstalowanych aplikacjach.",
+    "Ulepszenie: Wyszukiwanie za pomocą @ i # oraz filtr na żywo czekają na krótką przerwę w pisaniu. Wyniki wyszukiwania @ pozostają widoczne podczas pisania.",
+    "Ulepszenie: Naciśnij kilka razy szybko „Przejdź poziom wyżej”, aby pominąć wczytywanie folderów pośrednich.",
+    "Ulepszenie: Pasek stanu pokazuje rozmiar czcionki podczas zmiany powiększenia oraz wynik po ręcznej synchronizacji ustawień lub wtyczek.",
+    "Ulepszenie: Na komputerach Mac z układem Apple Silicon można pobrać aktualizację dla procesorów Intel i używać jej z Rosettą, gdy aktualizacja natywna jest niedostępna.",
+    "Poprawka: Podsumowanie zaznaczenia prawidłowo sumuje teraz rozmiary plików znajdujących się w zaznaczonych folderach.",
+    "Poprawka: Jeśli plik ma już tymczasową nazwę, której fman potrzebuje do skopiowania go, fman pozostawia ten plik bez zmian."
+  ]
+}

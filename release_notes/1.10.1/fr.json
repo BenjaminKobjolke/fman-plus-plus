@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Recherche dans les documents, étiquettes de couleur et modifications de fichiers assistées par l’IA",
+  "notes": [
+    "Nouveau : Exécutez « Basculer la recherche dans le contenu des documents » pour permettre à # de rechercher dans les fichiers Word, Excel, PowerPoint, OpenDocument Text et PDF.",
+    "Nouveau : Faites un clic droit pour attribuer une couleur aux fichiers et aux dossiers, puis utilisez « Rechercher par couleur » pour les retrouver.",
+    "Nouveau : Connectez-vous et utilisez « Décrire les modifications » pour indiquer à l’IA de fman comment organiser les fichiers locaux. Examinez les renommages, déplacements, copies et suppressions proposés avant de choisir ceux à appliquer.",
+    "Nouveau : Exécutez « Basculer le menu contextuel système de Windows » pour ajouter au menu contextuel de fman les actions de l’Explorateur de fichiers, y compris celles des applications installées.",
+    "Amélioration : Les recherches avec @ et # ainsi que le filtre dynamique attendent une brève pause dans la saisie. Les résultats de @ restent visibles pendant que vous tapez.",
+    "Amélioration : Appuyez rapidement plusieurs fois sur « Remonter » pour ignorer le chargement des dossiers intermédiaires.",
+    "Amélioration : La barre d’état affiche la taille de la police lorsque vous zoomez, ainsi que le résultat lorsque vous synchronisez manuellement les paramètres ou les extensions.",
+    "Amélioration : Les Mac à puce Apple Silicon peuvent télécharger la mise à jour Intel pour l’utiliser avec Rosetta lorsqu’aucune mise à jour native n’est disponible.",
+    "Correction : Le récapitulatif de la sélection additionne désormais correctement la taille des fichiers contenus dans les dossiers sélectionnés.",
+    "Correction : Si un fichier utilise déjà le nom temporaire dont fman a besoin pour une copie, fman le laisse désormais intact."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Documenten zoeken, kleurlabels en AI-ondersteunde bestandswijzigingen",
+  "notes": [
+    "Nieuw: Voer ‘Zoeken in documentinhoud in- of uitschakelen’ uit om met # te zoeken in Word-, Excel-, PowerPoint-, OpenDocument-tekst- en PDF-bestanden.",
+    "Nieuw: Klik met de rechtermuisknop om bestanden en mappen een kleurlabel te geven. Gebruik daarna ‘Zoeken op kleur’ om ze terug te vinden.",
+    "Nieuw: Meld je aan en gebruik ‘Wijzigingen beschrijven’ om de AI van fman te vertellen hoe lokale bestanden moeten worden georganiseerd. Controleer de voorgestelde hernoemingen, verplaatsingen, kopieën en verwijderingen voordat je kiest welke je wilt toepassen.",
+    "Nieuw: Voer ‘Systeemcontextmenu van Windows in- of uitschakelen’ uit om acties van Verkenner, waaronder acties van geïnstalleerde apps, toe te voegen aan het rechtermuisknopmenu van fman.",
+    "Verbeterd: Bij zoekopdrachten met @ en # en bij het live filter wordt nu kort gewacht nadat je bent gestopt met typen. Je @-resultaten blijven zichtbaar terwijl je typt.",
+    "Verbeterd: Druk meerdere keren snel achter elkaar op Omhoog om het laden van tussenliggende mappen over te slaan.",
+    "Verbeterd: De statusbalk toont de lettergrootte wanneer je in- of uitzoomt, en het resultaat wanneer je instellingen of plug-ins handmatig synchroniseert.",
+    "Verbeterd: Macs met Apple Silicon kunnen de Intel-update downloaden voor gebruik met Rosetta wanneer er geen native update beschikbaar is.",
+    "Opgelost: Het overzicht van de selectie telt nu de groottes van bestanden in geselecteerde mappen correct op.",
+    "Opgelost: Als een bestand al de tijdelijke naam gebruikt die fman nodig heeft voor een kopie, laat fman dat bestand nu ongemoeid."
+  ]
+}

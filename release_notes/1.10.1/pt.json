@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Pesquisa em documentos, etiquetas por cor e alterações a ficheiros com assistência de IA",
+  "notes": [
+    "Novo: Execute «Alternar pesquisa no conteúdo dos documentos» para permitir que # pesquise em ficheiros Word, Excel, PowerPoint, OpenDocument Text e PDF.",
+    "Novo: Clique com o botão direito para etiquetar ficheiros e pastas por cor e, depois, use «Localizar por cor» para os encontrar novamente.",
+    "Novo: Inicie sessão e use «Descrever alterações» para indicar à IA do fman como organizar ficheiros locais. Reveja as sugestões de renomeação, movimentação, cópia e eliminação antes de escolher quais aplicar.",
+    "Novo: Execute «Alternar menu de contexto do sistema Windows» para adicionar ações do Explorador de Ficheiros, incluindo as de aplicações instaladas, ao menu de contexto do fman.",
+    "Melhorado: As pesquisas com @ e # e o filtro em tempo real aguardam uma breve pausa na escrita. Os resultados de @ permanecem visíveis enquanto escreve.",
+    "Melhorado: Prima «Subir» várias vezes rapidamente para ignorar o carregamento de pastas intermédias.",
+    "Melhorado: A barra de estado mostra o tamanho do tipo de letra enquanto ajusta o zoom e o resultado quando sincroniza manualmente as definições ou os plug-ins.",
+    "Melhorado: Os Mac com Apple Silicon podem transferir a atualização para Intel para a utilizar com o Rosetta quando não estiver disponível uma atualização nativa.",
+    "Corrigido: O resumo da seleção calcula agora corretamente o tamanho total dos ficheiros contidos nas pastas selecionadas.",
+    "Corrigido: Se um ficheiro já tiver o nome temporário de que o fman precisa para fazer uma cópia, o fman deixa-o agora intacto."
+  ]
+}

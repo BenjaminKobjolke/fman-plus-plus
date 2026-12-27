@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Tìm kiếm tài liệu, nhãn màu và thay đổi tệp với sự hỗ trợ của AI",
+  "notes": [
+    "Mới: Chạy “Bật/tắt tìm kiếm nội dung tài liệu” để dùng # tìm kiếm bên trong các tệp Word, Excel, PowerPoint, OpenDocument Text và PDF.",
+    "Mới: Nhấp chuột phải để gắn nhãn màu cho tệp và thư mục, sau đó dùng “Tìm theo màu” để tìm lại chúng.",
+    "Mới: Đăng nhập và dùng “Mô tả thay đổi” để cho AI của fman biết cách sắp xếp các tệp cục bộ. Xem lại những đề xuất đổi tên, di chuyển, sao chép và xóa trước khi chọn áp dụng.",
+    "Mới: Chạy “Bật/tắt menu ngữ cảnh hệ thống Windows” để thêm các thao tác của File Explorer, bao gồm cả thao tác từ các ứng dụng đã cài đặt, vào menu chuột phải của fman.",
+    "Cải tiến: Tìm kiếm bằng @ và # cùng bộ lọc trực tiếp sẽ chờ bạn ngừng gõ trong giây lát. Kết quả @ vẫn hiển thị khi bạn tiếp tục nhập.",
+    "Cải tiến: Nhấn “Lên một cấp” nhiều lần nhanh chóng để bỏ qua việc tải các thư mục trung gian.",
+    "Cải tiến: Thanh trạng thái hiển thị cỡ chữ khi bạn phóng to hoặc thu nhỏ, cũng như kết quả khi bạn đồng bộ thủ công cài đặt hoặc plugin.",
+    "Cải tiến: Máy Mac dùng Apple Silicon có thể tải bản cập nhật Intel để chạy bằng Rosetta khi chưa có bản cập nhật gốc.",
+    "Đã sửa: Phần tóm tắt lựa chọn giờ đây cộng chính xác kích thước của các tệp bên trong những thư mục được chọn.",
+    "Đã sửa: Nếu một tệp đã sử dụng tên tạm mà fman cần để sao chép, giờ đây fman sẽ giữ nguyên tệp đó."
+  ]
+}

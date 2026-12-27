@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Ricerca nei documenti, etichette colorate e modifiche ai file assistite dall’IA",
+  "notes": [
+    "Novità: esegui «Attiva/disattiva la ricerca nel contenuto dei documenti» per consentire a # di cercare all’interno dei file Word, Excel, PowerPoint, OpenDocument Text e PDF.",
+    "Novità: fai clic con il pulsante destro del mouse per assegnare etichette colorate a file e cartelle, quindi usa «Trova per colore» per ritrovarli.",
+    "Novità: accedi e usa «Descrivi le modifiche» per indicare all’IA di fman come organizzare i file locali. Esamina le proposte di ridenominazione, spostamento, copia ed eliminazione prima di scegliere quali applicare.",
+    "Novità: esegui «Attiva/disattiva il menu contestuale di sistema di Windows» per aggiungere al menu del clic destro di fman le azioni di Esplora file, comprese quelle delle app installate.",
+    "Miglioramenti: le ricerche con @ e # e il filtro in tempo reale attendono una breve pausa nella digitazione. I risultati di @ restano visibili mentre digiti.",
+    "Miglioramenti: premi più volte rapidamente «Vai alla cartella superiore» per saltare il caricamento delle cartelle intermedie.",
+    "Miglioramenti: la barra di stato mostra la dimensione del carattere mentre ingrandisci o riduci la visualizzazione, e l’esito della sincronizzazione manuale delle impostazioni o dei plugin.",
+    "Miglioramenti: i Mac con Apple Silicon possono scaricare l’aggiornamento per Intel da usare con Rosetta quando non è disponibile un aggiornamento nativo.",
+    "Correzioni: il riepilogo della selezione ora somma correttamente le dimensioni dei file contenuti nelle cartelle selezionate.",
+    "Correzioni: se un file ha già il nome temporaneo che fman deve usare per una copia, fman ora lo lascia invariato."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Dokumentensuche, Farbmarkierungen und KI-gestützte Dateiänderungen",
+  "notes": [
+    "Neu: Führe „Dokumentinhaltssuche umschalten“ aus, damit # in Word-, Excel-, PowerPoint-, OpenDocument-Text- und PDF-Dateien suchen kann.",
+    "Neu: Markiere Dateien und Ordner per Rechtsklick farblich und finde sie anschließend mit „Nach Farbe suchen“ wieder.",
+    "Neu: Melde dich an und verwende „Änderungen beschreiben“, um der KI von fman mitzuteilen, wie lokale Dateien organisiert werden sollen. Prüfe die vorgeschlagenen Umbenennungen, Verschiebungen, Kopien und Löschungen, bevor du auswählst, welche davon angewendet werden sollen.",
+    "Neu: Führe „Windows-Systemkontextmenü umschalten“ aus, um Aktionen aus dem Datei-Explorer – einschließlich der Aktionen installierter Apps – zum Rechtsklickmenü von fman hinzuzufügen.",
+    "Verbessert: Bei @- und #-Suchen sowie beim Livefilter wird kurz gewartet, wenn du mit der Eingabe pausierst. Deine @-Ergebnisse bleiben während der Eingabe sichtbar.",
+    "Verbessert: Drücke mehrmals kurz hintereinander „Eine Ebene nach oben“, um das Laden von Zwischenordnern zu überspringen.",
+    "Verbessert: Die Statusleiste zeigt beim Zoomen die Schriftgröße sowie das Ergebnis an, wenn du Einstellungen oder Plugins manuell synchronisierst.",
+    "Verbessert: Macs mit Apple Silicon können das Intel-Update zur Verwendung mit Rosetta herunterladen, wenn kein natives Update verfügbar ist.",
+    "Behoben: Die Auswahlübersicht addiert jetzt die Größen der Dateien in ausgewählten Ordnern korrekt.",
+    "Behoben: Wenn eine Datei bereits den temporären Namen verwendet, den fman zum Kopieren benötigt, lässt fman diese Datei jetzt unverändert."
+  ]
+}

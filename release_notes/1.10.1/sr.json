@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Pretraga dokumenata, oznake u boji i promene fajlova uz pomoć AI-ja",
+  "notes": [
+    "Novo: Pokrenite „Uključi pretragu sadržaja dokumenata“ da biste pomoću znaka # pretraživali Word, Excel, PowerPoint, OpenDocument Text i PDF fajlove.",
+    "Novo: Kliknite desnim tasterom miša da biste označili fajlove i fascikle bojom, a zatim koristite „Pronađi po boji“ da biste ih ponovo pronašli.",
+    "Novo: Prijavite se i koristite opciju „Opiši promene“ da biste fmanovom AI-ju rekli kako da organizuje lokalne fajlove. Pregledajte predložena preimenovanja, premeštanja, kopiranja i brisanja pre nego što izaberete šta želite da primenite.",
+    "Novo: Pokrenite „Uključi kontekstni meni sistema Windows“ da biste dodali radnje iz File Explorera, uključujući one iz instaliranih aplikacija, u fmanov meni koji se otvara klikom desnim tasterom miša.",
+    "Poboljšano: Pretrage pomoću znakova @ i #, kao i filter uživo, sačekaju kratku pauzu u kucanju. Rezultati pretrage pomoću znaka @ ostaju vidljivi dok kucate.",
+    "Poboljšano: Pritisnite „Idi nagore“ nekoliko puta brzo da biste preskočili učitavanje međufascikli.",
+    "Poboljšano: Traka stanja prikazuje veličinu fonta pri zumiranju i rezultat kada ručno sinhronizujete podešavanja ili dodatke.",
+    "Poboljšano: Mac računari sa Apple Silicon procesorima mogu da preuzmu Intel ažuriranje za korišćenje uz Rosettu kada izvorno ažuriranje nije dostupno.",
+    "Ispravljeno: Sažetak izbora sada ispravno sabira veličine fajlova unutar izabranih fascikli.",
+    "Ispravljeno: Ako fajl već koristi privremeno ime koje je fmanu potrebno za kopiranje, fman ga sada ostavlja netaknutim."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Dokumentide otsing, värvisildid ja tehisintellekti abil tehtavad failimuudatused",
+  "notes": [
+    "Uus: käivita „Lülita dokumentide sisuotsing sisse/välja”, et otsida # abil Wordi, Exceli, PowerPointi, OpenDocument Texti ja PDF-i failide sisust.",
+    "Uus: failidele ja kaustadele värvisildi lisamiseks tee neil paremklõps, seejärel leia need uuesti käsuga „Otsi värvi järgi”.",
+    "Uus: logi sisse ja kasuta käsku „Kirjelda muudatusi”, et öelda fmani tehisintellektile, kuidas kohalikke faile korraldada. Vaata kavandatud ümbernimetamised, teisaldamised, kopeerimised ja kustutamised üle ning vali, millised neist rakendada.",
+    "Uus: käivita „Lülita Windowsi süsteemi kontekstimenüü sisse/välja”, et lisada fmani paremklõpsumenüüsse File Exploreri toimingud, sealhulgas installitud rakenduste omad.",
+    "Täiustatud: @- ja #-otsing ning reaalajas filter ootavad pärast tippimise lõpetamist lühikese hetke. @-otsingu tulemused jäävad tippimise ajal nähtavale.",
+    "Täiustatud: vajuta mitu korda kiiresti nuppu „Mine üles”, et vahepealsete kaustade laadimine vahele jätta.",
+    "Täiustatud: olekuribal kuvatakse suumimisel fondi suurus ning tulemus sätete või pluginate käsitsi sünkroonimisel.",
+    "Täiustatud: Apple Siliconiga Macid saavad alla laadida Inteli värskenduse, mida kasutada Rosettaga, kui natiivne värskendus pole saadaval.",
+    "Parandatud: valiku kokkuvõttes liidetakse nüüd valitud kaustades olevate failide suurused õigesti kokku.",
+    "Parandatud: kui mõni fail kasutab juba ajutist nime, mida fman kopeerimiseks vajab, jätab fman selle faili nüüd muutmata."
+  ]
+}

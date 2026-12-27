@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Belge arama, renk etiketleri ve yapay zekâ destekli dosya değişiklikleri",
+  "notes": [
+    "Yeni: Word, Excel, PowerPoint, OpenDocument Metin ve PDF dosyalarının içinde arama yapmak için \"Belge içeriği aramayı aç/kapat\" komutunu çalıştırın.",
+    "Yeni: Dosya ve klasörlere renk etiketi eklemek için sağ tıklayın, ardından onları yeniden bulmak için \"Renge göre bul\" komutunu kullanın.",
+    "Yeni: Oturum açın ve yerel dosyaları nasıl düzenlemesi gerektiğini fman'ın yapay zekâsına anlatmak için \"Değişiklikleri açıkla\" komutunu kullanın. Hangilerini uygulayacağınızı seçmeden önce önerilen yeniden adlandırma, taşıma, kopyalama ve silme işlemlerini gözden geçirin.",
+    "Yeni: Yüklü uygulamaların işlemleri de dâhil olmak üzere Dosya Gezgini işlemlerini fman'ın sağ tıklama menüsüne eklemek için \"Windows sistem bağlam menüsünü aç/kapat\" komutunu çalıştırın.",
+    "İyileştirildi: @ ve # aramalarında ve canlı filtrede, yazmayı kısa bir süre duraklatmanız beklenir. Siz yazarken @ sonuçlarınız görünür kalır.",
+    "İyileştirildi: Ara klasörlerin yüklenmesini beklemeden geçmek için birkaç kez hızlıca Yukarı git tuşuna basın.",
+    "İyileştirildi: Durum çubuğu, yakınlaştırırken yazı tipi boyutunu; ayarları veya eklentileri elle eşitlediğinizde ise sonucu gösterir.",
+    "İyileştirildi: Yerel bir güncelleme bulunmadığında Apple Silicon Mac'ler, Rosetta ile kullanmak üzere Intel güncellemesini indirebilir.",
+    "Düzeltildi: Seçim özeti artık seçili klasörlerin içindeki dosyaların boyutlarını doğru şekilde topluyor.",
+    "Düzeltildi: Bir dosya, fman'ın kopyalama için ihtiyaç duyduğu geçici adı zaten kullanıyorsa fman artık bu dosyaya dokunmuyor."
+  ]
+}

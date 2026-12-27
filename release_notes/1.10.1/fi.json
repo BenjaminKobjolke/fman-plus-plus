@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Asiakirjojen haku, värimerkinnät ja tekoälyavusteiset tiedostomuutokset",
+  "notes": [
+    "Uutta: Suorita ”Ota asiakirjojen sisällön haku käyttöön”, niin # voi hakea Word-, Excel-, PowerPoint-, OpenDocument Text- ja PDF-tiedostojen sisältä.",
+    "Uutta: Merkitse tiedostoja ja kansioita hiiren kakkospainikkeella väreillä ja löydä ne myöhemmin komennolla ”Etsi värin perusteella”.",
+    "Uutta: Kirjaudu sisään ja kerro fmanin tekoälylle komennolla ”Kuvaile muutoksia”, miten paikalliset tiedostot järjestetään. Tarkista ehdotetut uudelleennimeämiset, siirrot, kopiot ja poistot ennen kuin valitset, mitkä niistä toteutetaan.",
+    "Uutta: Suorita ”Ota Windowsin järjestelmän pikavalikko käyttöön”, niin fmanin hiiren kakkospainikkeella avattavaan valikkoon lisätään Resurssienhallinnan toimintoja, myös asennettujen sovellusten toimintoja.",
+    "Parannettu: @- ja #-haut sekä reaaliaikainen suodatin odottavat, että kirjoittamisessa on lyhyt tauko. @-hakutulokset pysyvät näkyvissä kirjoittaessasi.",
+    "Parannettu: Paina Siirry ylöspäin -komentoa nopeasti useita kertoja ohittaaksesi välissä olevien kansioiden lataamisen.",
+    "Parannettu: Tilapalkki näyttää fonttikoon, kun muutat näkymän zoomausta, sekä tuloksen, kun synkronoit asetuksia tai lisäosia manuaalisesti.",
+    "Parannettu: Apple Silicon -Macit voivat ladata Intel-päivityksen Rosettaa varten, jos natiivia päivitystä ei ole saatavilla.",
+    "Korjattu: Valinnan yhteenveto laskee nyt oikein valittujen kansioiden sisältämien tiedostojen koot.",
+    "Korjattu: Jos jokin tiedosto käyttää jo fmanin kopiointiin tarvitsemaa väliaikaista nimeä, fman jättää tiedoston nyt ennalleen."
+  ]
+}

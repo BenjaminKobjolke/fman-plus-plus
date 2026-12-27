@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Dokumentų paieška, spalvų žymos ir DI padedami failų pakeitimai",
+  "notes": [
+    "Nauja: paleiskite „Perjungti dokumentų turinio paiešką“, kad # ieškotų „Word“, „Excel“, „PowerPoint“, „OpenDocument Text“ ir PDF failų turinyje.",
+    "Nauja: dešiniuoju pelės mygtuku spustelėkite failus ir aplankus, kad pažymėtumėte juos spalvomis, tada naudokite „Rasti pagal spalvą“, kad vėl juos rastumėte.",
+    "Nauja: prisijunkite ir naudokite „Aprašyti pakeitimus“, kad nurodytumėte fman DI, kaip tvarkyti vietinius failus. Peržiūrėkite siūlomus pervadinimus, perkėlimus, kopijavimus ir ištrynimus, prieš pasirinkdami, kuriuos taikyti.",
+    "Nauja: paleiskite „Perjungti „Windows“ sistemos kontekstinį meniu“, kad į fman kontekstinį meniu, atveriamą dešiniuoju pelės mygtuku, įtrauktumėte „File Explorer“ veiksmus, įskaitant įdiegtų programų veiksmus.",
+    "Patobulinta: „@“ ir „#“ paieškos bei tiesioginis filtras palaukia, kol trumpam nustosite rašyti. „@“ paieškos rezultatai lieka matomi, kol rašote.",
+    "Patobulinta: kelis kartus greitai paspauskite „Aukštyn“, kad praleistumėte tarpinių aplankų įkėlimą.",
+    "Patobulinta: mastelio keitimo metu būsenos juostoje rodomas šrifto dydis, o rankiniu būdu sinchronizuojant nustatymus arba papildinius – rezultatas.",
+    "Patobulinta: „Apple Silicon“ turintys „Mac“ kompiuteriai gali atsisiųsti „Intel“ naujinį ir naudoti jį su „Rosetta“, jei savasis naujinys nepasiekiamas.",
+    "Ištaisyta: dabar pasirinkimo suvestinėje teisingai susumuojami failų, esančių pasirinktuose aplankuose, dydžiai.",
+    "Ištaisyta: jei failas jau naudoja laikinąjį pavadinimą, kurio fman reikia kopijuojant, fman dabar jo neliečia."
+  ]
+}

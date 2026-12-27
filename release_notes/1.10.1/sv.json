@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Dokumentsökning, färgetiketter och AI-assisterade filändringar",
+  "notes": [
+    "Nytt: Kör ”Växla dokumentsökning” för att låta # söka i Word-, Excel-, PowerPoint-, OpenDocument Text- och PDF-filer.",
+    "Nytt: Högerklicka för att färgmärka filer och mappar, och använd sedan ”Sök efter färg” för att hitta dem igen.",
+    "Nytt: Logga in och använd ”Beskriv ändringar” för att berätta för fmans AI hur lokala filer ska organiseras. Granska föreslagna namnbyten, flyttningar, kopior och borttagningar innan du väljer vilka som ska genomföras.",
+    "Nytt: Kör ”Växla Windows snabbmeny” för att lägga till åtgärder från Utforskaren, även sådana från installerade appar, i fmans högerklicksmeny.",
+    "Förbättrat: Sökningar med @ och # samt livefiltret väntar en kort stund när du skriver. Dina @-resultat förblir synliga medan du skriver.",
+    "Förbättrat: Tryck på ”Gå upp” flera gånger snabbt för att hoppa över inläsning av mellanliggande mappar.",
+    "Förbättrat: Statusfältet visar teckenstorleken när du zoomar och resultatet när du synkroniserar inställningar eller plugin-program manuellt.",
+    "Förbättrat: Mac-datorer med Apple Silicon kan hämta Intel-uppdateringen och använda den med Rosetta när en inbyggd uppdatering inte är tillgänglig.",
+    "Åtgärdat: Urvalssammanfattningen summerar nu storleken på filer i markerade mappar korrekt.",
+    "Åtgärdat: Om en fil redan har det tillfälliga namn som fman behöver för en kopia lämnar fman nu filen orörd."
+  ]
+}

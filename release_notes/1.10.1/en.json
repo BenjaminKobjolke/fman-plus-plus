@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Document search, colour labels and AI-assisted file changes",
+  "notes": [
+    "New: Run \"Toggle document content search\" to let # search inside Word, Excel, PowerPoint, OpenDocument Text and PDF files.",
+    "New: Right-click to label files and folders by colour, then use \"Find by colour\" to find them again.",
+    "New: Sign in and use \"Describe changes\" to tell fman's AI how to organise local files. Review the proposed renames, moves, copies and deletions before choosing which to apply.",
+    "New: Run \"Toggle Windows system context menu\" to add File Explorer actions, including those from installed apps, to fman's right-click menu.",
+    "Improved: @ and # searches and the live filter wait for a brief pause in typing. Your @ results stay visible as you type.",
+    "Improved: Press Go up several times quickly to skip loading intermediate folders.",
+    "Improved: The status bar shows the font size as you zoom and the result when you sync settings or plugins manually.",
+    "Improved: Apple Silicon Macs can download the Intel update for use with Rosetta when a native update is unavailable.",
+    "Fixed: The selection summary now adds up the sizes of files inside selected folders correctly.",
+    "Fixed: If a file already uses the temporary name fman needs for a copy, fman now leaves it untouched."
+  ]
+}

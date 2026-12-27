@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Iskanje po dokumentih, barvne oznake in spremembe datotek s pomočjo umetne inteligence",
+  "notes": [
+    "Novo: Zaženite »Preklopi iskanje po vsebini dokumentov«, da omogočite iskanje # po vsebini datotek Word, Excel, PowerPoint, OpenDocument Text in PDF.",
+    "Novo: Z desno tipko miške kliknite datoteke in mape, da jih označite z barvo, nato pa jih poiščite z možnostjo »Išči po barvi«.",
+    "Novo: Prijavite se in uporabite »Opiši spremembe«, da fmanovi umetni inteligenci poveste, kako naj organizira lokalne datoteke. Preglejte predlagana preimenovanja, premike, kopiranja in brisanja, preden izberete, katere spremembe želite uveljaviti.",
+    "Novo: Zaženite »Preklopi sistemski kontekstni meni sistema Windows«, da v fmanov meni ob kliku z desno tipko miške dodate dejanja Raziskovalca, vključno z dejanji nameščenih aplikacij.",
+    "Izboljšano: Iskanji @ in # ter sprotni filter počakajo na kratek premor med tipkanjem. Rezultati iskanja @ ostanejo vidni, medtem ko tipkate.",
+    "Izboljšano: Večkrat hitro pritisnite »Pojdi gor«, da preskočite nalaganje vmesnih map.",
+    "Izboljšano: Vrstica stanja med spreminjanjem povečave prikazuje velikost pisave, pri ročni sinhronizaciji nastavitev ali vtičnikov pa tudi rezultat.",
+    "Izboljšano: Računalniki Mac s čipi Apple Silicon lahko prenesejo posodobitev za Intel in jo uporabijo z Rosetto, kadar izvorna posodobitev ni na voljo.",
+    "Odpravljeno: Povzetek izbire zdaj pravilno sešteje velikosti datotek v izbranih mapah.",
+    "Odpravljeno: Če datoteka že uporablja začasno ime, ki ga fman potrebuje za kopiranje, je fman zdaj ne spremeni."
+  ]
+}

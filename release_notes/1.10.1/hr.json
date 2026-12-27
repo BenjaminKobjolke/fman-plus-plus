@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Pretraživanje dokumenata, oznake u boji i promjene datoteka uz pomoć umjetne inteligencije",
+  "notes": [
+    "Novo: Pokrenite „Uključi/isključi pretraživanje sadržaja dokumenata” da biste pomoću znaka # pretraživali sadržaj datoteka Word, Excel, PowerPoint, OpenDocument Text i PDF.",
+    "Novo: Kliknite desnom tipkom miša da biste datoteke i mape označili bojom, a zatim ih ponovno pronađite pomoću naredbe „Pronađi prema boji”.",
+    "Novo: Prijavite se i upotrijebite „Opiši promjene” da biste fmanovoj umjetnoj inteligenciji rekli kako organizirati lokalne datoteke. Pregledajte predložena preimenovanja, premještanja, kopiranja i brisanja pa odaberite koje ćete primijeniti.",
+    "Novo: Pokrenite „Uključi/isključi kontekstni izbornik sustava Windows” da biste u fmanov izbornik koji se otvara desnim klikom dodali radnje iz Eksplorera za datoteke, uključujući one iz instaliranih aplikacija.",
+    "Poboljšano: Pretraživanja pomoću znakova @ i # te filtar uživo čekaju kratku stanku u tipkanju. Rezultati pretraživanja pomoću znaka @ ostaju vidljivi dok tipkate.",
+    "Poboljšano: Pritisnite „Idi gore” nekoliko puta brzo zaredom da biste preskočili učitavanje međumapa.",
+    "Poboljšano: Traka stanja prikazuje veličinu fonta dok mijenjate zumiranje te rezultat ručne sinkronizacije postavki ili dodataka.",
+    "Poboljšano: Macovi s procesorima Apple Silicon mogu preuzeti Intelovo ažuriranje i upotrebljavati ga uz Rosettu kada izvorno ažuriranje nije dostupno.",
+    "Ispravljeno: Sažetak odabira sada ispravno zbraja veličine datoteka unutar odabranih mapa.",
+    "Ispravljeno: Ako datoteka već ima privremeni naziv koji fman treba za kopiranje, fman je sada ostavlja nepromijenjenom."
+  ]
+}

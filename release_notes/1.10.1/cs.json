@@ -1,0 +1,17 @@
+{
+  "version": "1.10.1",
+  "date": "2026-12-27",
+  "title": "Vyhledávání v dokumentech, barevné štítky a změny souborů s pomocí AI",
+  "notes": [
+    "Novinka: Spusťte příkaz „Přepnout vyhledávání v obsahu dokumentů“ a umožněte tak hledání pomocí # v souborech Word, Excel, PowerPoint, OpenDocument Text a PDF.",
+    "Novinka: Kliknutím pravým tlačítkem označte soubory a složky barvou a pak je znovu najděte pomocí příkazu „Najít podle barvy“.",
+    "Novinka: Přihlaste se a pomocí příkazu „Popsat změny“ sdělte AI ve fmanu, jak uspořádat místní soubory. Před výběrem změn, které chcete provést, zkontrolujte navržené přejmenování, přesunutí, kopírování a odstranění.",
+    "Novinka: Spusťte příkaz „Přepnout systémovou kontextovou nabídku Windows“ a přidejte do kontextové nabídky fmanu po kliknutí pravým tlačítkem akce Průzkumníka souborů, včetně akcí nainstalovaných aplikací.",
+    "Vylepšení: Vyhledávání pomocí @ a # i průběžný filtr počkají, až na chvíli přestanete psát. Výsledky vyhledávání pomocí @ zůstanou při psaní viditelné.",
+    "Vylepšení: Několikerým rychlým stisknutím tlačítka O úroveň výš přeskočíte načítání mezilehlých složek.",
+    "Vylepšení: Stavový řádek při změně měřítka zobrazuje velikost písma a při ruční synchronizaci nastavení nebo zásuvných modulů také výsledek synchronizace.",
+    "Vylepšení: Macy s čipy Apple Silicon mohou stáhnout aktualizaci pro Intel a používat ji přes Rosettu, pokud není dostupná nativní aktualizace.",
+    "Oprava: Souhrn výběru nyní správně sčítá velikosti souborů ve vybraných složkách.",
+    "Oprava: Pokud soubor již používá dočasný název, který fman potřebuje pro kopírování, fman jej nyní ponechá beze změny."
+  ]
+}
