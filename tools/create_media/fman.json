@@ -171,6 +171,8 @@
     {"id": 72, "name": "visual-item-colors", "fps": 2, "formats": [],
      "width": 1920, "height": 1080},
     {"id": 73, "name": "visual-manual-sync", "fps": 2, "formats": [],
+     "width": 1920, "height": 1080},
+    {"id": 74, "name": "visual-describe-changes", "fps": 2, "formats": [],
      "width": 1920, "height": 1080}
   ],
   "compose": [

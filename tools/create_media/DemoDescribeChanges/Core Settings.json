@@ -1,0 +1,7 @@
+{
+  "describe_changes_history": [
+    "Add today's date to the name",
+    "Prefix invoice names",
+    "Copy receipts into the archive"
+  ]
+}

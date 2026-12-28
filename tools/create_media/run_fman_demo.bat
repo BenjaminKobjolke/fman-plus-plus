@@ -13,6 +13,9 @@ set "FMAN_UI_PLUGIN_UPDATE_FIXTURES="
 set "FMAN_UI_PLUGIN_UPDATE_MANIFEST="
 set "FMAN_MANUAL_SYNC_PROFILE="
 set "ISOLATED_PROFILE="
+set "FRESH_ACCOUNT_DEMO="
+if "%1"=="73" set "FRESH_ACCOUNT_DEMO=1"
+if "%1"=="74" set "FRESH_ACCOUNT_DEMO=1"
 if defined VIRTUAL_ENV call set "PATH=%%PATH:%VIRTUAL_ENV%\Scripts;=%%"
 set "VIRTUAL_ENV="
 call "%~dp0..\find_build_python.bat"
@@ -35,6 +38,10 @@ if "%1"=="72" (
 )
 if "%1"=="73" (
 	call :ISOLATED_RECORDING fman-manual-sync manual-sync %1 %2 %3 %4
+	exit /b !ERRORLEVEL!
+)
+if "%1"=="74" (
+	call :ISOLATED_RECORDING fman-describe-changes describe-changes %1 %2 %3 %4
 	exit /b !ERRORLEVEL!
 )
 :RECORD
@@ -71,8 +78,8 @@ if defined ISOLATED_PROFILE set "FMAN_DATA_DIRECTORY=%ISOLATED_PROFILE%"
 REM Isolate the OS credential store too: profile isolation alone would still
 REM read a signed-in recordist's real account and could sync their plugins/settings.
 set "PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring"
-if "%1"=="73" (
-	REM This take needs English messages and a visible status bar.
+if defined FRESH_ACCOUNT_DEMO (
+	REM Seed preferences without reading the recordist's local settings.
 	mkdir "%FMAN_DATA_DIRECTORY%\Local"
 	if errorlevel 1 exit /b 1
 	>"%FMAN_DATA_DIRECTORY%\Local\Settings.json" echo {"theme":"Dark","language":"en","status_bar_visible":true,"usage_metrics":false,"error_reports":false}
@@ -157,7 +164,7 @@ if defined IS_TOUR (
 )
 REM A custom theme lives outside the bundled Themes dir, so mirror those too -
 REM otherwise load_theme silently falls back to the default.
-if not "%1"=="72" if not "%1"=="73" if exist "%APPDATA%\fman\Themes" (
+if not "%1"=="72" if not defined FRESH_ACCOUNT_DEMO if exist "%APPDATA%\fman\Themes" (
 	xcopy /e /i /q /y "%APPDATA%\fman\Themes" "%FMAN_DATA_DIRECTORY%\Themes\" >nul
 )
 
@@ -196,7 +203,7 @@ if "%1"=="10" set "FONT_CSS=demo_Theme.css"
 if "%1"=="21" set "FONT_CSS=demo_Theme.css"
 mkdir "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoFont" 2>nul
 copy /y "%CD%\tools\create_media\%FONT_CSS%" "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoFont\Theme.css" >nul
-if "%1"=="73" if errorlevel 1 exit /b 1
+if defined FRESH_ACCOUNT_DEMO if errorlevel 1 exit /b 1
 
 REM Demo 24 shows a user-bound viewer shortcut in the viewer palette; Core ships none.
 if "%1"=="24" mkdir "%FMAN_DATA_DIRECTORY%\Plugins\User\Settings" 2>nul
@@ -229,17 +236,28 @@ if "%1"=="17" (
 	)
 )
 
-REM Both account demos share DemoAccount. Only the focused sync take owns a
-REM fresh profile and suppresses the startup listener.
+REM Share DemoAccount. The manual sync take also suppresses the startup listener.
 if "%1"=="16" call :SEED_DEMO_ACCOUNT
-if "%1"=="73" (
+if defined FRESH_ACCOUNT_DEMO (
 	call :SEED_DEMO_ACCOUNT
 	if errorlevel 1 (
-		echo ERROR: cannot install DemoAccount for manual sync.
+		echo ERROR: cannot install DemoAccount for demo %1.
 		exit /b 1
 	)
+)
+if "%1"=="73" (
 	if not exist "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoAccount\demo_account\sync_fixture.py" exit /b 1
 	set "FMAN_MANUAL_SYNC_PROFILE=%FMAN_DATA_DIRECTORY%"
+)
+if "%1"=="74" (
+	if not exist "%FMAN_DATA_DIRECTORY%\Plugins\User\DemoAccount\demo_account\__init__.py" exit /b 1
+	mkdir "%FMAN_DATA_DIRECTORY%\Plugins\User\Settings"
+	if errorlevel 1 exit /b 1
+	copy /y "%CD%\tools\create_media\DemoDescribeChanges\Core Settings.json" "%FMAN_DATA_DIRECTORY%\Plugins\User\Settings\" >nul
+	if errorlevel 1 (
+		echo ERROR: cannot seed Describe changes history for demo 74.
+		exit /b 1
+	)
 )
 
 REM Demo 42 installs one Mac-only command to capture its Windows warning.
@@ -278,14 +296,16 @@ if %1 GEQ 3 if not "%1"=="72" (
 	if exist "!RIGHT!" rmdir /s /q "!RIGHT!"
 	mkdir "!LEFT!"
 	mkdir "!RIGHT!"
-	if "%1"=="73" if errorlevel 1 exit /b 1
+	if defined FRESH_ACCOUNT_DEMO if errorlevel 1 exit /b 1
 	REM Unlike %TEMP% the base can be missing; an empty pane would only show up as a wasted take.
 	if not exist "!LEFT!" (
 		echo ERROR: cannot create !LEFT! - set FMAN_DEMO_SCRATCH to a writable folder.
 		exit /b 1
 	)
 	xcopy /q /y "%CD%\examples\left_pane\*" "!LEFT!\" >nul
+	if "%1"=="74" if errorlevel 1 exit /b 1
 	xcopy /q /y "%CD%\examples\right_pane\*" "!LEFT!\" >nul
+	if "%1"=="74" if errorlevel 1 exit /b 1
 )
 if "%1"=="72" (
 	set "LEFT=%FMAN_DEMO_SCRATCH%\item-colours"
@@ -673,7 +693,7 @@ REM This take owns both folders. They are removed here, on every way out of
 REM :RECORD, and an existing one is never reused.
 set "ISOLATED_PROFILE=%TEMP%\%1-%RANDOM%-%RANDOM%"
 set "ISOLATED_SCRATCH=%FMAN_DEMO_SCRATCH%\%2-%RANDOM%-%RANDOM%"
-if "%3"=="73" (
+if defined FRESH_ACCOUNT_DEMO (
 	REM Separate cmd processes can receive the same random sequence.
 	set "ISOLATED_TAKE="
 	for /f %%I in ('powershell -NoProfile -Command "[guid]::NewGuid().ToString()"') do set "ISOLATED_TAKE=%%I"

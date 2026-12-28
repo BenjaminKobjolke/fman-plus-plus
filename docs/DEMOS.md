@@ -222,6 +222,7 @@ cannot be shown without it:
 | 10 | the MatrixRain plugin copied in from `%APPDATA%`, and the example text files in the *right* folder too — see [DEMOS_PLUGINS.md](DEMOS_PLUGINS.md) |
 | 16 | the DemoAccount fake-account plugin in `Plugins\User` |
 | 73 | DemoAccount in a fresh profile for manual sync |
+| 74 | DemoAccount and seeded description history in a fresh profile |
 | 24 | a `Viewer Key Bindings.json` binding Ctrl+J to `viewer_next_file` in the demo profile's Settings plugin |
 | 27 | the right pane starts at `network://localhost/<drive>$/<path>` when the matching Windows admin share is reachable; otherwise it stays local |
 | 35 | the left pane starts at `network://localhost/<drive>$/<path>` through the matching Windows admin share; recording stops if it is unreachable |
@@ -1392,3 +1393,35 @@ The focused demo test also exercises the Qt render path with the offscreen
 platform. The launcher removes its profile and scratch folders on exit.
 These stills cover the displayed feedback using the fake. Use the installed app
 with an intact profile to check live account synchronization.
+
+## Describe changes history (demo 74)
+
+`visual-describe-changes` covers the initial **Describe changes** prompt,
+which the general dialogs and feature commands demos do not open. The
+Windows launcher uses a disposable profile and scratch folders, English
+preferences, bundled themes, and the enlarged default demo font. It installs
+DemoAccount for synthetic sign-in with an in-memory account and seeds three
+saved descriptions from `DemoDescribeChanges/Core Settings.json`. The app
+starts with a null OS keyring. The launcher removes its profile and scratch
+folders when the take exits.
+
+```bat
+set "FMAN_NO_PAUSE=1"
+tools\demos_record.bat --demo 74 --stills-only --output "<absolute folder>"
+```
+
+Look in `demos/visual-describe-changes/` under the output folder.
+
+| Dark still | Windows 11 Light still | What to check |
+| --- | --- | --- |
+| `describe-changes-dark-history.png` | `describe-changes-light-history.png` | The full heading wraps, the input is blank, and all three descriptions and both buttons are visible. |
+| `describe-changes-dark-filtered.png` | `describe-changes-light-filtered.png` | Typing `NAME DATE` leaves only “Add today's date to the name”. |
+| `describe-changes-dark-empty.png` | `describe-changes-light-empty.png` | The unmatched query leaves no rows. The heading, input and buttons still fit. |
+| `describe-changes-dark-filled.png` | `describe-changes-light-filled.png` | Down fills the saved description and leaves the prompt open. |
+
+Qt uploads the stills directly. The recorder needs a valid Windows window
+handle, even in stills-only mode. The offscreen prompt test can check layout
+and keyboard behavior when recording is unavailable. The demo cancels each
+prompt with Escape. It never submits a description or applies a file
+operation. The stills cover the initial prompt with seeded history. Live AI
+requests and results require separate evidence.

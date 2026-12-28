@@ -61,6 +61,7 @@ from fman.impl.demo_scripts_system_context_menu import \
 	SYSTEM_CONTEXT_MENU_CLIPS
 from fman.impl.demo_scripts_typing_delay import TYPING_DELAY_CLIPS
 from fman.impl.demo_scripts_manual_sync import MANUAL_SYNC_CLIPS
+from fman.impl.demo_scripts_describe_changes import DESCRIBE_CHANGES_CLIPS
 
 # Every recording starts opaque: a translucent window blends the desktop into
 # the text and makes the clips hard to read on the website.
@@ -236,6 +237,7 @@ DEMOS.update(LOCKED_DELETE_CLIPS)
 DEMOS.update(SYSTEM_CONTEXT_MENU_CLIPS)
 DEMOS.update(TYPING_DELAY_CLIPS)
 DEMOS.update(MANUAL_SYNC_CLIPS)
+DEMOS.update(DESCRIBE_CHANGES_CLIPS)
 
 def build_themes_script(names):
 	"""The themes demo for the installed themes `names`, one still each.
