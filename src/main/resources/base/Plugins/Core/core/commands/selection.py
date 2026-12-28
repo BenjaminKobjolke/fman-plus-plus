@@ -1,5 +1,5 @@
 """Select or deselect files by masks or by the cursor file's extension."""
-from core.settings import get_setting, save_setting, SETTINGS_FILE
+from core.text_history import get_history, remember_text
 from fman import DirectoryPaneCommand, QuicksearchItem, show_quicksearch, \
 	show_status_message
 from fman.fs import is_dir, iterdir
@@ -16,7 +16,6 @@ __all__ = [
 ]
 
 MASK_HISTORY_KEY = 'selection_mask_history'
-MASK_HISTORY_LIMIT = 20
 ALL_FILES_MASK = '*.*'
 _NO_FILE_MESSAGE = NO_FILE_FOR_EXTENSION
 
@@ -77,22 +76,12 @@ def _matching_urls(pane, matches):
 	return urls
 
 
-def get_mask_history():
-	history = get_setting(SETTINGS_FILE, MASK_HISTORY_KEY, [])
-	if not isinstance(history, list):
-		return []
-	return [mask for mask in history if isinstance(mask, str)]
+def get_mask_history() -> list[str]:
+	return get_history(MASK_HISTORY_KEY)
 
 
-def remember_mask(mask):
-	mask = mask.strip()
-	if not mask:
-		return
-	history = get_mask_history()
-	history = [mask] + [item for item in history if item != mask]
-	save_setting(
-		SETTINGS_FILE, MASK_HISTORY_KEY, history[:MASK_HISTORY_LIMIT]
-	)
+def remember_mask(mask: str) -> None:
+	remember_text(MASK_HISTORY_KEY, mask)
 
 
 def _mask_items(query, action_hint='select'):

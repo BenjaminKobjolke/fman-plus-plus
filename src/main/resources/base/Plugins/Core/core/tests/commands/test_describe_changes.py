@@ -1,10 +1,11 @@
 """Exercise the Describe changes command with a fake fman account client."""
 
 import core.commands.describe_changes as commands
+from core import text_history
 from core.change_runner import ApplyChangesResult
 from core.describe_changes_dialog import ApplyDescribedChanges, RefineDescribedChanges
 from core.described_changes import (
-	ChangeOperation, ChangeOperationType, DescribedChanges,
+	ChangeOperation, ChangeOperationType, DescribeChangesRequest, DescribedChanges,
 )
 from core.fman_api import FmanApiAuthError, FmanApiClient, FmanApiError
 from core.tests.commands import FakeWindow
@@ -37,6 +38,13 @@ class DescribeChangesCommandTest(TestCase):
 		self.alert = self._patch('show_alert')
 		self.status = self._patch('show_status_message')
 		self.input = self._patch('show_input', return_value='Rename the files')
+		self.history = self.enterContext(
+			patch.object(text_history, 'get_setting', return_value=[])
+		)
+		self.save_history = self.enterContext(
+			patch.object(text_history, 'save_setting')
+		)
+		self.enterContext(patch('fman.impl.incognito._enabled', False))
 		self.signed_in = self._patch('is_signed_in', return_value=True)
 		self.signed_in_client = self._patch(
 			'signed_in_client', return_value=self.client
@@ -101,9 +109,34 @@ class DescribeChangesCommandTest(TestCase):
 				self.input.return_value = value
 				self.command()
 				self.signed_in_client.assert_not_called()
+		self.save_history.assert_not_called()
+
+	def test_initial_prompt_filters_saved_descriptions(self) -> None:
+		self.history.return_value = ['Prefix invoice names', 'Copy receipts']
+		self.input.return_value = None
+		self.command()
+		completions = self.input.call_args.kwargs.get('get_completions')
+		self.assertIsNotNone(completions)
+		self.assertEqual(completions(''), ['Prefix invoice names', 'Copy receipts'])
+		self.assertEqual(completions('NAME inv'), ['Prefix invoice names'])
+		self.assertEqual(completions('invoice copy'), [])
+		self.history.assert_called_once_with(
+			'Core Settings.json', 'describe_changes_history', []
+		)
+
+	def test_incognito_offers_saved_descriptions_without_recording(self) -> None:
+		self.history.return_value = ['Copy receipts']
+		with patch('fman.impl.incognito._enabled', True):
+			self.command()
+		completions = self.input.call_args.kwargs.get('get_completions')
+		self.assertIsNotNone(completions)
+		self.assertEqual(completions(''), ['Copy receipts'])
+		self.save_history.assert_not_called()
+		self.client.start_describe_changes.assert_called_once()
 
 	def test_request_sends_only_names_dates_sizes_and_user_text(self) -> None:
 		name = 'café.txt'
+		self.input.return_value = '  Rename the files  '
 		(self.folder / 'folder').mkdir()
 		self._select(name, 'folder', 'size-unavailable.txt')
 
@@ -138,6 +171,9 @@ class DescribeChangesCommandTest(TestCase):
 		self.assertNotIn(
 			call(as_url(self.folder / 'folder'), 'size_bytes'),
 			self.query.call_args_list,
+		)
+		self.save_history.assert_called_once_with(
+			'Core Settings.json', 'describe_changes_history', ['Rename the files']
 		)
 
 	def test_other_pane_without_local_folder_sends_no_name(self) -> None:
@@ -212,6 +248,9 @@ class DescribeChangesCommandTest(TestCase):
 			self.assertEqual(shown.args[0].steps[0].operation, operation)
 		self.assertEqual(self.preview.call_args.args[1], 'Updated')
 		self.runner.assert_not_called()
+		self.save_history.assert_called_once_with(
+			'Core Settings.json', 'describe_changes_history', ['Rename the files']
+		)
 
 	def test_expired_token_while_polling_clears_token(self) -> None:
 		self.client.get_described_changes.side_effect = FmanApiAuthError('expired')
@@ -221,8 +260,13 @@ class DescribeChangesCommandTest(TestCase):
 		self.preview.assert_not_called()
 
 	def test_api_error_while_starting_is_reported(self) -> None:
-		error = FmanApiError('Please try again')
-		self.client.start_describe_changes.side_effect = error
+		def refuse_request(request: DescribeChangesRequest) -> None:
+			self.save_history.assert_called_once_with(
+				'Core Settings.json', 'describe_changes_history', ['Rename the files']
+			)
+			raise FmanApiError('Please try again')
+
+		self.client.start_describe_changes.side_effect = refuse_request
 		self.command()
 		self.status.assert_called_once_with(
 			'Could not describe changes: Please try again'

@@ -20,6 +20,19 @@ palette when you are signed in to your fman account. Start in a local folder.
    unticking one step can affect another. Use **Cancel** to close the preview
    without applying changes.
 
+## Reuse a previous description
+
+Previous descriptions appear below the input when you open **Describe changes**.
+Type part of one or more words to narrow the list. The terms can appear in any
+order, and capitalization does not matter. Press Down or Up, or click a
+description to fill the input. Press Enter to submit it.
+
+fman stores your latest 20 distinct descriptions in your local
+`Core Settings.json` under `describe_changes_history`, with the most recent
+first. A submitted description is saved even if the request fails. In
+incognito mode, you can still use previously saved descriptions. New
+submissions in that mode are never added to the list.
+
 ## What goes to the AI service
 
 fman sends your description and the current local time. Each selected item

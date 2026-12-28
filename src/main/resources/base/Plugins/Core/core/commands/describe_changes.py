@@ -13,10 +13,11 @@ from core.described_changes import (
 )
 from core.fman_account import clear_token, is_signed_in, signed_in_client
 from core.fman_api import FmanApiAuthError, FmanApiClient, FmanApiError
+from core.text_history import get_history, matching_history, remember_text
 from datetime import datetime
 from fman import (
-	DirectoryPaneCommand, NO, PLATFORM, Task, YES, show_alert, show_input,
-	show_status_message, submit_task,
+	DirectoryPaneCommand, NO, PLATFORM, Task, YES, is_incognito, show_alert,
+	show_input, show_status_message, submit_task,
 )
 from fman.fs import is_dir, query
 from fman.url import basename
@@ -27,6 +28,7 @@ from typing import Any
 
 __all__ = ['DescribeChanges']
 
+DESCRIBE_CHANGES_HISTORY_SETTING = 'describe_changes_history'
 _USE_ALL_FILES = 'No files selected. Use all files in this folder?'
 _SIGNED_OUT = 'Signed out of fman account'
 _TIME_FORMAT = '%Y-%m-%d %H:%M:%S'
@@ -52,12 +54,16 @@ class DescribeChanges(DirectoryPaneCommand):
 		if not files:
 			return
 		label = 'file' if len(files) == 1 else 'files'
+		history = get_history(DESCRIBE_CHANGES_HISTORY_SETTING)
 		message = (show_input(
 			f'Describe changes for {len(files)} {label}. Your description, file names, '
-			'sizes, dates and pane folder names go to the fman AI service.'
+			'sizes, dates and pane folder names go to the fman AI service.',
+			get_completions=lambda query: matching_history(history, query),
 		) or '').strip()
 		if not message:
 			return
+		if not is_incognito():
+			remember_text(DESCRIBE_CHANGES_HISTORY_SETTING, message)
 		try:
 			self._describe(folder_url, files, message)
 		except FmanApiAuthError:

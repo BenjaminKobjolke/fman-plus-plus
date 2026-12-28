@@ -1,3 +1,4 @@
+from core import text_history
 from core.commands import selection
 from core.tests.commands import FakePane
 from unittest import TestCase
@@ -38,8 +39,8 @@ class SelectionMaskTest(TestCase):
 class MaskHistoryTest(TestCase):
 	def test_remember_moves_mask_to_front_without_duplicates_and_caps_at_20(self):
 		history = ['mask %d' % i for i in range(20)]
-		with patch.object(selection, 'get_setting', return_value=history), \
-				patch.object(selection, 'save_setting') as save_setting:
+		with patch.object(text_history, 'get_setting', return_value=history), \
+				patch.object(text_history, 'save_setting') as save_setting:
 			selection.remember_mask('mask 5')
 		history = save_setting.call_args.args[2]
 		self.assertEqual('selection_mask_history', save_setting.call_args.args[1])
@@ -48,10 +49,10 @@ class MaskHistoryTest(TestCase):
 		self.assertEqual(1, history.count('mask 5'))
 
 	def test_empty_mask_is_not_saved_and_non_list_history_is_empty(self):
-		with patch.object(selection, 'get_setting', return_value='bad'):
+		with patch.object(text_history, 'get_setting', return_value='bad'):
 			self.assertEqual([], selection.get_mask_history())
-		with patch.object(selection, 'get_setting', return_value=[]), \
-				patch.object(selection, 'save_setting') as save_setting:
+		with patch.object(text_history, 'get_setting', return_value=[]), \
+				patch.object(text_history, 'save_setting') as save_setting:
 			selection.remember_mask('  ')
 		save_setting.assert_not_called()
 

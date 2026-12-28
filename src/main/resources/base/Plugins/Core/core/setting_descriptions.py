@@ -8,6 +8,7 @@ time (folder refresh, viewer navigation).
 """
 from core.auto_update import AUTO_UPDATE_INTERVAL_SETTING, AUTO_UPDATE_SETTING
 from core.color_menu_settings import MANUAL_COLOR_MENU_STYLE_SETTING
+from core.commands.describe_changes import DESCRIBE_CHANGES_HISTORY_SETTING
 from core.disguised_programs import CONFIRM_SETTING, FLAG_SETTING
 from core.document_text import (
 	SEARCH_DOCUMENTS_ENTER_SETTING, SEARCH_DOCUMENTS_SETTING,
@@ -38,6 +39,7 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'confirm_move': 'Ask before moving.',
 	'confirm_move_to_trash': 'Ask before moving to the trash.',
 	'copy_paths_with_forward_slashes': 'Copy paths with / instead of \\.',
+	DESCRIBE_CHANGES_HISTORY_SETTING: 'Recent requests entered in Describe changes.',
 	'deselect_after_transfer': 'Clear the selection after a copy or move.',
 	'dim_hidden_files': 'Draw hidden files faded while they are shown.',
 	'drive_space_refresh_seconds': 'Seconds between free-space updates.',
