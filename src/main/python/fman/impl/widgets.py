@@ -5,7 +5,7 @@ from fman.localization_keys import COULD_NOT_READ, READY
 from fman.impl.background import for_window
 from fman.impl.glass import OFF, tint_alpha
 from fman.impl.frameless_dialog import _MAX_SCREEN_SHARE, _MIN_TEXT_CHARS, \
-	make_frameless, text_width_floor
+	make_frameless, text_height_limit, text_width_cap, text_width_floor, text_wrap_width
 from fman.impl.incognito import MARKER_TEXT
 from fman.impl.in_window_dialog import Scrim, exec_in_window
 from fman.impl.model import SortedFileSystemModel
@@ -1293,7 +1293,6 @@ class MessageBox(QMessageBox):
 	# Never claim more than this share of the screen, so the floor cannot push
 	# the box off-screen under a large theme font.
 	_MAX_SCREEN_SHARE = _MAX_SCREEN_SHARE
-	_MAX_TEXT_HEIGHT_SCREEN_SHARE = .8
 	# QMessageBoxPrivate::updateSize() wraps the text of boxes wider than this,
 	# or less on small screens.
 	_QT_WRAP_WIDTH = 500
@@ -1354,27 +1353,19 @@ class MessageBox(QMessageBox):
 			layout.addWidget(scroll_area, row, column, row_span, column_span)
 		scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 		scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-		screen = self.screen() or QApplication.primaryScreen()
-		# Once the label is inside a scroll area, QMessageBox no longer uses
-		# its preferred width. Reserve room for it, within the screen cap.
-		width_cap = int(screen.availableGeometry().width() * self._MAX_SCREEN_SHARE)
-		text_width = label.sizeHint().width()
-		# Qt may have wrapped the label already. A minimum width below Qt's wrap
-		# limit must hold the unwrapped text, because Qt then stops wrapping it.
+		# Once the label is inside a scroll area, QMessageBox ignores its width.
 		label.setWordWrap(False)
-		text_width = min(
-			label.sizeHint().width(), max(text_width, self._QT_WRAP_WIDTH))
-		scroll_area.setMinimumWidth(min(text_width, width_cap))
-		if text_width > width_cap:
-			label.setWordWrap(True)
-		available_height = screen.availableGeometry().height()
-		parent = self.parentWidget()
-		main_window = parent.window() if parent is not None else None
-		if isinstance(main_window, QMainWindow) and main_window.height() > 0:
-			available_height = min(available_height, main_window.height())
-		scroll_area.setMaximumHeight(
-			int(available_height * self._MAX_TEXT_HEIGHT_SCREEN_SHARE)
+		natural_width = label.sizeHint().width()
+		label.setWordWrap(True)
+		max_height = text_height_limit(self)
+		wrap_width = text_wrap_width(label, max_height)
+		# Below Qt's wrap threshold, QMessageBox can restore unwrapped text.
+		width = min(
+			natural_width, max(wrap_width, self._QT_WRAP_WIDTH), text_width_cap(label)
 		)
+		scroll_area.setMinimumWidth(width)
+		label.setWordWrap(natural_width > width)
+		scroll_area.setMaximumHeight(max_height)
 		self._update_text_scroll_area_height(label, scroll_area)
 	def _update_text_scroll_area_height(self, label, scroll_area):
 		# QScrollArea does not give QMessageBox height-for-width, so its tiny

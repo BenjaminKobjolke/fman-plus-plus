@@ -16,8 +16,8 @@ tools\\run_messagebox_tests.bat.
 
 from fman.impl.in_window_dialog import exec_in_window
 from fman.impl.widgets import MessageBox
-from PyQt5.QtCore import QEvent, Qt, QTimer
-from PyQt5.QtGui import QFont, QKeyEvent, QShowEvent
+from PyQt5.QtCore import QEvent, QRect, Qt, QTimer
+from PyQt5.QtGui import QFont, QKeyEvent, QScreen, QShowEvent
 from PyQt5.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLabel, \
 	QMessageBox, QMainWindow, QScrollArea
 from unittest import TestCase
@@ -29,6 +29,7 @@ MULTI_LINE = 'Everything has no index loaded.\n\n' \
 # The message that regressed when a min-width was tried in styles.qss: it used
 # to show as "Matrix screensaver is o".
 LONG = 'Matrix screensaver is off. ' * 6
+PARAGRAPH = 'A long alert message is easier to read when wrapped. ' * 16
 
 class MessageBoxLayoutTest(TestCase):
 	def test_a_one_line_message_stays_centered(self):
@@ -49,6 +50,23 @@ class MessageBoxLayoutTest(TestCase):
 		scroll_area = label.parentWidget().parentWidget()
 		self.assertIsInstance(scroll_area, QScrollArea)
 		self.assertGreater(scroll_area.verticalScrollBar().maximum(), 0)
+	def test_wide_screen_wraps_a_paragraph_at_sixty_characters(self):
+		label = self._paragraph_label(40)
+		scroll_area = self._scroll_area_of(label)
+		self.assertEqual(label.fontMetrics().horizontalAdvance('0') * 60,
+			scroll_area.minimumWidth())
+		self.assertTrue(label.wordWrap())
+		self.assertEqual(Qt.ScrollBarAlwaysOff,
+			scroll_area.verticalScrollBarPolicy())
+	def test_short_window_widens_a_paragraph_to_avoid_scrolling(self):
+		label = self._paragraph_label(13)
+		scroll_area = self._scroll_area_of(label)
+		self.assertGreater(scroll_area.minimumWidth(),
+			label.fontMetrics().horizontalAdvance('0') * 60)
+		self.assertLess(scroll_area.minimumWidth(),
+			QApplication.primaryScreen().availableGeometry().width() // 2)
+		self.assertEqual(Qt.ScrollBarAlwaysOff,
+			scroll_area.verticalScrollBarPolicy())
 	def test_wrapped_paragraph_that_fits_has_no_vertical_scrollbar(self):
 		text = 'Do you really want to move ' \
 			'Screenshot_20261028-182610.png to the Recycle Bin?'
@@ -263,6 +281,26 @@ class MessageBoxLayoutTest(TestCase):
 		self.assertGreaterEqual(box.width(), min(needed, screen))
 	def _label_of(self, text):
 		return self._box(text).findChild(QLabel, 'qt_msgbox_label')
+	def _paragraph_label(self, window_height_in_lines):
+		parent = QMainWindow()
+		self.addCleanup(parent.deleteLater)
+		box = MessageBox(parent)
+		self.addCleanup(box.deleteLater)
+		box.setText(PARAGRAPH)
+		box.setStandardButtons(QMessageBox.Ok)
+		box.ensurePolished()
+		label = box.findChild(QLabel, 'qt_msgbox_label')
+		font = QFont('Consolas')
+		font.setPixelSize(18)
+		label.setFont(font)
+		metrics = label.fontMetrics()
+		screen_width = metrics.horizontalAdvance('0') * 200
+		self.enterContext(patch.object(QScreen, 'availableGeometry',
+			return_value=QRect(0, 0, screen_width, 1200)))
+		parent.resize(screen_width // 2, window_height_in_lines * metrics.lineSpacing())
+		label.setWordWrap(False)
+		box._apply_layout_fixes()
+		return label
 	def _scroll_area_of(self, label):
 		parent = label.parentWidget()
 		if isinstance(parent, QScrollArea):

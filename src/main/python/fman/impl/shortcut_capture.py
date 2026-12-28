@@ -16,13 +16,12 @@ In its own module so core/binding_editor.py stays testable without Qt.
 """
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QKeySequence
-from PyQt5.QtWidgets import (
-	QApplication, QDialog, QLabel, QVBoxLayout,
-)
+from PyQt5.QtWidgets import QApplication, QDialog, QVBoxLayout
 
 from fman import PLATFORM
 from fman.impl.util.qt.key_event import digit_for_scan_code
 from fman.impl.util.qt.thread import run_in_main_thread
+from fman.impl.wrapped_label import WrappedLabel
 
 # Keys that only ever modify another one: on their own they are not a shortcut,
 # so the dialog keeps waiting while they are held.
@@ -93,8 +92,8 @@ class _ShortcutDialog(QDialog):
 		self.shortcut = None
 		self.setWindowTitle(prompt)
 		layout = QVBoxLayout(self)
-		layout.addWidget(QLabel(
-			'%s\n\nPress the keys you want, or Escape to cancel.' % prompt
+		layout.addWidget(WrappedLabel(
+			'%s\n\nPress the keys you want, or Escape to cancel.' % prompt, self
 		))
 	def keyPressEvent(self, event):
 		key = event.key()

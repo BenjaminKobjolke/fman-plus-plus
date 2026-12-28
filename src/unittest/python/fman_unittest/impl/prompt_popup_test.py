@@ -2,11 +2,11 @@
 
 from fman.impl.prompt_suggestions import PromptSuggestions
 from fman.impl.prompt_popup import Prompt
-from fman.impl.frameless_dialog import text_width_floor
+from fman.impl.frameless_dialog import text_width_cap, text_width_floor
 from fman.localization import translate
 from fman.localization_keys import PROMPT_CANCEL, PROMPT_OK
-from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QColor
+from PyQt5.QtCore import QEvent, QPoint, QPointF, Qt
+from PyQt5.QtGui import QColor, QMouseEvent
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import (
 	QApplication, QDialog, QDialogButtonBox, QWidget, QLineEdit, QStyle
@@ -199,6 +199,59 @@ class PromptPopupTest(TestCase):
 		QTest.qWait(10)
 		buttons = self.prompt.findChild(QDialogButtonBox, 'buttons')
 		self.assertTrue(self.prompt.rect().contains(buttons.geometry()))
+	def test_describe_changes_prompt_fits_after_show_and_grip_resize(self):
+		self._apply_default_stylesheet()
+		self.parent.resize(1200, 700)
+		prompt = Prompt(
+			self.parent, _StubApp(), self.css,
+			'Describe changes for 2 files. Your description, file names, '
+			'sizes, dates and pane folder names go to the fman AI service.'
+		)
+		self.addCleanup(prompt.close)
+		prompt.show()
+		self.app.processEvents()
+		compact_width, compact_height = prompt.width(), prompt.height()
+		self.assertLess(compact_width, self.parent.width() * 3 // 4)
+		margins = prompt.layout().contentsMargins()
+		self.assertLessEqual(
+			compact_width, text_width_cap(prompt) + margins.left() + margins.right()
+		)
+		self.assertLess(
+			prompt._header.width(),
+			prompt._header.fontMetrics().horizontalAdvance(prompt.labelText())
+		)
+		self._assert_wrapped_prompt_fits(prompt)
+
+		grip = prompt._right_grip
+		start = grip.rect().center()
+		delta = QPoint(250, 0)
+		end = grip.mapToGlobal(start) + delta
+		QTest.mousePress(grip, Qt.LeftButton, pos=start)
+		move = QMouseEvent(
+			QEvent.MouseMove, QPointF(start + delta), QPointF(end), Qt.NoButton,
+			Qt.LeftButton, Qt.NoModifier
+		)
+		self.app.sendEvent(grip, move)
+		QTest.mouseRelease(grip, Qt.LeftButton, pos=grip.mapFromGlobal(end))
+		self.app.processEvents()
+		self.assertGreater(prompt.width(), compact_width)
+		self.assertLess(prompt.height(), compact_height)
+		self._assert_wrapped_prompt_fits(prompt)
+	def _assert_wrapped_prompt_fits(self, prompt):
+		header = prompt._header
+		self.assertTrue(header.wordWrap())
+		self.assertGreaterEqual(header.height(), header.heightForWidth(header.width()))
+		for widget in (header, prompt._query, prompt._buttons):
+			rect = widget.rect().translated(widget.mapTo(prompt, QPoint()))
+			self.assertTrue(prompt.rect().contains(rect), widget.objectName())
+	def test_short_title_keeps_the_prompt_width_floor(self):
+		prompt = self.prompt
+		prompt.show()
+		self.app.processEvents()
+		margins = prompt.layout().contentsMargins()
+		self.assertEqual(
+			text_width_floor(prompt) + margins.left() + margins.right(), prompt.width()
+		)
 	def test_title_is_larger_than_input_and_path_is_smaller(self):
 		previous_style_sheet = self.app.styleSheet()
 		self.addCleanup(self.app.setStyleSheet, previous_style_sheet)

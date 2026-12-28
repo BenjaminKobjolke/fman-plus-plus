@@ -83,6 +83,20 @@ class TextInputPromptTest(TestCase):
 			self.dialog.findChild(QPlainTextEdit, 'text').minimumWidth()
 		)
 
+	def test_long_title_wraps_without_clipping(self) -> None:
+		title = 'Enter a comment for the selected file. ' * 6
+		dialog = TextInputPrompt(self.parent, title.strip())
+		self.addCleanup(dialog.close)
+		dialog.show()
+		self.app.processEvents()
+
+		header = dialog.findChild(QLabel, 'header')
+		self.assertTrue(header.wordWrap())
+		wrapped_height = header.heightForWidth(header.width())
+		self.assertGreater(wrapped_height, header.fontMetrics().height())
+		self.assertGreaterEqual(header.height(), wrapped_height)
+		self.assertTrue(dialog.rect().contains(header.geometry()))
+
 	def test_embedded_dialog_focus_reaches_editor(self):
 		self.parent.resize(900, 700)
 		self.parent.show()

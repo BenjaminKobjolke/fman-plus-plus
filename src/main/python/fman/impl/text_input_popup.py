@@ -2,6 +2,7 @@
 
 from fman.impl.frameless_dialog import make_frameless, text_width_floor
 from fman.impl.util.qt import NoFocus
+from fman.impl.wrapped_label import WrappedLabel
 from fman.localization import translate
 from fman.localization_keys import (
 	PROMPT_CANCEL, PROMPT_OK, QUICKSEARCH_KEY_ENTER,
@@ -27,11 +28,11 @@ class TextInputPrompt(QDialog):
 				QStyle.PM_LayoutRightMargin, QStyle.PM_LayoutBottomMargin,
 			)
 		))
-		self._header = QLabel(title, self)
+		self._header = WrappedLabel(title, self)
 		self._header.setObjectName('header')
 		layout.addWidget(self._header)
 		if detail:
-			self._detail = QLabel(detail, self)
+			self._detail = WrappedLabel(detail, self)
 			self._detail.setObjectName('detail')
 			layout.addWidget(self._detail)
 		self._text = _TextEditor(self)

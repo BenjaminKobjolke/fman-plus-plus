@@ -1,7 +1,8 @@
 """Checklist of plugins found in another fman account session."""
+from fman.impl.wrapped_label import WrappedLabel
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
-	QApplication, QDialog, QDialogButtonBox, QLabel, QListWidget,
+	QApplication, QDialog, QDialogButtonBox, QListWidget,
 	QListWidgetItem, QVBoxLayout,
 )
 
@@ -11,7 +12,7 @@ class PluginSyncDialog(QDialog):
 		super().__init__(parent or QApplication.activeWindow())
 		self.setWindowTitle('Plugins from your fman account')
 		layout = QVBoxLayout(self)
-		layout.addWidget(QLabel(
+		layout.addWidget(WrappedLabel(
 			'Select plugins to install at their saved versions:', self
 		))
 		self._list = QListWidget(self)

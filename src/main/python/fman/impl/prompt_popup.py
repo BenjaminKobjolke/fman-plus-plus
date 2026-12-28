@@ -7,10 +7,11 @@ from fman.impl.frameless_dialog import make_frameless, text_width_floor
 from fman.impl.quicksearch import Quicksearch
 from fman.impl.quicksearch_text_sizes import TEXT_STEP_PTS
 from fman.impl.util.qt import Key_Down, Key_Up, NoFocus
+from fman.impl.wrapped_label import WrappedLabel
 from fman.localization import translate
 from fman.localization_keys import PROMPT_CANCEL, PROMPT_OK
 from PyQt5.QtWidgets import (
-	QDialog, QDialogButtonBox, QLabel, QLineEdit, QStyle, QStyleOptionFrame
+	QDialog, QDialogButtonBox, QLineEdit, QStyle, QStyleOptionFrame
 )
 
 
@@ -28,6 +29,8 @@ class Prompt(Quicksearch):
 		))
 	def _list_min_width(self):
 		return text_width_floor(self)
+	def _create_header(self) -> WrappedLabel:
+		return WrappedLabel(self._title, self)
 	def __init__(
 		self, parent, app, css, message='', default='', selection_start=0,
 		selection_end=None, get_completions=None, password=False,
@@ -41,7 +44,7 @@ class Prompt(Quicksearch):
 		)
 		self._detail = None
 		if detail:
-			self._detail = QLabel(detail, self)
+			self._detail = WrappedLabel(detail, self)
 			self._detail.setObjectName('detail')
 			self.layout().insertWidget(1, self._detail)
 		self.layout().activate()
@@ -129,6 +132,7 @@ class Prompt(Quicksearch):
 		QDialog.setVisible(self, visible)
 		if visible:
 			self._apply_text_hierarchy()
+			self._adjust_item_list_ize()
 	def paintEvent(self, event):
 		if self._request_immediate_repaint:
 			self._request_immediate_repaint = False

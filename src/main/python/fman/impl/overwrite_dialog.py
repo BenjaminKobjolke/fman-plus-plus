@@ -1,6 +1,7 @@
 """The overwrite prompt uses a QDialog to arrange its buttons in four rows."""
 from dataclasses import dataclass
 from enum import Enum
+from fman.impl.wrapped_label import WrappedLabel
 from fbs_runtime.platform import is_mac
 from PyQt5.QtCore import QEvent, Qt
 from PyQt5.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, \
@@ -65,9 +66,8 @@ class OverwriteDialog(QDialog):
 		self.setWindowTitle('File already exists')
 
 		layout = QVBoxLayout(self)
-		message = QLabel(str(text), self)
+		message = WrappedLabel(str(text), self)
 		message.setObjectName('title')
-		message.setWordWrap(True)
 		layout.addWidget(message)
 		if details is not None:
 			self._add_details(layout, details)

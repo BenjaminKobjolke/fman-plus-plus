@@ -4,11 +4,12 @@ from fman import APP_NAME, show_alert, YES, NO, run_application_command, \
 from fman.fs import is_dir
 from fman.impl.html_style import highlight
 from fman.impl.util.qt import Key_Up
+from fman.impl.wrapped_label import WrappedLabel
 from os.path import dirname, basename, join
 from pathlib import PurePath
 from PyQt5.QtCore import QEvent, QUrl
 from PyQt5.QtGui import QDesktopServices
-from PyQt5.QtWidgets import QDialog, QLabel, QVBoxLayout, QRadioButton, \
+from PyQt5.QtWidgets import QDialog, QVBoxLayout, QRadioButton, \
 	QLineEdit, QDialogButtonBox, QCheckBox
 
 class NonexistentShortcutHandler:
@@ -271,8 +272,7 @@ class NonexistentShortcutDialog(QDialog):
 
 		layout = QVBoxLayout(self)
 
-		title_label = QLabel(title, self)
-		title_label.setWordWrap(True)
+		title_label = WrappedLabel(title, self)
 		layout.addWidget(title_label)
 
 		self._radio_buttons = \

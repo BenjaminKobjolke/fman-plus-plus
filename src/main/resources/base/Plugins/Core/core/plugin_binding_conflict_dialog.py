@@ -4,11 +4,12 @@ from typing import TYPE_CHECKING
 from PyQt5 import sip
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
-	QApplication, QDialog, QDialogButtonBox, QLabel, QListWidget,
+	QApplication, QDialog, QDialogButtonBox, QListWidget,
 	QListWidgetItem, QVBoxLayout, QWidget,
 )
 
 from fman.impl.util.qt.thread import run_in_main_thread
+from fman.impl.wrapped_label import WrappedLabel
 
 if TYPE_CHECKING:
 	from core.plugin_binding_conflicts import BindingConflict
@@ -46,10 +47,10 @@ class PluginBindingConflictDialog(QDialog):
 		super().__init__(parent)
 		self.setWindowTitle('Plugin %s changes shortcuts' % plugin_name)
 		layout = QVBoxLayout(self)
-		layout.addWidget(QLabel(
+		layout.addWidget(WrappedLabel(
 			'Plugin %s wants to change these shortcuts:' % plugin_name, self
 		))
-		layout.addWidget(QLabel(
+		layout.addWidget(WrappedLabel(
 			'Unticked shortcuts keep their current command:', self
 		))
 		self._list = QListWidget(self)

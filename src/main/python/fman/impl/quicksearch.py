@@ -115,8 +115,10 @@ class Quicksearch(QDialog):
 	def showEvent(self, event):
 		super().showEvent(event)
 		self.shown.emit()
+	def _create_header(self) -> QLabel:
+		return QLabel(self._title, self)
 	def _init_ui(self):
-		self._header = QLabel(self._title, self)
+		self._header = self._create_header()
 		self._header.setObjectName('header')
 		if not self._title:
 			self._header.hide()
@@ -228,6 +230,8 @@ class Quicksearch(QDialog):
 		self.setMinimumWidth(width)
 		self.setMaximumWidth(parent_width)
 		self.resize(width, self.height())
+		if self.layout().hasHeightForWidth():
+			self._adjust_item_list_ize()
 		self.move(round(center_x - self.width() / 2), self.y())
 		place_grips(self, self._grips)
 	def _on_resize_released(self):
@@ -405,9 +409,7 @@ class Quicksearch(QDialog):
 		self.layout().activate()
 		parent = self.parentWidget()
 		if parent is not None:
-			overflow = max(
-				0, self.layout().sizeHint().height() - parent.height()
-			)
+			overflow = max(0, self._layout_height() - parent.height())
 			min_height = fit_list_min_height(
 				self._items.minimumHeight(), overflow, row_height
 			)
@@ -415,7 +417,12 @@ class Quicksearch(QDialog):
 				self._items.setMinimumHeight(min_height)
 				items_layout.activate()
 				self.layout().activate()
-		self.setFixedHeight(self.layout().sizeHint().height())
+		self.setFixedHeight(self._layout_height())
+	def _layout_height(self) -> int:
+		layout = self.layout()
+		if layout.hasHeightForWidth():
+			return layout.totalHeightForWidth(self.width())
+		return layout.sizeHint().height()
 	def _layout_vertically(self, parent, *widgets):
 		layout = QVBoxLayout()
 		layout.setContentsMargins(0, 0, 0, 0)
