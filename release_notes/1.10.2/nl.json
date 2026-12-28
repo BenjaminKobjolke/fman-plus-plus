@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Documenten zoeken, kleurlabels en AI-ondersteunde bestandsorganisatie",
+  "notes": [
+    "Nieuw: Voer ‘Documentinhoud doorzoeken in-/uitschakelen’ uit om met # te zoeken in PDF-, DOCX-, XLSX-, PPTX- en ODT-bestanden.",
+    "Nieuw: Klik met de rechtermuisknop op een bestand of map om er een kleurlabel aan toe te kennen. Gebruik ‘Zoeken op kleur’ om het bestand of de map later terug te vinden, ook nadat je het in fman hebt verplaatst of hernoemd.",
+    "Nieuw: Meld je aan en voer ‘Wijzigingen beschrijven’ uit om aan AI te vertellen hoe je je bestanden wilt organiseren. Bekijk een voorbeeld van de voorgestelde hernoemingen, verplaatsingen, kopieën en verwijderingen en kies vervolgens welke je wilt toepassen.",
+    "Nieuw: Voer ‘Windows-systeemcontextmenu in-/uitschakelen’ uit om acties uit Verkenner, waaronder acties van geïnstalleerde apps, aan het rechtermuisknopmenu van fman toe te voegen.",
+    "Verbeterd: Zoeken met @ en # en het livefilter wachten nu even tot je klaar bent met typen. Je @-resultaten blijven zichtbaar terwijl je typt.",
+    "Verbeterd: Als je meerdere keren snel achter elkaar op ‘Omhoog’ drukt, laadt fman alleen de map waar je uiteindelijk stopt.",
+    "Verbeterd: De statusbalk toont de tekengrootte terwijl je in- of uitzoomt en geeft aan hoe een handmatige synchronisatie van instellingen of plug-ins is verlopen.",
+    "Verbeterd: Op Macs met Apple Silicon kun je nu de Intel-update downloaden en met Rosetta gebruiken wanneer er geen native update beschikbaar is.",
+    "Opgelost: Het selectietotaal telt nu ook bestanden in geselecteerde mappen mee bij het berekenen van de totale grootte.",
+    "Opgelost: Bij het kopiëren van een bestand bestaat niet langer het risico dat een bestaand bestand wordt overschreven doordat het dezelfde naam heeft als de tijdelijke kopie."
+  ]
+}

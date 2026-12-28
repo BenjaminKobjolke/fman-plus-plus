@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Căutarea în documente, etichete colorate și organizarea fișierelor cu ajutorul AI",
+  "notes": [
+    "Nou: Rulați „Comută căutarea în conținutul documentelor” pentru a căuta în fișiere PDF, DOCX, XLSX, PPTX și ODT folosind #.",
+    "Nou: Faceți clic dreapta pe un fișier sau folder pentru a-i atribui o etichetă colorată. Folosiți „Găsește după culoare” pentru a-l găsi din nou, chiar și după ce îl mutați sau îi schimbați numele în fman.",
+    "Nou: Autentificați-vă și rulați „Descrie modificările” pentru a-i spune AI-ului cum doriți să vă organizați fișierele. Examinați redenumirile, mutările, copiile și ștergerile sugerate, apoi alegeți ce doriți să aplicați.",
+    "Nou: Rulați „Comută meniul contextual al sistemului Windows” pentru a adăuga în meniul contextual al fman acțiuni din Explorer, inclusiv cele oferite de aplicațiile instalate.",
+    "Îmbunătățit: Căutările cu @ și # și filtrul live așteaptă acum o scurtă pauză în timp ce tastați. Rezultatele pentru @ rămân vizibile în timp ce tastați.",
+    "Îmbunătățit: Dacă apăsați de mai multe ori la rând pe „Mergi în sus”, fman încarcă doar folderul la care vă opriți.",
+    "Îmbunătățit: Bara de stare afișează dimensiunea fontului pe măsură ce modificați nivelul de zoom și vă informează dacă sincronizarea manuală a setărilor sau a pluginurilor a reușit.",
+    "Îmbunătățit: Pe Mac-urile cu Apple Silicon, puteți descărca acum actualizarea Intel pentru a o folosi cu Rosetta atunci când nu este disponibilă o actualizare nativă.",
+    "Remediat: Rezumatul selecției include acum fișierele din folderele selectate la calcularea dimensiunii totale.",
+    "Remediat: Copierea unui fișier nu mai riscă să suprascrie un fișier existent care are, întâmplător, același nume cu copia temporară."
+  ]
+}

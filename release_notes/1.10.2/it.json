@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Ricerca nei documenti, etichette colorate e organizzazione dei file con l’IA",
+  "notes": [
+    "Novità: esegui «Attiva/disattiva la ricerca nel contenuto dei documenti» per cercare nei file PDF, DOCX, XLSX, PPTX e ODT con #.",
+    "Novità: fai clic con il pulsante destro su un file o una cartella per assegnargli un’etichetta colorata. Usa «Trova per colore» per ritrovarlo, anche dopo averlo spostato o rinominato in fman.",
+    "Novità: accedi ed esegui «Descrivi le modifiche» per spiegare all’IA come vuoi organizzare i tuoi file. Esamina in anteprima le proposte di rinomina, spostamento, copia ed eliminazione, quindi scegli quali applicare.",
+    "Novità: esegui «Attiva/disattiva il menu contestuale di sistema di Windows» per aggiungere al menu del tasto destro di fman le azioni di Esplora file, comprese quelle delle app installate.",
+    "Miglioramento: le ricerche con @ e # e il filtro in tempo reale ora attendono una breve pausa durante la digitazione. I risultati di @ restano visibili mentre digiti.",
+    "Miglioramento: se premi «Vai alla cartella superiore» più volte in rapida successione, fman carica solo la cartella su cui ti fermi.",
+    "Miglioramento: la barra di stato mostra la dimensione del carattere mentre ingrandisci o riduci la visualizzazione e indica l’esito della sincronizzazione manuale delle impostazioni o dei plugin.",
+    "Miglioramento: sui Mac con Apple Silicon, ora puoi scaricare l’aggiornamento Intel e usarlo con Rosetta quando non è disponibile un aggiornamento nativo.",
+    "Correzione: nel calcolare le dimensioni totali, il riepilogo della selezione ora include anche i file contenuti nelle cartelle selezionate.",
+    "Correzione: quando copi un file, non c’è più il rischio di sovrascrivere un file esistente che ha casualmente lo stesso nome della copia temporanea."
+  ]
+}

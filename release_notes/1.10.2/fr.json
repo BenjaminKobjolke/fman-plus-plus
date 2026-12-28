@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Recherche dans les documents, étiquettes de couleur et organisation des fichiers assistée par l’IA",
+  "notes": [
+    "Nouveau : Lancez « Activer/désactiver la recherche dans le contenu des documents » pour rechercher dans les fichiers PDF, DOCX, XLSX, PPTX et ODT avec #.",
+    "Nouveau : Faites un clic droit sur un fichier ou un dossier pour lui attribuer une étiquette de couleur. Utilisez « Rechercher par couleur » pour le retrouver, même après l’avoir déplacé ou renommé dans fman.",
+    "Nouveau : Connectez-vous et lancez « Décrire les modifications » pour indiquer à l’IA comment organiser vos fichiers. Prévisualisez les suggestions de renommage, de déplacement, de copie et de suppression, puis choisissez celles à appliquer.",
+    "Nouveau : Lancez « Activer/désactiver le menu contextuel système de Windows » pour ajouter au menu contextuel de fman les actions de l’Explorateur de fichiers, y compris celles des applications installées.",
+    "Amélioration : Les recherches avec @ et # ainsi que le filtre en temps réel attendent désormais une courte pause pendant la saisie. Vos résultats @ restent visibles pendant que vous tapez.",
+    "Amélioration : Lorsque vous remontez plusieurs fois de suite, fman ne charge que le dossier où vous vous arrêtez.",
+    "Amélioration : La barre d’état affiche la taille de la police lorsque vous zoomez et indique le résultat de la synchronisation manuelle des paramètres ou des plugins.",
+    "Amélioration : Sur les Mac à puce Apple Silicon, vous pouvez désormais télécharger la mise à jour Intel pour l’utiliser avec Rosetta lorsqu’aucune mise à jour native n’est disponible.",
+    "Correction : Le récapitulatif de la sélection prend désormais en compte les fichiers contenus dans les dossiers sélectionnés pour calculer la taille totale.",
+    "Correction : La copie d’un fichier ne risque plus d’écraser un fichier existant portant par hasard le même nom que la copie temporaire."
+  ]
+}

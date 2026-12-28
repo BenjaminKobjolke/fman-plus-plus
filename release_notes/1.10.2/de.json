@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Dokumentsuche, Farbetiketten und KI-gestützte Dateiorganisation",
+  "notes": [
+    "Neu: Führe „Suche in Dokumentinhalten umschalten“ aus, um mit # in PDF-, DOCX-, XLSX-, PPTX- und ODT-Dateien zu suchen.",
+    "Neu: Klicke mit der rechten Maustaste auf eine Datei oder einen Ordner, um ihr bzw. ihm ein Farbetikett zuzuweisen. Verwende „Nach Farbe suchen“, um die Datei oder den Ordner wiederzufinden – auch nachdem du sie bzw. ihn in fman verschoben oder umbenannt hast.",
+    "Neu: Melde dich an und führe „Änderungen beschreiben“ aus, um der KI mitzuteilen, wie du deine Dateien organisieren möchtest. Sieh dir die vorgeschlagenen Umbenennungen, Verschiebungen, Kopien und Löschungen in der Vorschau an und wähle anschließend aus, was angewendet werden soll.",
+    "Neu: Führe „Windows-Systemkontextmenü umschalten“ aus, um Aktionen aus dem Datei-Explorer – einschließlich der Aktionen installierter Apps – zum Kontextmenü von fman hinzuzufügen.",
+    "Verbessert: Bei @- und #-Suchen sowie beim Live-Filter wird jetzt kurz gewartet, wenn du eine Eingabepause machst. Deine @-Ergebnisse bleiben während der Eingabe sichtbar.",
+    "Verbessert: Wenn du mehrmals kurz hintereinander „Eine Ebene nach oben“ ausführst, lädt fman nur den Ordner, bei dem du schließlich anhältst.",
+    "Verbessert: Die Statusleiste zeigt beim Zoomen deine Schriftgröße an und informiert dich darüber, ob die manuelle Synchronisierung von Einstellungen oder Plugins erfolgreich war.",
+    "Verbessert: Auf Macs mit Apple Silicon kannst du jetzt das Intel-Update herunterladen und mit Rosetta verwenden, wenn kein natives Update verfügbar ist.",
+    "Behoben: Bei der Berechnung der Gesamtgröße berücksichtigt die Auswahlübersicht jetzt auch Dateien in ausgewählten Ordnern.",
+    "Behoben: Beim Kopieren einer Datei besteht nun nicht mehr das Risiko, eine vorhandene Datei zu überschreiben, nur weil sie denselben Namen wie die temporäre Kopie hat."
+  ]
+}

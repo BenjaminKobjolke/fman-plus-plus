@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Iskanje po dokumentih, barvne oznake in organiziranje datotek s pomočjo umetne inteligence",
+  "notes": [
+    "Novo: Za iskanje po vsebini datotek PDF, DOCX, XLSX, PPTX in ODT z znakom # zaženite »Vklopi/izklopi iskanje po vsebini dokumentov«.",
+    "Novo: Z desno tipko miške kliknite datoteko ali mapo, da ji dodate barvno oznako. Z možnostjo »Poišči po barvi« jo lahko znova najdete, tudi če jo v fmanu premaknete ali preimenujete.",
+    "Novo: Prijavite se in zaženite »Opiši spremembe«, da umetni inteligenci poveste, kako želite organizirati datoteke. Predoglejte si predlagana preimenovanja, premike, kopije in brisanja, nato pa izberite, kaj želite uveljaviti.",
+    "Novo: Za dodajanje dejanj Raziskovalca v fmanov meni ob kliku z desno tipko miške, vključno z dejanji nameščenih aplikacij, zaženite »Vklopi/izklopi sistemski kontekstni meni sistema Windows«.",
+    "Izboljšano: Iskanje z znakoma @ in # ter sprotni filter zdaj počakajo na kratek premor med tipkanjem. Rezultati za @ ostanejo vidni med tipkanjem.",
+    "Izboljšano: Če večkrat zapored hitro pritisnete »Pojdi gor«, fman naloži samo mapo, pri kateri se ustavite.",
+    "Izboljšano: Vrstica stanja med spreminjanjem povečave prikazuje velikost pisave in pove, kako je potekala ročna sinhronizacija nastavitev ali vtičnikov.",
+    "Izboljšano: V računalnikih Mac s čipi Apple Silicon lahko zdaj prenesete posodobitev za Intel in jo uporabite z Rosetto, kadar posodobitev za izvorno različico ni na voljo.",
+    "Odpravljeno: Povzetek izbora pri izračunu skupne velikosti zdaj upošteva tudi datoteke v izbranih mapah.",
+    "Odpravljeno: Pri kopiranju datoteke ni več nevarnosti, da bi prepisali obstoječo datoteko z enakim imenom kot začasna kopija."
+  ]
+}

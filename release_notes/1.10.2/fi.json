@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Asiakirjojen haku, värimerkinnät ja tekoälyavusteinen tiedostojen järjestäminen",
+  "notes": [
+    "Uutta: Suorita ”Vaihda asiakirjojen sisältöhaku” ja etsi #-merkillä PDF-, DOCX-, XLSX-, PPTX- ja ODT-tiedostojen sisältä.",
+    "Uutta: Lisää tiedostoon tai kansioon värimerkintä napsauttamalla sitä hiiren kakkospainikkeella. Etsi se myöhemmin komennolla ”Etsi värin perusteella” – myös sen jälkeen, kun olet siirtänyt tai nimennyt sen uudelleen fmanissa.",
+    "Uutta: Kirjaudu sisään ja suorita ”Kuvaile muutokset” kertoaksesi tekoälylle, miten haluat järjestää tiedostosi. Esikatsele ehdotetut uudelleennimeämiset, siirrot, kopiot ja poistot ja valitse sitten, mitkä niistä toteutetaan.",
+    "Uutta: Suorita ”Vaihda Windowsin järjestelmän pikavalikon tila”, niin saat fmanin hiiren kakkospainikkeella avautuvaan valikkoon Resurssienhallinnan toimintoja, myös asennettujen sovellusten toimintoja.",
+    "Parannettu: @- ja #-haut sekä reaaliaikainen suodatin odottavat nyt hetken, kun lopetat kirjoittamisen. @-haun tulokset pysyvät näkyvissä kirjoittaessasi.",
+    "Parannettu: Kun painat Siirry ylöspäin -komentoa useita kertoja nopeasti peräkkäin, fman lataa vain kansion, johon pysähdyt.",
+    "Parannettu: Tilapalkki näyttää fonttikoon zoomatessasi ja kertoo, miten manuaalinen asetusten tai lisäosan synkronointi onnistui.",
+    "Parannettu: Apple Silicon -Maceissa voit nyt ladata Intel-päivityksen ja käyttää sitä Rosettan kanssa, jos natiivia päivitystä ei ole saatavilla.",
+    "Korjattu: Valinnan yhteenveto laskee nyt valittujen kansioiden sisällä olevat tiedostot mukaan kokonaiskoon laskentaan.",
+    "Korjattu: Tiedoston kopiointi ei enää voi vahingossa korvata olemassa olevaa tiedostoa, jolla sattuu olemaan sama nimi kuin väliaikaisella kopiolla."
+  ]
+}

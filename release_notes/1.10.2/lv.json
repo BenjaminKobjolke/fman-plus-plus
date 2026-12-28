@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Dokumentu meklēšana, krāsu etiķetes un ar MI atbalstīta failu kārtošana",
+  "notes": [
+    "Jauns: Palaidiet “Pārslēgt dokumentu satura meklēšanu”, lai ar # meklētu PDF, DOCX, XLSX, PPTX un ODT failu saturā.",
+    "Jauns: Ar peles labo pogu noklikšķiniet uz faila vai mapes, lai piešķirtu tam krāsu etiķeti. Izmantojiet “Meklēt pēc krāsas”, lai to atrastu vēlreiz — arī pēc pārvietošanas vai pārdēvēšanas programmā fman.",
+    "Jauns: Pierakstieties un palaidiet “Aprakstīt izmaiņas”, lai pastāstītu MI, kā vēlaties kārtot failus. Priekšskatiet ieteiktās pārdēvēšanas, pārvietošanas, kopēšanas un dzēšanas darbības un pēc tam izvēlieties, kuras lietot.",
+    "Jauns: Palaidiet “Pārslēgt Windows sistēmas kontekstizvēlni”, lai fman labā klikšķa izvēlnei pievienotu File Explorer darbības, tostarp instalēto lietotņu darbības.",
+    "Uzlabots: Meklēšana ar @ un #, kā arī tiešraides filtrs tagad nogaida īsu pauzi rakstīšanā. @ meklēšanas rezultāti paliek redzami, kamēr rakstāt.",
+    "Uzlabots: Ja ātri pēc kārtas vairākas reizes nospiežat “Doties augšup”, fman ielādē tikai to mapi, kurā apstājaties.",
+    "Uzlabots: Mērogojot saskarni, statusa joslā tiek rādīts fonta lielums, kā arī informācija par manuālas iestatījumu vai spraudņa sinhronizācijas norisi.",
+    "Uzlabots: Mac datoros ar Apple Silicon tagad varat lejupielādēt Intel atjauninājumu un izmantot to ar Rosetta, ja nav pieejams atjauninājums vietējai arhitektūrai.",
+    "Novērsts: Izvēles kopsavilkumā tagad tiek ieskaitīti atlasītajās mapēs esošie faili, aprēķinot kopējo lielumu.",
+    "Novērsts: Kopējot failu, vairs nepastāv risks pārrakstīt esošu failu, kuram nejauši ir tāds pats nosaukums kā pagaidu kopijai."
+  ]
+}

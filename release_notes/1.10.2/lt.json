@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Dokumentų paieška, spalvų žymos ir DI padedamas failų tvarkymas",
+  "notes": [
+    "Nauja: paleiskite „Perjungti dokumentų turinio paiešką“, kad naudodami # galėtumėte ieškoti PDF, DOCX, XLSX, PPTX ir ODT failų turinyje.",
+    "Nauja: spustelėkite failą ar aplanką dešiniuoju pelės mygtuku, kad priskirtumėte jam spalvos žymą. Pasirinkę „Rasti pagal spalvą“, jį vėl rasite net ir perkėlę ar pervadinę jį programoje „fman“.",
+    "Nauja: prisijunkite ir paleiskite „Aprašyti pakeitimus“, kad nurodytumėte DI, kaip norite tvarkyti failus. Peržiūrėkite siūlomus pervadinimus, perkėlimus, kopijavimus ir trynimus, tada pasirinkite, kuriuos veiksmus taikyti.",
+    "Nauja: paleiskite „Perjungti „Windows“ sistemos kontekstinį meniu“, kad „fman“ kontekstiniame meniu, atidaromame dešiniuoju pelės mygtuku, būtų rodomi „File Explorer“ veiksmai, įskaitant įdiegtų programų veiksmus.",
+    "Patobulinta: ieškant su @ ir # bei naudojant tiesioginį filtrą dabar trumpai palaukiama, kol nustosite rašyti. @ paieškos rezultatai lieka matomi, kol rašote.",
+    "Patobulinta: kelis kartus greitai paspaudus „Eiti aukštyn“, „fman“ įkelia tik aplanką, kuriame sustojate.",
+    "Patobulinta: keičiant mastelį būsenos juostoje rodomas šrifto dydis, taip pat nurodoma, kaip pavyko rankiniu būdu sinchronizuoti nustatymus arba papildinius.",
+    "Patobulinta: „Apple Silicon“ turinčiuose „Mac“ kompiuteriuose dabar galite atsisiųsti „Intel“ naujinį ir naudoti jį su „Rosetta“, kai nėra naujinio, skirto vietinei architektūrai.",
+    "Ištaisyta: skaičiuojant bendrą dydį, pasirinkimo suvestinėje dabar įskaičiuojami failai pasirinktuose aplankuose.",
+    "Ištaisyta: kopijuojant failą nebekyla pavojus perrašyti esamą failą, kurio pavadinimas sutampa su laikinosios kopijos pavadinimu."
+  ]
+}

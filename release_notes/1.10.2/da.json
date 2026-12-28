@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Dokumentsøgning, farveetiketter og AI-assisteret filorganisering",
+  "notes": [
+    "Nyt: Kør \"Slå dokumentsøgning i indhold til/fra\" for at søge i PDF-, DOCX-, XLSX-, PPTX- og ODT-filer med #.",
+    "Nyt: Højreklik på en fil eller mappe for at give den en farveetiket. Brug \"Find efter farve\" for at finde den igen, også efter du har flyttet eller omdøbt den i fman.",
+    "Nyt: Log ind, og kør \"Beskriv ændringer\" for at fortælle AI'en, hvordan du vil organisere dine filer. Se forslag til omdøbninger, flytninger, kopieringer og sletninger, og vælg derefter, hvilke der skal udføres.",
+    "Nyt: Kør \"Slå Windows-systemets kontekstmenu til/fra\" for at føje handlinger fra Stifinder, herunder handlinger fra installerede apps, til fmans højrekliksmenu.",
+    "Forbedret: Søgninger med @ og # samt livefilteret venter nu et kort øjeblik, mens du skriver. Dine @-resultater forbliver synlige, mens du skriver.",
+    "Forbedret: Når du trykker på \"Gå op\" flere gange hurtigt efter hinanden, indlæser fman kun den mappe, du ender i.",
+    "Forbedret: Statuslinjen viser skriftstørrelsen, når du zoomer, og fortæller, hvordan en manuel synkronisering af indstillinger eller plugins gik.",
+    "Forbedret: På Mac-computere med Apple Silicon kan du nu downloade Intel-opdateringen og bruge den med Rosetta, når en native opdatering ikke er tilgængelig.",
+    "Rettet: Oversigten over markeringen medregner nu filer i markerede mapper, når den samlede størrelse beregnes.",
+    "Rettet: Kopiering af en fil risikerer ikke længere at overskrive en eksisterende fil, der tilfældigvis har samme navn som den midlertidige kopi."
+  ]
+}

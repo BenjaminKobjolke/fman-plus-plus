@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Dokumentumkeresés, színcímkék és mesterséges intelligenciával támogatott fájlrendezés",
+  "notes": [
+    "Új: Futtassa a „Dokumentumtartalom-keresés be-/kikapcsolása” parancsot, hogy a # használatával PDF-, DOCX-, XLSX-, PPTX- és ODT-fájlokban is kereshessen.",
+    "Új: Kattintson jobb gombbal egy fájlra vagy mappára, és rendeljen hozzá színcímkét. A „Keresés szín szerint” paranccsal később is megtalálhatja, akkor is, ha áthelyezi vagy átnevezi az fmanben.",
+    "Új: Jelentkezzen be, majd futtassa a „Változások leírása” parancsot, és mondja el a mesterséges intelligenciának, hogyan szeretné rendezni a fájljait. Tekintse meg a javasolt átnevezéseket, áthelyezéseket, másolatokat és törléseket, majd válassza ki, melyeket szeretné végrehajtani.",
+    "Új: Futtassa a „Windows rendszerszintű helyi menü be-/kikapcsolása” parancsot, hogy a Fájlkezelő műveleteit – beleértve a telepített alkalmazások műveleteit is – hozzáadja az fman helyi menüjéhez.",
+    "Továbbfejlesztve: A @-os és #-es keresések, valamint az élő szűrő most rövid szünetet várnak gépelés közben. A @-os találatok gépelés közben is láthatók maradnak.",
+    "Továbbfejlesztve: Ha gyors egymásutánban többször nyomja meg a „Feljebb” gombot, az fman csak azt a mappát tölti be, amelyiknél megáll.",
+    "Továbbfejlesztve: A zoomolás közben az állapotsor megjeleníti a betűméretet, továbbá jelzi, hogyan sikerült a kézi beállítások vagy a bővítmények szinkronizálása.",
+    "Továbbfejlesztve: Apple Silicon chipekkel szerelt Mac gépeken mostantól letöltheti az Intel-frissítést, és Rosettával használhatja, ha nem érhető el natív frissítés.",
+    "Javítva: A kijelölés összesítése most már a kijelölt mappákban lévő fájlokat is beleszámítja a teljes méret kiszámításakor.",
+    "Javítva: Fájl másolásakor többé nem áll fenn annak a veszélye, hogy felülír egy már létező fájlt, amelynek neve megegyezik az ideiglenes másolatéval."
+  ]
+}

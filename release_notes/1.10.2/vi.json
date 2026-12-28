@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Tìm kiếm tài liệu, nhãn màu và sắp xếp tệp với sự hỗ trợ của AI",
+  "notes": [
+    "Mới: Chạy “Bật/tắt tìm kiếm nội dung tài liệu” để tìm kiếm bên trong các tệp PDF, DOCX, XLSX, PPTX và ODT bằng #.",
+    "Mới: Nhấp chuột phải vào tệp hoặc thư mục để gắn nhãn màu. Dùng “Tìm theo màu” để tìm lại tệp hoặc thư mục đó, ngay cả sau khi bạn di chuyển hoặc đổi tên trong fman.",
+    "Mới: Đăng nhập và chạy “Mô tả thay đổi” để cho AI biết bạn muốn sắp xếp tệp như thế nào. Xem trước các đề xuất đổi tên, di chuyển, sao chép và xóa, rồi chọn những thao tác muốn áp dụng.",
+    "Mới: Chạy “Bật/tắt menu ngữ cảnh hệ thống Windows” để thêm các thao tác của File Explorer, bao gồm cả thao tác từ các ứng dụng đã cài đặt, vào menu chuột phải của fman.",
+    "Cải thiện: Tìm kiếm bằng @ và # cùng bộ lọc trực tiếp giờ sẽ chờ bạn tạm dừng gõ trong chốc lát. Các kết quả @ vẫn hiển thị trong khi bạn nhập.",
+    "Cải thiện: Khi bạn nhấn Đi lên nhiều lần liên tiếp, fman chỉ tải thư mục mà bạn dừng lại.",
+    "Cải thiện: Thanh trạng thái hiển thị cỡ chữ khi bạn thu phóng và cho biết quá trình đồng bộ thủ công phần cài đặt hoặc plugin đã diễn ra như thế nào.",
+    "Cải thiện: Trên máy Mac dùng Apple Silicon, giờ đây bạn có thể tải bản cập nhật Intel để dùng với Rosetta khi chưa có bản cập nhật gốc.",
+    "Đã sửa: Phần tóm tắt lựa chọn giờ tính cả các tệp bên trong thư mục được chọn khi tính tổng dung lượng.",
+    "Đã sửa: Sao chép tệp không còn có nguy cơ ghi đè lên một tệp hiện có trùng tên với bản sao tạm thời."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Wyszukiwanie w dokumentach, etykiety kolorystyczne i organizowanie plików z pomocą AI",
+  "notes": [
+    "Nowość: Uruchom polecenie „Przełącz wyszukiwanie treści dokumentów”, aby wyszukiwać wewnątrz plików PDF, DOCX, XLSX, PPTX i ODT za pomocą #.",
+    "Nowość: Kliknij plik lub folder prawym przyciskiem myszy, aby nadać mu etykietę kolorystyczną. Użyj polecenia „Znajdź według koloru”, aby ponownie go odszukać — nawet po przeniesieniu lub zmianie nazwy w fmanie.",
+    "Nowość: Zaloguj się i uruchom polecenie „Opisz zmiany”, aby poinformować AI, jak chcesz uporządkować swoje pliki. Wyświetl podgląd sugerowanych zmian nazw, przeniesień, kopii i usunięć, a następnie wybierz, które z nich zastosować.",
+    "Nowość: Uruchom polecenie „Przełącz systemowe menu kontekstowe Windows”, aby dodać do menu kontekstowego fman akcje Eksploratora plików, w tym te pochodzące z zainstalowanych aplikacji.",
+    "Ulepszenie: Wyszukiwanie za pomocą @ i # oraz filtr na żywo czekają teraz na krótką przerwę w pisaniu. Wyniki wyszukiwania za pomocą @ pozostają widoczne podczas pisania.",
+    "Ulepszenie: Jeśli naciśniesz kilka razy z rzędu przycisk „Przejdź w górę”, fman wczyta tylko folder, na którym się zatrzymasz.",
+    "Ulepszenie: Pasek stanu pokazuje rozmiar czcionki podczas powiększania i pomniejszania oraz informuje o wyniku ręcznej synchronizacji ustawień lub wtyczek.",
+    "Ulepszenie: Na komputerach Mac z układami Apple Silicon można teraz pobrać aktualizację dla procesorów Intel i używać jej z Rosettą, jeśli aktualizacja natywna jest niedostępna.",
+    "Naprawiono: Podsumowanie zaznaczenia uwzględnia teraz pliki znajdujące się w zaznaczonych folderach podczas obliczania łącznego rozmiaru.",
+    "Naprawiono: Kopiowanie pliku nie grozi już nadpisaniem istniejącego pliku, który przypadkiem ma taką samą nazwę jak kopia tymczasowa."
+  ]
+}

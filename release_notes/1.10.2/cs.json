@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Hledání v dokumentech, barevné štítky a organizace souborů s pomocí AI",
+  "notes": [
+    "Novinka: Spusťte příkaz „Přepnout hledání v obsahu dokumentů“ a vyhledávejte pomocí # v souborech PDF, DOCX, XLSX, PPTX a ODT.",
+    "Novinka: Kliknutím pravým tlačítkem na soubor nebo složku jim přiřadíte barevný štítek. Pomocí příkazu „Najít podle barvy“ je znovu najdete, i když je ve fmanu přesunete nebo přejmenujete.",
+    "Novinka: Přihlaste se a spusťte příkaz „Popsat změny“ a sdělte AI, jak chcete své soubory uspořádat. Prohlédněte si navržená přejmenování, přesunutí, kopírování a odstranění a pak vyberte, která chcete provést.",
+    "Novinka: Spuštěním příkazu „Přepnout systémovou kontextovou nabídku Windows“ přidáte do kontextové nabídky po kliknutí pravým tlačítkem ve fmanu akce Průzkumníka souborů, včetně těch z nainstalovaných aplikací.",
+    "Vylepšení: Vyhledávání pomocí @ a # i živý filtr nyní po krátké pauze v psaní počkají, než zobrazí výsledky. Výsledky vyhledávání pomocí @ zůstanou během psaní viditelné.",
+    "Vylepšení: Když několikrát rychle za sebou stisknete tlačítko „O úroveň výš“, fman načte pouze složku, u které se zastavíte.",
+    "Vylepšení: Stavový řádek při změně měřítka zobrazuje velikost písma a informuje o průběhu ruční synchronizace nastavení nebo zásuvných modulů.",
+    "Vylepšení: Na počítačích Mac s Apple Silicon si nyní můžete stáhnout aktualizaci pro Intel a používat ji s Rosettou, pokud není k dispozici nativní aktualizace.",
+    "Oprava: Souhrn výběru nyní při výpočtu celkové velikosti započítává i soubory ve vybraných složkách.",
+    "Oprava: Při kopírování souboru už nehrozí přepsání existujícího souboru, který má shodou okolností stejný název jako dočasná kopie."
+  ]
+}

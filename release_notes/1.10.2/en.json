@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Document search, colour labels and AI-assisted file organisation",
+  "notes": [
+    "New: Run \"Toggle document content search\" to search inside PDF, DOCX, XLSX, PPTX and ODT files with #.",
+    "New: Right-click a file or folder to give it a colour label. Use \"Find by colour\" to find it again, even after you move or rename it in fman.",
+    "New: Sign in and run \"Describe changes\" to tell AI how you want to organise your files. Preview the suggested renames, moves, copies and deletions, then choose which to apply.",
+    "New: Run \"Toggle Windows system context menu\" to add File Explorer actions, including those from installed apps, to fman's right-click menu.",
+    "Improved: @ and # searches and the live filter now wait for a brief pause in typing. Your @ results stay visible while you type.",
+    "Improved: When you press Go up several times in quick succession, fman loads only the folder you stop at.",
+    "Improved: The status bar shows your font size as you zoom and tells you how a manual settings or plugin sync went.",
+    "Improved: On Apple Silicon Macs, you can now download the Intel update to use with Rosetta when a native update is unavailable.",
+    "Fixed: The selection summary now counts files inside selected folders when calculating the total size.",
+    "Fixed: Copying a file no longer risks overwriting an existing file that happens to have the same name as the temporary copy."
+  ]
+}

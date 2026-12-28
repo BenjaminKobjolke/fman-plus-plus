@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Dokumentsøk, fargeetiketter og AI-assistert filorganisering",
+  "notes": [
+    "Nytt: Kjør «Slå av/på søk i dokumentinnhold» for å søke i PDF-, DOCX-, XLSX-, PPTX- og ODT-filer med #.",
+    "Nytt: Høyreklikk på en fil eller mappe for å gi den en fargeetikett. Bruk «Finn etter farge» for å finne den igjen, også etter at du har flyttet eller endret navn på den i fman.",
+    "Nytt: Logg inn og kjør «Beskriv endringer» for å fortelle AI-en hvordan du vil organisere filene dine. Forhåndsvis de foreslåtte endringene av navn, flyttingene, kopieringene og slettingene, og velg deretter hvilke du vil bruke.",
+    "Nytt: Kjør «Slå av/på Windows-systemkontekstmeny» for å legge til handlinger fra Filutforsker, inkludert handlinger fra installerte apper, i fmans høyreklikkmeny.",
+    "Forbedret: @- og #-søkene og direktefilteret venter nå et kort øyeblikk mens du skriver. @-resultatene forblir synlige mens du skriver.",
+    "Forbedret: Når du trykker på «Gå opp» flere ganger raskt etter hverandre, laster fman nå bare mappen du stopper i.",
+    "Forbedret: Statuslinjen viser skriftstørrelsen mens du zoomer, og forteller hvordan synkronisering av innstillinger eller programtillegg gikk.",
+    "Forbedret: På Mac-er med Apple Silicon kan du nå laste ned Intel-oppdateringen for bruk med Rosetta når en innebygd oppdatering ikke er tilgjengelig.",
+    "Rettet: Oppsummeringen av utvalget teller nå filer i valgte mapper når den beregner totalstørrelsen.",
+    "Rettet: Når du kopierer en fil, er det ikke lenger fare for å overskrive en eksisterende fil som tilfeldigvis har samme navn som den midlertidige kopien."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Búsqueda en documentos, etiquetas de color y organización de archivos asistida por IA",
+  "notes": [
+    "Nuevo: Ejecuta «Alternar búsqueda en el contenido de documentos» para buscar con # dentro de archivos PDF, DOCX, XLSX, PPTX y ODT.",
+    "Nuevo: Haz clic con el botón derecho en un archivo o carpeta para asignarle una etiqueta de color. Usa «Buscar por color» para encontrarlo de nuevo, incluso después de moverlo o cambiarle el nombre en fman.",
+    "Nuevo: Inicia sesión y ejecuta «Describir cambios» para indicar a la IA cómo quieres organizar tus archivos. Previsualiza los cambios de nombre, movimientos, copias y eliminaciones sugeridos y, después, elige cuáles aplicar.",
+    "Nuevo: Ejecuta «Alternar menú contextual del sistema de Windows» para añadir al menú contextual de fman acciones del Explorador de archivos, incluidas las de las aplicaciones instaladas.",
+    "Mejorado: Las búsquedas con @ y # y el filtro en tiempo real esperan a que hagas una breve pausa al escribir. Los resultados de @ permanecen visibles mientras escribes.",
+    "Mejorado: Si pulsas «Subir» varias veces seguidas, fman solo carga la carpeta en la que te detengas.",
+    "Mejorado: La barra de estado muestra el tamaño de la fuente al cambiar el zoom e indica cómo ha ido la sincronización manual de los ajustes o complementos.",
+    "Mejorado: En los Mac con Apple Silicon, ahora puedes descargar la actualización para Intel y usarla con Rosetta cuando no haya una actualización nativa disponible.",
+    "Corregido: El resumen de selección ahora cuenta los archivos que hay dentro de las carpetas seleccionadas al calcular el tamaño total.",
+    "Corregido: Al copiar un archivo, ya no se corre el riesgo de sobrescribir otro archivo existente que tenga el mismo nombre que la copia temporal."
+  ]
+}

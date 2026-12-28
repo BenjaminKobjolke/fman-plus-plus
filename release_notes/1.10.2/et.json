@@ -1,0 +1,17 @@
+{
+  "version": "1.10.2",
+  "date": "2026-12-28",
+  "title": "Dokumentide otsing, värvisildid ja failide korraldamine tehisintellekti abil",
+  "notes": [
+    "Uus: Käivita „Lülita dokumentide sisuotsing sisse/välja“, et otsida märgiga # PDF-, DOCX-, XLSX-, PPTX- ja ODT-failide sisust.",
+    "Uus: Värvisildi lisamiseks tee failil või kaustal paremklõps. Selle uuesti leidmiseks kasuta käsku „Otsi värvi järgi“ — ka siis, kui oled selle fmanis teisaldanud või ümber nimetanud.",
+    "Uus: Logi sisse ja käivita „Kirjelda muudatusi“, et öelda tehisintellektile, kuidas soovid oma faile korraldada. Vaata soovitatud ümbernimetamised, teisaldamised, kopeerimised ja kustutamised enne üle ning vali, millised neist rakendada.",
+    "Uus: Käivita „Lülita Windowsi süsteemne kontekstimenüü sisse/välja“, et lisada fmani paremklõpsumenüüsse File Exploreri toimingud, sealhulgas installitud rakenduste omad.",
+    "Täiustatud: @- ja #-otsing ning reaalajas filter ootavad nüüd pärast tippimise lõppu hetke. @-otsingu tulemused jäävad tippimise ajal nähtavale.",
+    "Täiustatud: Kui vajutad järjest mitu korda „Mine üles“, laadib fman ainult kausta, kus peatad.",
+    "Täiustatud: Olekuriba näitab suumimisel fondi suurust ning annab teada, kuidas käsitsi käivitatud seadete või pistikprogrammide sünkroonimine läks.",
+    "Täiustatud: Apple Siliconiga Macides saad nüüd alla laadida Inteli värskenduse, et kasutada seda Rosetta kaudu, kui natiivne värskendus pole saadaval.",
+    "Parandatud: Valiku kokkuvõte arvestab kogumahu arvutamisel nüüd valitud kaustades olevaid faile.",
+    "Parandatud: Faili kopeerimisel ei ole enam ohtu, et olemasolev fail kirjutatakse üle pelgalt seetõttu, et sellel juhtub olema ajutise koopiaga sama nimi."
+  ]
+}
