@@ -39,6 +39,16 @@ class LocalFileSystemTest(TestCase):
 		path = root + 'nonexistent'
 		with self.assertRaises(FileNotFoundError):
 			next(iter(self._fs.iterdir(path)))
+	def test_listing_version_follows_files_added_by_other_programs(self):
+		with TemporaryDirectory() as tmp_dir:
+			path = _urlpath(tmp_dir)
+			# An old time, so that the file system's clock steps don't matter:
+			os.utime(tmp_dir, (1, 1))
+			self._fs.stat(path) # Must not be answered from the cache below.
+			before = self._fs.get_listing_version(path)
+			self.assertEqual(before, self._fs.get_listing_version(path))
+			Path(tmp_dir, 'download.zip').touch()
+			self.assertNotEqual(before, self._fs.get_listing_version(path))
 	def test_iterdir_populates_stat_cache(self):
 		with TemporaryDirectory() as tmp_dir:
 			file = Path(tmp_dir, 'file.txt')

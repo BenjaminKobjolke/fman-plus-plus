@@ -241,6 +241,12 @@ class MotherFileSystemTest(TestCase):
 		self.assertEqual(['b', 'c'], list(mother_fs.iterdir('stub://a')))
 		mother_fs.move('stub://a/b', 'stub://a/c')
 		self.assertEqual(['c'], list(mother_fs.iterdir('stub://a')))
+	def test_get_listing_version(self):
+		fs = StubFileSystem({'a': {'is_dir': True}})
+		mother_fs = self._create_mother_fs(fs)
+		self.assertIsNone(mother_fs.get_listing_version('stub://a'))
+		fs.get_listing_version = {'a': 3}.get
+		self.assertEqual(3, mother_fs.get_listing_version('stub://a'))
 	def test_add_existing_file_does_not_drain_lazy_pardir_cache(self):
 		fs = LazyFileSystem({'a': ['b', 'c']})
 		mother_fs = self._create_mother_fs(fs)

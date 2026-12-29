@@ -41,6 +41,8 @@ SETTING_DESCRIPTIONS: dict[str, str] = {
 	'copy_paths_with_forward_slashes': 'Copy paths with / instead of \\.',
 	DESCRIBE_CHANGES_HISTORY_SETTING: 'Recent requests entered in Describe changes.',
 	'deselect_after_transfer': 'Clear the selection after a copy or move.',
+	'detect_local_folder_changes':
+		'Show files other programs add to or remove from local folders.',
 	'dim_hidden_files': 'Draw hidden files faded while they are shown.',
 	'drive_space_refresh_seconds': 'Seconds between free-space updates.',
 	'editor': 'The external text editor fman opens files in.',

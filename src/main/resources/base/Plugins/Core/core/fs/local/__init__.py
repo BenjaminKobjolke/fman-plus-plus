@@ -76,6 +76,8 @@ class LocalFileSystem(LocalTransfers, FileSystem):
 	@cached
 	def stat(self, path):
 		return self._os_stat(path)
+	def get_listing_version(self, path):
+		return self._os_stat(path).st_mtime_ns
 	def _os_stat(self, path):
 		os_path = self._url_to_os_path(path)
 		if not self._isabs(os_path):

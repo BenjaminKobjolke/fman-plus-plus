@@ -11,7 +11,7 @@ from functools import wraps, lru_cache
 from PyQt5.QtCore import pyqtSignal, Qt
 from PyQt5.QtGui import QIcon, QPixmap
 from threading import Event
-from time import time
+from time import monotonic, time
 
 # How long #_init(...) enumerates a directory before showing what it has so far.
 # Slow file systems - network:// walking the browse list, a high-latency UNC
@@ -27,6 +27,10 @@ _INIT_BATCH_SECS = .5
 # flush, seconds of frozen GUI thread. Such a listing is committed once, at the
 # end.
 _INIT_BATCH_MAX_FILES = 1000
+# After a timed reload, don't check for changes for this many times as long as it
+# took. Otherwise, a huge folder that changes all the time would never stop
+# reloading.
+_CHANGE_CHECK_PAUSE_FACTOR = 10
 
 def transaction(priority, synchronous=False):
 	def decorator(f):
@@ -89,6 +93,8 @@ class Model(SortFilterTableModel, DragAndDrop):
 		self._file_watcher = FileWatcher(fs, self)
 		self._worker = Worker()
 		self._timed_reload_pending = False
+		self._listing_version = None
+		self._next_change_check = 0
 		self._shutdown = False
 	def set_mix_dirs(self, value):
 		# The new value takes effect on the next reload.
@@ -104,6 +110,7 @@ class Model(SortFilterTableModel, DragAndDrop):
 		self._init(callback)
 	@transaction(priority=1)
 	def _init(self, callback):
+		self._remember_listing_version()
 		files = []
 		try:
 			file_names = iter(self._fs.iterdir(self._location))
@@ -354,6 +361,7 @@ class Model(SortFilterTableModel, DragAndDrop):
 	def reload(self):
 		self._fs.clear_cache(self._location)
 		self._load_attempted.clear()
+		self._remember_listing_version()
 		files = []
 		try:
 			file_names = iter(self._fs.iterdir(self._location))
@@ -389,16 +397,43 @@ class Model(SortFilterTableModel, DragAndDrop):
 		self._on_files_reloaded(files)
 		# We may have found new files that now still need to be loaded:
 		self._load_remaining_files()
-	def reload_unless_pending(self):
+	def _remember_listing_version(self):
+		# Call this before listing the location, not after: a file that arrives
+		# in the meantime must count as a change.
+		try:
+			self._listing_version = \
+				self._fs.get_listing_version(self._location)
+		except OSError:
+			self._listing_version = None
+	def _listing_has_changed(self):
+		try:
+			version = self._fs.get_listing_version(self._location)
+		except FileNotFoundError:
+			# Let #reload() report that the location disappeared.
+			return True
+		except OSError:
+			# Eg. a drive that is not ready. Reloading would fail as well.
+			return False
+		return version is None or version != self._listing_version
+	def reload_unless_pending(self, only_if_changed=False):
 		if self._timed_reload_pending:
 			return
 		self._timed_reload_pending = True
-		self._timed_reload()
+		self._timed_reload(only_if_changed)
 	@transaction(priority=5)
-	def _timed_reload(self):
+	def _timed_reload(self, only_if_changed):
 		# A slow reload must not queue another timed reload behind itself.
 		try:
+			if only_if_changed and (
+				monotonic() < self._next_change_check
+				or not self._listing_has_changed()
+			):
+				return
+			start = monotonic()
 			Model.reload.__wrapped__(self)
+			end = monotonic()
+			self._next_change_check = \
+				end + _CHANGE_CHECK_PAUSE_FACTOR * (end - start)
 		finally:
 			self._timed_reload_pending = False
 	@run_in_main_thread

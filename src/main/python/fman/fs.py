@@ -143,6 +143,13 @@ class FileSystem:
 		if not self.exists(path):
 			raise FileNotFoundError(self.scheme + path)
 		return normalize(self.scheme + path)
+	def get_listing_version(self, path):
+		"""
+		A value that differs once entries were added to or removed from the
+		folder `path`. Must be much cheaper than #iterdir(...) and not cached.
+		None means that this file system cannot tell without listing.
+		"""
+		return None
 	def watch(self, path):
 		pass
 	def unwatch(self, path):

@@ -162,6 +162,9 @@ class MotherFileSystem:
 	def resolve(self, url):
 		child, path = self._split(url)
 		return child.resolve(path)
+	def get_listing_version(self, url):
+		child, path = self._split(url)
+		return child.get_listing_version(path)
 	def samefile(self, url1, url2):
 		fs_1, path_1 = self._split(self.resolve(url1))
 		fs_2, path_2 = self._split(self.resolve(url2))

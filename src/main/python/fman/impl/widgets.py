@@ -328,10 +328,10 @@ class DirectoryPaneWidget(QWidget):
 		self._model.reload()
 		for view in self._view_mode.miller_child_columns():
 			view.model().reload()
-	def reload_unless_pending(self):
-		self._model.reload_unless_pending()
+	def reload_unless_pending(self, only_if_changed=False):
+		self._model.reload_unless_pending(only_if_changed)
 		for view in self._view_mode.miller_child_columns():
-			view.model().reload_unless_pending()
+			view.model().reload_unless_pending(only_if_changed)
 	@run_in_main_thread
 	def place_cursor_at(self, file_url):
 		self._view_mode.active_file_view().place_cursor_at(file_url)

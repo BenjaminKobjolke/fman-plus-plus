@@ -3,6 +3,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from core.commands.columns import ToggleVersionColumn
+from core.commands.folder_refresh import ToggleLocalFolderChangeDetection
 from core.commands.locked_files import ToggleLockedFileCheck
 from core.commands.read_only_overwrite import ToggleReadOnlyReplaceQuestion
 from core.commands.window import ToggleExecutableIcons, ToggleNetworkIcons, \
@@ -12,6 +13,7 @@ from core.commands.window import ToggleExecutableIcons, ToggleNetworkIcons, \
 WINDOWS_ONLY = (
 	ToggleVersionColumn, ToggleLockedFileCheck, ToggleReadOnlyReplaceQuestion,
 	ToggleExecutableIcons, ToggleNetworkIcons, ToggleOverlayIcons,
+	ToggleLocalFolderChangeDetection,
 )
 
 

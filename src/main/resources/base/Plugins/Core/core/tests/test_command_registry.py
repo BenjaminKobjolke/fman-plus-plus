@@ -89,6 +89,7 @@ EXPECTED = frozenset({
 	'ToggleFileAgeShading', 'ToggleFileColoring', 'ToggleLockedFileCheck',
 	'ToggleDisguisedProgramColor', 'ToggleDisguisedProgramWarning',
 	'ToggleReadOnlyReplaceQuestion', 'ToggleTransferQueue',
+	'ToggleLocalFolderChangeDetection',
 	'ToggleLocalFolderRefresh', 'ToggleNetworkFolderRefresh',
 	'ToggleFtpFolderRefresh', 'ToggleOverwriteDetails', 'DeselectGroup',
 	'ToggleAutomaticUpdates', 'ToggleCheckPluginUpdatesOnStartup',

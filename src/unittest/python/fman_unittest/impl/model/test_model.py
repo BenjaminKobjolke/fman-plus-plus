@@ -565,6 +565,85 @@ class TimedReloadTest(ExecutorTestCase):
 		fn(*args)
 		self.assertEqual(['stub://', 'stub://'], calls)
 
+class ReloadIfChangedTest(ExecutorTestCase):
+	def test_unchanged_folder_is_not_listed_again(self):
+		self._model.reload()
+		self._check()
+		self._check()
+		self.assertEqual(1, self._num_listings)
+	def test_changed_folder_is_reloaded_once(self):
+		self._model.reload()
+		self._version = 2
+		self._check()
+		self._check()
+		self.assertEqual(2, self._num_listings)
+	def test_change_during_listing_is_noticed(self):
+		self._version_after_listing = 2
+		self._model.reload()
+		self._check()
+		self.assertEqual(2, self._num_listings)
+	def test_first_load_remembers_the_version(self):
+		self._model._init(lambda: None)
+		self._check()
+		self.assertEqual(1, self._num_listings)
+	def test_slow_reload_pauses_the_checks(self):
+		with patch.object(model_module, 'monotonic') as monotonic:
+			# One reload from 100 to 102: no further one before 122.
+			monotonic.side_effect = [100, 100, 102]
+			self._version = 2
+			self._check()
+			self._version = 3
+			monotonic.side_effect = [121]
+			self._check()
+			self.assertEqual(1, self._num_listings)
+			monotonic.side_effect = [122, 122, 122]
+			self._check()
+			self.assertEqual(2, self._num_listings)
+	def test_missing_folder_is_reported(self):
+		self._model.reload()
+		disappeared = []
+		self._model.location_disappeared.connect(disappeared.append)
+		self._version = FileNotFoundError()
+		self._items.clear()
+		self._check()
+		self.assertEqual(['stub://'], disappeared)
+	def test_drive_that_is_not_ready_is_left_alone(self):
+		self._model.reload()
+		self._version = OSError('not ready')
+		self._check()
+		self.assertEqual(1, self._num_listings)
+	def test_unknown_version_reloads(self):
+		self._version = None
+		self._model.reload()
+		self._check()
+		self.assertEqual(2, self._num_listings)
+	def _check(self):
+		self._model.reload_unless_pending(only_if_changed=True)
+	def setUp(self):
+		super().setUp()
+		self._version = 1
+		self._version_after_listing = None
+		self._num_listings = 0
+		self._items = {'': {'files': []}}
+		fs = StubFileSystem(self._items)
+		fs.clear_cache = lambda _: None
+		iterdir = fs.iterdir
+		def count_iterdir(path):
+			self._num_listings += 1
+			if self._version_after_listing is not None:
+				self._version = self._version_after_listing
+			return iterdir(path)
+		def get_listing_version(_):
+			if isinstance(self._version, OSError):
+				raise self._version
+			return self._version
+		fs.iterdir = count_iterdir
+		fs.get_listing_version = get_listing_version
+		self._model = Model(fs, 'stub://', [Column()])
+		self._model._file_watcher = MagicMock(spec=FileWatcher)
+		self._model._worker.submit = \
+			lambda priority, fn, *args, **kwargs: fn(*args, **kwargs)
+
 class SortedFileSystemModelLoadTest(ExecutorTestCase):
 	def test_changes_location_immediately_and_starts_after_timer(self):
 		with patch('PyQt5.QtCore.QTimer.singleShot') as single_shot:
