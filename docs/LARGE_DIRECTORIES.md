@@ -148,6 +148,9 @@ changing any of them: `python -m fman.main --profile`.
 - **Every pane reloads when fman becomes the active window** — the stand-in for
   a file watcher, which fman does not run on Windows. A reload clears the
   directory's cache and repeats the listing and the load of every row.
+- **A changed local folder reloads the same way** on Windows, also while fman is
+  in the background. An unchanged one costs a single `os.stat` every two
+  seconds. See [FOLDER_REFRESH.md](functions/FOLDER_REFRESH.md).
 
 ## Implementation
 
