@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Kansioiden automaattiset päivitykset Windowsissa ja kuvausten uudelleenkäyttö",
+  "notes": [
+    "Uutta — Windowsissa avoinna olevat paikalliset kansiot päivittyvät nyt automaattisesti, kun toinen sovellus lisää, poistaa tai nimeää tiedostoja uudelleen. Esimerkiksi valmis lataus voi ilmestyä näkyviin ilman, että sinun tarvitsee palata fmaniin.",
+    "Uutta — Kuvaile muutoksia -toiminto ehdottaa nyt sopivia kuvauksia kirjoittaessasi, joten voit käyttää uudelleen aiemmin antamiasi ohjeita. Incognito-tila pitää uudet kuvaukset poissa historiastasi.",
+    "Parannettu — Pitkät viestit valintaikkunoissa ja ponnahdusikkunoissa rivittyvät nyt aiemmin, mikä helpottaa niiden lukemista."
+  ]
+}

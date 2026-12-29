@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Aggiornamenti automatici delle cartelle su Windows e descrizioni riutilizzabili",
+  "notes": [
+    "Novità — Su Windows, le cartelle locali aperte ora si aggiornano automaticamente quando un'altra app aggiunge, rimuove o rinomina file. Ad esempio, un download completato può comparire senza dover tornare a fman.",
+    "Novità — «Descrivi le modifiche» ora suggerisce descrizioni corrispondenti mentre scrivi, così puoi riutilizzare le istruzioni che hai già inserito. La modalità incognito impedisce che le nuove descrizioni vengano salvate nella cronologia.",
+    "Miglioramenti — I messaggi lunghi nelle finestre di dialogo e nei popup vanno a capo prima, risultando più facili da leggere."
+  ]
+}

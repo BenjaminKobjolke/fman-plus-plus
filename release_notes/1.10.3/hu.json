@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatikus mappafrissítés Windows alatt és újrafelhasználható leírások",
+  "notes": [
+    "Új — Windows alatt a megnyitott helyi mappák mostantól automatikusan frissülnek, ha egy másik alkalmazás fájlokat ad hozzájuk, töröl belőlük vagy átnevezi őket. Például egy befejeződött letöltés is megjelenhet anélkül, hogy vissza kellene váltanod az fmanre.",
+    "Új — A módosítások leírásakor gépelés közben a rendszer egyező leírásokat javasol, így újra felhasználhatod a korábban megadott utasításokat. Inkognitómódban az új leírások nem kerülnek be az előzményekbe.",
+    "Továbbfejlesztve — A párbeszédablakokban és felugró ablakokban megjelenő hosszú üzenetek hamarabb sortörést kapnak, így könnyebben olvashatók."
+  ]
+}

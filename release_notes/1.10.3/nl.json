@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatische mapupdates op Windows en herbruikbare beschrijvingen",
+  "notes": [
+    "Nieuw — Op Windows worden geopende lokale mappen nu automatisch vernieuwd wanneer een andere app bestanden toevoegt, verwijdert of hernoemt. Een voltooide download kan bijvoorbeeld verschijnen zonder dat je terug hoeft te schakelen naar fman.",
+    "Nieuw — Beschrijf wijzigingen stelt tijdens het typen passende beschrijvingen voor, zodat je eerder ingevoerde instructies opnieuw kunt gebruiken. De incognitomodus slaat nieuwe beschrijvingen niet op in je geschiedenis.",
+    "Verbeterd — Lange berichten in dialoogvensters en pop-ups worden eerder afgebroken, zodat ze makkelijker te lezen zijn."
+  ]
+}

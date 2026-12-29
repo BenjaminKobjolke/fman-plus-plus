@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatiske mappeoppdateringer på Windows og gjenbrukbare beskrivelser",
+  "notes": [
+    "Nytt — På Windows oppdateres åpne lokale mapper automatisk når en annen app legger til, fjerner eller gir nytt navn til filer. En nedlasting som er ferdig, kan for eksempel vises uten at du bytter tilbake til fman.",
+    "Nytt — «Beskriv endringer» foreslår nå passende beskrivelser mens du skriver, slik at du kan gjenbruke instruksjoner du allerede har skrevet inn. Inkognitomodus hindrer at nye beskrivelser lagres i historikken.",
+    "Forbedret — Lange meldinger i dialogbokser og popup-vinduer deles nå opp tidligere, slik at de blir enklere å lese."
+  ]
+}

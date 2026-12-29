@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatsko ažuriranje fascikli u Windowsu i ponovo upotrebljivi opisi",
+  "notes": [
+    "Novo — U Windowsu, otvorene lokalne fascikle sada se automatski osvežavaju kada druga aplikacija doda, ukloni ili preimenuje datoteke. Na primer, završeno preuzimanje može da se pojavi bez vraćanja u fman.",
+    "Novo — Funkcija „Opiši promene“ sada predlaže odgovarajuće opise dok kucate, pa možete ponovo da koristite već uneta uputstva. Inkognito režim sprečava da se novi opisi sačuvaju u istoriji.",
+    "Poboljšano — Dugačke poruke u dijalozima i iskačućim prozorima sada se prelamaju ranije, što ih čini lakšim za čitanje."
+  ]
+}

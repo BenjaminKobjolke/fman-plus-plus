@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Actualizarea automată a folderelor în Windows și descrieri reutilizabile",
+  "notes": [
+    "Nou — În Windows, folderele locale deschise se actualizează acum automat când o altă aplicație adaugă, șterge sau redenumește fișiere. De exemplu, o descărcare finalizată poate apărea fără să reveniți în fman.",
+    "Nou — Funcția „Descrie modificările” sugerează acum descrieri potrivite pe măsură ce scrieți, astfel încât să puteți reutiliza instrucțiunile introduse deja. Modul incognito nu salvează în istoric descrierile noi.",
+    "Îmbunătățit — Mesajele lungi din casetele de dialog și ferestrele pop-up trec acum mai repede pe rânduri noi, fiind mai ușor de citit."
+  ]
+}

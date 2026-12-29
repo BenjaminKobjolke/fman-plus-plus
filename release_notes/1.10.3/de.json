@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatische Ordneraktualisierungen unter Windows und wiederverwendbare Beschreibungen",
+  "notes": [
+    "Neu – Unter Windows werden geöffnete lokale Ordner jetzt automatisch aktualisiert, wenn eine andere App Dateien hinzufügt, entfernt oder umbenennt. So kann zum Beispiel ein abgeschlossener Download angezeigt werden, ohne dass du zu fman zurückwechseln musst.",
+    "Neu – „Änderungen beschreiben“ schlägt jetzt beim Tippen passende Beschreibungen vor, damit du bereits eingegebene Anweisungen wiederverwenden kannst. Im Inkognitomodus werden neue Beschreibungen nicht im Verlauf gespeichert.",
+    "Verbessert – Lange Nachrichten in Dialogen und Pop-ups werden jetzt früher umgebrochen und sind dadurch leichter zu lesen."
+  ]
+}

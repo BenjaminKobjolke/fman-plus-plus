@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automātiska mapju atjaunināšana operētājsistēmā Windows un atkārtoti izmantojami apraksti",
+  "notes": [
+    "Jauns — Operētājsistēmā Windows atvērtās lokālās mapes tagad tiek automātiski atsvaidzinātas, kad cita lietotne pievieno, dzēš vai pārdēvē failus. Piemēram, pabeigta lejupielāde var tikt parādīta, nepārslēdzoties atpakaļ uz fman.",
+    "Jauns — Funkcija “Aprakstīt izmaiņas” tagad rakstīšanas laikā iesaka atbilstošus aprakstus, lai varētu atkārtoti izmantot jau ievadītās instrukcijas. Inkognito režīmā jaunie apraksti netiek saglabāti vēsturē.",
+    "Uzlabots — Garie ziņojumi dialoglodziņos un uznirstošajos logos tagad tiek aplauzti rindās agrāk, tāpēc tos ir vieglāk izlasīt."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatsko ažuriranje mapa u sustavu Windows i ponovna upotreba opisa",
+  "notes": [
+    "Novo — U sustavu Windows otvorene lokalne mape sada se automatski osvježavaju kada neka druga aplikacija doda, ukloni ili preimenuje datoteke. Primjerice, dovršeno preuzimanje može se prikazati bez vraćanja u fman.",
+    "Novo — Značajka Opišite promjene sada predlaže odgovarajuće opise dok tipkate, pa možete ponovno upotrijebiti upute koje ste već unijeli. Anonimni način sprječava spremanje novih opisa u povijest.",
+    "Poboljšano — Dugi se tekstovi u dijaloškim okvirima i skočnim prozorima sada ranije prelamaju u novi red, pa ih je lakše čitati."
+  ]
+}

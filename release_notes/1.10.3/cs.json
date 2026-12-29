@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatické aktualizace složek ve Windows a opakovaně použitelné popisy",
+  "notes": [
+    "Novinka — Ve Windows se nyní otevřené místní složky automaticky obnovují, když jiná aplikace přidá, odstraní nebo přejmenuje soubory. Dokončené stahování se tak může zobrazit, aniž byste se museli vracet do aplikace fman.",
+    "Novinka — Funkce Popište změny nyní při psaní navrhuje odpovídající popisy, takže můžete znovu použít pokyny, které jste už zadali. Anonymní režim brání ukládání nových popisů do historie.",
+    "Vylepšení — Dlouhé zprávy v dialogových oknech a vyskakovacích oknech se nyní zalamují dříve, takže se snadněji čtou."
+  ]
+}

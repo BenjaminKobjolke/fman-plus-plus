@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatické aktualizovanie priečinkov vo Windows a opakovane použiteľné opisy",
+  "notes": [
+    "Novinka — Vo Windows sa teraz otvorené lokálne priečinky automaticky obnovujú, keď iná aplikácia pridá, odstráni alebo premenuje súbory. Dokončené sťahovanie sa napríklad môže zobraziť bez toho, aby ste sa museli vrátiť do aplikácie fman.",
+    "Novinka — Funkcia Opísať zmeny teraz pri písaní navrhuje zodpovedajúce opisy, takže môžete znova použiť pokyny, ktoré ste už zadali. Režim inkognito zabraňuje ukladaniu nových opisov do histórie.",
+    "Vylepšenie — Dlhé správy v dialógových oknách a vyskakovacích oknách sa zalamujú skôr, takže sa ľahšie čítajú."
+  ]
+}

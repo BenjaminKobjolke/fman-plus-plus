@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Windowsi kaustade automaatne värskendamine ja kirjelduste taaskasutamine",
+  "notes": [
+    "Uus — Windowsis värskendatakse avatud kohalikke kaustu nüüd automaatselt, kui mõni teine rakendus faile lisab, eemaldab või ümber nimetab. Näiteks võib allalaaditud fail ilmuda kausta ilma fmani tagasi lülitumata.",
+    "Uus — Muudatuste kirjeldamisel pakutakse tippimise ajal sobivaid kirjeldusi, et saaksid juba sisestatud juhiseid uuesti kasutada. Inkognito režiimis uusi kirjeldusi ajalukku ei salvestata.",
+    "Täiustatud — Dialoogiakendes ja hüpikakendes murtakse pikad sõnumid nüüd varem järgmisele reale, mistõttu on neid lihtsam lugeda."
+  ]
+}

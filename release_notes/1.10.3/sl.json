@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Samodejno osveževanje map v sistemu Windows in opisi za večkratno uporabo",
+  "notes": [
+    "Novo — V sistemu Windows se odprte lokalne mape zdaj samodejno osvežijo, ko druga aplikacija doda, odstrani ali preimenuje datoteke. Tako se lahko na primer dokončan prenos prikaže, ne da bi se morali vrniti v fman.",
+    "Novo — Funkcija Opiši spremembe med tipkanjem zdaj predlaga ustrezne opise, tako da lahko znova uporabite že vnesena navodila. Način brez beleženja zgodovine preprečuje, da bi se novi opisi shranili v zgodovino.",
+    "Izboljšano — Dolga sporočila v pogovornih oknih in pojavnih oknih se zdaj prej prelomijo v novo vrstico, zato jih je lažje brati."
+  ]
+}

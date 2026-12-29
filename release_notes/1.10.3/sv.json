@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatiska mappuppdateringar i Windows och återanvändbara beskrivningar",
+  "notes": [
+    "Nytt — I Windows uppdateras öppna lokala mappar nu automatiskt när en annan app lägger till, tar bort eller byter namn på filer. Till exempel kan en färdig nedladdning visas utan att du behöver växla tillbaka till fman.",
+    "Nytt — Beskriv ändringar föreslår nu matchande beskrivningar medan du skriver, så att du kan återanvända instruktioner du redan har angett. Inkognitoläget sparar inte nya beskrivningar i historiken.",
+    "Förbättrat — Långa meddelanden i dialogrutor och popup-fönster radbryts tidigare, vilket gör dem lättare att läsa."
+  ]
+}

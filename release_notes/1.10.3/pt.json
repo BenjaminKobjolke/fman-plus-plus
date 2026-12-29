@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Atualizações automáticas de pastas no Windows e descrições reutilizáveis",
+  "notes": [
+    "Novo — No Windows, as pastas locais abertas são agora atualizadas automaticamente quando outra aplicação adiciona, remove ou muda o nome de ficheiros. Por exemplo, uma transferência concluída pode aparecer sem ter de voltar ao fman.",
+    "Novo — «Descrever alterações» sugere agora descrições correspondentes à medida que escreve, para poder reutilizar instruções que já introduziu. O modo incógnito impede que as novas descrições sejam guardadas no histórico.",
+    "Melhorado — As mensagens longas nas caixas de diálogo e nas janelas pop-up passam agora para a linha seguinte mais cedo, o que facilita a leitura."
+  ]
+}

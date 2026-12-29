@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Tự động cập nhật thư mục trên Windows và tái sử dụng mô tả",
+  "notes": [
+    "Mới — Trên Windows, các thư mục cục bộ đang mở giờ đây tự động làm mới khi ứng dụng khác thêm, xóa hoặc đổi tên tệp. Ví dụ: tệp tải xuống đã hoàn tất có thể xuất hiện mà không cần chuyển lại sang fman.",
+    "Mới — Tính năng Mô tả thay đổi giờ đây gợi ý các mô tả phù hợp khi bạn nhập, giúp bạn tái sử dụng những chỉ dẫn đã nhập trước đó. Chế độ ẩn danh không lưu các mô tả mới vào lịch sử.",
+    "Cải thiện — Tin nhắn dài trong hộp thoại và cửa sổ bật lên giờ đây được xuống dòng sớm hơn, giúp dễ đọc hơn."
+  ]
+}

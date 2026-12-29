@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Actualisation automatique des dossiers sous Windows et descriptions réutilisables",
+  "notes": [
+    "Nouveau — Sous Windows, les dossiers locaux ouverts s’actualisent désormais automatiquement lorsqu’une autre application ajoute, supprime ou renomme des fichiers. Par exemple, un téléchargement terminé peut apparaître sans avoir à revenir dans fman.",
+    "Nouveau — La fonction « Décrire les modifications » suggère désormais des descriptions correspondantes à mesure que vous saisissez votre texte, pour que vous puissiez réutiliser les instructions déjà entrées. Le mode Incognito empêche les nouvelles descriptions d’apparaître dans votre historique.",
+    "Amélioration — Les longs messages dans les boîtes de dialogue et les fenêtres pop-up passent plus tôt à la ligne, ce qui les rend plus faciles à lire."
+  ]
+}

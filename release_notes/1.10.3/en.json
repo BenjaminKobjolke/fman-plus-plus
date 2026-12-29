@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatic folder updates on Windows and reusable descriptions",
+  "notes": [
+    "New — On Windows, open local folders now refresh automatically when another app adds, removes or renames files. For example, a finished download can appear without switching back to fman.",
+    "New — Describe changes now suggests matching descriptions as you type, so you can reuse instructions you've already entered. Incognito mode keeps new descriptions out of your history.",
+    "Improved — Long messages in dialogs and pop-ups wrap sooner, making them easier to read."
+  ]
+}

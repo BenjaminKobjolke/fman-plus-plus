@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Windows'ta otomatik klasör güncellemeleri ve yeniden kullanılabilir açıklamalar",
+  "notes": [
+    "Yeni — Windows'ta açık yerel klasörler, başka bir uygulama dosya eklediğinde, sildiğinde veya yeniden adlandırdığında artık otomatik olarak yenileniyor. Örneğin, tamamlanan bir indirme fman'a geri dönmenize gerek kalmadan görünebilir.",
+    "Yeni — Değişiklikleri açıklarken, yazdıkça eşleşen açıklamalar öneriliyor; böylece daha önce girdiğiniz talimatları yeniden kullanabilirsiniz. Gizli mod, yeni açıklamaların geçmişinize eklenmesini engeller.",
+    "İyileştirme — İletişim kutularındaki ve açılır pencerelerdeki uzun mesajlar artık daha erken satır kaydırıyor, böylece okunmaları kolaylaşıyor."
+  ]
+}

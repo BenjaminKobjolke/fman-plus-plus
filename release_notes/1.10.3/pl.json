@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatyczne odświeżanie folderów w systemie Windows i ponowne wykorzystanie opisów",
+  "notes": [
+    "Nowość — W systemie Windows otwarte foldery lokalne odświeżają się teraz automatycznie, gdy inna aplikacja dodaje, usuwa lub zmienia nazwy plików. Na przykład ukończone pobieranie może pojawić się bez konieczności przełączania się z powrotem do fman.",
+    "Nowość — Funkcja „Opisz zmiany” podpowiada teraz pasujące opisy podczas pisania, dzięki czemu możesz ponownie wykorzystać wcześniej wpisane instrukcje. Tryb incognito nie zapisuje nowych opisów w historii.",
+    "Ulepszenie — Długie wiadomości w oknach dialogowych i wyskakujących okienkach są teraz szybciej zawijane do kolejnych wierszy, dzięki czemu łatwiej je czytać."
+  ]
+}

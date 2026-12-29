@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Automatinis aplankų atnaujinimas sistemoje „Windows“ ir pakartotinai naudojami aprašymai",
+  "notes": [
+    "Nauja — Sistemoje „Windows“ atidaryti vietiniai aplankai dabar atnaujinami automatiškai, kai kita programa prideda, pašalina arba pervadina failus. Pavyzdžiui, užbaigtas atsisiuntimas gali būti parodytas jums negrįžus į „fman“.",
+    "Nauja — Funkcija „Aprašyti pakeitimus“ dabar įvedant tekstą siūlo tinkamus aprašymus, todėl galite pakartotinai naudoti jau įvestas instrukcijas. Inkognito režimu nauji aprašymai neįtraukiami į istoriją.",
+    "Patobulinta — Ilgesni pranešimai dialogo languose ir iškylančiuosiuose languose dabar perkeliami į naują eilutę anksčiau, todėl juos lengviau skaityti."
+  ]
+}

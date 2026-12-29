@@ -1,0 +1,10 @@
+{
+  "version": "1.10.3",
+  "date": "2026-12-29",
+  "title": "Actualización automática de carpetas en Windows y descripciones reutilizables",
+  "notes": [
+    "Novedad: en Windows, las carpetas locales abiertas ahora se actualizan automáticamente cuando otra aplicación añade, elimina o cambia el nombre de archivos. Por ejemplo, una descarga completada puede aparecer sin tener que volver a fman.",
+    "Novedad: «Describir cambios» ahora sugiere descripciones coincidentes mientras escribes, para que puedas reutilizar instrucciones que ya hayas introducido. El modo incógnito evita que las nuevas descripciones se guarden en el historial.",
+    "Mejora: los mensajes largos de los diálogos y las ventanas emergentes ahora saltan de línea antes, lo que facilita su lectura."
+  ]
+}
