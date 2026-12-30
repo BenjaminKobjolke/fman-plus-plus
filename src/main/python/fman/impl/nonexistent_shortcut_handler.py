@@ -2,6 +2,7 @@ from fbs_runtime.platform import is_mac
 from fman import APP_NAME, show_alert, YES, NO, run_application_command, \
 	load_json, save_json, DATA_DIRECTORY, unload_plugin, load_plugin, links
 from fman.fs import is_dir
+from fman.impl.dialog_title import DialogTitle
 from fman.impl.html_style import highlight
 from fman.impl.util.qt import Key_Up
 from fman.impl.wrapped_label import WrappedLabel
@@ -270,7 +271,9 @@ class NonexistentShortcutDialog(QDialog):
 		self._options = options + [('Other', 'Other (please specify):')]
 		self._choice = self._checked_dont_ask_again = self._other_text = None
 
+		self.setWindowTitle('Unknown shortcut')
 		layout = QVBoxLayout(self)
+		layout.addWidget(DialogTitle(self.windowTitle(), self))
 
 		title_label = WrappedLabel(title, self)
 		layout.addWidget(title_label)

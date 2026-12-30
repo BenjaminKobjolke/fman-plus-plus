@@ -6,6 +6,7 @@ from fman.impl.app_error_report import ERROR_REPORTS_SETTING
 from fman.impl.incognito import OFF_MESSAGE, ON_INCOGNITO_CHANGED, ON_MESSAGE
 from fman.impl.pane_tabs import tab_settings
 from fman.impl.plugins.plugin import Plugin
+from fman.impl.running_command import get_running_command_title
 from fman.impl.util import filenotfounderror
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.localization_keys import ERROR_REPORTS_ON, ERROR_REPORTS_OFF, \
@@ -125,7 +126,8 @@ class BuiltinPlugin(Plugin):
 						for dialog, title in minimized
 						if query.lower() in title.lower()
 					]
-				result = window.show_quicksearch(suggest)
+				result = window.show_quicksearch(
+					suggest, title=get_running_command_title())
 				if result and result[1]:
 					tool_windows.restore(result[1])
 

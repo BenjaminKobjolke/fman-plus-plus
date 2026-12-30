@@ -264,7 +264,7 @@ class _FakeWidget:
 		return self._tool_windows
 	def show_status_message(self, message, timeout):
 		self.messages.append((message, timeout))
-	def show_quicksearch(self, get_items):
+	def show_quicksearch(self, get_items, title):
 		self.quicksearch_calls.append(get_items)
 		items = get_items('')
 		self.quicksearch_titles = [item.title for item in items]

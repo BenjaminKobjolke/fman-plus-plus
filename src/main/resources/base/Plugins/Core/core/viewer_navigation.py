@@ -30,7 +30,8 @@ from core.viewer_file_ops import after_delete_label, delete_current, \
 from core.viewer_pane_commands import pane_command_actions, pane_command_for, \
 	run_pane_command
 from core.viewer_status import viewer_status
-from fman import load_json, show_quicksearch, QuicksearchItem
+from fman import load_json, show_quicksearch, QuicksearchItem, translate
+from fman.localization_keys import COMMAND_PALETTE_TITLE
 from fman.url import basename
 
 def _same_type_key(category):
@@ -249,7 +250,8 @@ def open_viewer_palette(get_actions):
 	last_query = ''
 	while True:
 		result = show_quicksearch(
-			suggest, query=last_query, alt_accept=True
+			suggest, query=last_query, alt_accept=True,
+			title=translate(COMMAND_PALETTE_TITLE)
 		)
 		if not result:
 			return

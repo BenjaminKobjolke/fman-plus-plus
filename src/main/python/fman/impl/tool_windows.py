@@ -42,8 +42,12 @@ def minimize_button(dialog, on_click):
 	return button
 
 
+def minimize_button_side(button):
+	return max(button.sizeHint().width(), button.sizeHint().height())
+
+
 def place_minimize_button(dialog, button):
-	side = max(button.sizeHint().width(), button.sizeHint().height())
+	side = minimize_button_side(button)
 	right = dialog.style().pixelMetric(QStyle.PM_LayoutRightMargin, None, dialog)
 	top = dialog.style().pixelMetric(QStyle.PM_LayoutTopMargin, None, dialog)
 	button.setGeometry(dialog.width() - side - right, top, side, side)

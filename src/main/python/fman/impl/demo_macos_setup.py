@@ -169,8 +169,7 @@ class MacOSSetupDemo:
 				'Unexpected browser requests: %r' % (self._calls,))
 		dialog = MessageBox(self._window)
 		dialog.setWindowTitle(RESULT_TITLE)
-		# In-window dialogs have no title bar, so the text carries the label.
-		dialog.setText(RESULT_TITLE + ':<br/>' + self._calls[0])
+		dialog.setText(self._calls[0])
 		dialog.setStandardButtons(QMessageBox.Ok)
 		self._result_dialog = dialog
 		self._stage = _Stage.RESULT

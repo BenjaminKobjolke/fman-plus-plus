@@ -8,6 +8,7 @@ from .impl.incognito import is_incognito
 from .impl import theme_files
 from .localization import translate
 from .impl.portable import portable_data_directory
+from .impl.running_command import get_running_command_title
 from .impl.view.pane_mount import get_colors, mount_widget, unmount_widget
 from .impl.quicksearch_exit_keys import QuicksearchExit
 from .impl.pane_tabs import (
@@ -503,9 +504,12 @@ def load_json(name, default=None, save_on_quit=False):
 def save_json(name, value=None):
 	return _get_plugin_support().save_json(name, value)
 
-def show_alert(text, buttons=OK, default_button=OK, button_texts=None):
+def show_alert(
+	text, buttons=OK, default_button=OK, button_texts=None, title=''
+):
 	return _get_ui().show_alert(
-		text, buttons, default_button, button_texts=button_texts
+		text, buttons, default_button, button_texts=button_texts,
+		title=title or get_running_command_title()
 	)
 
 def log(*args):
@@ -546,8 +550,8 @@ def show_quicksearch(
 ):
 	return _get_ui().show_quicksearch(
 		get_items, get_tab_completion, query, item, alt_accept,
-		set_refresh=set_refresh, title=title, exit_keys=exit_keys,
-		query_exit=query_exit, select_from=select_from,
+		set_refresh=set_refresh, title=title or get_running_command_title(),
+		exit_keys=exit_keys, query_exit=query_exit, select_from=select_from,
 		get_progress=get_progress, hold_results_while_typing=hold_results_while_typing
 	)
 

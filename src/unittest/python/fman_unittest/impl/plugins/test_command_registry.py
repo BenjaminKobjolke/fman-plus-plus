@@ -1,6 +1,7 @@
 from fman import ApplicationCommand, DirectoryPaneCommand
 from fman.impl.plugins.command_registry import ApplicationCommandRegistry, \
 	PaneCommandRegistry
+from fman.impl.running_command import get_running_command_title
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -149,3 +150,74 @@ class PaneCommandRegistryPlatformTest(TestCase):
 
 		self.assertEqual([{}], calls)
 		self.pane.show_status_message.assert_not_called()
+
+
+class RunningCommandTitleTest(TestCase):
+	def setUp(self):
+		self.titles = []
+		callback = Mock(spec=['before_command', 'after_command'])
+		self.error_handler = Mock(spec=['report'])
+		self.pane = Mock(spec=['show_status_message'])
+		self.app_commands = ApplicationCommandRegistry(
+			Mock(spec=['show_status_message']), self.error_handler, callback
+		)
+		self.pane_commands = PaneCommandRegistry(self.error_handler, callback)
+		self.app_commands._main_thread = self.pane_commands._main_thread = -1
+
+	def test_no_title_outside_commands(self):
+		self.assertEqual('', get_running_command_title())
+
+	def test_title_is_the_first_alias(self):
+		for base, run in (
+			(ApplicationCommand, self._run_app_command),
+			(DirectoryPaneCommand, self._run_pane_command)
+		):
+			with self.subTest(base=base.__name__):
+				self.titles.clear()
+				run(self._command(base, ('Delete', 'Remove')))
+				self.assertEqual(['Delete'], self.titles)
+
+	def test_title_falls_back_to_the_class_name(self):
+		class MoveToTrash(ApplicationCommand):
+			def __call__(command):
+				self._record()
+		self._run_app_command(MoveToTrash)
+		MoveToTrash.aliases = ()
+		self._run_app_command(MoveToTrash)
+		self.assertEqual(['Move to trash'] * 2, self.titles)
+
+	def test_nested_command_has_its_own_title(self):
+		inner = self._command(DirectoryPaneCommand, ('Delete',))
+		class Palette(ApplicationCommand):
+			aliases = ('Command palette',)
+			def __call__(command):
+				self._run_pane_command(inner)
+				self._record()
+		self._run_app_command(Palette)
+		self.assertEqual(['Delete', 'Command palette'], self.titles)
+
+	def test_title_is_reset_after_an_error(self):
+		class Failing(ApplicationCommand):
+			def __call__(self):
+				raise ValueError()
+		self._run_app_command(Failing)
+		self.error_handler.report.assert_called_once()
+		self.assertEqual('', get_running_command_title())
+
+	def _command(self, base, aliases_):
+		class Command(base):
+			aliases = aliases_
+			def __call__(command):
+				self._record()
+		return Command
+
+	def _record(self):
+		self.titles.append(get_running_command_title())
+
+	def _run_app_command(self, cls):
+		self.app_commands.register_command('app', cls)
+		self.app_commands.execute_command('app')
+
+	def _run_pane_command(self, cls):
+		self.pane_commands.register_command('pane', cls)
+		self.pane_commands.execute_command('pane', {}, self.pane)

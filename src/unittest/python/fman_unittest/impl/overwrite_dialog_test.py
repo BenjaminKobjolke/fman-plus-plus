@@ -1,6 +1,7 @@
 import os
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
+from fman.impl.dialog_title import DialogTitle
 from fman.impl.overwrite_dialog import (
 	BUTTON_LABELS, FileDetails, OverwriteChoice, OverwriteDialog
 )
@@ -21,6 +22,12 @@ class OverwriteDialogTest(TestCase):
 
 	def tearDown(self):
 		self.dialog.close()
+
+	def test_title_is_visible(self):
+		self.dialog.show()
+		title = self.dialog.findChild(DialogTitle)
+		self.assertTrue(title.isVisible())
+		self.assertEqual('File already exists', title.text())
 
 	def test_buttons_are_grouped_in_four_rows(self):
 		choices = (

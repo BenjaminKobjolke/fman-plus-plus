@@ -658,6 +658,10 @@ font; see [Fonts](FONTS.md).
 `show_input`, `show_alert`, `show_prompt`, `show_status_message`, `clear_status_message`,
 `show_file_open_dialog`, `show_quicksearch` (with `QuicksearchItem`), and
 `submit_task(Task(...))` for anything long enough to need a progress dialog.
+`show_alert(..., title='')` shows a title line above the text. Without one, the
+box shows the name of the running command, or the task's title when it is opened
+with `Task#show_alert(...)`. A box opened outside a command, for example from a
+thread your plugin started, shows `fman++`.
 `show_input(...)` returns the entered text, including an empty string, when the
 user accepts, and `None` when they cancel. New code should use `show_input`;
 `show_prompt(...)` still returns `(text, accepted)` for existing plugins.
@@ -724,7 +728,8 @@ class DownloadTask(Task):
 ```
 
 `show_quicksearch(..., title='')` can show a title above the input; the default
-empty title keeps the header hidden. It returns `(query, value)`, or `None` if the user pressed
+empty title shows the running command's name, and keeps the header hidden outside
+a command. It returns `(query, value)`, or `None` if the user pressed
 Escape. Pass `alt_accept=True` to also accept on **Shift+Enter**: the result is
 then always a triple, `(query, value, alt)`, with `alt` telling the two apart.
 Every other caller keeps the pair — see

@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 from fman import PLATFORM, show_status_message
 from fman.impl.plugins.plugin import ReportExceptions
+from fman.impl.running_command import running_command
 from fman.localization import translate_text
 from threading import Thread, get_ident
 from weakref import WeakKeyDictionary
@@ -71,7 +72,8 @@ class ApplicationCommandRegistry(CommandRegistry):
 		self._callback.before_command(class_name)
 		msg_on_err = 'Command %r raised error.' % class_name
 		try:
-			with ReportExceptions(self._error_handler, msg_on_err):
+			with ReportExceptions(self._error_handler, msg_on_err), \
+					running_command(_get_title(command)):
 				command(**args)
 		except Exception:
 			pass
@@ -142,7 +144,8 @@ class PaneCommandRegistry(CommandRegistry):
 		with self._set_context(pane, file_under_cursor):
 			msg_on_err = 'Command %r raised error.' % class_name
 			try:
-				with ReportExceptions(self._error_handler, msg_on_err):
+				with ReportExceptions(self._error_handler, msg_on_err), \
+						running_command(_get_title(command)):
 					command(**args)
 			except Exception:
 				pass
@@ -183,6 +186,12 @@ def _unsupported_command_message(command):
 	return '%s is not available on %s.' % (
 		command.__class__.__name__, PLATFORM
 	)
+
+def _get_title(command):
+	command_class = command.__class__
+	aliases = getattr(command, 'aliases', None) or \
+		_get_default_aliases(command_class)
+	return _translate_command_aliases(command_class, aliases)[0]
 
 def _get_default_aliases(cmd_class):
 	return re.sub(r'([a-z])([A-Z])', r'\1 \2', cmd_class.__name__)\

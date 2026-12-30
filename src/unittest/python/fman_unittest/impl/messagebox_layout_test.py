@@ -14,6 +14,8 @@ state is what makes that suite hang (see CLAUDE.md). Run it via
 tools\\run_messagebox_tests.bat.
 """
 
+from fman import APP_NAME
+from fman.impl.dialog_title import DialogTitle
 from fman.impl.in_window_dialog import exec_in_window
 from fman.impl.widgets import MessageBox
 from PyQt5.QtCore import QEvent, QRect, Qt, QTimer
@@ -40,6 +42,40 @@ class MessageBoxLayoutTest(TestCase):
 		# Centering reads poorly once the message is a paragraph.
 		label = self._label_of(MULTI_LINE)
 		self.assertTrue(label.alignment() & Qt.AlignLeft, label.alignment())
+	def test_title_is_shown_above_the_text(self):
+		box = MessageBox(None)
+		box.setWindowTitle('Delete')
+		self._lay_out(box, ONE_LINE)
+		title = self._title_of(box)
+		self.assertEqual('Delete', title.text())
+		label = box.findChild(QLabel, 'qt_msgbox_label')
+		self.assertLessEqual(
+			title.mapTo(box, title.rect().bottomLeft()).y(),
+			label.mapTo(box, label.rect().topLeft()).y()
+		)
+		self.assertGreaterEqual(title.height(), title.sizeHint().height())
+	def test_box_without_a_title_shows_the_app_name(self):
+		self.assertEqual(APP_NAME, self._title_of(self._box(ONE_LINE)).text())
+	def test_applying_the_fixes_again_keeps_one_title(self):
+		box = self._box(ONE_LINE)
+		box._apply_layout_fixes()
+		self.assertEqual(1, len(box.findChildren(DialogTitle)))
+	def test_long_title_does_not_widen_the_box(self):
+		box = MessageBox(None)
+		box.setWindowTitle('Deleting ' + 'x' * 300)
+		self._lay_out(box, ONE_LINE)
+		self.assertEqual(self._box(ONE_LINE).width(), box.width())
+	def test_title_and_long_text_both_fit(self):
+		box = self._box(PARAGRAPH)
+		label = box.findChild(QLabel, 'qt_msgbox_label')
+		scroll_area = self._scroll_area_of(label)
+		self.assertGreaterEqual(
+			scroll_area.height(),
+			min(label.heightForWidth(scroll_area.width()),
+				scroll_area.maximumHeight())
+		)
+		title = self._title_of(box)
+		self.assertGreaterEqual(title.height(), title.sizeHint().height())
 	def test_long_text_is_not_truncated(self):
 		# The width floor must be a floor, not a fixed width. A stylesheet
 		# min-width pinned the box and cut long messages off instead.
@@ -308,6 +344,10 @@ class MessageBoxLayoutTest(TestCase):
 		return parent.parentWidget()
 	def _box(self, text, parent=None):
 		box = MessageBox(parent)
+		return self._lay_out(box, text)
+	def _title_of(self, box):
+		return box.findChild(DialogTitle)
+	def _lay_out(self, box, text):
 		box.setText(text)
 		box.setStandardButtons(QMessageBox.Ok)
 		# Qt polishes in setVisible() before delivering showEvent, so this is the
@@ -318,6 +358,10 @@ class MessageBoxLayoutTest(TestCase):
 		box.adjustSize()
 		box.layout().activate()
 		box.layout().setGeometry(box.rect())
+		# Qt lays out the widget around title and text only once it is visible.
+		titled = self._title_of(box).parentWidget()
+		titled.layout().activate()
+		titled.layout().setGeometry(titled.rect())
 		self.addCleanup(box.deleteLater)
 		return box
 	@classmethod

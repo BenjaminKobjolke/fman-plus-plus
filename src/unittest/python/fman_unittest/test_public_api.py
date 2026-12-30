@@ -3,6 +3,7 @@ from unittest.mock import Mock, patch
 
 import fman
 from fman import fs as fs_api
+from fman.impl.running_command import running_command
 
 
 class PublicApiTest(TestCase):
@@ -28,7 +29,8 @@ class PublicApiTest(TestCase):
 			)
 
 		ui.show_alert.assert_called_once_with(
-			'msg', fman.YES | fman.NO, fman.YES, button_texts=button_texts
+			'msg', fman.YES | fman.NO, fman.YES, button_texts=button_texts,
+			title=''
 		)
 
 	def test_show_alert_defaults_button_texts_to_none(self):
@@ -38,8 +40,24 @@ class PublicApiTest(TestCase):
 			fman.show_alert('msg')
 
 		ui.show_alert.assert_called_once_with(
-			'msg', fman.OK, fman.OK, button_texts=None
+			'msg', fman.OK, fman.OK, button_texts=None, title=''
 		)
+
+	def test_dialogs_are_titled_after_the_running_command(self):
+		ui = Mock()
+		with patch('fman._get_ui', return_value=ui), running_command('Delete'):
+			fman.show_alert('msg')
+			fman.show_quicksearch(lambda _query: [])
+		self.assertEqual('Delete', ui.show_alert.call_args.kwargs['title'])
+		self.assertEqual('Delete', ui.show_quicksearch.call_args.kwargs['title'])
+
+	def test_explicit_title_wins_over_the_running_command(self):
+		ui = Mock()
+		with patch('fman._get_ui', return_value=ui), running_command('Delete'):
+			fman.show_alert('msg', title='Mine')
+			fman.show_quicksearch(lambda _query: [], title='Mine')
+		self.assertEqual('Mine', ui.show_alert.call_args.kwargs['title'])
+		self.assertEqual('Mine', ui.show_quicksearch.call_args.kwargs['title'])
 
 	def test_prepare_copy_batch_forwards_to_mother_fs(self):
 		mother_fs = Mock()

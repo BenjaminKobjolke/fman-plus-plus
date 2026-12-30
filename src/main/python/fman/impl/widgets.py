@@ -3,6 +3,7 @@ from fman import OK
 from fman import translate
 from fman.localization_keys import COULD_NOT_READ, READY
 from fman.impl.background import for_window
+from fman.impl.dialog_title import with_title
 from fman.impl.glass import OFF, tint_alpha
 from fman.impl.frameless_dialog import _MAX_SCREEN_SHARE, _MIN_TEXT_CHARS, \
 	make_frameless, text_height_limit, text_width_cap, text_width_floor, text_wrap_width
@@ -845,9 +846,10 @@ class MainWindow(QMainWindow):
 	@run_in_main_thread
 	def show_alert(
 		self, text, buttons=OK, default_button=OK, allow_escape=True,
-		button_texts=None
+		button_texts=None, title=''
 	):
 		alert = MessageBox(self, allow_escape)
+		alert.setWindowTitle(title)
 		# API users might pass arbitrary objects as text when trying to
 		# debug, eg. exception instances. Convert to str(...) to allow for
 		# this:
@@ -962,6 +964,8 @@ class MainWindow(QMainWindow):
 			self._tool_windows
 		)
 		self._match_title_bar(dialog)
+		if dialog.windowFlags() & Qt.FramelessWindowHint:
+			dialog.show_title()
 		return dialog
 	def get_tool_windows(self):
 		return self._tool_windows
@@ -1302,6 +1306,9 @@ class MessageBox(QMessageBox):
 		self._allow_escape = allow_escape
 		self._width_floor_applied = False
 		self._arrow_key_button_focus = None
+	def setWindowTitle(self, title):
+		# QMessageBox ignores its title on macOS.
+		QWidget.setWindowTitle(self, title)
 	def _apply_layout_fixes(self):
 		"""
 		Give the message text a minimum width, and left-align it when it spans
@@ -1350,7 +1357,8 @@ class MessageBox(QMessageBox):
 			scroll_area.setWidgetResizable(True)
 			layout.removeWidget(label)
 			scroll_area.setWidget(label)
-			layout.addWidget(scroll_area, row, column, row_span, column_span)
+			titled = with_title(scroll_area, self.windowTitle())
+			layout.addWidget(titled, row, column, row_span, column_span)
 		scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 		scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 		# Once the label is inside a scroll area, QMessageBox ignores its width.
@@ -1396,6 +1404,8 @@ class MessageBox(QMessageBox):
 		# QMessageBox may already have fixed its size using the one-line
 		# label. Grow the dialog when the measured wrapped text needs more room.
 		layout = self.layout()
+		# The grid caches the size of the widget that holds title and text.
+		scroll_area.parentWidget().updateGeometry()
 		layout.invalidate()
 		needed = layout.minimumSize().height()
 		if self.height() < needed:

@@ -9,6 +9,7 @@ tools\\run_progress_dialog_tests.bat.
 """
 
 from dataclasses import dataclass
+from fman.impl.dialog_title import DialogTitle
 from fman.impl.widgets import MainWindow
 from fman.impl.progress_dialog import ProgressDialog
 from fman.impl.tool_windows import ToolWindowOptions, ToolWindows
@@ -182,6 +183,71 @@ class WorkersLabelTest(TestCase):
 		dialog = QWidget()
 		MainWindow._match_title_bar(_FakeMainWindow(False), dialog)
 		self.assertIs(QApplication.style(), dialog.style())
+	def test_only_frameless_progress_dialog_draws_its_title(self):
+		for title_bar_visible in (True, False):
+			with self.subTest(title_bar_visible=title_bar_visible):
+				window = _ProgressWindow(title_bar_visible)
+				self.addCleanup(lambda window=window: window)
+				dialog = MainWindow.create_progress_dialog(
+					window, 'Deleting a', 10, ToolWindowOptions()
+				)
+				self.addCleanup(dialog.hide)
+				titles = [t.text() for t in dialog.findChildren(DialogTitle)]
+				self.assertEqual(
+					[] if title_bar_visible else ['Deleting a'], titles
+				)
+	def test_title_is_above_the_text_and_clear_of_the_minimize_button(self):
+		for workers in (None, _FakeWorkers(_Worker(1), _Worker(2))):
+			with self.subTest(workers=workers is not None):
+				dialog = self._titled_dialog(ToolWindowOptions(minimizable=True))
+				if workers is not None:
+					dialog.show_workers(workers)
+				dialog.set_text('Deleting a.txt')
+				dialog.show()
+				QApplication.processEvents()
+				title = dialog.findChild(DialogTitle).geometry()
+				button = dialog.findChild(QPushButton, 'tool-window-minimize')
+				self.assertGreater(title.width(), 0)
+				self.assertLess(title.right(), button.x())
+				label = dialog._workers_label
+				top = dialog._label.contentsMargins().top() if label is None \
+					else label.layout().contentsMargins().top()
+				self.assertGreater(top, title.bottom())
+				self.assertGreater(dialog._bar.y(), title.bottom())
+	def test_title_uses_the_whole_row_without_a_minimize_button(self):
+		dialog = self._titled_dialog(ToolWindowOptions(minimizable=False))
+		dialog.show()
+		QApplication.processEvents()
+		title = dialog.findChild(DialogTitle)
+		self.assertEqual(
+			title.x(), dialog.width() - title.x() - title.width()
+		)
+	def test_text_that_repeats_the_shown_title_is_left_out(self):
+		dialog = self._titled_dialog()
+		dialog.set_text('Copying')
+		dialog._update()
+		self.assertEqual('', dialog.labelText())
+		dialog.set_text('Copying a.txt')
+		dialog._update()
+		self.assertEqual('Copying a.txt', dialog.labelText())
+		untitled = self._dialog()
+		untitled.set_text('Copying')
+		untitled._update()
+		self.assertEqual('Copying', untitled.labelText())
+	def test_time_left_has_no_empty_line_above_it(self):
+		dialog = self._titled_dialog()
+		self._reach_half_with_known_rate(dialog)
+		self.assertTrue(dialog.labelText().startswith('About'))
+	def test_alert_is_titled_after_the_task(self):
+		parent = _AlertParent()
+		dialog = self._dialog(parent)
+		dialog.show_alert('Error')
+		dialog.show_alert('Error', title='Mine')
+		self.assertEqual(['Copying', 'Mine'], parent.titles)
+	def _titled_dialog(self, options=None):
+		dialog = self._dialog(options=options)
+		dialog.show_title()
+		return dialog
 	def test_always_frameless_dialog_gets_no_outline(self):
 		# Like Quicksearch, which draws its own look.
 		dialog = QWidget(None, Qt.FramelessWindowHint)
@@ -301,6 +367,7 @@ class WorkersLabelTest(TestCase):
 			Qt.ControlModifier | Qt.ShiftModifier
 		)
 		self.assertTrue(dialog.was_canceled())
+		self.assertEqual('Copying', parent.palette.title)
 	def test_minimizable_palette_has_minimize_and_no_thread_actions(self):
 		parent = _PaletteParent(None)
 		dialog = self._dialog(
@@ -485,7 +552,8 @@ class _FakePalette:
 	def __init__(self, choice):
 		self._choice = choice
 		self._get_items = None
-	def show(self, get_items):
+	def show(self, get_items, title=''):
+		self.title = title
 		self._get_items = get_items
 		for item in get_items(''):
 			if item.title == self._choice:
@@ -516,6 +584,24 @@ class _OverwriteParent(QWidget):
 	def show_overwrite_dialog(self, *args, **kwargs):
 		self.result = self.callback(*args, **kwargs)
 		return self.result
+
+class _AlertParent(QWidget):
+	def __init__(self):
+		super().__init__()
+		self.titles = []
+	def show_alert(self, text, title=''):
+		self.titles.append(title)
+
+class _ProgressWindow(QWidget):
+	_match_title_bar = MainWindow._match_title_bar
+	def __init__(self, title_bar_visible):
+		super().__init__()
+		self._title_bar_visible = title_bar_visible
+		self._progress_bar_palette = QPalette()
+		self._status_bar = QStatusBar()
+		self._tool_windows = ToolWindows(self._status_bar)
+	def is_title_bar_visible(self):
+		return self._title_bar_visible
 
 class _FakeMainWindow:
 	def __init__(self, title_bar_visible):

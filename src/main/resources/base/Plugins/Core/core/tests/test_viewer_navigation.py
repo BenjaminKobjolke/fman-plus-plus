@@ -247,6 +247,9 @@ class OpenViewerPaletteTest(TestCase):
 			'core.viewer_navigation.edit_command_keywords'
 		):
 			open_viewer_palette(lambda: [entry])
+		self.assertEqual(
+			'Command Palette', quicksearch.call_args_list[0][1]['title']
+		)
 		self.assertEqual('', quicksearch.call_args_list[0][1]['query'])
 		self.assertEqual('mut', quicksearch.call_args_list[1][1]['query'])
 

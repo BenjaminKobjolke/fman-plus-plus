@@ -251,6 +251,15 @@ MessageBox #qt_msgbox_label {
 	color: $bright_fg;
 }
 
+#dialog-title {
+	color: $muted_fg;
+}
+
+MessageBox #dialog-title {
+	/* In line with the message text, see QMessageBox QLabel. */
+	padding: 0 .75em;
+}
+
 Prompt #header {
 	padding: 6px 8px 6px 8px;
 }

@@ -2,12 +2,13 @@
 
 from fbs_runtime.platform import is_windows
 from fman import QuicksearchItem
-from fman.impl.tool_windows import minimize_button, minimize_key_text, \
-	place_minimize_button
+from fman.impl.dialog_title import DialogTitle
+from fman.impl.tool_windows import minimize_button, minimize_button_side, \
+	minimize_key_text, place_minimize_button
 from fman.impl.util.qt.thread import run_in_main_thread
 from fman.impl.transfer_rate import TransferRate, format_rate_line, \
 	format_time_left_line
-from fman.impl.workers_label import ElidingLabel, WorkersLabel
+from fman.impl.workers_label import FixedWidthLabel, WorkersLabel
 from PyQt5.QtCore import QTimer, Qt, QEvent, QSize
 from PyQt5.QtWidgets import QProgressDialog, QProgressBar, QPushButton, QLabel, \
 	QStyle
@@ -55,17 +56,16 @@ class ProgressDialog(QProgressDialog):
 		self._progress = 0
 		self._was_canceled = False
 		self._workers_label = None
+		self._title_label = None
 		self._event_filter_installed = False
 		self._bar = self.findChild(QProgressBar)
 		self._bar.setPalette(progress_bar_palette)
 		# Looked up now: the workers label adds buttons of its own later.
 		self._cancel_button = self.findChild(QPushButton)
-		label = _FixedWidthLabel()
+		label = self._label = FixedWidthLabel()
 		# setLabel(...) does not re-apply the style's label alignment.
 		label.setAlignment(self.findChild(QLabel).alignment())
-		label.setContentsMargins(
-			0, self._margin(QStyle.PM_LayoutTopMargin), 0, 0
-		)
+		label.setContentsMargins(0, self._label_top_margin(), 0, 0)
 		self.setLabel(label)
 		self.setMinimumDuration(self._MINIMUM_DURATION_MS)
 		self.setAutoReset(False)
@@ -79,6 +79,35 @@ class ProgressDialog(QProgressDialog):
 		self._update_timer.timeout.connect(self._update)
 		# Ensure the progress dialog appears in 1 sec starting *now*:
 		self.setValue(0)
+	def show_title(self):
+		"""
+		For a dialog without an OS title bar. Call it before the dialog is shown.
+		"""
+		self._title_label = DialogTitle(self._title, self)
+		self._title_label.ensurePolished()
+		self._label.setContentsMargins(0, self._label_top_margin(), 0, 0)
+		self.adjustSize()
+	def _title_row_height(self):
+		height = self._title_label.sizeHint().height()
+		if self._minimize_button is not None:
+			height = max(height, minimize_button_side(self._minimize_button))
+		return height
+	def _label_top_margin(self):
+		result = self._margin(QStyle.PM_LayoutTopMargin)
+		if self._title_label is not None:
+			# QProgressDialog places its label at the very top.
+			result += self._title_row_height() + \
+				max(0, self._margin(QStyle.PM_LayoutVerticalSpacing))
+		return result
+	def _place_title(self):
+		left = self._margin(QStyle.PM_LayoutLeftMargin)
+		right = self.width() - self._margin(QStyle.PM_LayoutRightMargin)
+		if self._minimize_button is not None:
+			right = self._minimize_button.x() - left
+		self._title_label.setGeometry(
+			left, self._margin(QStyle.PM_LayoutTopMargin),
+			max(0, right - left), self._title_row_height()
+		)
 	def set_text(self, text):
 		self._text = text
 	@run_in_main_thread
@@ -121,6 +150,7 @@ class ProgressDialog(QProgressDialog):
 			self.set_text(text or 'Canceling...')
 	@run_in_main_thread
 	def show_alert(self, *args, **kwargs):
+		kwargs['title'] = kwargs.get('title') or self._title
 		return self._show_without_popup(
 			self.parent().show_alert, *args, **kwargs
 		)
@@ -159,7 +189,7 @@ class ProgressDialog(QProgressDialog):
 	def show_workers(self, workers):
 		self._workers_label = WorkersLabel(workers, self)
 		self._workers_label.layout().setContentsMargins(
-			0, self._margin(QStyle.PM_LayoutTopMargin), 0, 0
+			0, self._label_top_margin(), 0, 0
 		)
 		self.setLabel(self._workers_label)
 		self._install_event_filter()
@@ -211,7 +241,7 @@ class ProgressDialog(QProgressDialog):
 				for title, hint, action in actions
 				if query.lower() in title.lower()
 			]
-		result = self.parent().show_quicksearch(suggest)
+		result = self.parent().show_quicksearch(suggest, title=self._title)
 		if result and result[1]:
 			result[1]()
 	def focusNextPrevChild(self, next):
@@ -240,22 +270,27 @@ class ProgressDialog(QProgressDialog):
 			)
 		if self._minimize_button is not None:
 			place_minimize_button(self, self._minimize_button)
+		if self._title_label is not None:
+			self._place_title()
 	def _update(self):
 		if self.wasCanceled():
 			return
-		text = self._text
+		lines = [self._text]
+		if self._title_label is not None and self._text in ('', self._title):
+			lines = []
 		self._rate.add(self._progress, monotonic())
 		if self._bytes:
-			text += '\n' + format_rate_line(
+			lines.append(format_rate_line(
 				self._rate.bytes_per_second(),
 				self._size - self._progress,
 				self._size_final
-			)
+			))
 		# Size 0 is the busy bar of a task still gathering its files.
 		elif self._size > 0 and self._progress > 0:
-			text += '\n' + format_time_left_line(
+			lines.append(format_time_left_line(
 				self._rate.bytes_per_second(), self._size - self._progress
-			)
+			))
+		text = '\n'.join(lines)
 		if self._workers_label is None:
 			self.setLabelText(text)
 		# QLabel#setText(...) is not virtual, so setLabelText(...) would not
@@ -272,11 +307,3 @@ class ProgressDialog(QProgressDialog):
 			# pass a larger number, it would overflow to a negative value.
 			progress = self._MAX_C_INT * progress // self._size
 		self.setValue(progress)
-
-class _FixedWidthLabel(ElidingLabel):
-	"""
-	Asks for no width of its own, so a long file name does not widen the
-	dialog with each file: the name is cut in the middle instead.
-	"""
-	def sizeHint(self):
-		return QSize(0, super().sizeHint().height())

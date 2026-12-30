@@ -132,6 +132,14 @@ class ElidingLabel(QLabel):
 			self.isEnabled(), text, self.foregroundRole()
 		)
 
+class FixedWidthLabel(ElidingLabel):
+	"""
+	Asks for no width of its own, so a long file name does not widen the
+	dialog with each file: the name is cut in the middle instead.
+	"""
+	def sizeHint(self):
+		return QSize(0, super().sizeHint().height())
+
 def elide_lines(text, metrics, width):
 	return '\n'.join(
 		metrics.elidedText(line, Qt.ElideMiddle, width)
