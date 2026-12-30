@@ -362,6 +362,18 @@ class PromptPopupTest(TestCase):
 			(0, 7), (prompt._query.selectionStart(), len(prompt._query.selectedText()))
 		)
 
+	def test_whole_default_is_selected_without_selection_end(self):
+		prompt = Prompt(
+			self.parent, _StubApp(), self.css, 'New folder', 'v1.2'
+		)
+		prompt.show()
+		for _ in range(5):
+			QTest.qWait(5)
+		self.assertEqual('v1.2', prompt._query.selectedText())
+		QTest.keyClick(prompt._query, Qt.Key_Right)
+		QTest.keyClicks(prompt._query, '-a')
+		self.assertEqual('v1.2-a', prompt._query.text())
+
 
 class _StubApp:
 	def exit(self, _code):

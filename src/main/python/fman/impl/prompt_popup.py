@@ -7,6 +7,7 @@ from fman.impl.frameless_dialog import make_frameless, text_width_floor
 from fman.impl.quicksearch import Quicksearch
 from fman.impl.quicksearch_text_sizes import TEXT_STEP_PTS
 from fman.impl.util.qt import Key_Down, Key_Up, NoFocus
+from fman.impl.view import set_selection
 from fman.impl.wrapped_label import WrappedLabel
 from fman.localization import translate
 from fman.localization_keys import PROMPT_CANCEL, PROMPT_OK
@@ -140,10 +141,8 @@ class Prompt(Quicksearch):
 			self._is_second_paint = True
 		elif self._is_second_paint:
 			self._is_second_paint = False
-			self._query.setSelection(
-				self._selection_start,
-				-1 if self._selection_end is None else
-				self._selection_end - self._selection_start
+			set_selection(
+				self._query, self._selection_start, self._selection_end
 			)
 	def _on_text_changed(self, text):
 		if self._setting_suggestion:
