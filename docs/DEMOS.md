@@ -1011,7 +1011,7 @@ no sorting, first match in the viewer's action order wins. Verified queries:
 | command | what opens | prefill | confirm |
 |---------|-----------|---------|---------|
 | `F5` copy / `F6` move | a prompt | the other pane's path — **fully selected** for a multi-file selection, stem-only for a single file | Return. A bare name (no path) is resolved against the **source** pane |
-| `F7` create folder | a prompt | the stem of the file under the cursor, fully selected | Return; the cursor is then placed on the new folder |
+| `F7` create folder | a prompt | the name of the one selected folder (or the folder under the cursor), fully selected; empty for files | Return; the cursor is then placed on the new folder |
 | `Shift+F6` rename | an **inline editor in the file list**, not a dialog | the stem, extension kept | Return. A path is rejected with an alert — type a bare name |
 | `Alt+F5` pack | a prompt | `<other pane>\<name>.zip` with only the stem selected — press `Ctrl+A` first if you want to replace the whole path | Return |
 | viewer *Save file* | **nothing** — writes straight to disk | — | — (*Save file as…* would prompt; avoid it) |

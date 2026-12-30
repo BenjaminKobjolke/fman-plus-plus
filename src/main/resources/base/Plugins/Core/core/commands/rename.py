@@ -10,7 +10,8 @@ from core.file_extension import name_with_hidden_extension
 from core.commands.new_file import _find_extension_start
 from core.commands import show_file_comment_error
 from core.commands.util import (
-	_fs_implements, create_as_admin, is_dir_checked, NO_SELECTION
+	_fs_implements, CANNOT_CREATE, create_as_admin, is_dir_checked,
+	is_file_url, NO_SELECTION
 )
 from core.undo_history import RenameRecord, history
 from core.descript_ion import move_comments
@@ -19,11 +20,13 @@ from core.util import is_relative_name
 from functools import partial
 from fman import CANCEL, DirectoryPaneCommand, DirectoryPaneListener, \
 	PLATFORM, RETRY, show_alert, show_input, submit_task, Task
-from fman.fs import exists, makedirs, prepare_move, samefile
-from fman.url import dirname, join, normalize, relpath, splitscheme
+from fman.fs import exists, is_dir, makedirs, prepare_move, samefile
+from fman.url import as_human_readable, as_url, dirname, join, normalize, \
+	relpath, splitscheme
 # os.path.basename, not fman.url's, matching what core/commands/__init__.py
 # resolved this name to before this module existed.
 from os.path import basename
+from pathlib import PurePath
 import fman.fs
 
 __all__ = ['CreateDirectory', 'Rename', 'RenameListener']
@@ -159,13 +162,16 @@ class CreateDirectory(DirectoryPaneCommand):
 	aliases = ('New folder',)
 
 	def __call__(self):
-		name = show_input("New folder (directory)")
+		name = show_input("New folder (directory)", self._get_default_name())
 		if name:
 			# Support recursive creation of directories:
 			if PLATFORM == 'Windows':
 				name = name.replace('\\', '/')
 			base_url = self.pane.get_path()
-			dir_url = join(base_url, name)
+			if is_file_url(base_url) and PurePath(name).is_absolute():
+				dir_url = as_url(name)
+			else:
+				dir_url = join(base_url, name)
 			try:
 				makedirs(dir_url)
 			except FileExistsError:
@@ -173,6 +179,9 @@ class CreateDirectory(DirectoryPaneCommand):
 			except PermissionError as e:
 				if not create_as_admin(dir_url, is_dir=True, error=e):
 					return
+			except OSError as e:
+				show_alert(CANNOT_CREATE % (as_human_readable(dir_url), e))
+				return
 			# Use normalize(...) instead of resolve(...) to avoid the following
 			# problem: Say c/ is a symlink to a/b/. We're inside c/ and create
 			# d. Then # resolve(c/d) would give a/b/d and the relative path
@@ -183,6 +192,15 @@ class CreateDirectory(DirectoryPaneCommand):
 			select = relpath(effective_url, base_url).split('/')[0]
 			if select != '..':
 				_place_cursor_at(self.pane, join(base_url, select))
+	def _get_default_name(self):
+		# Only a folder's name is a useful start for naming another folder.
+		chosen = self.get_chosen_files()
+		if len(chosen) != 1:
+			return ''
+		try:
+			return basename(chosen[0]) if is_dir(chosen[0]) else ''
+		except OSError:
+			return ''
 	def is_visible(self):
 		fs = splitscheme(self.pane.get_path())[0]
 		return _fs_implements(fs, 'mkdir')
