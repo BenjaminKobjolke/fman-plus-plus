@@ -20,6 +20,7 @@ _EXTRA_MARGIN = 8
 _MIN_TEXT_CHARS = 44
 _WRAP_TEXT_CHARS = 60
 _MAX_SCREEN_SHARE = .5
+_MAX_TEXT_WIDTH_WINDOW_SHARE = .8
 _MAX_TEXT_HEIGHT_SCREEN_SHARE = .8
 
 _MARGINS = (
@@ -44,7 +45,12 @@ def text_width_floor(widget):
 
 def text_width_cap(widget: QWidget) -> int:
 	screen = widget.screen() or QApplication.primaryScreen()
-	return int(screen.availableGeometry().width() * _MAX_SCREEN_SHARE)
+	cap = int(screen.availableGeometry().width() * _MAX_SCREEN_SHARE)
+	window = _main_window_of(widget)
+	if window is not None and window.width() > 0:
+		# The main window cuts off dialogs that are shown inside it.
+		cap = min(cap, int(window.width() * _MAX_TEXT_WIDTH_WINDOW_SHARE))
+	return cap
 
 def text_wrap_width(label: QLabel, max_height: int) -> int:
 	"""Choose a width for a label that already has word wrap enabled."""
@@ -86,9 +92,13 @@ def _label_words(label: QLabel) -> list[str]:
 def text_height_limit(widget: QWidget) -> int:
 	screen = widget.screen() or QApplication.primaryScreen()
 	height = screen.availableGeometry().height()
-	window = widget
-	while window is not None and not isinstance(window, QMainWindow):
-		window = window.parentWidget()
+	window = _main_window_of(widget)
 	if window is not None and window.height() > 0:
 		height = min(height, window.height())
 	return int(height * _MAX_TEXT_HEIGHT_SCREEN_SHARE)
+
+def _main_window_of(widget: QWidget) -> QMainWindow | None:
+	window = widget
+	while window is not None and not isinstance(window, QMainWindow):
+		window = window.parentWidget()
+	return window

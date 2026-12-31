@@ -662,6 +662,8 @@ font; see [Fonts](FONTS.md).
 box shows the name of the running command, or the task's title when it is opened
 with `Task#show_alert(...)`. A box opened outside a command, for example from a
 thread your plugin started, shows `fman++`.
+Long text wraps by itself. It never gets wider than half the screen or 80% of
+fman's window, so do not add line breaks to make a message fit.
 `show_input(...)` returns the entered text, including an empty string, when the
 user accepts, and `None` when they cancel. New code should use `show_input`;
 `show_prompt(...)` still returns `(text, accepted)` for existing plugins.

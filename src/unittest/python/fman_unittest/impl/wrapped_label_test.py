@@ -42,11 +42,16 @@ class WrappedLabelTest(TestCase):
 		self.assertLessEqual(hint.height(), int(self.window.height() * .8))
 
 	def test_screen_cap_holds_when_text_cannot_fit(self):
-		self.window.resize(1200, 120)
+		self.window.resize(_SCREEN.width(), 120)
 		label = self._label(_PARAGRAPH * 4)
 		hint = label.sizeHint()
 		self.assertEqual(_SCREEN.width() // 2, hint.width())
 		self.assertEqual(label.heightForWidth(hint.width()), hint.height())
+
+	def test_text_leaves_room_in_a_window_smaller_than_the_screen(self):
+		self.window.resize(1000, 120)
+		hint = self._label(_PARAGRAPH * 4).sizeHint()
+		self.assertEqual(800, hint.width())
 
 	def test_short_text_retains_its_natural_width(self):
 		label = self._label('Done.')
@@ -55,6 +60,7 @@ class WrappedLabelTest(TestCase):
 		self.assertEqual(plain.sizeHint(), label.sizeHint())
 
 	def test_path_can_use_more_than_sixty_characters_up_to_the_cap(self):
+		self.window.resize(_SCREEN.width(), 800)
 		for folder_count in (5, 32):
 			path = 'C:\\' + 'LongFolderName\\' * folder_count + 'Reports.txt'
 			with self.subTest(path=path):

@@ -1410,14 +1410,14 @@ class MessageBox(QMessageBox):
 		needed = layout.minimumSize().height()
 		if self.height() < needed:
 			self.setFixedHeight(needed)
-	def _fit_buttons(self):
-		"""Qt's updateSize caps the box width, which can squeeze its buttons."""
+	def _fit_content_width(self):
+		"""Qt's updateSize caps the box width, which can cut off its content."""
 		button_box = self.findChild(QDialogButtonBox)
 		if button_box is None:
 			return
 		margins = self.layout().contentsMargins()
-		needed = button_box.minimumSizeHint().width() + margins.left() + \
-			margins.right()
+		needed = max(self.layout().minimumSize().width(), margins.left() +
+			margins.right() + button_box.minimumSizeHint().width())
 		if self.width() < needed:
 			screen = self.screen() or QApplication.primaryScreen()
 			self.setFixedWidth(min(needed, screen.availableGeometry().width()))
@@ -1456,7 +1456,7 @@ class MessageBox(QMessageBox):
 				0,
 				lambda: self._update_text_scroll_area_height(label, scroll_area)
 			)
-		self._fit_buttons()
+		self._fit_content_width()
 		buttons = self.buttons()
 		if buttons:
 			if self._arrow_key_button_focus is None:
@@ -1480,7 +1480,7 @@ class MessageBox(QMessageBox):
 	def event(self, e):
 		result = super().event(e)
 		if e.type() == QEvent.LayoutRequest:
-			self._fit_buttons()
+			self._fit_content_width()
 		return result
 
 class Splitter(QSplitter):

@@ -171,16 +171,7 @@ class MessageBoxLayoutTest(TestCase):
 	def test_shown_text_of_any_length_is_not_cut_off(self):
 		# The macOS first-run alert showed only "extra configur": its width was
 		# measured while wrapped, so Qt thought it fits and stopped wrapping.
-		window = QMainWindow()
-		window.resize(800, 600)
-		window.show()
-		self.addCleanup(window.close)
-		# The real one needs a native window, which offscreen Qt does not have.
-		patcher = patch.object(
-			QMessageBox, 'showEvent',
-			lambda box, event: QDialog.showEvent(box, event))
-		patcher.start()
-		self.addCleanup(patcher.stop)
+		window = self._shown_window()
 		for num_words in range(5, 60, 5):
 			with self.subTest(num_words=num_words):
 				box = MessageBox(window)
@@ -189,18 +180,26 @@ class MessageBoxLayoutTest(TestCase):
 				box.setStyleSheet('QLabel { font-size: 8px; }')
 				box.setText('First line.<br/>' + 'word ' * num_words)
 				box.setStandardButtons(QMessageBox.Ok)
-				widths = []
-
-				def measure():
-					label = box.findChild(QLabel, 'qt_msgbox_label')
-					viewport = self._scroll_area_of(label).viewport()
-					widths.append((label.width(), viewport.width()))
-					box.reject()
-				# Let the layout passes that follow showing the box finish first.
-				QTimer.singleShot(50, measure)
-				exec_in_window(box, window)
-				label_width, viewport_width = widths[0]
+				label = box.findChild(QLabel, 'qt_msgbox_label')
+				label_width, viewport_width = self._measure_shown(
+					box, window, lambda: (
+						label.width(),
+						self._scroll_area_of(label).viewport().width()
+					)
+				)
 				self.assertLessEqual(label_width, viewport_width)
+	def test_box_is_as_wide_as_its_text_area(self):
+		# Qt limits the box to 1000 px, which cut off the right side of wrapped
+		# text under a theme with a large font. Here Qt's own limit is the 800 px
+		# offscreen screen, because only fman's code sees the patched width.
+		text_right, box_width = self._measure_on_wide_screen(window_width=2400)
+		self.assertGreater(box_width, 800)
+		self.assertLess(text_right, box_width)
+	def test_box_fits_into_a_window_that_is_smaller_than_the_screen(self):
+		# Dialogs are shown inside the main window, which cuts off wider ones.
+		text_right, box_width = self._measure_on_wide_screen(window_width=800)
+		self.assertLessEqual(box_width, 800)
+		self.assertLess(text_right, box_width)
 	def test_four_line_message_viewport_fits_without_a_scrollbar(self):
 		text = '\n'.join(['A short line.'] * 4)
 		box = self._box(text)
@@ -315,6 +314,40 @@ class MessageBoxLayoutTest(TestCase):
 		# Hidden buttons keep Qt's default 100 px geometry, and the 800 px offscreen
 		# screen is narrower than the five large-font buttons need.
 		self.assertGreaterEqual(box.width(), min(needed, screen))
+	def _measure_on_wide_screen(self, window_width):
+		self.enterContext(patch.object(QScreen, 'availableGeometry',
+			return_value=QRect(0, 0, 2400, 1200)))
+		window = self._shown_window(window_width)
+		box = MessageBox(window)
+		self.addCleanup(box.deleteLater)
+		box.setText(PARAGRAPH)
+		box.setStandardButtons(QMessageBox.Ok)
+		label = box.findChild(QLabel, 'qt_msgbox_label')
+
+		def measure():
+			area = self._scroll_area_of(label)
+			return area.mapTo(box, area.rect().topRight()).x(), box.width()
+		return self._measure_shown(box, window, measure)
+	def _shown_window(self, width=800):
+		window = QMainWindow()
+		window.resize(width, 600)
+		window.show()
+		self.addCleanup(window.close)
+		# The real one needs a native window, which offscreen Qt does not have.
+		self.enterContext(patch.object(
+			QMessageBox, 'showEvent',
+			lambda box, event: QDialog.showEvent(box, event)))
+		return window
+	def _measure_shown(self, box, window, measure):
+		results = []
+
+		def finish():
+			results.append(measure())
+			box.reject()
+		# Let the layout passes that follow showing the box finish first.
+		QTimer.singleShot(50, finish)
+		exec_in_window(box, window)
+		return results[0]
 	def _label_of(self, text):
 		return self._box(text).findChild(QLabel, 'qt_msgbox_label')
 	def _paragraph_label(self, window_height_in_lines):
@@ -333,7 +366,7 @@ class MessageBoxLayoutTest(TestCase):
 		screen_width = metrics.horizontalAdvance('0') * 200
 		self.enterContext(patch.object(QScreen, 'availableGeometry',
 			return_value=QRect(0, 0, screen_width, 1200)))
-		parent.resize(screen_width // 2, window_height_in_lines * metrics.lineSpacing())
+		parent.resize(screen_width, window_height_in_lines * metrics.lineSpacing())
 		label.setWordWrap(False)
 		box._apply_layout_fixes()
 		return label
