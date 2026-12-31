@@ -12,6 +12,29 @@ import os
 import shutil
 
 class LocalCopyTest(TestCase):
+	def setUp(self):
+		# Like most file systems, resolve to the same URL.
+		self.resolve = self.enterContext(patch(
+			'core.commands.util.resolve', side_effect=lambda url: url
+		))
+
+	def test_url_of_a_real_file_is_not_copied(self):
+		# The flat:// file system of the fman-flatview plugin lists real files.
+		self.resolve.side_effect = ['file://C:/dir/sub/a.mp4']
+		with patch('core.commands.util.copy') as copy:
+			self.assertEqual(
+				'file://C:/dir/sub/a.mp4', local_copy('flat://C:/dir/sub|a.mp4')
+			)
+		copy.assert_not_called()
+
+	def test_failed_resolve_leaves_the_error_to_the_copy(self):
+		self.resolve.side_effect = FileNotFoundError('gone')
+		with patch('core.commands.util.copy', side_effect=OSError('boom')), \
+				patch('core.commands.util.mkdtemp', return_value='C:/t'), \
+				patch('core.commands.util.show_alert') as alert:
+			self.assertIsNone(local_copy('zip:///C:/a.zip/a.txt'))
+		self.assertIn('boom', alert.call_args.args[0])
+
 	def test_local_file_is_returned_unchanged(self):
 		with patch('core.commands.util.copy') as copy:
 			self.assertEqual('file:///C:/a.txt', local_copy('file:///C:/a.txt'))

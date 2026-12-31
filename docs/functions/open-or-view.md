@@ -46,6 +46,9 @@ the command in the palette without ever being shown. See
 - **File inside an archive** (`zip://`, `7z://`, …) → copied once to a
   `fman-open-*` temp folder; a viewable copy opens in the internal viewer,
   anything else is passed to `open` (OS default app).
+- **File in a view of local files** (`flat://` from the fman-flatview plugin)
+  → uses the real file, without a copy. See
+  [Plugins API](../PLUGINS_API.md#opening-files).
 - **Nothing under cursor** → delegates to `open` (its own no-op/handling).
 
 ## Implementation

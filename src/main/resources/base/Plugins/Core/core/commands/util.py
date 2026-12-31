@@ -7,7 +7,7 @@ from fman.localization_keys import (
 	NO_SELECTION as NO_SELECTION_KEY,
 	SHORTCUT_TARGET_MISSING as SHORTCUT_TARGET_MISSING_KEY,
 )
-from fman.fs import FileSystem, copy, is_dir, query
+from fman.fs import FileSystem, copy, is_dir, query, resolve
 from fman.url import as_human_readable, as_url, basename, splitscheme
 from getpass import getuser
 from io import UnsupportedOperation
@@ -213,6 +213,14 @@ def local_copy(url, gerund='Opening'):
 	# copied out first. Returns the file:// URL to use, or None after alerting.
 	if is_file_url(url):
 		return url
+	try:
+		resolved = resolve(url)
+	except OSError:
+		pass  # copy() below reports why the file cannot be read.
+	else:
+		# Some file systems only list real files, such as a flat view.
+		if is_file_url(resolved):
+			return resolved
 	# shortcut: copies stay in the temp folder (the OS cleans it). Saves reach
 	# the archive only from the text viewer and the external editor
 	# (core/archive_copies.py), not from apps launched by Open.

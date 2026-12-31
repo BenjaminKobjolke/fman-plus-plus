@@ -156,6 +156,12 @@ These are the ones maintained on this account.
 |---|---|
 | Find files and folders below the current directory by words, wildcards, regex, fuzzy match or file content. Results in their own window or flat in the pane. Replaces FuzzySearchFilesInCurrentFolder and fman-search-window-2022. |  |
 
+### [fman-flatview](https://github.com/BenjaminKobjolke/fman-flatview)
+
+| | |
+|---|---|
+| Flat view, also known as branch view: *Flat view* in the command palette lists the files of a folder and all its subfolders in one pane. `Enter` jumps to the folder a file is in. Fork of [oskretc/fman-flatview](https://github.com/oskretc/fman-flatview). |  |
+
 ### [FMAN-FilterByDate](https://github.com/BenjaminKobjolke/FMAN-FilterByDate)
 
 | | |

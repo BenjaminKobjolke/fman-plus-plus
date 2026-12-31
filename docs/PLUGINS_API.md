@@ -155,6 +155,11 @@ raises `NotImplementedError`, which keeps existing plugins compatible. The
 streaming cross-file-system copy fallback and its requirements are described in
 [Copy and Move](COPY_AND_MOVE.md#streaming-fallback-with-open).
 
+A file system that only shows local files in another way, such as a flat view,
+can return their `file://` URL from `resolve(path)`. **Open or view**, **View
+file**, **Edit** and **Drag to last used app** then use the real file. Otherwise
+they work on a temporary copy, see [Archives](ARCHIVES.md).
+
 ## Batch file transfers
 
 `fman.fs.prepare_copy_batch(transfers)` and

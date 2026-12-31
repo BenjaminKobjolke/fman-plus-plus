@@ -125,6 +125,10 @@ new `fman-open-*` folder in the temp directory (`local_copy` in
 file system that can copy to `file://`. A file system that cannot copy keeps
 the old alert, for example "Opening files from ftp:// is not supported".
 
+When a file system's `resolve()` returns a `file://` URL, `local_copy` uses that
+real file and copies nothing. The `flat://` view of the fman-flatview plugin
+works this way, so edits there change the original file.
+
 `core/archive_copies.py` remembers which archive entry each copy came from,
 so edits can go back into the archive:
 
