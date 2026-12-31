@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Zweryfikowane wtyczki i bezpośrednia edycja z widoku płaskiego",
+  "notes": [
+    "Ulepszono — opcja Instaluj wtyczkę przeszukuje teraz zweryfikowaną listę wtyczek z GitHuba. Nowe wersje pojawiają się po zatwierdzeniu, a fman pobiera dokładnie ten kod, który został zweryfikowany.",
+    "Ulepszono — podczas otwierania, wyświetlania lub edytowania pliku albo przeciągania go do ostatnio używanej aplikacji z widoku płaskiego fman korzysta z oryginalnego pliku, dzięki czemu zmiany są zapisywane w miejscu.",
+    "Naprawiono — długie komunikaty w alertach i oknach potwierdzenia lepiej mieszczą się w oknie fman, więc tekst rzadziej jest ucinany z prawej strony.",
+    "Zmieniono — aby uwzględnić GitLab.com lub Codeberg w wynikach wyszukiwania wtyczek, dodaj je do listy plugin_hosts w pliku Core Settings.json."
+  ]
+}

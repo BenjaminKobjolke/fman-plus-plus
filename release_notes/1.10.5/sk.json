@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Overené doplnky a priame úpravy v plochom zobrazení",
+  "notes": [
+    "Vylepšenie — Funkcia Inštalovať doplnok teraz vyhľadáva v zozname overených doplnkov z GitHubu. Nové verzie sa zobrazia po schválení a fman stiahne presne ten kód, ktorý bol overený.",
+    "Vylepšenie — Keď v plochom zobrazení otvoríte, zobrazíte, upravíte alebo presuniete súbor do naposledy použitej aplikácie, fman pracuje s pôvodným súborom, takže sa úpravy uložia priamo doň.",
+    "Oprava — Dlhšie správy v upozorneniach a potvrdzovacích dialógových oknách sa teraz lepšie zmestia do okna fman, takže je menšia pravdepodobnosť, že sa text na pravej strane oreže.",
+    "Zmena — Ak chcete do vyhľadávania doplnkov zahrnúť GitLab.com alebo Codeberg, pridajte ich do zoznamu plugin_hosts v súbore Core Settings.json."
+  ]
+}

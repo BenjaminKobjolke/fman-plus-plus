@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "İncelenmiş eklentiler ve Düz görünümden doğrudan düzenleme",
+  "notes": [
+    "İyileştirildi — Eklenti Yükle artık GitHub'daki incelenmiş eklentiler listesini arıyor. Yeni sürümler onaylandıktan sonra görünür ve fman, incelenen kodun aynısını indirir.",
+    "İyileştirildi — Düz görünümden bir dosyayı son kullanılan uygulamada açtığınızda, görüntülediğinizde, düzenlediğinizde veya sürüklediğinizde fman özgün dosyayla çalışır; böylece düzenlemeler dosyanın üzerine kaydedilir.",
+    "Düzeltildi — Uyarılardaki ve onay iletişim kutularındaki uzun mesajlar fman penceresine artık daha iyi sığıyor; böylece metnin sağdan kesilme olasılığı azalıyor.",
+    "Değiştirildi — Eklenti aramalarına GitLab.com veya Codeberg'i dahil etmek için bunları Core Settings.json dosyasındaki plugin_hosts listesine ekleyin."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Ellenőrzött bővítmények és közvetlen szerkesztés a Flat nézetből",
+  "notes": [
+    "Továbbfejlesztve — A bővítmények telepítése mostantól ellenőrzött GitHub-bővítmények listájában keres. Az új verziók jóváhagyás után jelennek meg, az fman pedig pontosan azt a kódot tölti le, amelyet ellenőriztek.",
+    "Továbbfejlesztve — Ha a Flat nézetből megnyit, megtekint vagy szerkeszt egy fájlt, illetve áthúzza azt a legutóbb használt alkalmazásba, az fman az eredeti fájllal dolgozik, így a módosítások az eredeti helyükre kerülnek.",
+    "Javítva — A riasztásokban és megerősítő párbeszédablakokban megjelenő hosszú üzenetek jobban elférnek az fman ablakában, így kisebb az esélye, hogy a szöveg jobb széle lemarad.",
+    "Módosítva — Ha a bővítmények keresésébe a GitLab.comot vagy a Codeberget is be szeretné vonni, adja hozzá őket a Core Settings.json fájl plugin_hosts listájához."
+  ]
+}

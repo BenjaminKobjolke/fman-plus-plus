@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Peržiūrėti papildiniai ir tiesioginis redagavimas „Flat“ rodinyje",
+  "notes": [
+    "Patobulinta — Diegiant papildinį dabar ieškoma peržiūrėtų „GitHub“ papildinių sąraše. Naujos versijos rodomos jas patvirtinus, o „fman“ atsisiunčia tiksliai tą kodą, kuris buvo peržiūrėtas.",
+    "Patobulinta — Atidarant, peržiūrint, redaguojant arba tempiant failą į paskutinę naudotą programą iš „Flat“ rodinio, „fman“ dirba su originaliu failu, todėl pakeitimai išsaugomi toje pačioje vietoje.",
+    "Ištaisyta — Ilgi pranešimai įspėjimuose ir patvirtinimo dialoguose geriau telpa „fman“ lange, todėl mažesnė tikimybė, kad tekstas dešinėje bus nukirptas.",
+    "Pakeista — Norėdami įtraukti „GitLab.com“ arba „Codeberg“ į papildinių paiešką, pridėkite juos prie „plugin_hosts“ sąrašo faile „Core Settings.json“."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Pārbaudīti spraudņi un tieša rediģēšana plakanajā skatā",
+  "notes": [
+    "Uzlabots — Spraudņu instalēšana tagad meklē pārbaudītu GitHub spraudņu sarakstā. Jaunas versijas kļūst pieejamas pēc apstiprināšanas, un fman lejupielādē tieši to kodu, kas tika pārbaudīts.",
+    "Uzlabots — Atverot, skatot vai rediģējot failu vai velkot to uz pēdējo izmantoto lietotni plakanajā skatā, fman darbojas ar oriģinālo failu, tāpēc izmaiņas tiek saglabātas tajā pašā vietā.",
+    "Labots — Garie ziņojumi brīdinājumos un apstiprinājuma dialoglodziņos labāk ietilpst fman logā, tāpēc ir mazāka iespēja, ka teksts tiks nogriezts labajā pusē.",
+    "Mainīts — Lai spraudņu meklēšanā iekļautu GitLab.com vai Codeberg, pievienojiet tos sarakstam plugin_hosts failā Core Settings.json."
+  ]
+}

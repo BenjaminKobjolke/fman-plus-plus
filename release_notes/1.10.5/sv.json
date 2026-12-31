@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Granskade plugin-program och direktredigering från Flat-vyn",
+  "notes": [
+    "Förbättrat — När du installerar plugin-program söker fman nu i en granskad lista över GitHub-plugin-program. Nya versioner visas efter godkännande, och fman hämtar exakt den kod som har granskats.",
+    "Förbättrat — När du öppnar, visar, redigerar eller drar en fil till den senast använda appen från Flat-vyn arbetar fman med originalfilen, så ändringarna sparas direkt i den.",
+    "Åtgärdat — Långa meddelanden i aviseringar och bekräftelsedialoger får nu bättre plats i fman-fönstret, så det är mindre risk att text kapas till höger.",
+    "Ändrat — Om du vill inkludera GitLab.com eller Codeberg i sökningar efter plugin-program lägger du till dem i listan plugin_hosts i Core Settings.json."
+  ]
+}

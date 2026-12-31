@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Kontrollitud pluginad ja failide otsetöötlus Flat-vaates",
+  "notes": [
+    "Täiustatud — Plugina installimine otsib nüüd GitHubi kontrollitud pluginate loendist. Uued versioonid ilmuvad pärast heakskiitmist ning fman laadib alla täpselt selle koodi, mis üle vaadati.",
+    "Täiustatud — Kui avate, vaatate või muudate faili Flat-vaates või lohistate selle viimati kasutatud rakendusse, kasutab fman algset faili, nii et muudatused salvestatakse samasse kohta.",
+    "Parandatud — Hoiatustes ja kinnitusdialoogides mahuvad pikad sõnumid nüüd paremini fmani aknasse, nii et tekst lõigatakse parempoolsest servast harvem ära.",
+    "Muudetud — GitLab.com-i või Codebergi lisamiseks pluginate otsingusse lisage need Core Settings.json-i loendisse plugin_hosts."
+  ]
+}

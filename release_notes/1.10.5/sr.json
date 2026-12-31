@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Provereni dodaci i direktno uređivanje iz ravnog prikaza",
+  "notes": [
+    "Poboljšano — Opcija za instaliranje dodataka sada pretražuje proverenu listu GitHub dodataka. Nove verzije postaju dostupne nakon odobrenja, a fman preuzima tačno onaj kod koji je proveren.",
+    "Poboljšano — Kada iz ravnog prikaza otvorite, pregledate ili uredite datoteku, ili je prevučete u poslednju korišćenu aplikaciju, fman radi sa originalnom datotekom, pa se izmene čuvaju na njenom mestu.",
+    "Ispravljeno — Duže poruke u obaveštenjima i dijalozima za potvrdu sada bolje staju u prozor fman-a, pa je manja verovatnoća da će tekst biti odsečen sa desne strane.",
+    "Promenjeno — Da biste u pretragu dodataka uključili GitLab.com ili Codeberg, dodajte ih na listu plugin_hosts u datoteci Core Settings.json."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Prověřené pluginy a přímé úpravy z plochého zobrazení",
+  "notes": [
+    "Vylepšeno — Funkce Instalovat plugin nyní vyhledává v seznamu prověřených pluginů z GitHubu. Nové verze se zobrazí po schválení a fman stáhne přesně ten kód, který byl prověřen.",
+    "Vylepšeno — Když v plochém zobrazení otevřete, zobrazíte nebo upravíte soubor, případně ho přetáhnete do naposledy použité aplikace, fman pracuje s původním souborem, takže se úpravy ukládají přímo do něj.",
+    "Opraveno — Dlouhé zprávy v upozorněních a potvrzovacích dialogových oknech se nyní lépe vejdou do okna fmanu, takže je menší pravděpodobnost, že se text vpravo ořízne.",
+    "Změněno — Chcete-li do vyhledávání pluginů zahrnout GitLab.com nebo Codeberg, přidejte je do seznamu plugin_hosts v souboru Core Settings.json."
+  ]
+}

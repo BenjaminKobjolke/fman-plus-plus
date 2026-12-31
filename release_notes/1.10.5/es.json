@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Complementos revisados y edición directa desde la vista plana",
+  "notes": [
+    "Mejorado — La opción «Instalar complemento» ahora busca en una lista revisada de complementos de GitHub. Las nuevas versiones aparecen después de su aprobación y fman descarga exactamente el código que se ha revisado.",
+    "Mejorado — Cuando abres, visualizas, editas o arrastras un archivo desde la vista plana a la última aplicación utilizada, fman trabaja con el archivo original, por lo que los cambios se guardan en su ubicación.",
+    "Corregido — Los mensajes largos de las alertas y los diálogos de confirmación caben mejor en la ventana de fman, por lo que es menos probable que el texto quede cortado por la derecha.",
+    "Cambiado — Para incluir GitLab.com o Codeberg en las búsquedas de complementos, añádelos a la lista plugin_hosts de Core Settings.json."
+  ]
+}

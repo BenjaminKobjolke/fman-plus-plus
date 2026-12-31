@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Tarkistetut lisäosat ja suora muokkaus Flat-näkymässä",
+  "notes": [
+    "Parannettu — Lisäosan asentaminen hakee nyt tarkistetusta GitHub-lisäosien luettelosta. Uudet versiot tulevat näkyviin hyväksynnän jälkeen, ja fman lataa täsmälleen sen koodin, joka on tarkistettu.",
+    "Parannettu — Kun avaat, katselet tai muokkaat tiedostoa tai vedät sen viimeksi käytettyyn sovellukseen Flat-näkymästä, fman käsittelee alkuperäistä tiedostoa, joten muutokset tallentuvat suoraan siihen.",
+    "Korjattu — Pitkät viestit hälytyksissä ja vahvistusikkunoissa mahtuvat paremmin fman-ikkunaan, joten teksti leikkautuu oikeasta reunasta harvemmin.",
+    "Muutettu — Jos haluat sisällyttää GitLab.comin tai Codebergin lisäosahakuihin, lisää ne Core Settings.json -tiedoston plugin_hosts-luetteloon."
+  ]
+}

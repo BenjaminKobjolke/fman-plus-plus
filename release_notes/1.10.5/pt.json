@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Plugins revistos e edição direta a partir da vista Flat",
+  "notes": [
+    "Melhoria — A opção Instalar plugin pesquisa agora uma lista de plugins do GitHub revistos. As novas versões ficam disponíveis após aprovação, e o fman transfere exatamente o código que foi revisto.",
+    "Melhoria — Quando abre, visualiza, edita ou arrasta um ficheiro para a última aplicação utilizada a partir da vista Flat, o fman trabalha com o ficheiro original, pelo que as alterações são guardadas no mesmo local.",
+    "Correção — As mensagens longas nos alertas e nas caixas de diálogo de confirmação ajustam-se melhor à janela do fman, reduzindo a probabilidade de o texto ficar cortado à direita.",
+    "Alteração — Para incluir o GitLab.com ou o Codeberg nas pesquisas de plugins, adicione-os à lista plugin_hosts em Core Settings.json."
+  ]
+}

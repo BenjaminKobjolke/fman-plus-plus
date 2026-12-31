@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Plugin đã được duyệt và chỉnh sửa trực tiếp từ chế độ xem Flat",
+  "notes": [
+    "Cải tiến — Tính năng Cài đặt plugin hiện tìm kiếm trong danh sách plugin GitHub đã được duyệt. Các phiên bản mới sẽ xuất hiện sau khi được phê duyệt và fman tải xuống chính xác mã nguồn đã được duyệt.",
+    "Cải tiến — Khi bạn mở, xem, chỉnh sửa hoặc kéo tệp từ chế độ xem Flat sang ứng dụng được sử dụng gần đây nhất, fman sẽ thao tác với tệp gốc để các chỉnh sửa được lưu ngay tại đó.",
+    "Đã sửa — Các thông báo dài trong cảnh báo và hộp thoại xác nhận giờ hiển thị vừa vặn hơn trong cửa sổ fman, giúp giảm nguy cơ văn bản bị cắt ở bên phải.",
+    "Đã thay đổi — Để đưa GitLab.com hoặc Codeberg vào kết quả tìm kiếm plugin, hãy thêm các dịch vụ này vào danh sách plugin_hosts trong Core Settings.json."
+  ]
+}

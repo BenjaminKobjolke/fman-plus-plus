@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Gennemgåede plugins og direkte redigering fra Flat-visning",
+  "notes": [
+    "Forbedret — Installér plugin søger nu i en gennemgået liste over GitHub-plugins. Nye versioner vises, når de er godkendt, og fman downloader præcis den kode, der blev gennemgået.",
+    "Forbedret — Når du åbner, viser, redigerer eller trækker en fil til den senest brugte app fra Flat-visning, arbejder fman med den oprindelige fil, så ændringer gemmes direkte i den.",
+    "Rettet — Lange beskeder i advarsler og bekræftelsesdialoger passer nu bedre i fman-vinduet, så teksten sjældnere bliver skåret af i højre side.",
+    "Ændret — Hvis du vil inkludere GitLab.com eller Codeberg i pluginsøgninger, skal du føje dem til listen plugin_hosts i Core Settings.json."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Reviewed plugins and direct editing from Flat view",
+  "notes": [
+    "Improved — Install plugin now searches a reviewed list of GitHub plugins. New versions appear after approval, and fman downloads the exact code that was reviewed.",
+    "Improved — When you open, view, edit or drag a file to the last used app from Flat view, fman works with the original file, so edits are saved in place.",
+    "Fixed — Long messages in alerts and confirmation dialogs fit better inside the fman window, so text is less likely to be cut off on the right.",
+    "Changed — To include GitLab.com or Codeberg in plugin searches, add them to the plugin_hosts list in Core Settings.json."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Beoordeelde plug-ins en direct bewerken vanuit de platte weergave",
+  "notes": [
+    "Verbeterd — Bij het installeren van een plug-in wordt nu gezocht in een beoordeelde lijst met GitHub-plug-ins. Nieuwe versies worden beschikbaar na goedkeuring, en fman downloadt precies de code die is beoordeeld.",
+    "Verbeterd — Wanneer je vanuit de platte weergave een bestand opent, bekijkt, bewerkt of naar de laatst gebruikte app sleept, werkt fman met het oorspronkelijke bestand. Wijzigingen worden daardoor op dezelfde locatie opgeslagen.",
+    "Opgelost — Lange berichten in meldingen en bevestigingsvensters passen nu beter in het fman-venster, waardoor tekst minder snel aan de rechterkant wordt afgekapt.",
+    "Gewijzigd — Als je GitLab.com of Codeberg wilt opnemen in zoekopdrachten naar plug-ins, voeg je deze toe aan de lijst plugin_hosts in Core Settings.json."
+  ]
+}

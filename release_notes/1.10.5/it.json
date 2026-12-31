@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Plugin revisionati e modifica diretta dalla vista Flat",
+  "notes": [
+    "Migliorato — L’installazione dei plugin ora cerca in un elenco di plugin GitHub revisionati. Le nuove versioni compaiono dopo l’approvazione e fman scarica esattamente il codice che è stato revisionato.",
+    "Migliorato — Quando apri, visualizzi, modifichi o trascini un file dalla vista Flat nell’app usata più di recente, fman utilizza il file originale, così le modifiche vengono salvate direttamente al suo posto.",
+    "Risolto — I messaggi lunghi negli avvisi e nelle finestre di conferma si adattano meglio alla finestra di fman, riducendo il rischio che il testo venga tagliato sul lato destro.",
+    "Modificato — Per includere GitLab.com o Codeberg nelle ricerche dei plugin, aggiungili all’elenco plugin_hosts in Core Settings.json."
+  ]
+}

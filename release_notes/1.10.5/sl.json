@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Pregledani vtičniki in neposredno urejanje v ploščatem pogledu",
+  "notes": [
+    "Izboljšano — Možnost »Namesti vtičnik« zdaj išče po pregledanem seznamu vtičnikov za GitHub. Nove različice so na voljo po odobritvi, fman pa prenese natančno tisto kodo, ki je bila pregledana.",
+    "Izboljšano — Ko v ploščatem pogledu odprete, prikažete ali uredite datoteko oziroma jo povlečete v nazadnje uporabljeno aplikacijo, fman dela z izvirno datoteko, zato se spremembe shranijo na prvotno mesto.",
+    "Popravljeno — Dolga sporočila v opozorilih in potrditvenih pogovornih oknih se bolje prilegajo oknu fman, zato je manj verjetno, da bo besedilo odrezano na desni strani.",
+    "Spremenjeno — Če želite v iskanja vtičnikov vključiti GitLab.com ali Codeberg, ju dodajte na seznam plugin_hosts v datoteki Core Settings.json."
+  ]
+}

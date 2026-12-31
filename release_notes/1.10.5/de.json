@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Geprüfte Plugins und direktes Bearbeiten in der Flat-Ansicht",
+  "notes": [
+    "Verbessert — Bei der Plugin-Installation wird jetzt eine geprüfte Liste von GitHub-Plugins durchsucht. Neue Versionen erscheinen nach ihrer Freigabe, und fman lädt genau den geprüften Code herunter.",
+    "Verbessert — Wenn du in der Flat-Ansicht eine Datei mit der zuletzt verwendeten App öffnest, ansiehst, bearbeitest oder dorthin ziehst, arbeitet fman mit der Originaldatei, sodass Änderungen direkt an dieser gespeichert werden.",
+    "Behoben — Lange Nachrichten in Benachrichtigungen und Bestätigungsdialogen passen jetzt besser in das fman-Fenster, sodass Text rechts seltener abgeschnitten wird.",
+    "Geändert — Um GitLab.com oder Codeberg in die Plugin-Suche aufzunehmen, füge sie in Core Settings.json zur Liste plugin_hosts hinzu."
+  ]
+}

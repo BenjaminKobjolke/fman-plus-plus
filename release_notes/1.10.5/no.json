@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Gjennomgåtte programtillegg og direkte redigering fra Flat-visning",
+  "notes": [
+    "Forbedret — Installer programtillegg søker nå i en gjennomgått liste over GitHub-programtillegg. Nye versjoner blir tilgjengelige etter godkjenning, og fman laster ned nøyaktig den koden som ble gjennomgått.",
+    "Forbedret — Når du åpner, viser eller redigerer en fil, eller drar den til appen du sist brukte fra Flat-visning, arbeider fman med den opprinnelige filen, slik at endringene lagres på stedet.",
+    "Løst — Lange meldinger i varsler og bekreftelsesdialoger får bedre plass i fman-vinduet, slik at teksten sjeldnere blir avskåret på høyre side.",
+    "Endret — Hvis du vil inkludere GitLab.com eller Codeberg i søk etter programtillegg, legger du dem til i listen plugin_hosts i Core Settings.json."
+  ]
+}

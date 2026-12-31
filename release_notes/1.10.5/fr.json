@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Plugins vérifiés et modification directe depuis la vue Flat",
+  "notes": [
+    "Amélioration — La recherche de plugins lors de leur installation porte désormais sur une liste de plugins GitHub vérifiés. Les nouvelles versions apparaissent après approbation, et fman télécharge exactement le code qui a été vérifié.",
+    "Amélioration — Lorsque vous ouvrez, affichez, modifiez ou faites glisser un fichier vers la dernière application utilisée depuis la vue Flat, fman travaille avec le fichier d’origine : les modifications sont donc enregistrées directement à son emplacement.",
+    "Correction — Les longs messages des alertes et des boîtes de dialogue de confirmation s’affichent mieux dans la fenêtre de fman, ce qui réduit le risque que le texte soit tronqué à droite.",
+    "Modification — Pour inclure GitLab.com ou Codeberg dans les recherches de plugins, ajoutez-les à la liste plugin_hosts dans Core Settings.json."
+  ]
+}

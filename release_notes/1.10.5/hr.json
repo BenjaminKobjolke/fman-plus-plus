@@ -1,0 +1,11 @@
+{
+  "version": "1.10.5",
+  "date": "2026-12-31",
+  "title": "Provjereni dodaci i izravno uređivanje iz prikaza Flat",
+  "notes": [
+    "Poboljšano — Instalacija dodatka sada pretražuje provjereni popis dodataka s GitHuba. Nove se verzije pojavljuju nakon odobrenja, a fman preuzima točno onaj kod koji je provjeren.",
+    "Poboljšano — Kada iz prikaza Flat otvorite, pregledate, uređujete ili povučete datoteku u posljednju korištenu aplikaciju, fman radi s izvornom datotekom pa se izmjene spremaju na njezino mjesto.",
+    "Ispravljeno — Duge poruke u upozorenjima i dijaloškim okvirima za potvrdu bolje stanu u prozor fmana pa je manja vjerojatnost da će tekst biti odrezan s desne strane.",
+    "Promijenjeno — Da biste u pretraživanja dodataka uključili GitLab.com ili Codeberg, dodajte ih na popis plugin_hosts u datoteci Core Settings.json."
+  ]
+}
