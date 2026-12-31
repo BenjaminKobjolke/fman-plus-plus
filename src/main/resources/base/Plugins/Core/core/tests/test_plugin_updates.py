@@ -85,7 +85,7 @@ class RefDisplayTest(TestCase):
 
 class RepoForInstalledTest(TestCase):
 	def test_github_location_fetches_owner_and_repo(self):
-		with patch.object(plugin_updates.GitHubRepo, 'fetch') as fetch:
+		with patch.object(plugin_updates, 'fetch_repo') as fetch:
 			result = plugin_updates.repo_for_installed(entry())
 		fetch.assert_called_once_with('owner/repo')
 		self.assertIs(result, fetch.return_value)
@@ -151,6 +151,22 @@ class CheckInstalledTest(TestCase):
 		self.assertEqual(
 			[name for name, _ in statuses], [status.name for status in result]
 		)
+
+	def test_newer_installed_version_is_not_offered_the_reviewed_one(self):
+		# A release can be installed before its review, for example by an older fman.
+		for installed, latest, expected in (
+			('v1.2.0', 'v1.1.9', plugin_updates.VersionState.UP_TO_DATE),
+			('1.9', 'v1.10', plugin_updates.VersionState.UPDATE_AVAILABLE),
+			('a' * 40, 'v1.0', plugin_updates.VersionState.UPDATE_AVAILABLE),
+		):
+			repo = Mock(spec=GitHubRepo)
+			repo.get_latest_release.return_value = latest
+			with self.subTest(installed=installed), patch.object(
+				plugin_updates, 'entry_for_installed',
+				return_value=entry(version=installed)
+			), patch.object(plugin_updates, 'repo_for_installed', return_value=repo):
+				status, = plugin_updates.check_installed(['Example'])
+				self.assertEqual(expected, status.state)
 
 	def test_checks_plugins_concurrently(self):
 		# Each check waits for the other: serial checks break the barrier.

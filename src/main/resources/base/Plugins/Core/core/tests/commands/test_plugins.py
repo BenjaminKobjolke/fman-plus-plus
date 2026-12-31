@@ -1,4 +1,5 @@
 from core.commands import plugins as plugins_module
+from core.fman_api import FmanApiError
 from core.github import GitHubRepo
 from core.plugin_updates import PluginVersionStatus, VersionState
 from unittest import TestCase
@@ -22,7 +23,7 @@ class PickRepoTest(TestCase):
 	def setUp(self):
 		self.repo = _repo()
 		self.command = plugins_module.InstallPlugin(None)
-		self.command._plugin_repos = [self.repo]
+		self.command._listed_plugins[''] = (self.repo,)
 		patchers = [
 			patch.object(plugins_module, 'show_quicksearch'),
 			patch.object(plugins_module, 'show_plugin_info'),
@@ -71,7 +72,7 @@ class PickRepoTest(TestCase):
 
 	def test_installed_plugin_found_by_search_shows_both_versions(self):
 		command = plugins_module.InstallPlugin(None)
-		command._plugin_repos = [self.repo]
+		command._listed_plugins[''] = (self.repo,)
 		command._installed = {'Plugin': _installed_status(self.repo)}
 		command._host_search = MockSearch(())
 		command._catalog_results[''] = ()
@@ -85,7 +86,7 @@ class PickRepoTest(TestCase):
 		repo = _repo('MissingFromSearch')
 		status = _installed_status(repo, 'MissingFromSearch')
 		command = plugins_module.InstallPlugin(None)
-		command._plugin_repos = []
+		command._listed_plugins['missing'] = ()
 		command._installed = {'MissingFromSearch': status}
 		command._host_search = MockSearch(())
 		command._catalog_results['missing'] = ()
@@ -96,7 +97,7 @@ class PickRepoTest(TestCase):
 		self.assertIn('installed v1 · latest v2', items[0].hint)
 
 	@patch('core.commands.plugins.show_alert')
-	@patch('core.commands.plugins.GitHubRepo.fetch')
+	@patch('core.commands.plugins.fetch_repo')
 	@patch('core.commands.plugins.StatusMessage')
 	@patch('core.commands.plugins._get_thirdparty_plugins', return_value=[])
 	@patch('core.commands.plugins.install_zip', return_value='/plugins/Plugin')
@@ -136,7 +137,7 @@ class PickRepoTest(TestCase):
 		status = _installed_status(self.repo)
 		check_installed.return_value = (status,)
 		command = plugins_module.InstallPlugin(None)
-		command._plugin_repos = []
+		command._listed_plugins[''] = ()
 		command._pick_repo = Mock(
 			spec=plugins_module.InstallPlugin._pick_repo, return_value=self.repo
 		)
@@ -147,10 +148,68 @@ class PickRepoTest(TestCase):
 		offer_update.assert_called_once_with(status, command.window)
 		install_zip.assert_not_called()
 
+	def test_search_is_sent_to_the_api_once_per_query(self):
+		command = self._command_without_other_sources('flat')
+		with patch.object(
+			plugins_module, 'search_listed', return_value=(self.repo,)
+		) as search:
+			first, second = (
+				list(command._get_matching_repos('flat')) for _ in range(2)
+			)
+		search.assert_called_once_with(command._client, 'flat')
+		self.assertEqual(['Plugin'], [item.title for item in first])
+		self.assertEqual(len(first), len(second))
+
+	def test_plugin_found_by_its_description_is_shown_without_highlight(self):
+		command = self._command_without_other_sources('summary', 'lug in')
+		command._listed_plugins['summary'] = (self.repo,)
+		command._listed_plugins['lug in'] = (self.repo,)
+		item, = command._get_matching_repos('summary')
+		self.assertEqual([], item.highlight)
+		item, = command._get_matching_repos('lug in')
+		self.assertEqual([1, 2, 3, 4, 5], item.highlight)
+
+	def test_unreachable_api_shows_an_alert_instead_of_the_picker(self):
+		command = plugins_module.InstallPlugin(None)
+		with patch.object(
+			plugins_module, 'search_listed', side_effect=FmanApiError('offline')
+		), patch.object(plugins_module, 'show_alert') as show_alert:
+			command()
+		show_alert.assert_called_once_with(
+			'Could not fetch available plugins: offline.'
+		)
+		self.quicksearch.assert_not_called()
+
+	def test_failed_search_while_typing_is_tried_again(self):
+		command = self._command_without_other_sources('flat')
+		with patch.object(
+			plugins_module, 'search_listed',
+			side_effect=[FmanApiError('offline'), (self.repo,)]
+		):
+			self.assertEqual([], list(command._get_matching_repos('flat')))
+			self.assertEqual(1, len(list(command._get_matching_repos('flat'))))
+
+	def test_unreachable_api_stops_installing_a_named_repo(self):
+		command = plugins_module.InstallPlugin(None)
+		with patch.object(
+			plugins_module, 'fetch_repo', side_effect=FmanApiError('offline')
+		), patch.object(plugins_module, 'show_alert') as show_alert:
+			command(github_repo='someone/Plugin')
+		show_alert.assert_called_once_with(
+			'Could not fetch someone/Plugin: offline.'
+		)
+
+	def _command_without_other_sources(self, *queries):
+		command = plugins_module.InstallPlugin(None)
+		command._host_search = MockSearch(())
+		for query in queries:
+			command._catalog_results[query] = ()
+		return command
+
 	@patch('core.commands.plugins._get_thirdparty_plugins', return_value=[])
 	def test_install_search_orders_hosts_and_deduplicates(self, _):
 		command = plugins_module.InstallPlugin(None)
-		command._plugin_repos = [self.repo]
+		command._listed_plugins[''] = (self.repo,)
 		command._host_search = MockSearch((
 			_host_repo('HostPlugin', 'GitLab · 3 ★'),
 			_host_repo('Plugin', 'Codeberg · 2 ★'),
@@ -182,7 +241,7 @@ class PickRepoTest(TestCase):
 		repo.download_zipball = Mock(spec=['download_zipball'],
 			return_value=b'zip')
 		command = plugins_module.InstallPlugin(None)
-		command._plugin_repos = []
+		command._listed_plugins[''] = ()
 		command._pick_repo = Mock(spec=plugins_module.InstallPlugin._pick_repo,
 			return_value=repo)
 
@@ -243,8 +302,8 @@ class PickRepoTest(TestCase):
 				'FMAN_UI_PLUGIN_UPDATE_MANIFEST': manifest,
 			}
 			with patch.dict(os.environ, environment, clear=True), \
-				patch.object(plugins_module, 'find_repos',
-					side_effect=AssertionError('GitHub discovery used')), \
+				patch.object(plugins_module, 'search_listed',
+					side_effect=AssertionError('plugin list used')), \
 				patch.object(plugins_module, 'configured_hosts',
 					side_effect=AssertionError('host discovery used')), \
 				patch.object(plugins_module, '_get_thirdparty_plugins',

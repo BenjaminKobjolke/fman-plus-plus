@@ -4,6 +4,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+import re
+
+
+_GITHUB_REPO_RE = re.compile(r'[A-Za-z0-9-]+/[A-Za-z0-9][A-Za-z0-9._-]*')
+_COMMIT_RE = re.compile(r'[0-9a-f]{40}')
+
 
 class FmanApiError(Exception):
 	"""An unsuccessful or malformed fman API response."""
@@ -43,6 +49,49 @@ class AccountInfo:
 class CatalogPluginInfo:
 	name: str
 	description: str
+
+
+@dataclass(frozen=True)
+class GitHubPluginInfo:
+	"""A reviewed GitHub plugin and the commit that was approved."""
+
+	repo: str
+	description: str
+	stars: int
+	ref: str
+	commit_sha: str
+	long_description: str | None = None
+
+	@classmethod
+	def from_json(cls, data: Any) -> 'GitHubPluginInfo':
+		if not isinstance(data, dict):
+			raise ValueError('GitHub plugin must be a JSON object')
+		repo, commit_sha = data.get('repo'), data.get('commit_sha')
+		# The name becomes a folder name, and both become part of a URL.
+		if not isinstance(repo, str) or not _GITHUB_REPO_RE.fullmatch(repo):
+			raise ValueError('Invalid GitHub plugin repo: %r' % (repo,))
+		if not isinstance(commit_sha, str) or not _COMMIT_RE.fullmatch(commit_sha):
+			raise ValueError('Invalid GitHub plugin commit: %r' % (commit_sha,))
+		stars, ref = data.get('stars'), data.get('ref')
+		if type(stars) is not int or not isinstance(ref, str) or not ref:
+			raise ValueError('Invalid GitHub plugin stars or ref')
+		description = data.get('description') or ''
+		long_description = data.get('long_description')
+		if not isinstance(description, str) or \
+				not isinstance(long_description, str | None):
+			raise ValueError('Invalid GitHub plugin description')
+		return cls(repo, description, stars, ref, commit_sha, long_description)
+
+	@classmethod
+	def valid_rows(cls, rows: list) -> 'tuple[GitHubPluginInfo, ...]':
+		"""Skip invalid rows, so one bad entry does not hide all other plugins."""
+		plugins = []
+		for row in rows:
+			try:
+				plugins.append(cls.from_json(row))
+			except ValueError:
+				continue
+		return tuple(plugins)
 
 
 @dataclass(frozen=True)

@@ -5,7 +5,7 @@ from core.described_changes import (
 from core.fman_api_models import (
 	AccountInfo, AuthCallbackResponse, AuthInitResponse, CatalogPluginInfo,
 	CatalogReleaseInfo, FmanApiAuthError, FmanApiConflictError, FmanApiError,
-	SyncedSettingsDocument
+	GitHubPluginInfo, SyncedSettingsDocument
 )
 from core.plugin_list import PluginListEntry
 from core.ui_catalog_fixtures import (
@@ -19,6 +19,7 @@ import requests
 
 
 _API_V1 = '/api/v1'
+_GITHUB_PLUGINS_PATH = _API_V1 + '/github-plugins'
 _DESCRIBE_CHANGES_PATH = _API_V1 + '/describe-changes'
 _TIMEOUT_SECONDS = 30
 
@@ -162,6 +163,32 @@ class FmanApiClient:
 		except (KeyError, TypeError) as e:
 			raise FmanApiError('Invalid catalog plugin response') from e
 
+	def search_github_plugins(self, query: str) -> tuple[GitHubPluginInfo, ...]:
+		"""The reviewed GitHub plugins matching every word, in display order."""
+		# shortcut: one page of the API's maximum size, until more than 200
+		# plugins match an empty search. Typing narrows the list on the server.
+		response = self._request(
+			'get', _GITHUB_PLUGINS_PATH, authenticated=False,
+			params={'q': query, 'limit': 200}
+		)
+		rows = self._json_object(response).get('github_plugins')
+		if not isinstance(rows, list):
+			raise FmanApiError('Invalid GitHub plugins response')
+		return GitHubPluginInfo.valid_rows(rows)
+
+	def get_github_plugin(self, repo: str) -> GitHubPluginInfo | None:
+		"""Read one reviewed plugin by `owner/name`, or None if it is not listed."""
+		response = self._request(
+			'get', _GITHUB_PLUGINS_PATH + '/' + quote(repo),
+			authenticated=False, allow_not_found=True
+		)
+		if response is None:
+			return None
+		try:
+			return GitHubPluginInfo.from_json(self._json_object(response))
+		except ValueError as e:
+			raise FmanApiError('Invalid GitHub plugin response: %s' % e) from e
+
 	def get_catalog_releases(self, name: str) -> tuple[CatalogReleaseInfo, ...]:
 		fixtures = fixture_releases(name)
 		if fixtures is not None:
@@ -227,7 +254,10 @@ class FmanApiClient:
 				url, headers=headers, timeout=_TIMEOUT_SECONDS, **kwargs
 			)
 		except requests.RequestException as e:
-			raise FmanApiError('Could not reach the fman API: %s' % e) from e
+			# The text of requests errors is a long technical chain, shown to users.
+			raise FmanApiError(
+				'Could not reach the fman API: ' + e.__class__.__name__
+			) from e
 		if response.status_code == 401:
 			raise FmanApiAuthError('The fman account token was rejected')
 		if response.status_code == 404 and allow_not_found:

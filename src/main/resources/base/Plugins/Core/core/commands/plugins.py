@@ -5,11 +5,12 @@ them again, so the new plugin lands in the right place. Pane paths are saved
 across that (`PreservePanePaths`) because a filesystem that is reloaded takes
 the location displaying it down with it.
 """
-from core.github import find_repos, GitHubRepo
+from core.github import GitHubRepo
 from core.commands.pane_view import pane_font
 from core.font_size import effective_font_size
 from core.plugin_info_dialog import show_plugin_info
 from core.fman_api import FmanApiClient, FmanApiError
+from core.listed_plugins import fetch_repo, search as search_listed
 from core.plugin_catalog import search as search_catalog
 from core.plugin_hosts import HostSearch, configured_hosts
 from core.ui_plugin_update_fixtures import (
@@ -20,7 +21,7 @@ from core.plugin_updates import (
 	check_installed, display_ref, installed_ref, latest_ref, offer_update
 )
 from core.plugin_sync import record_install, record_remove
-from core.quicksearch_matchers import contains_chars
+from core.quicksearch_matchers import contains_chars, contains_words
 from core.plugin_installation import (
 	PreservePanePaths, _get_plugins, _get_thirdparty_plugins,
 	_get_user_plugins, install_zip, load_installed_plugin,
@@ -30,7 +31,6 @@ from fman import ApplicationCommand, DirectoryPaneCommand, \
 	QuicksearchItem, clear_status_message, load_plugin, show_alert, \
 	show_quicksearch, show_status_message, unload_plugin
 from fman.url import as_url
-from urllib.error import URLError
 
 import os
 import os.path
@@ -54,15 +54,19 @@ def _matches_query(name, query):
 class InstallPlugin(ApplicationCommand):
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
-		self._plugin_repos = None
-		self._catalog_client = None
+		self._client = FmanApiClient()
+		self._listed_plugins = {}
 		self._catalog_results = {}
 		self._host_search = None
 		self._installed = {}
 	def __call__(self, github_repo=None):
 		if github_repo:
 			with StatusMessage('Fetching GitHub repo %s...' % github_repo):
-				repo = GitHubRepo.fetch(github_repo)
+				try:
+					repo = fetch_repo(github_repo)
+				except FmanApiError as e:
+					show_alert('Could not fetch %s: %s.' % (github_repo, e))
+					return
 		else:
 			if not self._load_plugin_repos():
 				return
@@ -99,16 +103,13 @@ class InstallPlugin(ApplicationCommand):
 					record_install(entry)
 				show_alert('Plugin %r was successfully installed.' % repo.name)
 	def _load_plugin_repos(self):
-		if self._plugin_repos is not None:
+		if '' in self._listed_plugins or active_catalog() is not None:
 			return True
 		with StatusMessage('Fetching available plugins...'):
-			if active_catalog() is not None:
-				self._plugin_repos = []
-				return True
 			try:
-				self._plugin_repos = find_repos(topics=['fman', 'plugin'])
-			except URLError as e:
-				show_alert('Could not fetch available plugins: %s.' % e.reason)
+				self._listed_plugins[''] = search_listed(self._client, '')
+			except FmanApiError as e:
+				show_alert('Could not fetch available plugins: %s.' % e)
 				return False
 		return True
 	def _installed_status(self, repo, github_repo):
@@ -140,9 +141,11 @@ class InstallPlugin(ApplicationCommand):
 				return repo
 	def _get_matching_repos(self, query):
 		shown_names = set()
-		for repo in self._plugin_repos:
+		for repo in self._get_listed_plugins(query):
 			stars = '%d ★' % repo.num_stars if repo.num_stars else ''
-			yield from self._matching_item(repo, query, stars, shown_names)
+			# The API also finds words in descriptions, which have no highlight.
+			match = contains_words(repo.name.lower(), query.lower())
+			yield self._item(repo, match or [], stars, shown_names)
 		for repo in self._get_host_repos(query):
 			if repo.name not in shown_names:
 				yield from self._matching_item(
@@ -164,17 +167,28 @@ class InstallPlugin(ApplicationCommand):
 	def _matching_item(self, repo, query, hint, shown_names):
 		match = _matches_query(repo.name, query)
 		if match is not None:
-			shown_names.add(repo.name)
-			yield QuicksearchItem(
-				repo, repo.name, match,
-				hint=self._versioned_hint(repo.name, hint),
-				description=repo.description
-			)
+			yield self._item(repo, match, hint, shown_names)
+	def _item(self, repo, highlight, hint, shown_names):
+		shown_names.add(repo.name)
+		return QuicksearchItem(
+			repo, repo.name, highlight,
+			hint=self._versioned_hint(repo.name, hint),
+			description=repo.description
+		)
 	def _versioned_hint(self, name, hint):
 		status = self._installed.get(name)
 		if status is None:
 			return hint
 		return ' · '.join(part for part in (hint, status.hint()) if part)
+	def _get_listed_plugins(self, query):
+		if query not in self._listed_plugins:
+			if active_catalog() is not None:
+				return ()
+			try:
+				self._listed_plugins[query] = search_listed(self._client, query)
+			except FmanApiError:
+				return ()
+		return self._listed_plugins[query]
 	def _get_host_repos(self, query):
 		if active_catalog() is not None:
 			return ()
@@ -183,12 +197,8 @@ class InstallPlugin(ApplicationCommand):
 		return self._host_search.search(query)
 	def _get_catalog_plugins(self, query):
 		if query not in self._catalog_results:
-			if self._catalog_client is None:
-				self._catalog_client = FmanApiClient()
 			try:
-				self._catalog_results[query] = search_catalog(
-					self._catalog_client, query
-				)
+				self._catalog_results[query] = search_catalog(self._client, query)
 			except FmanApiError:
 				if active_catalog() is not None:
 					raise

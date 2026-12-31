@@ -94,7 +94,7 @@ fman++ is a fork of [mherrmann/fman](https://github.com/mherrmann/fman). This pa
 
 ## Plugins and scripting
 
-- **Find and install plugins in the app.** Search GitHub, see a plugin description, then install or reload without restarting. See [Installing plugins](INSTALL_PLUGINS.md) and [Plugins](PLUGINS.md).
+- **Find and install plugins in the app.** Search a reviewed list of GitHub plugins, see a plugin description, then install or reload without restarting. Every version is approved by the maintainer and pinned to one commit. See [Installing plugins](INSTALL_PLUGINS.md) and [Plugins](PLUGINS.md).
 - **Extend more parts of fman.** Plugins can add commands, columns, context menu entries, panes, file systems, archive formats and viewer behavior. See [Plugins API](PLUGINS_API.md).
 - **React when a pane becomes active.** Plugins can register an activation callback and show pane-specific messages. See [Plugins API](PLUGINS_API.md) (upstream [#68](https://github.com/mherrmann/fman/issues/68)).
 - **Debug plugins in an embedded console.** Inspect plugin output from inside fman. See [Console](CONSOLE.md).

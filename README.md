@@ -84,8 +84,8 @@ rebindable.
 
 **Extend it in Python.** Plugins add commands, columns, listeners — even whole
 filesystems, which is how FTP and process browsing work below. Install one
-**from inside fman++**: it searches GitHub and loads the plugin without a
-restart. → [Plugins](#plugins)
+**from inside fman++**: it searches a reviewed plugin list and loads the plugin
+without a restart. → [Plugins](#plugins)
 
 **Fits your desktop.** Opening a folder from Explorer or the command line
 reuses the window you already have. On Windows, network shares stay responsive
@@ -120,8 +120,8 @@ and wins over every theme — see [THEMES.md](docs/THEMES.md).
 ## Plugins
 
 fman++ is extensible in Python, and installs plugins **from inside the app**: run
-*Install plugin* from the command palette and it searches GitHub, downloads and
-hot-loads it. Plugins can add commands, columns, context-menu entries and
+*Install plugin* from the command palette and it searches a reviewed list of
+GitHub plugins, downloads and hot-loads the one you pick. Plugins can add commands, columns, context-menu entries and
 entire filesystems.
 
 These are the ones maintained on this account.

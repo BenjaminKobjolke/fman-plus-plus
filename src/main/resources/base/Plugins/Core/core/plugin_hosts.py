@@ -25,22 +25,16 @@ class PluginHost:
 		return hostname
 
 
-DEFAULT_HOSTS = (
-	PluginHost(PluginSource.GITLAB, 'https://gitlab.com'),
-	PluginHost(PluginSource.FORGEJO, 'https://codeberg.org'),
-)
-
-
 def configured_hosts() -> tuple[PluginHost, ...]:
-	hosts = list(DEFAULT_HOSTS)
+	hosts = []
 	configured = get_setting(SETTINGS_FILE, PLUGIN_HOSTS_SETTING, [])
 	if not isinstance(configured, list):
-		return tuple(hosts)
+		return ()
 	known_sources = {
 		'gitlab': PluginSource.GITLAB,
 		'forgejo': PluginSource.FORGEJO,
 	}
-	known_urls = {host.base_url for host in hosts}
+	known_urls = set()
 	for item in configured:
 		if not isinstance(item, dict):
 			continue

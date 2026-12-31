@@ -3,6 +3,7 @@ from core.fman_api import FmanApiClient, FmanApiError
 from core.forgejo import ForgejoRepo
 from core.github import GitHubRepo
 from core.gitlab import GitLabProject
+from core.listed_plugins import fetch_repo
 from core.plugin_catalog import CatalogPlugin
 from core.plugin_hosts import repo_for_location
 from core.plugin_installation import (
@@ -12,6 +13,7 @@ from core.plugin_list import (
 	PluginListEntry, PluginSource, entry_for_installed
 )
 from core.plugin_sync import record_install
+from core.release_notes import parse_label
 from concurrent.futures import ThreadPoolExecutor
 from core.settings import SETTINGS_FILE, get_setting
 from dataclasses import dataclass
@@ -79,7 +81,7 @@ def repo_for_installed(entry: PluginListEntry) -> PluginRepo:
 		parts = entry.location[len(prefix):].split('/')
 		if len(parts) != 2 or not all(parts):
 			raise ValueError('GitHub plugin location must contain owner and repo')
-		return GitHubRepo.fetch('/'.join(parts))
+		return fetch_repo('/'.join(parts))
 	raise ValueError('Unsupported plugin source: %s' % entry.source)
 
 
@@ -148,11 +150,21 @@ def _check_one(plugin_dir: str) -> PluginVersionStatus:
 			name, plugin_dir, installed or entry.version, '',
 			VersionState.CHECK_FAILED, repo
 		)
+	up_to_date = latest == entry.version or _is_newer(entry.version, latest)
 	return PluginVersionStatus(
 		name, plugin_dir, installed or entry.version, latest,
-		VersionState.UPDATE_AVAILABLE if latest != entry.version
-		else VersionState.UP_TO_DATE, repo
+		VersionState.UP_TO_DATE if up_to_date
+		else VersionState.UPDATE_AVAILABLE, repo
 	)
+
+
+def _is_newer(installed: str, latest: str) -> bool:
+	"""Whether a release was installed that still waits for its review."""
+	installed_version, latest_version = (
+		parse_label(ref.removeprefix('v')) for ref in (installed, latest)
+	)
+	return installed_version is not None and latest_version is not None and \
+		installed_version > latest_version
 
 
 def apply_update(status: PluginVersionStatus, window: object) -> bool:

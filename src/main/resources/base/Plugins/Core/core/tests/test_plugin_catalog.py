@@ -43,9 +43,9 @@ class CatalogPluginTest(TestCase):
 	@patch('core.commands.plugins._get_thirdparty_plugins', return_value=[])
 	def test_install_search_lists_github_before_catalog_and_deduplicates(self, _):
 		command = InstallPlugin(None)
-		command._plugin_repos = [SimpleNamespace(
+		command._listed_plugins[''] = (SimpleNamespace(
 			name='GitHubPlugin', description='GitHub', num_stars=3
-		)]
+		),)
 		command._host_search = Mock(spec=HostSearch)
 		command._host_search.search.return_value = ()
 		command._catalog_results[''] = (
@@ -73,7 +73,7 @@ class CatalogPluginTest(TestCase):
 		client.download_release.return_value = b'zip bytes'
 		plugin = CatalogPlugin(client, 'Example', 'Catalog plugin')
 		command = InstallPlugin(None)
-		command._plugin_repos = []
+		command._listed_plugins[''] = ()
 		command._pick_repo = Mock(spec=InstallPlugin._pick_repo,
 			return_value=plugin)
 
@@ -88,7 +88,7 @@ class CatalogPluginTest(TestCase):
 	@patch('core.commands.plugins.search_catalog', return_value=())
 	def test_catalog_search_is_cached_per_distinct_query(self, search_catalog):
 		command = InstallPlugin(None)
-		command._catalog_client = Mock(spec=FmanApiClient)
+		command._client = Mock(spec=FmanApiClient)
 
 		command._get_catalog_plugins('one')
 		command._get_catalog_plugins('one')

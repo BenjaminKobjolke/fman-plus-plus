@@ -3,7 +3,6 @@ from core.fman_account import (
 	clear_token, is_signed_in, sign_in, signed_in_client,
 )
 from core.fman_api import FmanApiAuthError, FmanApiClient, FmanApiError
-from core.github import GitHubRepo
 from core.plugin_hosts import repo_for_location
 from core.plugin_installation import (
 	_get_thirdparty_plugins, install_zip, load_installed_plugin,
@@ -12,6 +11,7 @@ from core.plugin_installation import (
 from core.plugin_list import PluginOs, PluginSource, entry_for_installed
 from core.plugin_sync import SyncPlan, SyncState, compute_sync, sync_summary
 from core.plugin_sync_dialog import PluginSyncDialog
+from core.plugin_updates import repo_for_installed
 from core.settings import SETTINGS_FILE, save_setting
 from core.settings_sync_runner import sync_settings
 from core.sync_result import (
@@ -196,7 +196,7 @@ class SyncPlugins(ApplicationCommand):
 					archive = repo.download_zipball(entry.version)
 					metadata_source = entry.source.value
 				else:
-					repo = GitHubRepo.fetch(entry.location)
+					repo = repo_for_installed(entry)
 					repo_url = repo.url
 					archive = repo.download_zipball(entry.version)
 					metadata_source = None

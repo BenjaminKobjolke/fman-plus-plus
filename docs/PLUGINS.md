@@ -8,7 +8,7 @@ the same mechanism your own plugins use.
 This page is about *running* plugins: installing them, reloading them without
 restarting, and what fman tells you when two of them collide. For writing one,
 see [`docs/PLUGINS_API.md`](PLUGINS_API.md). For what *Install plugin*
-does and which GitHub endpoints it uses, see
+does and which endpoints it uses, see
 [`docs/INSTALL_PLUGINS.md`](INSTALL_PLUGINS.md).
 
 ## Where they live
@@ -33,7 +33,7 @@ none has a default key binding:
 
 | Command | Does |
 |---------|------|
-| **Install plugin** | Lists GitHub repos tagged `fman` + `plugin`, shows installed and latest refs for installed plugins, downloads a release into `Plugins\Third-party\`, and loads it immediately. Source installs require `plugin_install_from_source` in `Core Settings.json` (default `false`). See [`docs/INSTALL_PLUGINS.md`](INSTALL_PLUGINS.md). |
+| **Install plugin** | Lists the GitHub plugins the fman++ maintainer reviewed, shows installed and latest refs for installed plugins, downloads the approved version into `Plugins\Third-party\`, and loads it immediately. Source installs of plugins that are not on the list require `plugin_install_from_source` in `Core Settings.json` (default `false`). See [`docs/INSTALL_PLUGINS.md`](INSTALL_PLUGINS.md). |
 | **Check for plugin updates** | Checks every installed third-party plugin, shows its installed and latest refs, and offers to update outdated plugins. |
 | **Toggle plugin update check on startup** | Toggles the silent startup check. The `check_plugin_updates_on_startup` setting in `Core Settings.json` defaults to `false`. |
 | **List plugins** | Fuzzy-search every installed plugin; picking one opens its directory in the pane. Third-party entries show the installed release tag or commit. |

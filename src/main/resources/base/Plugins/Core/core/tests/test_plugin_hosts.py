@@ -6,21 +6,26 @@ from urllib.error import URLError
 
 
 class PluginHostsTest(TestCase):
-	def test_defaults_and_valid_configured_hosts(self):
+	def test_only_valid_configured_hosts_are_used(self):
 		with patch('core.plugin_hosts.get_setting', return_value=[
 			{'type': 'gitlab', 'url': 'https://git.example.com/'},
 			{'type': 'forgejo', 'url': 'http://bad.example'},
 			{'type': 'unknown', 'url': 'https://unknown.example'},
-			{'type': 'gitlab', 'url': 'https://gitlab.com/'},
+			{'type': 'gitlab', 'url': 'https://git.example.com'},
+			{'type': 'forgejo', 'url': 'https://codeberg.org/'},
 		]):
 			hosts = configured_hosts()
 		self.assertEqual(
-			['https://gitlab.com', 'https://codeberg.org', 'https://git.example.com'],
+			['https://git.example.com', 'https://codeberg.org'],
 			[host.base_url for host in hosts]
 		)
-		self.assertEqual(['GitLab', 'Codeberg', 'git.example.com'], [
+		self.assertEqual(['git.example.com', 'Codeberg'], [
 			host.label for host in hosts
 		])
+
+	def test_no_host_is_searched_by_default(self):
+		with patch('core.plugin_hosts.get_setting', return_value=[]):
+			self.assertEqual((), configured_hosts())
 
 	def test_search_caches_results_and_skips_unavailable_host(self):
 		from core.plugin_hosts import PluginHost

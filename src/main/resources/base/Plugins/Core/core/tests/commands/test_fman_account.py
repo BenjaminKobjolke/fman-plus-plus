@@ -18,7 +18,8 @@ class AccountCommandsTest(TestCase):
 			'show_status_message', 'show_sync_result', 'entry_for_installed',
 			'_get_thirdparty_plugins', 'install_zip', 'record_installation',
 			'load_installed_plugin', 'remove_plugin_dir',
-			'run_application_command', 'repo_for_location', 'sync_settings',
+			'run_application_command', 'repo_for_location', 'repo_for_installed',
+			'sync_settings',
 		):
 			p = patch('core.commands.fman_account.' + name)
 			self.patches[name] = p.start()
@@ -222,6 +223,21 @@ class AccountCommandsTest(TestCase):
 		self.patches['repo_for_location'].return_value.download_zipball.assert_called_once_with('v1')
 		self.patches['record_installation'].assert_called_once_with(
 			'plugin-dir', entry.location, 'v1', source='gitlab'
+		)
+
+	def test_remote_github_install_resolves_the_entry(self):
+		entry = _entry('Remote', source=PluginSource.GITHUB)
+		self.patches['compute_sync'].return_value = SyncPlan(to_install=(entry,))
+		dialog = self.patches['PluginSyncDialog'].return_value
+		dialog.exec_.return_value = 1
+		dialog.selected_entries.return_value = (entry,)
+		self.patches['install_zip'].return_value = 'plugin-dir'
+		repo = self.patches['repo_for_installed'].return_value
+		self.command(silent=True)
+		self.patches['repo_for_installed'].assert_called_once_with(entry)
+		repo.download_zipball.assert_called_once_with('v1')
+		self.patches['record_installation'].assert_called_once_with(
+			'plugin-dir', repo.url, 'v1', source=None
 		)
 
 	def test_declined_removal_leaves_plugin_installed(self):

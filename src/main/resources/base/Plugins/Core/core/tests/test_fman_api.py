@@ -126,6 +126,49 @@ class FmanApiClientTest(TestCase):
 			headers={}, timeout=30
 		)
 
+	def test_search_github_plugins_skips_rows_that_are_not_safe_to_install(self):
+		row = {
+			'repo': 'someone/Plugin', 'description': None, 'stars': 3,
+			'ref': 'v1.0', 'commit_sha': 'a1' * 20
+		}
+		self.session.get.return_value = _response({'github_plugins': [
+			row, {**row, 'repo': 'someone/..'}, {**row, 'repo': 'a/b/c'},
+			{**row, 'commit_sha': 'main'}, {**row, 'stars': '3'}, 'text', {}
+		]})
+
+		plugins = self.client.search_github_plugins('exam')
+
+		self.assertEqual(['someone/Plugin'], [plugin.repo for plugin in plugins])
+		self.assertEqual('', plugins[0].description)
+		self.session.get.assert_called_once_with(
+			'https://fman.workflow-tools.com/api/v1/github-plugins',
+			params={'q': 'exam', 'limit': 200}, headers={}, timeout=30
+		)
+
+	def test_search_github_plugins_rejects_another_response(self):
+		self.session.get.return_value = _response({'plugins': []})
+		with self.assertRaises(FmanApiError):
+			self.client.search_github_plugins('')
+
+	def test_get_github_plugin_returns_details_or_none(self):
+		self.session.get.return_value = _response({
+			'repo': 'someone/Plugin', 'description': 'Short', 'stars': 3,
+			'ref': 'v1.0', 'commit_sha': 'a1' * 20, 'long_description': '# Long'
+		})
+		plugin = self.client.get_github_plugin('someone/Plugin')
+		self.assertEqual('# Long', plugin.long_description)
+		self.session.get.assert_called_once_with(
+			'https://fman.workflow-tools.com/api/v1/github-plugins/someone/Plugin',
+			headers={}, timeout=30
+		)
+
+		self.session.get.return_value = _response(None, status_code=404)
+		self.assertIsNone(self.client.get_github_plugin('someone/Unknown'))
+
+		self.session.get.return_value = _response({'repo': 'someone/Plugin'})
+		with self.assertRaises(FmanApiError):
+			self.client.get_github_plugin('someone/Plugin')
+
 	def test_get_catalog_releases_parses_versions_without_authentication(self):
 		self.session.get.return_value = _response({'releases': [
 			{'version': '2.0'}, {'version': '1.0'}
