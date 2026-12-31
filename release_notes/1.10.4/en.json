@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Easier folder creation and clearer dialogs",
+  "notes": [
+    "Improved — New Folder (F7) suggests the name of the selected folder or the folder under the cursor. Enter a full path to create a folder elsewhere, including on a Windows network share. fman shows an alert if it can't create the folder.",
+    "Improved — Alerts, overwrite prompts and progress windows now show titles so you can see which action they're about. Progress windows stay the same width when long file names appear.",
+    "Fixed — Some prompts now highlight the full prefilled text, so you can replace it as soon as you type."
+  ]
+}

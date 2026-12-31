@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Ordner einfacher erstellen und Dialoge übersichtlicher gestalten",
+  "notes": [
+    "Verbessert — Bei „Neuer Ordner“ (F7) wird der Name des ausgewählten Ordners oder des Ordners unter dem Mauszeiger vorgeschlagen. Gib einen vollständigen Pfad ein, um einen Ordner an einem anderen Ort zu erstellen – auch auf einer Windows-Netzwerkfreigabe. Wenn fman den Ordner nicht erstellen kann, wird eine Meldung angezeigt.",
+    "Verbessert — Meldungen, Überschreibungsabfragen und Fortschrittsfenster haben jetzt Titel, damit du siehst, zu welcher Aktion sie gehören. Fortschrittsfenster behalten ihre Breite bei, wenn lange Dateinamen angezeigt werden.",
+    "Behoben — Bei einigen Abfragen wird jetzt der gesamte vorausgefüllte Text markiert, sodass du ihn direkt beim Tippen ersetzen kannst."
+  ]
+}

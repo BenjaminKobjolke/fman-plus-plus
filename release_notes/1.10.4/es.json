@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Crear carpetas más fácilmente y diálogos más claros",
+  "notes": [
+    "Mejorado — Nueva carpeta (F7) sugiere el nombre de la carpeta seleccionada o de la carpeta situada bajo el cursor. Introduce una ruta completa para crear una carpeta en otra ubicación, incluso en un recurso compartido de red de Windows. fman muestra un aviso si no puede crear la carpeta.",
+    "Mejorado — Los avisos, las confirmaciones de sobrescritura y las ventanas de progreso ahora muestran títulos para que puedas saber a qué acción corresponden. Las ventanas de progreso mantienen el mismo ancho cuando aparecen nombres de archivo largos.",
+    "Corregido — Ahora, algunos cuadros de diálogo resaltan todo el texto rellenado previamente, para que puedas sustituirlo en cuanto empieces a escribir."
+  ]
+}

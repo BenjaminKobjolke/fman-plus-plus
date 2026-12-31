@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Paprastesnis aplankų kūrimas ir aiškesni dialogo langai",
+  "notes": [
+    "Patobulinta — komanda „Naujas aplankas“ (F7) pasiūlo pažymėto aplanko arba po žymekliu esančio aplanko pavadinimą. Įveskite visą kelią, kad sukurtumėte aplanką kitoje vietoje, įskaitant „Windows“ tinklo bendrinamą aplanką. Jei nepavyksta sukurti aplanko, fman parodo įspėjimą.",
+    "Patobulinta — įspėjimuose, perrašymo patvirtinimo languose ir eigos languose dabar rodomi pavadinimai, todėl matysite, su kokiu veiksmu jie susiję. Pasirodžius ilgiems failų pavadinimams, eigos langų plotis nesikeičia.",
+    "Ištaisyta — kai kuriuose raginimuose dabar pažymimas visas iš anksto įrašytas tekstas, todėl jį galima iškart pakeisti pradėjus rašyti."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Lakše kreiranje fascikli i jasniji dijalozi",
+  "notes": [
+    "Poboljšano — Nova fascikla (F7) predlaže naziv izabrane fascikle ili fascikle ispod pokazivača. Unesite punu putanju da biste kreirali fasciklu na drugom mestu, uključujući i na Windows mrežnom deljenju. fman prikazuje upozorenje ako ne može da kreira fasciklu.",
+    "Poboljšano — Upozorenja, zahtevi za potvrdu prepisivanja i prozori napretka sada prikazuju naslove, tako da možete da vidite na koju se radnju odnose. Širina prozora napretka ostaje ista i kada se pojave dugački nazivi datoteka.",
+    "Ispravljeno — Neki zahtevi sada označavaju ceo unapred uneti tekst, pa možete da ga zamenite čim počnete da kucate."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Kansioiden luominen helpompaa ja valintaikkunat selkeämpiä",
+  "notes": [
+    "Parannettu — Uusi kansio (F7) ehdottaa valitun kansion nimeä tai kansion nimeä osoittimen alla. Voit luoda kansion muualle kirjoittamalla koko polun, myös Windows-verkon jaettuun kansioon. fman näyttää ilmoituksen, jos kansion luominen ei onnistu.",
+    "Parannettu — Ilmoituksissa, korvauskehotteissa ja edistymisikkunoissa näkyy nyt otsikko, josta näet, mitä toimintoa ne koskevat. Edistymisikkunoiden leveys pysyy samana, vaikka näkyviin tulisi pitkiä tiedostonimiä.",
+    "Korjattu — Joissakin kehotteissa koko esitäytetty teksti on nyt valittuna, joten voit korvata sen heti kirjoittamalla."
+  ]
+}

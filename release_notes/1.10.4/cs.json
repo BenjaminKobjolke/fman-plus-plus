@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Snazší vytváření složek a přehlednější dialogová okna",
+  "notes": [
+    "Vylepšeno — Nová složka (F7) nyní navrhuje název vybrané složky nebo složky pod kurzorem. Chcete-li vytvořit složku jinde, zadejte celou cestu, a to i ke sdílené síťové složce Windows. Pokud se složku nepodaří vytvořit, fman zobrazí upozornění.",
+    "Vylepšeno — Upozornění, výzvy k přepsání a okna průběhu nyní zobrazují názvy, takže snadno poznáte, čeho se daná akce týká. Šířka oken průběhu se při zobrazení dlouhých názvů souborů nemění.",
+    "Opraveno — Některé výzvy nyní označí celý předvyplněný text, takže ho můžete hned po začátku psaní nahradit."
+  ]
+}

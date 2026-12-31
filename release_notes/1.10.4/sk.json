@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Jednoduchšie vytváranie priečinkov a prehľadnejšie dialógové okná",
+  "notes": [
+    "Vylepšené — Funkcia Nový priečinok (F7) navrhne názov vybratého priečinka alebo priečinka pod kurzorom. Zadaním celej cesty môžete vytvoriť priečinok na inom mieste vrátane sieťového zdieľania systému Windows. Ak sa priečinok nepodarí vytvoriť, fman zobrazí upozornenie.",
+    "Vylepšené — Upozornenia, výzvy na prepísanie a okná priebehu teraz zobrazujú názvy, takže vidíte, akej akcie sa týkajú. Okná priebehu si zachovávajú rovnakú šírku aj pri zobrazení dlhých názvov súborov.",
+    "Opravené — V niektorých výzvach sa teraz zvýrazní celý predvyplnený text, takže ho môžete nahradiť hneď po začatí písania."
+  ]
+}

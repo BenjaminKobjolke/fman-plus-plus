@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Łatwiejsze tworzenie folderów i czytelniejsze okna dialogowe",
+  "notes": [
+    "Ulepszono — opcja Nowy folder (F7) podpowiada nazwę wybranego folderu lub folderu wskazywanego kursorem. Wpisz pełną ścieżkę, aby utworzyć folder w innym miejscu, także w udziale sieciowym Windows. fman wyświetli alert, jeśli nie uda się utworzyć folderu.",
+    "Ulepszono — alerty, monity o nadpisanie i okna postępu wyświetlają teraz tytuły, dzięki czemu wiadomo, jakiej czynności dotyczą. Okna postępu zachowują tę samą szerokość, gdy pojawiają się w nich długie nazwy plików.",
+    "Naprawiono — niektóre monity zaznaczają teraz cały wstępnie wypełniony tekst, dzięki czemu można go zastąpić od razu po rozpoczęciu pisania."
+  ]
+}

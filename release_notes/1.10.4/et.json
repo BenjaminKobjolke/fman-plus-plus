@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Kaustade loomine on lihtsam ja dialoogid selgemad",
+  "notes": [
+    "Täiustatud — Uus kaust (F7) pakub nimeks valitud kausta või kursori all oleva kausta nime. Mujale kausta loomiseks sisesta täielik asukohatee, sealhulgas Windowsi võrgukettal. Kui fman ei saa kausta luua, kuvab see hoiatuse.",
+    "Täiustatud — Hoiatustel, ülekirjutamise kinnitustel ja edenemisakendel on nüüd pealkirjad, nii et näed, millist toimingut need puudutavad. Kui kuvatakse pikki failinimesid, jääb edenemisakende laius samaks.",
+    "Parandatud — Mõnes viibas tõstetakse nüüd kogu eeltäidetud tekst esile, nii et saad selle kohe kirjutama hakates asendada."
+  ]
+}

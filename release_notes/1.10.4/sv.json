@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Enklare att skapa mappar och tydligare dialogrutor",
+  "notes": [
+    "Förbättrat — Ny mapp (F7) föreslår namnet på den markerade mappen eller mappen under markören. Ange en fullständig sökväg för att skapa en mapp någon annanstans, även på en Windows-nätverksresurs. fman visar en varning om mappen inte kan skapas.",
+    "Förbättrat — Varningar, meddelanden om att skriva över filer och förloppsfönster visar nu rubriker, så att du ser vilken åtgärd de gäller. Förloppsfönster behåller samma bredd även när långa filnamn visas.",
+    "Åtgärdat — Vissa meddelanden markerar nu hela den förifyllda texten, så att du kan ersätta den direkt när du börjar skriva."
+  ]
+}

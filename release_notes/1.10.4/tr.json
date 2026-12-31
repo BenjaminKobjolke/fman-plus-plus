@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Daha kolay klasör oluşturma ve daha anlaşılır iletişim pencereleri",
+  "notes": [
+    "İyileştirildi — Yeni Klasör (F7), seçili klasörün veya imlecin üzerinde bulunduğu klasörün adını önerir. Başka bir konumda, Windows ağ paylaşımında bile klasör oluşturmak için tam yolu girin. Klasörü oluşturamazsa fman bir uyarı gösterir.",
+    "İyileştirildi — Uyarılar, üzerine yazma istemleri ve ilerleme pencereleri artık hangi işlemle ilgili olduklarını görebilmeniz için başlık gösteriyor. Uzun dosya adları göründüğünde ilerleme pencerelerinin genişliği değişmiyor.",
+    "Düzeltildi — Bazı istemlerde artık önceden doldurulmuş metnin tamamı seçili geliyor; böylece yazmaya başlar başlamaz metni değiştirebilirsiniz."
+  ]
+}

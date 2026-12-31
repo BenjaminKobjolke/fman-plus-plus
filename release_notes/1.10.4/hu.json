@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Egyszerűbb mappalétrehozás és egyértelműbb párbeszédablakok",
+  "notes": [
+    "Továbbfejlesztés — Az Új mappa (F7) funkció a kijelölt mappa vagy a kurzor alatti mappa nevét ajánlja fel. Mappa máshol történő létrehozásához adjon meg egy teljes elérési utat, akár egy Windows-hálózati megosztáson is. Ha nem tudja létrehozni a mappát, az fman figyelmeztetést jelenít meg.",
+    "Továbbfejlesztés — A figyelmeztetések, a felülírási megerősítések és a folyamatablakok mostantól címet jelenítenek meg, így láthatja, melyik művelethez tartoznak. Ha hosszú fájlnevek jelennek meg, a folyamatablakok szélessége nem változik.",
+    "Javítás — Néhány kérdés mostantól a teljes, előre kitöltött szöveget jelöli ki, így azt már gépelés közben lecserélheti."
+  ]
+}

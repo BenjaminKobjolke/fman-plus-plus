@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Jednostavnije stvaranje mapa i jasniji dijaloški prozori",
+  "notes": [
+    "Poboljšano — Nova mapa (F7) predlaže naziv odabrane mape ili mape ispod pokazivača. Unesite punu putanju da biste stvorili mapu na drugom mjestu, uključujući mrežno mjesto za zajedničko korištenje u sustavu Windows. fman prikazuje upozorenje ako ne može stvoriti mapu.",
+    "Poboljšano — Upozorenja, upiti za prepisivanje i prozori napretka sada prikazuju naslove pa možete vidjeti na koju se radnju odnose. Širina prozora napretka ostaje nepromijenjena čak i kada se pojave dugi nazivi datoteka.",
+    "Ispravljeno — U nekim se upitima sada označava cijeli unaprijed ispunjeni tekst pa ga možete zamijeniti čim počnete tipkati."
+  ]
+}

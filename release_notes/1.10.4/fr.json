@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Création de dossiers simplifiée et boîtes de dialogue plus claires",
+  "notes": [
+    "Amélioration — La commande Nouveau dossier (F7) suggère le nom du dossier sélectionné ou de celui sous le curseur. Saisissez un chemin complet pour créer un dossier ailleurs, y compris sur un partage réseau Windows. fman affiche une alerte s’il ne parvient pas à créer le dossier.",
+    "Amélioration — Les alertes, les demandes de confirmation de remplacement et les fenêtres de progression affichent désormais un titre, afin que vous sachiez à quelle action elles se rapportent. Les fenêtres de progression conservent la même largeur lorsque de longs noms de fichiers apparaissent.",
+    "Correction — Certaines demandes sélectionnent désormais tout le texte prérempli, afin que vous puissiez le remplacer dès que vous commencez à saisir."
+  ]
+}

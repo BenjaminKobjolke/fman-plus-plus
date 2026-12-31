@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Makkelijker mappen maken en duidelijkere dialoogvensters",
+  "notes": [
+    "Verbeterd — Nieuwe map (F7) stelt de naam voor van de geselecteerde map of de map onder de cursor. Voer een volledig pad in om ergens anders een map te maken, ook op een Windows-netwerkshare. fman toont een waarschuwing als de map niet kan worden gemaakt.",
+    "Verbeterd — Waarschuwingen, overschrijfvragen en voortgangsvensters tonen nu titels, zodat je kunt zien waar de actie over gaat. Voortgangsvensters behouden dezelfde breedte wanneer er lange bestandsnamen verschijnen.",
+    "Opgelost — Sommige vragen markeren nu de volledige vooraf ingevulde tekst, zodat je die meteen kunt vervangen zodra je begint te typen."
+  ]
+}

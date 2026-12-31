@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Enklere oppretting av mapper og tydeligere dialogvinduer",
+  "notes": [
+    "Forbedret — Ny mappe (F7) foreslår navnet på den valgte mappen eller mappen under markøren. Skriv inn en fullstendig bane for å opprette en mappe et annet sted, også på en Windows-nettverksressurs. fman viser et varsel hvis mappen ikke kan opprettes.",
+    "Forbedret — Varsler, overskrivingsmeldinger og fremdriftsvinduer viser nå titler, slik at du ser hvilken handling de gjelder. Fremdriftsvinduene beholder samme bredde når lange filnavn vises.",
+    "Rettet — Noen meldinger markerer nå hele den forhåndsutfylte teksten, slik at du kan erstatte den med en gang du begynner å skrive."
+  ]
+}

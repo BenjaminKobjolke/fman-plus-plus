@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Creazione di cartelle più semplice e finestre di dialogo più chiare",
+  "notes": [
+    "Migliorato — Nuova cartella (F7) suggerisce il nome della cartella selezionata o di quella sotto il cursore. Inserisci un percorso completo per creare una cartella altrove, anche in una condivisione di rete Windows. fman mostra un avviso se non riesce a creare la cartella.",
+    "Migliorato — Gli avvisi, le richieste di conferma per la sovrascrittura e le finestre di avanzamento mostrano ora un titolo, così puoi capire a quale operazione si riferiscono. Le finestre di avanzamento mantengono la stessa larghezza anche quando compaiono nomi di file lunghi.",
+    "Risolto — Alcune richieste ora evidenziano tutto il testo precompilato, così puoi sostituirlo appena inizi a digitare."
+  ]
+}

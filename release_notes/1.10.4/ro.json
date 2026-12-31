@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Crearea dosarelor este mai ușoară, iar ferestrele de dialog sunt mai clare",
+  "notes": [
+    "Îmbunătățire — opțiunea Dosar nou (F7) sugerează numele dosarului selectat sau al dosarului de sub cursor. Introduceți o cale completă pentru a crea un dosar în altă locație, inclusiv într-o partajare de rețea Windows. fman afișează o alertă dacă nu poate crea dosarul.",
+    "Îmbunătățire — alertele, solicitările de confirmare pentru suprascriere și ferestrele de progres afișează acum titluri, astfel încât să puteți vedea la ce acțiune se referă. Ferestrele de progres își păstrează aceeași lățime când apar nume de fișiere lungi.",
+    "Remediere — unele solicitări evidențiază acum întregul text precompletat, astfel încât să îl puteți înlocui imediat ce începeți să tastați."
+  ]
+}

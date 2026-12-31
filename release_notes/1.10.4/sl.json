@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Lažje ustvarjanje map in preglednejša pogovorna okna",
+  "notes": [
+    "Izboljšano — Ukaz Nova mapa (F7) predlaga ime izbrane mape ali mape pod kazalcem. Vnesite celotno pot, da ustvarite mapo drugje, tudi v omrežni skupni rabi sistema Windows. fman prikaže opozorilo, če mape ne more ustvariti.",
+    "Izboljšano — Opozorila, pozivi za prepisovanje in okna napredka zdaj prikazujejo naslove, tako da lahko vidite, na katero dejanje se nanašajo. Okna napredka ohranijo enako širino tudi ob prikazu dolgih imen datotek.",
+    "Popravljeno — Nekateri pozivi zdaj označijo celotno vnaprej izpolnjeno besedilo, zato ga lahko zamenjate takoj, ko začnete tipkati."
+  ]
+}

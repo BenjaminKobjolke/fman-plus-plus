@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Vienkāršāka mapju izveide un skaidrāki dialogi",
+  "notes": [
+    "Uzlabots — opcija “Jauna mape” (F7) piedāvā atlasītās mapes nosaukumu vai tās mapes nosaukumu, kas atrodas zem kursora. Ievadiet pilnu ceļu, lai izveidotu mapi citā vietā, tostarp Windows tīkla koplietojumā. Ja mapi neizdodas izveidot, fman parāda brīdinājumu.",
+    "Uzlabots — brīdinājumos, pārrakstīšanas apstiprinājuma dialogos un progresa logos tagad ir redzami virsraksti, lai jūs varētu redzēt, uz kuru darbību tie attiecas. Ja tiek parādīti gari failu nosaukumi, progresa logu platums nemainās.",
+    "Novērsta kļūda — dažos dialogos tagad ir iezīmēts viss iepriekš aizpildītais teksts, tāpēc varat to aizstāt, tiklīdz sākat rakstīt."
+  ]
+}

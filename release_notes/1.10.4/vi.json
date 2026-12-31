@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Tạo thư mục dễ dàng hơn và hộp thoại rõ ràng hơn",
+  "notes": [
+    "Cải thiện — Tùy chọn Thư mục mới (F7) gợi ý tên của thư mục đang được chọn hoặc thư mục bên dưới con trỏ. Nhập đường dẫn đầy đủ để tạo thư mục ở nơi khác, kể cả trên thư mục chia sẻ mạng Windows. fman sẽ hiển thị cảnh báo nếu không thể tạo thư mục.",
+    "Cải thiện — Cảnh báo, lời nhắc ghi đè và cửa sổ tiến trình giờ đây hiển thị tiêu đề, giúp bạn biết chúng liên quan đến thao tác nào. Cửa sổ tiến trình giữ nguyên chiều rộng khi tên tệp dài xuất hiện.",
+    "Đã sửa — Một số lời nhắc giờ đây sẽ tô sáng toàn bộ văn bản được điền sẵn, để bạn có thể thay thế ngay khi bắt đầu nhập."
+  ]
+}

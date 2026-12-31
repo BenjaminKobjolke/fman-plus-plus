@@ -1,0 +1,10 @@
+{
+  "version": "1.10.4",
+  "date": "2026-12-31",
+  "title": "Criação de pastas mais fácil e diálogos mais claros",
+  "notes": [
+    "Melhorado — A opção Nova pasta (F7) sugere o nome da pasta selecionada ou da pasta sob o cursor. Introduza um caminho completo para criar uma pasta noutro local, incluindo numa partilha de rede do Windows. O fman apresenta um alerta se não conseguir criar a pasta.",
+    "Melhorado — Os alertas, os pedidos de confirmação de substituição e as janelas de progresso mostram agora títulos, para que possa ver a que ação dizem respeito. As janelas de progresso mantêm a mesma largura quando surgem nomes de ficheiros longos.",
+    "Corrigido — Algumas caixas de diálogo destacam agora todo o texto pré-preenchido, para que o possa substituir assim que começar a escrever."
+  ]
+}
