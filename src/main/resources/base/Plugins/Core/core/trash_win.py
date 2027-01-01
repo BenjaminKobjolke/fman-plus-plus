@@ -1,9 +1,12 @@
 """Windows Recycle Bin support with cancellation during the shell scan."""
 
-from os import path as op
+from errno import EINVAL
+from os import path as op, rename
 from platform import version
 
+from core.util import is_changed_by_windows_shell
 from fman import Task
+from fman.url import as_os_path, as_url
 from send2trash.compat import text_type
 from send2trash.win.IFileOperationProgressSink import \
 	FileOperationProgressSink as _FileOperationProgressSink
@@ -15,6 +18,10 @@ from win32com.shell import shell, shellcon
 
 
 WAITING_TEXT = 'Canceling... waiting for Windows to finish the current items.'
+_NOT_RECYCLED = (
+	'Windows could not move it to the Recycle Bin. '
+	'Use Delete permanently instead'
+)
 E_ABORT = winerror.E_ABORT
 # The shell scans every queued item before its first sink callback, so one
 # operation over 5,000 files ignored Cancel for over 20 s. Small operations
@@ -41,7 +48,39 @@ class ProgressSink(_FileOperationProgressSink):
 
 
 def send_to_trash(path, task):
-	delete([path], task, to_trash=True)
+	if is_changed_by_windows_shell(path):
+		_recycle_renamed(as_os_path(as_url(path)), task)
+	else:
+		delete([path], task, to_trash=True)
+
+
+def _recycle_renamed(path, task):
+	"""Recycle an item under a name that the shell can address."""
+	renamed = _find_shell_path(path)
+	rename(path, renamed)
+	try:
+		delete([renamed], task, to_trash=True)
+	except FileNotFoundError:
+		# Reported below: callers take this error for "already deleted".
+		pass
+	finally:
+		if op.lexists(renamed):
+			rename(renamed, path)
+	if op.lexists(path):
+		raise OSError(EINVAL, _NOT_RECYCLED, path)
+
+
+def _find_shell_path(path):
+	folder, name = op.split(path)
+	while is_changed_by_windows_shell(folder):
+		folder = op.dirname(folder)
+	stem, extension = op.splitext(name.rstrip(' .') or 'unnamed')
+	result = op.join(folder, stem + extension)
+	number = 2
+	while op.lexists(result):
+		result = op.join(folder, '%s (%d)%s' % (stem, number, extension))
+		number += 1
+	return result
 
 
 def delete(paths, task, to_trash):

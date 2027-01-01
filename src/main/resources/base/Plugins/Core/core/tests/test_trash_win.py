@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 from contextlib import ExitStack
 from importlib.util import find_spec
@@ -153,6 +154,50 @@ class TrashWindowsTest(TestCase):
 			self.trash_win.send_to_trash(as_os_path(as_url(path)), _Task())
 
 			self.assertFalse(os.path.exists(as_os_path(as_url(path))))
+
+	def test_trailing_space_or_dot_recycles_the_item_not_its_sibling(self):
+		for name in ('foo  ', 'foo.'):
+			with self.subTest(name=name):
+				folder = self._folder_with(name, 'foo')
+				self.trash_win.send_to_trash(
+					as_os_path(as_url(os.path.join(folder, name))), _Task()
+				)
+				self.assertEqual(['foo'], os.listdir(folder))
+
+	def test_item_below_trailing_space_folder_is_recycled(self):
+		folder = self._folder_with('foo  ', 'foo')
+		self.trash_win.send_to_trash(
+			os.path.join(folder, 'foo  ', 'file.txt'), _Task()
+		)
+		self.assertEqual(['foo', 'foo  '], sorted(os.listdir(folder)))
+		self.assertEqual([], os.listdir(os.path.join(folder, 'foo  ')))
+		self.assertEqual(['file.txt'], os.listdir(os.path.join(folder, 'foo')))
+
+	def test_failed_or_canceled_recycle_restores_the_trailing_space_name(self):
+		for error, expected in (
+			(FileNotFoundError(2, 'not found'), OSError),
+			(Task.Canceled(), Task.Canceled),
+			(None, OSError),
+		):
+			with self.subTest(error=error):
+				folder = self._folder_with('foo  ')
+				with patch.object(self.trash_win, 'delete', side_effect=error), \
+						self.assertRaises(expected) as raised:
+					self.trash_win.send_to_trash(
+						os.path.join(folder, 'foo  '), _Task()
+					)
+				# The delete task ignores FileNotFoundError, hiding the failure.
+				self.assertNotIsInstance(raised.exception, FileNotFoundError)
+				self.assertEqual(['foo  '], os.listdir(folder))
+
+	def _folder_with(self, *names):
+		folder = as_os_path(as_url(tempfile.mkdtemp()))
+		self.addCleanup(shutil.rmtree, folder)
+		for name in names:
+			os.mkdir(os.path.join(folder, name))
+			with open(os.path.join(folder, name, 'file.txt'), 'w'):
+				pass
+		return folder
 
 
 class _Task:

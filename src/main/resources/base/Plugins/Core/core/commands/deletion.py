@@ -3,7 +3,8 @@
 Both commands ask for confirmation and then hand the work to a Task that
 prepares one sub-task per URL before running any of them - so a filesystem
 that cannot delete at all fails before the first file is gone. Local Windows
-selections use one shell operation instead.
+selections use one shell operation instead, unless the shell would change a
+name and so delete the wrong item.
 "Move to trash" refuses, deleting nothing, on filesystems that do not
 implement `prepare_trash` - the user asked for a recoverable delete.
 """
@@ -31,6 +32,7 @@ from core.commands import show_file_comment_error
 from core.transfer_workers import DONE, TransferWorkers, WorkerProgress
 from core.undo_history import TrashRecord, history
 from core.descript_ion import remove_comments
+from core.util import is_changed_by_windows_shell
 from fman.url import as_human_readable, splitscheme
 from errno import EBUSY
 from io import UnsupportedOperation
@@ -115,9 +117,10 @@ def _delete_items(
 	before = DeletionSnapshot.capture(urls)
 	using_batch = False
 	try:
-		if elevation.delete(urls, to_trash=to_trash):
+		shell_safe = not any(map(is_changed_by_windows_shell, urls))
+		if shell_safe and elevation.delete(urls, to_trash=to_trash):
 			return
-		using_batch = _use_windows_batch(urls)
+		using_batch = shell_safe and _use_windows_batch(urls)
 		if using_batch:
 			submit_task(_DeleteWindowsBatch(urls, to_trash))
 		elif to_trash:

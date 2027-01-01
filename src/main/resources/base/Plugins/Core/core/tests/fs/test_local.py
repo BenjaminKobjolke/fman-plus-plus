@@ -210,6 +210,16 @@ class LocalFileSystemTest(TestCase):
 			path.touch()
 			path.chmod(path.stat().st_mode ^ S_IWRITE)
 			self._fs.delete(_urlpath(path))
+	@skipIf(PLATFORM != 'Windows', 'Skip Windows-only test')
+	def test_delete_trailing_space_folder_keeps_its_sibling(self):
+		with TemporaryDirectory() as tmp_dir:
+			for name in ('foo', 'foo  '):
+				folder = Path(as_os_path(join(as_url(tmp_dir), name)))
+				folder.mkdir()
+				(folder / 'file.txt').touch()
+			self._fs.delete(_urlpath(tmp_dir) + '/foo  ')
+			self.assertEqual(['foo'], os.listdir(tmp_dir))
+			self.assertTrue(Path(tmp_dir, 'foo', 'file.txt').exists())
 	def test_delete_symlink_to_directory(self):
 		with TemporaryDirectory() as tmp_dir:
 			a = Path(tmp_dir, 'a')

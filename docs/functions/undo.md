@@ -21,6 +21,11 @@ Undo reports that trash restoration is unsupported; other supported operation
 types can still be undone there. If there is no operation to undo, fman says
 "Nothing to undo."
 
+On Windows, Undo cannot restore an item from the trash when its name, or the
+name of a folder above it, ends in a space or dot. The Recycle Bin cannot hold
+such names, so fman removes those characters first. Restore the item from the
+Recycle Bin instead.
+
 Undo is not recorded as a new operation. Ctrl+Z or Cmd+Z in the in-pane text
 editor continues to undo text edits.
 

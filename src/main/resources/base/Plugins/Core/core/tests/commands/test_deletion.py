@@ -219,6 +219,21 @@ class TrashTest(TestCase):
 		self.assertIsInstance(task, _DeleteWindowsBatch)
 		self.assertTrue(task._to_trash)
 
+	def test_names_the_shell_would_change_never_reach_the_shell(self):
+		for url in (
+			'file://C:/dir/foo  ', 'file://C:/dir/foo.', 'file://C:/foo  /a.txt'
+		):
+			for delete in (deletion.trash, deletion.delete):
+				with self.subTest(url=url, delete=delete.__name__), \
+						patch('core.commands.deletion.PLATFORM', 'Windows'), \
+						patch('core.commands.deletion.elevation.delete') as elevated, \
+						patch('core.commands.deletion.submit_task') as submit_task:
+					delete([url, 'file://C:/dir/b.txt'])
+					elevated.assert_not_called()
+					self.assertIsInstance(
+						submit_task.call_args.args[0], _Delete
+					)
+
 	# core.trash_win needs pywin32; only Windows reaches _DeleteWindowsBatch.
 	@skipUnless(PLATFORM == 'Windows', 'Windows Recycle Bin batch')
 	def test_partial_windows_trash_records_undo_and_removes_comments(self):

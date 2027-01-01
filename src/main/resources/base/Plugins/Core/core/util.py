@@ -6,6 +6,7 @@ from pathlib import PurePosixPath
 import errno
 import fman.fs
 import os
+import re
 from math import log
 from os.path import pardir
 from fman import PLATFORM
@@ -15,6 +16,16 @@ def is_relative_name(name):
 	return not (
 		os.sep in name or name in (pardir, '.')
 		or (PLATFORM == 'Windows' and '/' in name)
+	)
+
+def is_changed_by_windows_shell(path: str) -> bool:
+	"""Return whether the Windows shell would resolve path to another item.
+
+	It strips trailing spaces and dots from every name, so an operation on
+	'foo  ' fails or, worse, hits a sibling called 'foo'.
+	"""
+	return any(
+		name != name.rstrip(' .') for name in re.split(r'[\\/]', path)
 	)
 
 def format_size(size_bytes):
