@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Varnejše brisanje v sistemu Windows",
+  "notes": [
+    "Popravljeno — V sistemu Windows fman zdaj izbriše predvideno datoteko ali mapo, kadar se njeno ime ali ime nadrejene mape konča s presledkom ali piko. Če prizadeti element premaknete v koš, ga obnovite neposredno iz koša."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Turvalisem kustutamine Windowsis",
+  "notes": [
+    "Parandatud — Windowsis kustutab fman nüüd soovitud faili või kausta ka siis, kui selle nimi või mõne ülemkausta nimi lõpeb tühiku või punktiga. Kui teisaldasite mõjutatud üksuse prügikasti, taastage see otse Prügikastist."
+  ]
+}

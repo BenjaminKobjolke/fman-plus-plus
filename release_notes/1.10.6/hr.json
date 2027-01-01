@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Sigurnije brisanje u sustavu Windows",
+  "notes": [
+    "Ispravljeno — U sustavu Windows fman sada briše ciljanu datoteku ili mapu kada njezin naziv ili naziv nadređene mape završava razmakom ili točkom. Ako premjestite stavku na koju se to odnosi u koš za smeće, vratite je izravno iz koša za smeće."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Bezpečnejšie odstraňovanie v systéme Windows",
+  "notes": [
+    "Opravené — V systéme Windows teraz fman odstráni zamýšľaný súbor alebo priečinok, aj keď sa jeho názov alebo názov nadradeného priečinka končí medzerou alebo bodkou. Ak presuniete takúto položku do Koša, obnovte ju priamo z Koša."
+  ]
+}

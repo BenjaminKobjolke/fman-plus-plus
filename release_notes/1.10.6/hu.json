@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Biztonságosabb törlés Windows alatt",
+  "notes": [
+    "Javítva – Windows alatt az fman mostantól a kívánt fájlt vagy mappát törli, ha annak neve vagy egy szülőmappájának neve szóközre vagy pontra végződik. Ha az érintett elemet a Lomtárba helyezi, állítsa vissza közvetlenül a Lomtárból."
+  ]
+}

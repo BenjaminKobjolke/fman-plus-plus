@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Eliminación más segura en Windows",
+  "notes": [
+    "Corregido: En Windows, fman ahora elimina el archivo o la carpeta previstos cuando su nombre o el de una carpeta contenedora termina en un espacio o un punto. Si mueves un elemento afectado a la papelera, restáuralo directamente desde la Papelera de reciclaje."
+  ]
+}

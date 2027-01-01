@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Suppression plus sûre sous Windows",
+  "notes": [
+    "Corrigé — Sous Windows, fman supprime désormais le fichier ou le dossier voulu lorsque son nom ou celui d’un dossier parent se termine par une espace ou un point. Si vous déplacez un élément concerné dans la corbeille, restaurez-le directement depuis la Corbeille."
+  ]
+}

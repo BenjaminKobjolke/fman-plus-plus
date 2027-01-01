@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Bezpečnější mazání ve Windows",
+  "notes": [
+    "Opraveno — Ve Windows nyní fman smaže zamýšlený soubor nebo složku, pokud jejich název nebo název nadřazené složky končí mezerou či tečkou. Pokud přesunete položku, které se to týká, do Koše, obnovte ji přímo z Koše."
+  ]
+}

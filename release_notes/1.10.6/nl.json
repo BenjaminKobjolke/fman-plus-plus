@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Veiliger verwijderen in Windows",
+  "notes": [
+    "Opgelost — Onder Windows verwijdert fman nu het bedoelde bestand of de bedoelde map wanneer de naam ervan of die van een bovenliggende map eindigt op een spatie of punt. Als u een getroffen item naar de Prullenbak verplaatst, kunt u het rechtstreeks vanuit de Prullenbak terugzetten."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Saugesnis trynimas sistemoje „Windows“",
+  "notes": [
+    "Ištaisyta – sistemoje „Windows“ fman dabar ištrina numatytą failą arba aplanką, net jei jo pavadinimas arba vieno iš aukštesnio lygio aplankų pavadinimas baigiasi tarpu ar tašku. Jei paveiktą elementą perkelsite į šiukšlinę, atkurkite jį tiesiai iš jos."
+  ]
+}

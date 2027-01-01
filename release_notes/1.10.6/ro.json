@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Ștergere mai sigură în Windows",
+  "notes": [
+    "S-a remediat — În Windows, fman șterge acum fișierul sau folderul vizat atunci când numele acestuia sau numele unui folder părinte se termină cu un spațiu sau un punct. Dacă mutați un element afectat în coșul de gunoi, restaurați-l direct din Coșul de reciclare."
+  ]
+}

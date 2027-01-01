@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Windows'ta daha güvenli silme",
+  "notes": [
+    "Düzeltildi — Windows'ta fman, adı veya üst klasörlerinden birinin adı boşluk ya da nokta ile biten dosya veya klasörü artık doğru şekilde siliyor. Etkilenen bir öğeyi çöp kutusuna taşıdıysanız, onu doğrudan Geri Dönüşüm Kutusu'ndan geri yükleyin."
+  ]
+}

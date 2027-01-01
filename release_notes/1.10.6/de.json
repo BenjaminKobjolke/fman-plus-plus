@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Sichereres Löschen unter Windows",
+  "notes": [
+    "Behoben — Unter Windows löscht fman jetzt die beabsichtigte Datei oder den beabsichtigten Ordner, wenn deren Name oder der Name eines übergeordneten Ordners mit einem Leerzeichen oder Punkt endet. Wenn Sie ein betroffenes Element in den Papierkorb verschieben, stellen Sie es direkt aus dem Papierkorb wieder her."
+  ]
+}

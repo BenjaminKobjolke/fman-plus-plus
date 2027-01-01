@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Säkrare radering i Windows",
+  "notes": [
+    "Åtgärdat — I Windows tar fman nu bort den avsedda filen eller mappen när dess namn eller namnet på en överordnad mapp slutar med ett blanksteg eller en punkt. Om du flyttar ett berört objekt till papperskorgen återställer du det direkt från Papperskorgen."
+  ]
+}

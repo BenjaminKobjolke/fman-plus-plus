@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Bezbednije brisanje u operativnom sistemu Windows",
+  "notes": [
+    "Ispravljeno — U operativnom sistemu Windows, fman sada briše predviđenu datoteku ili fasciklu kada se njen naziv ili naziv nadređene fascikle završava razmakom ili tačkom. Ako premestite stavku na koju ovo utiče u korpu za otpatke, vratite je direktno iz korpe za otpatke."
+  ]
+}

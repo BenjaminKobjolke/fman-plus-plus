@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Drošāka dzēšana operētājsistēmā Windows",
+  "notes": [
+    "Novērsta problēma — operētājsistēmā Windows fman tagad dzēš paredzēto failu vai mapi, ja tās nosaukums vai kādas vecākmapes nosaukums beidzas ar atstarpi vai punktu. Ja pārvietojat skarto vienumu uz atkritni, atjaunojiet to tieši no atkritnes."
+  ]
+}

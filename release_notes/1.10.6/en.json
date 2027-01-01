@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Safer deletion on Windows",
+  "notes": [
+    "Fixed — On Windows, fman now deletes the intended file or folder when its name or a parent folder's name ends in a space or period. If you move an affected item to the trash, restore it directly from the Recycle Bin."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Eliminação mais segura no Windows",
+  "notes": [
+    "Corrigido — No Windows, o fman elimina agora o ficheiro ou a pasta pretendidos quando o respetivo nome ou o nome de uma pasta principal termina com um espaço ou ponto final. Se mover um item afetado para a Reciclagem, restaure-o diretamente a partir da Reciclagem."
+  ]
+}

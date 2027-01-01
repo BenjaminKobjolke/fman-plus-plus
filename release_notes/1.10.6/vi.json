@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Xóa an toàn hơn trên Windows",
+  "notes": [
+    "Đã sửa lỗi — Trên Windows, fman hiện xóa đúng tệp hoặc thư mục dự định khi tên của nó hoặc tên thư mục cha kết thúc bằng dấu cách hoặc dấu chấm. Nếu bạn chuyển một mục bị ảnh hưởng vào Thùng rác, hãy khôi phục mục đó trực tiếp từ Thùng rác."
+  ]
+}

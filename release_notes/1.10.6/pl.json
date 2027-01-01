@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Bezpieczniejsze usuwanie w systemie Windows",
+  "notes": [
+    "Naprawiono — W systemie Windows fman usuwa teraz zamierzony plik lub folder, gdy jego nazwa lub nazwa folderu nadrzędnego kończy się spacją lub kropką. Jeśli przeniesiesz element, którego dotyczy problem, do Kosza, przywróć go bezpośrednio z Kosza."
+  ]
+}

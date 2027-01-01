@@ -1,0 +1,8 @@
+{
+  "version": "1.10.6",
+  "date": "2027-01-01",
+  "title": "Sikrere sletning på Windows",
+  "notes": [
+    "Rettet — På Windows sletter fman nu den tilsigtede fil eller mappe, når dens navn eller navnet på en overordnet mappe slutter med et mellemrum eller punktum. Hvis du flytter et berørt element til papirkurven, skal du gendanne det direkte fra Windows' papirkurv."
+  ]
+}
