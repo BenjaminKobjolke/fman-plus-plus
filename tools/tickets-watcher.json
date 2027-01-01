@@ -51,7 +51,7 @@
       "test": "green"
     },
     "uv run python tools\\test_fman_ui.py": {
-      "test": "failed"
+      "test": "green"
     },
     "tools\\run_automation_tests.bat": {
       "test": "green"
@@ -183,10 +183,5 @@
     "src/installer/**",
     "src/repo/**",
     "src/sign/**"
-  ],
-  "analysis_command_failing_tests": {
-    "uv run python tools\\test_fman_ui.py": [
-      "test_fman_ui_sync_integration.SyncFixtureIntegrationTest.test_startup_observer_records_a_deliberate_message_and_dialog"
-    ]
-  }
+  ]
 }
