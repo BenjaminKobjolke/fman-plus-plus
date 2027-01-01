@@ -44,6 +44,7 @@ class SyncFixtureIntegrationTest(SyncFixtureSessionCase):
 			old_start = self._startup(session)['start_id']
 			# Use the first settings callback so the startup snapshot must see
 			# both observations, even when the two startup workers overlap.
+			# Let pre-show timers fire before the dialog's wait loop is ready.
 			package = self._profile(session) / SYNC_NAMES.SYNC_PLUGIN_DIRECTORY
 			plugin = package / '__init__.py'
 			with plugin.open('a', encoding='utf-8') as file:
@@ -51,7 +52,7 @@ class SyncFixtureIntegrationTest(SyncFixtureSessionCase):
 					'\nfrom fman import _get_app_ctxt, show_status_message\n'
 					'from fman.impl.util.qt.thread import run_in_main_thread\n'
 					'from fman.impl.widgets import MessageBox\n'
-					'from PyQt5.QtCore import QTimer\n'
+					'from PyQt5.QtCore import QEventLoop, Qt, QTimer\n'
 					'\nclass StartupEvidenceControl:\n'
 					'    def before_command(self, name):\n'
 					'        if name == "SyncSettings":\n'
@@ -65,8 +66,17 @@ class SyncFixtureIntegrationTest(SyncFixtureSessionCase):
 					'        box = MessageBox(window)\n'
 					f'        box.setText({_STARTUP_CONTROL!r})\n'
 					'        box.setStandardButtons(MessageBox.Ok)\n'
-					'        QTimer.singleShot(500, box.accept)\n'
-					'        window.exec_dialog(box)\n'
+					'        def wait_before_show(dialog):\n'
+					'            if dialog is box:\n'
+					'                loop = QEventLoop()\n'
+					'                QTimer.singleShot(750, loop.quit)\n'
+					'                loop.exec()\n'
+					'        window.before_dialog.connect(wait_before_show)\n'
+					'        box.shown.connect(box.accept, Qt.QueuedConnection)\n'
+					'        try:\n'
+					'            window.exec_dialog(box)\n'
+					'        finally:\n'
+					'            window.before_dialog.disconnect(wait_before_show)\n'
 					'\n_get_app_ctxt().command_callback.add_listener(StartupEvidenceControl())\n'
 				)
 			self._restart(session)
