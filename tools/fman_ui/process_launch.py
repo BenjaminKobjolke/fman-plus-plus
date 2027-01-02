@@ -11,9 +11,10 @@ def detached_popen(args, **kwargs):
 	if os.name != 'nt':
 		return subprocess.Popen(args, start_new_session=True, **kwargs)
 
+	# With DETACHED_PROCESS, the venv launcher's Python child gets a visible console.
 	flags = (
 		getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
-		| getattr(subprocess, 'DETACHED_PROCESS', 0)
+		| getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 	)
 	breakaway = getattr(subprocess, 'CREATE_BREAKAWAY_FROM_JOB', 0)
 	try:

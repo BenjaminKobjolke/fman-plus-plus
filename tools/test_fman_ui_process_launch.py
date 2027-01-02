@@ -15,8 +15,8 @@ class ProcessLaunchTest(TestCase):
 		with patch.object(process_launch.os, 'name', 'nt'), \
 			patch.object(process_launch.subprocess, 'CREATE_NEW_PROCESS_GROUP',
 				0x200, create=True), \
-			patch.object(process_launch.subprocess, 'DETACHED_PROCESS',
-				0x8, create=True), \
+			patch.object(process_launch.subprocess, 'CREATE_NO_WINDOW',
+				0x8000000, create=True), \
 			patch.object(process_launch.subprocess, 'CREATE_BREAKAWAY_FROM_JOB',
 				0x1000000, create=True), \
 			patch.object(
@@ -25,7 +25,7 @@ class ProcessLaunchTest(TestCase):
 			self.assertEqual('process', process_launch.detached_popen(
 				['fman'], cwd='C:/fman'))
 		popen.assert_called_once_with(['fman'], cwd='C:/fman',
-			creationflags=0x200 | 0x8 | 0x1000000)
+			creationflags=0x200 | 0x8000000 | 0x1000000)
 
 	def test_windows_access_denied_retries_without_breakaway(self):
 		denied = OSError('access denied')
@@ -33,8 +33,8 @@ class ProcessLaunchTest(TestCase):
 		with patch.object(process_launch.os, 'name', 'nt'), \
 			patch.object(process_launch.subprocess, 'CREATE_NEW_PROCESS_GROUP',
 				0x200, create=True), \
-			patch.object(process_launch.subprocess, 'DETACHED_PROCESS',
-				0x8, create=True), \
+			patch.object(process_launch.subprocess, 'CREATE_NO_WINDOW',
+				0x8000000, create=True), \
 			patch.object(process_launch.subprocess, 'CREATE_BREAKAWAY_FROM_JOB',
 				0x1000000, create=True), \
 			patch.object(process_launch.subprocess, 'Popen',
@@ -43,8 +43,8 @@ class ProcessLaunchTest(TestCase):
 				'fallback', process_launch.detached_popen(
 					['fman']))
 		self.assertEqual([
-			0x200 | 0x8 | 0x1000000,
-			0x200 | 0x8,
+			0x200 | 0x8000000 | 0x1000000,
+			0x200 | 0x8000000,
 		], [call.kwargs['creationflags'] for call in popen.call_args_list])
 
 	def test_windows_other_start_error_propagates(self):
@@ -52,8 +52,8 @@ class ProcessLaunchTest(TestCase):
 		with patch.object(process_launch.os, 'name', 'nt'), \
 			patch.object(process_launch.subprocess, 'CREATE_NEW_PROCESS_GROUP',
 				0x200, create=True), \
-			patch.object(process_launch.subprocess, 'DETACHED_PROCESS',
-				0x8, create=True), \
+			patch.object(process_launch.subprocess, 'CREATE_NO_WINDOW',
+				0x8000000, create=True), \
 			patch.object(process_launch.subprocess, 'CREATE_BREAKAWAY_FROM_JOB',
 				0x1000000, create=True), \
 			patch.object(
