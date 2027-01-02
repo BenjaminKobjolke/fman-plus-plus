@@ -20,9 +20,6 @@
     "tools\\run_automation_tests.bat"
   ],
   "analysis_command_states": {
-    "tools/fix_ruff_issues.bat": {
-      "code_quality": "green"
-    },
     "tools\\analyze_changed_and_new_files.bat": {
       "code_quality": "green"
     },
@@ -146,7 +143,7 @@
     "tests": true
   },
   "analysis_tests_answered": true,
-  "analysis_format_command": "tools/fix_ruff_issues.bat",
+  "analysis_format_command_answered": true,
   "analysis_command_kinds": {
     "tools\\analyze_changed_and_new_files.bat": "code_quality",
     "tools\\run_tests.bat": "test",
